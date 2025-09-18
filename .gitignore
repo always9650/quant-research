@@ -1,0 +1,12 @@
+.python-version
+.env
+.vscode/
+*/__pycache__/
+runs/
+Demo.py
+*.csv
+*.txt
+nohup.out
+Result/
+saved_models/
+Doc/
