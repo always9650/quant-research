@@ -1,5 +1,7 @@
 .python-version
 .env
+.clineignore 
+.clinerules/
 .vscode/
 */__pycache__/
 runs/
