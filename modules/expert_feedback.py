@@ -130,7 +130,7 @@ class ExpertFeedback:
         elif rule_type == 'candlestick_pattern':
             # 確保 previous_state 存在，因為許多型態需要兩根 K 線
             if previous_state is not None:
-                pattern = self._identify_candlestick_pattern(current_state, previous_state)
+                pattern = self._identify_candlestick_pattern(current_state, previous_state, previous_previous_state)
                 if pattern is not None:
                     # 規則配置範例: {'type': 'candlestick_pattern', 'pattern_type': 'hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1}
                     expected_pattern = rule.get('pattern_type')
