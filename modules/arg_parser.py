@@ -140,8 +140,10 @@ def parse_args():
                         help="要載入的股票代碼列表。 (預設: ['2330.TW'])")
     parser.add_argument('--train_single_stock', type=bool, default=True,
                         help="是否單股票訓練/評估模式。 (預設: True)")
-    parser.add_argument('--initial_cash', type=float, default=10000.0,
-                        help="初始現金金額。 (預設: 10000.0)")
+    parser.add_argument('--initial_balance', type=float, default=hp.initial_balance,
+                        help=hp_metadata["initial_balance"]["說明"] + f" (預設: {hp.initial_balance})")
+    parser.add_argument('--leverage', type=float, default=hp.leverage,
+                        help=hp_metadata["leverage"]["說明"] + f" (預設: {hp.leverage})")
     parser.add_argument('--model_path', type=str, default='saved_models/best_model_iter_10_reward_0.00.pth',
                         help="評估模式下要載入的模型路徑。 (預設: saved_models/best_model_iter_10_reward_0.00.pth)")
     parser.add_argument('--eval_num_episodes', type=int, default=1,

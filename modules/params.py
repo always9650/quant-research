@@ -182,6 +182,16 @@ class Hyperparameters:
         "說明": "是否啟用訓練過程中的模型檢查點保存和載入功能。"
     })
 
+    # 帳戶參數
+    initial_balance: float = field(default=10000.0, metadata={
+        "調整範圍": "[10000.0, 1000000.0]",
+        "說明": "交易帳戶的初始資金。"
+    })
+    leverage: float = field(default=1.0, metadata={
+        "調整範圍": "[1.0, 100.0]",
+        "說明": "交易帳戶的槓桿倍數。"
+    })
+
     # 資料增生參數
     data_augmentation_config: dict = field(default_factory=lambda: {
         "enable_random_noise": False,
@@ -267,7 +277,10 @@ class Hyperparameters:
             expert_reward_weight_profit_factor=args.expert_reward_weight_profit_factor,
             expert_reward_weight_rsi_signal=args.expert_reward_weight_rsi_signal,
             expert_reward_weight_macd_cross_signal=args.expert_reward_weight_macd_cross_signal,
-            expert_rules_json_path=args.expert_rules_json_path
+            expert_rules_json_path=args.expert_rules_json_path,
+            # 帳戶參數
+            initial_balance=args.initial_balance,
+            leverage=args.leverage
         )
 
     def __post_init__(self):
@@ -379,6 +392,11 @@ class Hyperparameters:
             raise ValueError("MACD 交叉信號獎勵權重必須在 0.0 到 1.0 之間。")
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
             raise ValueError(f"專家規則 JSON 檔案 '{self.expert_rules_json_path}' 不存在。")
+        # 帳戶參數驗證
+        if not (10000.0 <= self.initial_balance <= 1000000.0):
+            raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
+        if not (1.0 <= self.leverage <= 100.0):
+            raise ValueError("槓桿倍數必須在 1.0 到 100.0 之間。")
 
 # 範例使用
 if __name__ == "__main__":
@@ -421,6 +439,8 @@ if __name__ == "__main__":
             transformer_nhead = 8 # 新增預設值
             transformer_dim_feedforward = 512 # 新增預設值
             transformer_dropout_rate = 0.1 # 新增預設值
+            initial_balance = 100000.0 # 新增預設值
+            leverage = 1.0 # 新增預設值
 
         args = MockArgs()
         params = Hyperparameters.from_args(args)
@@ -441,6 +461,8 @@ if __name__ == "__main__":
         print(f"Transformer 注意力頭數: {params.transformer_nhead}")
         print(f"Transformer 前饋網路維度: {params.transformer_dim_feedforward}")
         print(f"Transformer Dropout 率: {params.transformer_dropout_rate}")
+        print(f"初始資金: {params.initial_balance}")
+        print(f"槓桿倍數: {params.leverage}")
 
         # 測試無效參數
         # invalid_args = MockArgs()
