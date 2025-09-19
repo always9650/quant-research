@@ -6,41 +6,39 @@ from modules.params import Params # 假設 params 模組存在且可導入
 class DataAugmentation:
     def __init__(self, params: Params):
         self.params = params
-        self.augmentation_config = params.data_augmentation_config
 
     def augment_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """
-        根據配置對 DataFrame 進行資料增生。
+        隨機套用資料增生功能。
         """
         augmented_df = df.copy()
 
-        if self.augmentation_config.get('enable_random_noise', False):
-            augmented_df = self._add_random_noise(
-                augmented_df,
-                self.augmentation_config.get('random_noise_level', 0.01)
-            )
+        # 隨機決定是否套用隨機噪音
+        if np.random.rand() < 0.5: # 50% 機率套用
+            noise_level = np.random.uniform(0.005, 0.02)
+            augmented_df = self._add_random_noise(augmented_df, noise_level)
 
-        if self.augmentation_config.get('enable_time_shift', False):
-            augmented_df = self._time_shift(
-                augmented_df,
-                self.augmentation_config.get('time_shift_range', 5)
-            )
+        # 隨機決定是否套用時間平移
+        if np.random.rand() < 0.5: # 50% 機率套用
+            shift_range = np.random.randint(3, 8) # 範圍從 3 到 7
+            augmented_df = self._time_shift(augmented_df, shift_range)
 
-        if self.augmentation_config.get('enable_price_flip', False):
-            if np.random.rand() < self.augmentation_config.get('price_flip_probability', 0.1):
-                augmented_df = self._price_flip(augmented_df)
+        # 隨機決定是否套用價格反轉
+        if np.random.rand() < 0.5: # 50% 機率套用
+            # 價格反轉內部已有隨機判斷，這裡只決定是否呼叫該方法
+            augmented_df = self._price_flip(augmented_df)
 
-        if self.augmentation_config.get('enable_random_scale', False):
-            augmented_df = self._random_scale(
-                augmented_df,
-                self.augmentation_config.get('random_scale_range', (0.9, 1.1))
-            )
+        # 隨機決定是否套用隨機縮放
+        if np.random.rand() < 0.5: # 50% 機率套用
+            scale_lower = np.random.uniform(0.85, 0.95)
+            scale_upper = np.random.uniform(1.05, 1.15)
+            scale_range = (scale_lower, scale_upper)
+            augmented_df = self._random_scale(augmented_df, scale_range)
 
-        if self.augmentation_config.get('enable_time_series_warp', False):
-            augmented_df = self._time_series_warp(
-                augmented_df,
-                self.augmentation_config.get('time_series_warp_sigma', 0.1)
-            )
+        # 隨機決定是否套用時間序列變形
+        if np.random.rand() < 0.5: # 50% 機率套用
+            sigma = np.random.uniform(0.05, 0.15)
+            augmented_df = self._time_series_warp(augmented_df, sigma)
 
         return augmented_df
 
@@ -83,22 +81,24 @@ class DataAugmentation:
             else:
                 raise ValueError("DataFrame 必須有 datetime 索引或 'date' 列才能進行時間平移。")
 
-        # 創建一個新的日期時間索引，並將數據重新索引到新的索引上
-        new_index = df_copy.index + pd.Timedelta(minutes=shift_by) # 假設數據頻率為分鐘
+        # 推斷時間頻率
+        if len(df_copy) >= 2:
+            inferred_freq = df_copy.index[1] - df_copy.index[0]
+        else:
+            # 如果數據點不足，設定一個預設頻率，例如 1 分鐘
+            # 或者根據實際情況拋出錯誤
+            inferred_freq = pd.Timedelta(minutes=1) 
+            # raise ValueError("DataFrame 數據點不足，無法推斷時間頻率。")
+
+        # 創建一個新的日期時間索引
+        new_index = df_copy.index + (inferred_freq * shift_by)
         
-        # 為了避免數據丟失，我們將原始數據和新索引合併
-        # 這裡的實現需要更精確地處理，以確保數據的完整性
-        # 簡單的 shift 會導致數據丟失，更穩健的方法是重新採樣或插值
-        # 為了簡化，這裡先採用簡單的 shift，但需要注意其局限性
-        shifted_df = df_copy.shift(shift_by)
+        # 重新索引數據，並填充因平移產生的 NaN 值
+        # 使用 reindex 確保數據長度不變，並將原始數據映射到新時間軸
+        shifted_df = df_copy.set_index(new_index).reindex(df_copy.index)
         
-        # 移除因 shift 產生的 NaN 值
-        shifted_df = shifted_df.dropna()
-        
-        # 重新設置索引以匹配原始數據的長度，或者根據新的時間範圍調整
-        # 這裡需要根據實際需求決定如何處理索引
-        # 目前的實現會改變數據的長度，這可能不是期望的行為
-        # 更安全的做法是只在原始數據範圍內進行平移，並填充缺失值
+        # 填充缺失值，先向前填充，再向後填充
+        shifted_df = shifted_df.ffill().bfill()
         
         return shifted_df
 
