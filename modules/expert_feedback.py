@@ -1,31 +1,70 @@
+import os 
+import argparse 
+import json 
+from typing import Dict, Any, List, Optional
 import pandas as pd
 import numpy as np
-from typing import Dict, Any, List, Optional
 
-# 假設 params 模組存在並包含超參數
-# from modules.params import Hyperparameters 
 
 class ExpertFeedback:
     """
     根據預設的專家策略規則計算強化學習模型的獎勵。
     這些規則基於 K 線型態學和技術分析機制。
     """
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, args: argparse.Namespace):
         """
         初始化 ExpertFeedback 模組。
         載入並配置專家規則。
 
         Args:
-            config (Dict[str, Any]): 包含專家規則配置的字典。
-                                     例如：{'reward_weights': {'profit_factor': 0.5, 'rsi_signal': 0.3},
-                                            'rules': [{'type': 'rsi_oversold_buy', 'threshold': 30, 'reward': 0.1},
-                                                      {'type': 'macd_cross_buy', 'reward': 0.15}]}
+            args (argparse.Namespace): 包含專家規則配置的命令行參數。
         """
-        self.config = config
-        self.reward_weights = config.get('reward_weights', {})
-        self.rules = config.get('rules', [])
+        self.expert_config = {
+            'reward_weights': {
+                'profit_factor': 0.6,
+                'rsi_signal': 0.4,
+                'macd_cross_signal': 0.4
+            },
+            'rules': [
+                {'type': 'rsi_signal', 'oversold_threshold': 30, 'overbought_threshold': 70, 'buy_reward': 0.1, 'oversold_sell_penalty': 0.05, 'sell_reward': 0.1, 'overbought_buy_penalty': 0.05},
+                {'type': 'macd_cross_signal', 'buy_reward': 0.15, 'buy_cross_sell_penalty': 0.07, 'sell_reward': 0.15, 'sell_cross_buy_penalty': 0.07},
+                {'type': 'trade_profit_factor', 'weight': 0.005, 'penalty_weight': 0.01},
+                # 新增 K 線型態規則範例
+                {'type': 'candlestick_pattern', 'pattern_type': 'hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
+                {'type': 'candlestick_pattern', 'pattern_type': 'bullish_engulfing', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
+                {'type': 'candlestick_pattern', 'pattern_type': 'bearish_engulfing', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15},
+                {'type': 'candlestick_pattern', 'pattern_type': 'doji', 'doji_reward_on_action': 0, 'doji_penalty_on_action': 1, 'doji_reward_value': 0.05, 'doji_penalty_value': 0.05}, # Doji 在持有時獎勵，買入時懲罰
+                {'type': 'candlestick_pattern', 'pattern_type': 'morning_star', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.4, 'penalty_value': 0.2},
+                {'type': 'candlestick_pattern', 'pattern_type': 'evening_star', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.4, 'penalty_value': 0.2},
+                {'type': 'candlestick_pattern', 'pattern_type': 'inverted_hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
+                {'type': 'candlestick_pattern', 'pattern_type': 'piercing_pattern', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
+                {'type': 'candlestick_pattern', 'pattern_type': 'dark_cloud_cover', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15}
+            ]
+        }
+        self._config(args)
+        self.reward_weights = self.expert_config['reward_weights']
+        self.rules = self.expert_config['rules']
         # 可以根據需要初始化技術分析工具或 K 線型態識別器
         # self._init_technical_indicators() 
+
+    def _config(self, args: argparse.Namespace):
+        # 從 args 更新 reward_weights
+        for key in self.expert_config['reward_weights'].keys():
+            arg_name = f"expert_reward_weight_{key}"
+            if hasattr(args, arg_name) and getattr(args, arg_name) is not None:
+                self.expert_config['reward_weights'][key] = getattr(args, arg_name)
+        
+        # 從 args 載入外部規則檔案
+        if hasattr(args, 'expert_rules_json_path') and args.expert_rules_json_path:
+            rules_path = args.expert_rules_json_path
+            if os.path.exists(rules_path):
+                with open(rules_path, 'r', encoding='utf-8') as f:
+                    external_rules = json.load(f)
+                # 合併或替換現有規則
+                # 這裡選擇替換，如果需要合併則需要更複雜的邏輯
+                self.expert_config['rules'] = external_rules
+            else:
+                print(f"警告: 找不到專家規則檔案: {rules_path}，將使用預設規則。")
 
     def _evaluate_rule(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                         previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
@@ -45,24 +84,47 @@ class ExpertFeedback:
         reward = 0.0
         rule_type = rule.get('type')
 
-        # 範例：基於 RSI 超賣的買入信號
-        if rule_type == 'rsi_oversold_buy':
-            rsi_threshold = rule.get('threshold', 30)
-            if 'RSI' in current_state and current_state['RSI'] < rsi_threshold and action == 1: # 假設 action 1 是買入
-                reward += rule.get('reward', 0.1)
-            elif 'RSI' in current_state and current_state['RSI'] < rsi_threshold and action == 2: # 假設 action 2 是賣出
-                reward -= rule.get('penalty', 0.05) # 如果在超賣時賣出，給予懲罰
+        # 範例：基於 RSI 超賣/超買的買入/賣出信號
+        if rule_type == 'rsi_signal':
+            rsi_oversold_threshold = rule.get('oversold_threshold', 30)
+            rsi_overbought_threshold = rule.get('overbought_threshold', 70)
+            if 'RSI' in current_state:
+                if current_state['RSI'] < rsi_oversold_threshold and action == 1: # RSI 超賣買入
+                    reward += rule.get('buy_reward', 0.1)
+                elif current_state['RSI'] < rsi_oversold_threshold and action == 2: # RSI 超賣賣出 (懲罰)
+                    reward -= rule.get('oversold_sell_penalty', 0.05)
+                elif current_state['RSI'] > rsi_overbought_threshold and action == 2: # RSI 超買賣出
+                    reward += rule.get('sell_reward', 0.1)
+                elif current_state['RSI'] > rsi_overbought_threshold and action == 1: # RSI 超買買入 (懲罰)
+                    reward -= rule.get('overbought_buy_penalty', 0.05)
 
-        # 範例：基於 MACD 金叉的買入信號
-        elif rule_type == 'macd_cross_buy':
-            # 假設 current_state 包含 MACD 和 MACD_Signal
-            if 'MACD' in current_state and 'MACD_Signal' in current_state:
-                # 需要前一個狀態來判斷金叉
-                # 這裡簡化為如果 MACD > MACD_Signal 且模型買入
-                if current_state['MACD'] > current_state['MACD_Signal'] and action == 1:
-                    reward += rule.get('reward', 0.15)
-                elif current_state['MACD'] < current_state['MACD_Signal'] and action == 1:
-                    reward -= rule.get('penalty', 0.07)
+        # 範例：基於 MACD 金叉/死叉的買入/賣出信號
+        elif rule_type == 'macd_cross_signal':
+            if 'MACD' in current_state and 'MACD_Signal' in current_state and previous_state is not None:
+                prev_macd = previous_state.get('MACD')
+                prev_macd_signal = previous_state.get('MACD_Signal')
+
+                if prev_macd is not None and prev_macd_signal is not None:
+                    # MACD 金叉 (MACD 線上穿 MACD_Signal 線)
+                    if current_state['MACD'] > current_state['MACD_Signal'] and prev_macd <= prev_macd_signal and action == 1:
+                        reward += rule.get('buy_reward', 0.15)
+                    elif current_state['MACD'] > current_state['MACD_Signal'] and prev_macd <= prev_macd_signal and action == 2:
+                        reward -= rule.get('buy_cross_sell_penalty', 0.07)
+                    # MACD 死叉 (MACD 線下穿 MACD_Signal 線)
+                    elif current_state['MACD'] < current_state['MACD_Signal'] and prev_macd >= prev_macd_signal and action == 2:
+                        reward += rule.get('sell_reward', 0.15)
+                    elif current_state['MACD'] < current_state['MACD_Signal'] and prev_macd >= prev_macd_signal and action == 1:
+                        reward -= rule.get('sell_cross_buy_penalty', 0.07)
+                # 如果沒有 previous_state，則簡化為當前狀態判斷
+                elif prev_macd is None or prev_macd_signal is None:
+                    if current_state['MACD'] > current_state['MACD_Signal'] and action == 1:
+                        reward += rule.get('buy_reward', 0.15)
+                    elif current_state['MACD'] < current_state['MACD_Signal'] and action == 1:
+                        reward -= rule.get('buy_cross_sell_penalty', 0.07) # 這裡沿用買入懲罰，因為沒有死叉判斷
+                    elif current_state['MACD'] < current_state['MACD_Signal'] and action == 2:
+                        reward += rule.get('sell_reward', 0.15) # 這裡簡化為 MACD < MACD_Signal 賣出獎勵
+                    elif current_state['MACD'] > current_state['MACD_Signal'] and action == 2:
+                        reward -= rule.get('sell_cross_buy_penalty', 0.07) # 這裡沿用賣出懲罰，因為沒有金叉判斷
 
         # 基於 K 線型態的獎勵
         elif rule_type == 'candlestick_pattern':
@@ -301,11 +363,12 @@ if __name__ == "__main__":
     expert_config = {
         'reward_weights': {
             'profit_factor': 0.6,
-            'rsi_signal': 0.4
+            'rsi_signal': 0.4,
+            'macd_cross_signal': 0.4
         },
         'rules': [
-            {'type': 'rsi_oversold_buy', 'threshold': 30, 'reward': 0.1, 'penalty': 0.05},
-            {'type': 'macd_cross_buy', 'reward': 0.15, 'penalty': 0.07},
+            {'type': 'rsi_signal', 'oversold_threshold': 30, 'overbought_threshold': 70, 'buy_reward': 0.1, 'oversold_sell_penalty': 0.05, 'sell_reward': 0.1, 'overbought_buy_penalty': 0.05},
+            {'type': 'macd_cross_signal', 'buy_reward': 0.15, 'buy_cross_sell_penalty': 0.07, 'sell_reward': 0.15, 'sell_cross_buy_penalty': 0.07},
             {'type': 'trade_profit_factor', 'weight': 0.005, 'penalty_weight': 0.01},
             # 新增 K 線型態規則範例
             {'type': 'candlestick_pattern', 'pattern_type': 'hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
@@ -313,7 +376,10 @@ if __name__ == "__main__":
             {'type': 'candlestick_pattern', 'pattern_type': 'bearish_engulfing', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15},
             {'type': 'candlestick_pattern', 'pattern_type': 'doji', 'doji_reward_on_action': 0, 'doji_penalty_on_action': 1, 'doji_reward_value': 0.05, 'doji_penalty_value': 0.05}, # Doji 在持有時獎勵，買入時懲罰
             {'type': 'candlestick_pattern', 'pattern_type': 'morning_star', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.4, 'penalty_value': 0.2},
-            {'type': 'candlestick_pattern', 'pattern_type': 'evening_star', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.4, 'penalty_value': 0.2}
+            {'type': 'candlestick_pattern', 'pattern_type': 'evening_star', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.4, 'penalty_value': 0.2},
+            {'type': 'candlestick_pattern', 'pattern_type': 'inverted_hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
+            {'type': 'candlestick_pattern', 'pattern_type': 'piercing_pattern', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
+            {'type': 'candlestick_pattern', 'pattern_type': 'dark_cloud_cover', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15}
         ]
     }
 
@@ -326,18 +392,52 @@ if __name__ == "__main__":
     action_sell = 2 # 賣出
     action_hold = 0 # 持有
 
-    reward_1 = expert_feedback.calculate_reward(mock_state_1, action_buy, mock_account_1, previous_state=None, previous_previous_state=None)
-    print(f"在狀態 1 (RSI 超賣, MACD 金叉, 盈利 50) 執行買入動作的獎勵: {reward_1:.4f}")
+    # 模擬市場狀態和帳戶資訊
+    # 測試 RSI 超賣買入
+    mock_state_rsi_oversold = pd.Series({'RSI': 25, 'MACD': 0.5, 'MACD_Signal': 0.3, 'Close': 100})
+    mock_account_1 = {'cash': 10000, 'current_profit_loss': 50}
+    action_buy = 1 # 買入
+    action_sell = 2 # 賣出
+    action_hold = 0 # 持有
 
-    mock_state_2 = pd.Series({'RSI': 70, 'MACD': -0.2, 'MACD_Signal': 0.1, 'Close': 105})
+    reward_rsi_oversold_buy = expert_feedback.calculate_reward(mock_state_rsi_oversold, action_buy, mock_account_1, previous_state=None, previous_previous_state=None)
+    print(f"在狀態 (RSI 超賣) 執行買入動作的獎勵: {reward_rsi_oversold_buy:.4f}")
+
+    # 測試 RSI 超買賣出
+    mock_state_rsi_overbought = pd.Series({'RSI': 75, 'MACD': -0.2, 'MACD_Signal': 0.1, 'Close': 105})
+    reward_rsi_overbought_sell = expert_feedback.calculate_reward(mock_state_rsi_overbought, action_sell, mock_account_1, previous_state=None, previous_previous_state=None)
+    print(f"在狀態 (RSI 超買) 執行賣出動作的獎勵: {reward_rsi_overbought_sell:.4f}")
+
+    # 測試 MACD 金叉買入
+    mock_prev_state_macd_golden_cross = pd.Series({'RSI': 50, 'MACD': 0.2, 'MACD_Signal': 0.3, 'Close': 102})
+    mock_curr_state_macd_golden_cross = pd.Series({'RSI': 55, 'MACD': 0.4, 'MACD_Signal': 0.35, 'Close': 103})
+    reward_macd_golden_cross_buy = expert_feedback.calculate_reward(mock_curr_state_macd_golden_cross, action_buy, mock_account_1, previous_state=mock_prev_state_macd_golden_cross, previous_previous_state=None)
+    print(f"在狀態 (MACD 金叉) 執行買入動作的獎勵: {reward_macd_golden_cross_buy:.4f}")
+
+    # 測試 MACD 死叉賣出
+    mock_prev_state_macd_death_cross = pd.Series({'RSI': 60, 'MACD': 0.3, 'MACD_Signal': 0.2, 'Close': 104})
+    mock_curr_state_macd_death_cross = pd.Series({'RSI': 55, 'MACD': 0.1, 'MACD_Signal': 0.15, 'Close': 103})
+    reward_macd_death_cross_sell = expert_feedback.calculate_reward(mock_curr_state_macd_death_cross, action_sell, mock_account_1, previous_state=mock_prev_state_macd_death_cross, previous_previous_state=None)
+    print(f"在狀態 (MACD 死叉) 執行賣出動作的獎勵: {reward_macd_death_cross_sell:.4f}")
+
+    # 測試 RSI 超賣時賣出 (懲罰)
+    reward_rsi_oversold_sell_penalty = expert_feedback.calculate_reward(mock_state_rsi_oversold, action_sell, mock_account_1, previous_state=None, previous_previous_state=None)
+    print(f"在狀態 (RSI 超賣) 執行賣出動作的懲罰: {reward_rsi_oversold_sell_penalty:.4f}")
+
+    # 測試 RSI 超買時買入 (懲罰)
+    reward_rsi_overbought_buy_penalty = expert_feedback.calculate_reward(mock_state_rsi_overbought, action_buy, mock_account_1, previous_state=None, previous_previous_state=None)
+    print(f"在狀態 (RSI 超買) 執行買入動作的懲罰: {reward_rsi_overbought_buy_penalty:.4f}")
+
+    # 測試 MACD 金叉時賣出 (懲罰)
+    reward_macd_golden_cross_sell_penalty = expert_feedback.calculate_reward(mock_curr_state_macd_golden_cross, action_sell, mock_account_1, previous_state=mock_prev_state_macd_golden_cross, previous_previous_state=None)
+    print(f"在狀態 (MACD 金叉) 執行賣出動作的懲罰: {reward_macd_golden_cross_sell_penalty:.4f}")
+
+    # 測試 MACD 死叉時買入 (懲罰)
+    reward_macd_death_cross_buy_penalty = expert_feedback.calculate_reward(mock_curr_state_macd_death_cross, action_buy, mock_account_1, previous_state=mock_prev_state_macd_death_cross, previous_previous_state=None)
+    print(f"在狀態 (MACD 死叉) 執行買入動作的懲罰: {reward_macd_death_cross_buy_penalty:.4f}")
+
     mock_account_2 = {'cash': 10050, 'current_profit_loss': -20}
-    reward_2 = expert_feedback.calculate_reward(mock_state_2, action_sell, mock_account_2, previous_state=None, previous_previous_state=None)
-    print(f"在狀態 2 (RSI 超買, MACD 死叉, 虧損 20) 執行賣出動作的獎勵: {reward_2:.4f}")
-
-    mock_state_3 = pd.Series({'RSI': 45, 'MACD': 0.1, 'MACD_Signal': 0.1, 'Close': 102})
     mock_account_3 = {'cash': 10020, 'current_profit_loss': 0}
-    reward_3 = expert_feedback.calculate_reward(mock_state_3, action_hold, mock_account_3, previous_state=None, previous_previous_state=None)
-    print(f"在狀態 3 (RSI 中性, MACD 平穩, 無盈虧) 執行持有動作的獎勵: {reward_3:.4f}")
 
     # 模擬 K 線型態測試
     print("\n--- K 線型態測試 ---")
