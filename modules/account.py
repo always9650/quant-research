@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Union
 
 @dataclass
-class Account:
+class AccountManager:
     """
     管理交易帳戶的現金、持倉和投資組合價值。
 
@@ -247,7 +247,7 @@ class Account:
 # 範例使用
 if __name__ == "__main__":
     print("--- 無槓桿帳戶範例 ---")
-    account = Account(initial_cash=10000.0, verbose=True)
+    account = AccountManager(initial_cash=10000.0, verbose=True)
     print(f"初始帳戶狀態: {account.get_current_account_state()}")
     print(f"初始投資組合價值: {account.calculate_portfolio_value(current_price=0)}")
 
@@ -292,7 +292,7 @@ if __name__ == "__main__":
     print(f"嘗試空頭持倉不足回補後帳戶狀態: {account.get_current_account_state()}")
 
     print("\n--- 槓桿帳戶範例 (2倍槓桿, 10% 保證金) ---")
-    leveraged_account = Account(initial_cash=10000.0, leverage=2.0, margin_ratio=0.1, verbose=True)
+    leveraged_account = AccountManager(initial_cash=10000.0, leverage=2.0, margin_ratio=0.1, verbose=True)
     print(f"初始槓桿帳戶狀態: {leveraged_account.get_current_account_state()}")
     print(f"初始槓桿投資組合價值: {leveraged_account.calculate_portfolio_value(current_price=0)}")
 

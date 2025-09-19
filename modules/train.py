@@ -13,9 +13,9 @@ from modules.account import AccountManager # 帳戶管理
 from modules.broker import Broker # 經紀人
 from modules.trading_rules import TradingRules # 交易規則
 from modules.trading_environment import TradingEnvironment # 交易環境
-from modules.network import PolicyValueNetwork # 神經網路 (Transformer)
+from modules.network import Transformer # 神經網路 (Transformer)
 from modules.expert_feedback import ExpertFeedback # 專家回饋
-from modules.recoder import Recorder # 記錄器
+from modules.recoder import Recoder # 記錄器
 
 class Trainer:
     def __init__(self, hyperparameters: Hyperparameters):
@@ -36,7 +36,7 @@ class Trainer:
         self.broker = Broker(self.hp)
         self.trading_rules = TradingRules(self.hp)
         self.expert_feedback = ExpertFeedback(self.hp)
-        self.recorder = Recorder(self.hp.log_dir, self.hp.tensorboard_log_dir)
+        self.recorder = Recoder(self.hp.log_dir, self.hp.tensorboard_log_dir)
 
         # 載入數據
         train_data = self.data_loader.load_stocks(
@@ -65,7 +65,7 @@ class Trainer:
         )
 
         # 初始化神經網路 (Policy-Value Network)
-        self.policy_value_net = PolicyValueNetwork(
+        self.transformer = Transformer(
             input_dim=self.hp.observation_space['shape'][0],
             action_dim=self.hp.action_space['n'],
             hidden_dim=self.hp.transformer_hidden_dim,
@@ -74,7 +74,7 @@ class Trainer:
         ).to(self.device)
 
         # 初始化優化器
-        self.optimizer = optim.Adam(self.policy_value_net.parameters(), lr=self.hp.learning_rate)
+        self.optimizer = optim.Adam(self.transformer.parameters(), lr=self.hp.learning_rate)
         # 學習率排程器 (可選)
         self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
 
@@ -117,7 +117,7 @@ class Trainer:
 
         # 計算目標價值 (Target Value)
         with torch.no_grad():
-            _, next_values = self.policy_value_net(torch.tensor(np.array(next_states[-1]), dtype=torch.float32, device=self.device).unsqueeze(0))
+            _, next_values = self.transformer(torch.tensor(np.array(next_states[-1]), dtype=torch.float32, device=self.device).unsqueeze(0))
             next_values = next_values.squeeze(0)
             
             returns = torch.zeros_like(rewards, device=self.device)
@@ -146,7 +146,7 @@ class Trainer:
                 batch_advantages = advantages[batch_indices]
 
                 # 獲取當前策略的輸出
-                action_probs, values = self.policy_value_net(batch_states)
+                action_probs, values = self.transformer(batch_states)
                 values = values.squeeze(-1) # 確保 value 的形狀正確
 
                 dist = torch.distributions.Categorical(logits=action_probs)
@@ -168,7 +168,7 @@ class Trainer:
                 # 優化
                 self.optimizer.zero_grad()
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(self.policy_value_net.parameters(), self.hp.max_grad_norm)
+                torch.nn.utils.clip_grad_norm_(self.transformer.parameters(), self.hp.max_grad_norm)
                 self.optimizer.step()
 
         self.buffer.clear() # 清空緩衝區
@@ -192,7 +192,7 @@ class Trainer:
 
             while not done:
                 state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-                action_probs, value = self.policy_value_net(state_tensor)
+                action_probs, value = self.transformer(state_tensor)
                 
                 dist = torch.distributions.Categorical(logits=action_probs)
                 action = dist.sample()
@@ -242,8 +242,8 @@ class Trainer:
 
             # 定期保存模型
             if (episode + 1) % self.hp.save_interval == 0:
-                model_path = f"{self.hp.model_save_dir}/policy_value_net_episode_{episode + 1}.pth"
-                torch.save(self.policy_value_net.state_dict(), model_path)
+                model_path = f"{self.hp.model_save_dir}/transformer_episode_{episode + 1}.pth"
+                torch.save(self.transformer.state_dict(), model_path)
                 self.recorder.log(f"Model saved to {model_path}")
 
         self.recorder.close()
