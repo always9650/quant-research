@@ -44,11 +44,11 @@ class NetworkBase(ABC, nn.Module):
             state (torch.Tensor): 輸入狀態張量。
 
         Returns:
-            Tuple[torch.Tensor, torch.Tensor]: 包含策略機率 (softmax 輸出) 和狀態價值的元組。
+            Tuple[torch.Tensor, torch.Tensor]: 包含動作 (softmax 輸出)。
         """
-        policy_logits, value = self.forward(state)
-        policy_probs = F.softmax(policy_logits, dim=-1)
-        return policy_probs, value
+        action, value = self.forward(state)
+        action = F.softmax(action, dim=-1)
+        return action, value
 
 class PositionalEncoding(nn.Module):
     """
@@ -111,15 +111,8 @@ class Transformer(NetworkBase):
         self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_encoder_layers)
 
         # 策略頭
-        self.policy_head = nn.Linear(d_model, num_actions)
+        self.action_head = nn.Linear(d_model, num_actions)
 
-        # 價值頭
-        self.value_head = nn.Sequential(
-            nn.Linear(d_model, d_model // 2),
-            nn.ReLU(),
-            nn.Linear(d_model // 2, 1),
-            nn.Tanh()
-        )
 
     def forward(self, state: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """
@@ -129,7 +122,7 @@ class Transformer(NetworkBase):
             state (torch.Tensor): 輸入狀態張量 (batch_size, n_step, feature_dim)。
 
         Returns:
-            Tuple[torch.Tensor, torch.Tensor]: 包含策略 logits 和狀態價值的元組。
+            Tuple[torch.Tensor, torch.Tensor]: 包含動作 logits 。
         """
         # 將 feature_dim 映射到 d_model
         x = self.input_projection(state) # (batch_size, n_step, d_model)
@@ -144,10 +137,9 @@ class Transformer(NetworkBase):
         # 這樣可以匯總所有時間步的資訊
         output_features = transformer_output.mean(dim=1) # (batch_size, d_model)
 
-        policy_logits = self.policy_head(output_features)
-        value = self.value_head(output_features)
+        action = self.action_head(output_features)
 
-        return policy_logits, value
+        return action
 
 # 範例使用
 if __name__ == "__main__":
