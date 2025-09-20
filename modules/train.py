@@ -101,26 +101,6 @@ class Trainer:
         # 學習率排程器 (可選)
         self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
 
-        # 最佳模型保存相關
-        self.best_metric_value = -float('inf') # 用於追蹤最佳模型指標
-        self.best_model_path = None
-        self.current_episode = 0 # 用於檢查點和日誌記錄
-        # 初始化神經網路 (Policy-Value Network)
-        # 這裡的 self.transformer 應該改為 self.policy_value_network
-        # 由於之前的替換，這裡需要手動修正
-        # self.policy_value_network = PolicyValueNetwork(
-        #     input_dim=self.hp.observation_space['shape'][0],
-        #     action_dim=self.hp.action_space['n'],
-        #     hidden_dim=self.hp.transformer_hidden_dim,
-        #     num_heads=self.hp.transformer_num_heads,
-        #     num_layers=self.hp.transformer_num_layers
-        # ).to(self.device)
-
-        # 初始化優化器
-        self.optimizer = optim.Adam(self.transformer.parameters(), lr=self.hp.learning_rate)
-        # 學習率排程器 (可選)
-        self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
-
         # PPO 相關參數
         self.clip_epsilon = self.hp.ppo_clip_epsilon
         self.gamma = self.hp.ppo_gamma

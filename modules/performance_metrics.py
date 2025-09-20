@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Dict, Any, List, Tuple
 from modules.params import Hyperparameters # 導入 Hyperparameters
 
-class PerformanceMetricsCalculator:
+class PerformanceMetrics:
     """
     負責計算量化交易策略的各項績效指標。
     """
@@ -308,7 +308,7 @@ if __name__ == "__main__":
 
     # 範例使用時，需要傳入 hyperparameters
     hp = Hyperparameters() # 創建一個 Hyperparameters 實例
-    calculator = PerformanceMetricsCalculator(
+    calculator = PerformanceMetrics(
         initial_cash=initial_cash,
         trade_log=mock_trade_log,
         portfolio_value_history=mock_portfolio_value_history,
@@ -329,7 +329,7 @@ if __name__ == "__main__":
     print("\n--- 測試單一數據點 ---")
     single_point_history = [10000]
     single_point_dates = pd.to_datetime(["2023-01-01"])
-    single_point_calculator = PerformanceMetricsCalculator(
+    single_point_calculator = PerformanceMetrics(
         initial_cash=10000.0,
         trade_log=[],
         portfolio_value_history=single_point_history,
@@ -349,7 +349,7 @@ if __name__ == "__main__":
     no_trade_dates = pd.to_datetime([
         "2023-01-01", "2023-01-02", "2023-01-03", "2023-01-04", "2023-01-05"
     ])
-    no_trade_calculator = PerformanceMetricsCalculator(
+    no_trade_calculator = PerformanceMetrics(
         initial_cash=10000.0,
         trade_log=[],
         portfolio_value_history=no_trade_history,
