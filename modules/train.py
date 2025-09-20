@@ -13,7 +13,8 @@ from modules.account import AccountManager # 帳戶管理
 from modules.broker import Broker # 經紀人
 from modules.trading_rules import TradingRules # 交易規則
 from modules.trading_environment import TradingEnvironment # 交易環境
-from modules.network import Transformer # 神經網路 (Transformer)
+from modules.network import PolicyValueNetwork # 神經網路 (PolicyValueNetwork)
+from modules.performance_metrics import PerformanceMetrics # 績效指標
 from modules.expert_feedback import ExpertFeedback # 專家回饋
 from modules.recoder import Recoder # 記錄器
 
@@ -37,8 +38,9 @@ class Trainer:
         self.trading_rules = TradingRules(self.hp)
         self.expert_feedback = ExpertFeedback(self.hp)
         self.recorder = Recoder(self.hp.log_dir, self.hp.tensorboard_log_dir)
+        self.performance_metrics = PerformanceMetrics()
 
-        # 載入數據
+        # 載入訓練數據
         train_data = self.data_loader.load_stocks(
             symbol=self.hp.symbol,
             start_date=self.hp.train_start_date,
@@ -48,8 +50,7 @@ class Trainer:
         # 這裡可以選擇是否對訓練數據進行增生
         augmented_train_data = self.data_augmentation.augment_data(train_data) if self.hp.use_data_augmentation else train_data
 
-        # 初始化交易環境
-        # 假設 action_space 和 observation_space 在 Hyperparameters 中定義
+        # 初始化訓練交易環境
         self.env = TradingEnvironment(
             data=augmented_train_data,
             dataprocess_module=self.data_processor,
@@ -64,14 +65,56 @@ class Trainer:
             mode="train"
         )
 
+        # 載入評估數據
+        eval_data = self.data_loader.load_stocks(
+            symbol=self.hp.symbol,
+            start_date=self.hp.test_start_date,
+            end_date=self.hp.test_end_date,
+            data_source=self.hp.data_source
+        )
+        # 初始化評估交易環境
+        self.eval_env = TradingEnvironment(
+            data=eval_data,
+            dataprocess_module=self.data_processor,
+            account_module=AccountManager(self.hp.initial_balance, self.hp.leverage), # 評估使用獨立的帳戶管理器
+            broker_module=Broker(self.hp),
+            trading_rules_module=TradingRules(self.hp),
+            expert_feedback_module=ExpertFeedback(self.hp),
+            action_space=self.hp.action_space,
+            observation_space=self.hp.observation_space,
+            initial_balance=self.hp.initial_balance,
+            look_back_window=self.hp.look_back_window,
+            mode="eval"
+        )
+
         # 初始化神經網路 (Policy-Value Network)
-        self.transformer = Transformer(
+        self.policy_value_network = PolicyValueNetwork(
             input_dim=self.hp.observation_space['shape'][0],
             action_dim=self.hp.action_space['n'],
             hidden_dim=self.hp.transformer_hidden_dim,
             num_heads=self.hp.transformer_num_heads,
             num_layers=self.hp.transformer_num_layers
         ).to(self.device)
+
+        # 初始化優化器
+        self.optimizer = optim.Adam(self.policy_value_network.parameters(), lr=self.hp.learning_rate)
+        # 學習率排程器 (可選)
+        self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
+
+        # 最佳模型保存相關
+        self.best_metric_value = -float('inf') # 用於追蹤最佳模型指標
+        self.best_model_path = None
+        self.current_episode = 0 # 用於檢查點和日誌記錄
+        # 初始化神經網路 (Policy-Value Network)
+        # 這裡的 self.transformer 應該改為 self.policy_value_network
+        # 由於之前的替換，這裡需要手動修正
+        # self.policy_value_network = PolicyValueNetwork(
+        #     input_dim=self.hp.observation_space['shape'][0],
+        #     action_dim=self.hp.action_space['n'],
+        #     hidden_dim=self.hp.transformer_hidden_dim,
+        #     num_heads=self.hp.transformer_num_heads,
+        #     num_layers=self.hp.transformer_num_layers
+        # ).to(self.device)
 
         # 初始化優化器
         self.optimizer = optim.Adam(self.transformer.parameters(), lr=self.hp.learning_rate)
@@ -90,6 +133,50 @@ class Trainer:
         # 經驗回放緩衝區
         self.buffer = [] # 儲存 (state, action, reward, next_state, done, log_prob, value)
 
+    def _evaluate_model(self, episode: int) -> Dict[str, float]:
+        """
+        評估當前模型在評估環境中的表現。
+
+        Args:
+            episode (int): 當前的訓練劇集數。
+
+        Returns:
+            Dict[str, float]: 包含評估指標的字典。
+        """
+        self.policy_value_network.eval() # 設置為評估模式
+        
+        state = self.eval_env.reset()
+        done = False
+        episode_rewards = []
+        actions_taken = []
+        
+        with torch.no_grad():
+            while not done:
+                state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
+                action_probs, _ = self.policy_value_network(state_tensor)
+                action = torch.argmax(action_probs, dim=-1).item() # 在評估時選擇確定性動作
+
+                next_state, reward, done, info = self.eval_env.step(action)
+                
+                episode_rewards.append(reward)
+                actions_taken.append(action)
+                state = next_state
+
+        # 計算績效指標
+        metrics = self.performance_metrics.calculate_metrics(
+            self.eval_env.account_module.history,
+            self.eval_env.data.index[-len(self.eval_env.account_module.history):] # 確保日期對齊
+        )
+        
+        # 記錄評估結果
+        self.recorder.log(f"Episode {episode + 1} Evaluation: Total Assets = {metrics.get('total_assets', 0):.2f}, Sharpe Ratio = {metrics.get('sharpe_ratio', 0):.4f}, Profit Factor = {metrics.get('profit_factor', 0):.4f}")
+        self.recorder.to_tensorboard(tag="eval/total_assets", value=metrics.get("total_assets", 0), step=episode)
+        self.recorder.to_tensorboard(tag="eval/sharpe_ratio", value=metrics.get("sharpe_ratio", 0), step=episode)
+        self.recorder.to_tensorboard(tag="eval/profit_factor", value=metrics.get("profit_factor", 0), step=episode)
+        
+        self.policy_value_network.train() # 恢復訓練模式
+        return metrics
+
     def _compute_advantages(self, rewards: list, values: list, dones: list) -> torch.Tensor:
         """
         計算廣義優勢估計 (Generalized Advantage Estimation, GAE)。
@@ -101,6 +188,45 @@ class Trainer:
             gae = delta + self.gamma * self.gae_lambda * (1 - dones[i]) * gae
             advantages.insert(0, gae)
         return torch.tensor(advantages, dtype=torch.float32, device=self.device)
+
+    def _save_checkpoint(self, episode: int, metrics: Dict[str, float]):
+        """
+        保存訓練檢查點。
+
+        Args:
+            episode (int): 當前的訓練劇集數。
+            metrics (Dict[str, float]): 當前評估的績效指標。
+        """
+        checkpoint_path = f"{self.hp.checkpoint_dir}/checkpoint_episode_{episode + 1}.pth"
+        torch.save({
+            'episode': episode,
+            'policy_value_network_state_dict': self.policy_value_network.state_dict(),
+            'optimizer_state_dict': self.optimizer.state_dict(),
+            'scheduler_state_dict': self.scheduler.state_dict() if self.scheduler else None,
+            'best_metric_value': self.best_metric_value,
+            'best_model_path': self.best_model_path,
+            'metrics': metrics
+        }, checkpoint_path)
+        self.recorder.log(f"檢查點已保存至 {checkpoint_path}")
+
+    def _save_best_model(self, episode: int, metrics: Dict[str, float]):
+        """
+        根據評估指標保存最佳模型。
+
+        Args:
+            episode (int): 當前的訓練劇集數。
+            metrics (Dict[str, float]): 當前評估的績效指標。
+        """
+        current_metric_value = metrics.get(self.hp.metric_for_best_model)
+        if current_metric_value is None:
+            self.recorder.log(f"警告: 無法找到指標 '{self.hp.metric_for_best_model}'。不保存最佳模型。")
+            return
+
+        if current_metric_value > self.best_metric_value:
+            self.best_metric_value = current_metric_value
+            self.best_model_path = f"{self.hp.model_save_dir}/best_model_episode_{episode + 1}.pth"
+            torch.save(self.policy_value_network.state_dict(), self.best_model_path)
+            self.recorder.log(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{self.hp.metric_for_best_model}' = {self.best_metric_value:.4f}")
 
     def _ppo_update(self):
         """
@@ -117,7 +243,7 @@ class Trainer:
 
         # 計算目標價值 (Target Value)
         with torch.no_grad():
-            _, next_values = self.transformer(torch.tensor(np.array(next_states[-1]), dtype=torch.float32, device=self.device).unsqueeze(0))
+            _, next_values = self.policy_value_network(torch.tensor(np.array(next_states[-1]), dtype=torch.float32, device=self.device).unsqueeze(0))
             next_values = next_values.squeeze(0)
             
             returns = torch.zeros_like(rewards, device=self.device)
@@ -146,7 +272,7 @@ class Trainer:
                 batch_advantages = advantages[batch_indices]
 
                 # 獲取當前策略的輸出
-                action_probs, values = self.transformer(batch_states)
+                action_probs, values = self.policy_value_network(batch_states)
                 values = values.squeeze(-1) # 確保 value 的形狀正確
 
                 dist = torch.distributions.Categorical(logits=action_probs)
@@ -168,7 +294,7 @@ class Trainer:
                 # 優化
                 self.optimizer.zero_grad()
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(self.transformer.parameters(), self.hp.max_grad_norm)
+                torch.nn.utils.clip_grad_norm_(self.policy_value_network.parameters(), self.hp.max_grad_norm)
                 self.optimizer.step()
 
         self.buffer.clear() # 清空緩衝區
@@ -178,6 +304,7 @@ class Trainer:
         執行訓練循環。
         """
         for episode in range(self.hp.num_episodes):
+            self.current_episode = episode # 更新當前劇集數
             state = self.env.reset()
             episode_rewards = []
             episode_log_probs = []
@@ -192,7 +319,7 @@ class Trainer:
 
             while not done:
                 state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-                action_probs, value = self.transformer(state_tensor)
+                action_probs, value = self.policy_value_network(state_tensor)
                 
                 dist = torch.distributions.Categorical(logits=action_probs)
                 action = dist.sample()
@@ -228,23 +355,26 @@ class Trainer:
                     break
             
             # 記錄每個劇集的結果
-            self.recorder.log(f"Episode {episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Balance = {self.account_manager.balance:.2f}, Total Assets = {self.account_manager.total_assets:.2f}")
+            self.recorder.log(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Balance = {self.account_manager.balance:.2f}, Total Assets = {self.account_manager.total_assets:.2f}")
             self.recorder.to_tensorboard(
-                tag="train/total_reward", value=total_reward, step=episode
+                tag="train/total_reward", value=total_reward, step=self.current_episode
             )
             self.recorder.to_tensorboard(
-                tag="train/final_balance", value=self.account_manager.balance, step=episode
+                tag="train/final_balance", value=self.account_manager.balance, step=self.current_episode
             )
             self.recorder.to_tensorboard(
-                tag="train/total_assets", value=self.account_manager.total_assets, step=episode
+                tag="train/total_assets", value=self.account_manager.total_assets, step=self.current_episode
             )
             # 記錄其他需要監控的指標
 
-            # 定期保存模型
-            if (episode + 1) % self.hp.save_interval == 0:
-                model_path = f"{self.hp.model_save_dir}/transformer_episode_{episode + 1}.pth"
-                torch.save(self.transformer.state_dict(), model_path)
-                self.recorder.log(f"Model saved to {model_path}")
+            # 定期評估模型
+            if (self.current_episode + 1) % self.hp.eval_interval == 0:
+                eval_metrics = self._evaluate_model(self.current_episode)
+                self._save_best_model(self.current_episode, eval_metrics)
+
+            # 定期保存檢查點
+            if self.hp.enable_checkpoint and (self.current_episode + 1) % self.hp.checkpoint_interval == 0:
+                self._save_checkpoint(self.current_episode, eval_metrics if 'eval_metrics' in locals() else {}) # 傳遞評估指標
 
         self.recorder.close()
 
@@ -258,6 +388,12 @@ if __name__ == "__main__":
             self.symbol = "AAPL"
             self.train_start_date = "2020-01-01"
             self.train_end_date = "2021-12-31"
+            self.test_start_date = "2022-01-01" # 新增
+            self.test_end_date = "2022-12-31" # 新增
+            self.metric_for_best_model = "total_assets" # 新增
+            self.eval_interval = 10 # 新增
+            self.checkpoint_dir = "checkpoints" # 新增
+            self.checkpoint_interval = 50 # 新增
             self.data_source = "csv" # 或 "postgresql"
             self.use_data_augmentation = False
             self.action_space = {'n': 3, 'actions': ['hold', 'buy', 'sell']} # 假設 0:hold, 1:buy, 2:sell
@@ -278,10 +414,12 @@ if __name__ == "__main__":
             self.ppo_entropy_coef = 0.01
             self.num_episodes = 1000
             self.rollout_length = 2048 # 每次 PPO 更新前收集的步數
-            self.save_interval = 100
+            self.save_interval = 100 # 這個參數現在可能不再直接用於模型保存，而是由 _save_best_model 和 _save_checkpoint 管理
             self.log_dir = "logs/train"
             self.tensorboard_log_dir = "runs/train"
             self.max_grad_norm = 0.5
+            self.enable_checkpoint = True # 新增
+            self.model_save_dir = "models" # 新增，用於保存最佳模型
 
     hp = MockHyperparameters()
     trainer = Trainer(hp)

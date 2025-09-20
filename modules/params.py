@@ -111,6 +111,15 @@ class Hyperparameters:
         "調整範圍": "[100, 10000]",
         "說明": "訓練的總劇集數。"
     })
+
+    # 檢查點與最佳模型保存參數
+    checkpoint_dir: str = field(default="checkpoints", metadata={
+        "說明": "檢查點保存的目錄。"
+    })
+    checkpoint_interval: int = field(default=50, metadata={
+        "調整範圍": "[10, 200]",
+        "說明": "每隔多少個劇集保存一次檢查點。"
+    })
     rollout_length: int = field(default=2048, metadata={
         "調整範圍": "[512, 4096]",
         "說明": "每次 PPO 更新前收集的步數。"
@@ -280,7 +289,15 @@ class Hyperparameters:
             expert_rules_json_path=args.expert_rules_json_path,
             # 帳戶參數
             initial_balance=args.initial_balance,
-            leverage=args.leverage
+            leverage=args.leverage,
+            # 評估參數
+            test_start_date=args.test_start_date,
+            test_end_date=args.test_end_date,
+            metric_for_best_model=args.metric_for_best_model,
+            eval_interval=args.eval_interval,
+            # 檢查點與最佳模型保存參數
+            checkpoint_dir=args.checkpoint_dir,
+            checkpoint_interval=args.checkpoint_interval
         )
 
     def __post_init__(self):
@@ -359,8 +376,15 @@ class Hyperparameters:
             raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
             raise ValueError("梯度裁剪最大範數必須在 0.1 到 1.0 之間。")
-        if not (500 <= self.self_play_iterations <= 5000):
-            raise ValueError("自我對弈迭代次數必須在 500 到 5000 之間。")
+        if not (1 <= self.eval_interval <= 100):
+            raise ValueError("評估間隔必須在 1 到 100 之間。")
+        if not (10 <= self.checkpoint_interval <= 200):
+            raise ValueError("檢查點保存間隔必須在 10 到 200 之間。")
+        if self.metric_for_best_model not in ["total_assets", "sharpe_ratio", "profit_factor"]:
+            raise ValueError("用於判斷最佳模型的指標必須是 'total_assets', 'sharpe_ratio' 或 'profit_factor'。")
+        # 移除 AlphaZero 相關的驗證，因為我們現在專注於 PPO
+        # if not (500 <= self.self_play_iterations <= 5000):
+        #     raise ValueError("自我對弈迭代次數必須在 500 到 5000 之間。")
         if not (10000 <= self.experience_replay_buffer_size <= 100000):
             raise ValueError("經驗回放緩衝區大小必須在 10000 到 100000 之間。")
         if not (0.0001 <= self.trading_cost <= 0.001):
@@ -440,7 +464,15 @@ if __name__ == "__main__":
             transformer_dim_feedforward = 512 # 新增預設值
             transformer_dropout_rate = 0.1 # 新增預設值
             initial_balance = 100000.0 # 新增預設值
-            leverage = 1.0 # 新增預設值
+            leverage = 1.0, # 新增預設值
+            # 評估參數
+            test_start_date = "2022-01-01",
+            test_end_date = "2022-12-31",
+            metric_for_best_model = "total_assets",
+            eval_interval = 10,
+            # 檢查點與最佳模型保存參數
+            checkpoint_dir = "checkpoints",
+            checkpoint_interval = 50
 
         args = MockArgs()
         params = Hyperparameters.from_args(args)
@@ -463,6 +495,12 @@ if __name__ == "__main__":
         print(f"Transformer Dropout 率: {params.transformer_dropout_rate}")
         print(f"初始資金: {params.initial_balance}")
         print(f"槓桿倍數: {params.leverage}")
+        print(f"測試開始日期: {params.test_start_date}")
+        print(f"測試結束日期: {params.test_end_date}")
+        print(f"最佳模型指標: {params.metric_for_best_model}")
+        print(f"評估間隔: {params.eval_interval}")
+        print(f"檢查點目錄: {params.checkpoint_dir}")
+        print(f"檢查點保存間隔: {params.checkpoint_interval}")
 
         # 測試無效參數
         # invalid_args = MockArgs()
