@@ -9,7 +9,7 @@ class NetworkBase(ABC, nn.Module):
     神經網路的抽象基類。
 
     所有具體的網路實現（如 ResNet, Transformer）都應繼承此類。
-    定義了網路必須實現的核心方法：forward 和 get_action。
+    定義了網路必須實現的核心方法：forward 和 get_policy_value。
     """
     def __init__(self, input_dim: int, num_actions: int):
         """
@@ -36,9 +36,9 @@ class NetworkBase(ABC, nn.Module):
         """
         pass
 
-    def get_action(self, state: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    def get_policy_value(self, state: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """
-        獲取動作。
+        獲取策略機率和狀態價值。
 
         Args:
             state (torch.Tensor): 輸入狀態張量。
@@ -46,9 +46,9 @@ class NetworkBase(ABC, nn.Module):
         Returns:
             Tuple[torch.Tensor, torch.Tensor]: 包含動作 (softmax 輸出)。
         """
-        action = self.forward(state)
+        action, value = self.forward(state)
         action = F.softmax(action, dim=-1)
-        return action
+        return action, value
 
 class PositionalEncoding(nn.Module):
     """
@@ -155,9 +155,11 @@ if __name__ == "__main__":
     transformer_model = Transformer(n_step=n_step, feature_dim=feature_dim, num_actions=num_actions, 
                                     num_encoder_layers=2, d_model=128, nhead=4, dim_feedforward=256, dropout_rate=0.1)
     dummy_state_transformer = torch.randn(1, n_step, feature_dim) 
-    policy_probs_trans = transformer_model.get_action(dummy_state_transformer)
-    print(f"Transformer 批次動作: {policy_probs_trans.shape}")
+    policy_probs_trans, value_trans = transformer_model.get_policy_value(dummy_state_transformer)
+    print(f"Transformer 策略機率形狀: {policy_probs_trans.shape}")
+    print(f"Transformer 狀態價值形狀: {value_trans.shape}")
     assert policy_probs_trans.shape == (1, num_actions)
+    assert value_trans.shape == (1, 1)
 
     # 測試批次輸入
     print("\n--- 測試批次輸入 ---")
@@ -165,6 +167,8 @@ if __name__ == "__main__":
     dummy_batch_state_resnet = torch.randn(batch_size, n_step, feature_dim)
     
     dummy_batch_state_transformer = torch.randn(batch_size, n_step, feature_dim)
-    policy_probs_batch_trans = transformer_model.get_action(dummy_batch_state_transformer)
-    print(f"Transformer 批次動作: {policy_probs_batch_trans.shape}")
+    policy_probs_batch_trans, value_batch_trans = transformer_model.get_policy_value(dummy_batch_state_transformer)
+    print(f"Transformer 批次策略機率形狀: {policy_probs_batch_trans.shape}")
+    print(f"Transformer 批次狀態價值形狀: {value_batch_trans.shape}")
     assert policy_probs_batch_trans.shape == (batch_size, num_actions)
+    assert value_batch_trans.shape == (batch_size, 1)
