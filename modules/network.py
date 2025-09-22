@@ -44,11 +44,11 @@ class NetworkBase(ABC, nn.Module):
             state (torch.Tensor): 輸入狀態張量。
 
         Returns:
-            Tuple[torch.Tensor, torch.Tensor]: 包含動作 (softmax 輸出)。
+            Tuple[torch.Tensor, torch.Tensor]: 包含動作機率 (softmax 輸出) 和狀態價值的元組。
         """
-        action, value = self.forward(state)
-        action = F.softmax(action, dim=-1)
-        return action, value
+        logits, value = self.forward(state) # forward 現在回傳 logits 和 value
+        policy_probs = F.softmax(logits, dim=-1) # 將 logits 轉換為機率
+        return policy_probs, value # 回傳機率和價值
 
 class PositionalEncoding(nn.Module):
     """
@@ -112,6 +112,8 @@ class Transformer(NetworkBase):
 
         # 策略頭
         self.action_head = nn.Linear(d_model, num_actions)
+        # 價值頭
+        self.value_head = nn.Linear(d_model, 1) # 輸出單一價值
 
 
     def forward(self, state: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -138,19 +140,18 @@ class Transformer(NetworkBase):
         output_features = transformer_output.mean(dim=1) # (batch_size, d_model)
 
         action = self.action_head(output_features)
+        value = self.value_head(output_features) # 計算狀態價值
 
-        return action
+        return action, value # 回傳 logits 和 value
 
 # 範例使用
 if __name__ == "__main__":
-    # 測試 ResNet
-    print("--- 測試 ResNet ---")
+    # 測試 Transformer
+    print("\n--- 測試 Transformer ---")
     n_step = 10 # 假設時間步長為 10
     feature_dim = 5 # 假設每個時間步有 5 個特徵
     num_actions = 3 # 買入/賣出/持有
 
-    # 測試 Transformer
-    print("\n--- 測試 Transformer ---")
     # Transformer 現在也處理 (batch, n_step, feature_dim)
     transformer_model = Transformer(n_step=n_step, feature_dim=feature_dim, num_actions=num_actions, 
                                     num_encoder_layers=2, d_model=128, nhead=4, dim_feedforward=256, dropout_rate=0.1)
@@ -159,16 +160,15 @@ if __name__ == "__main__":
     print(f"Transformer 策略機率形狀: {policy_probs_trans.shape}")
     print(f"Transformer 狀態價值形狀: {value_trans.shape}")
     assert policy_probs_trans.shape == (1, num_actions)
-    assert value_trans.shape == (1, 1)
+    assert value_trans.shape == (1, 1) # 確保價值形狀正確
 
     # 測試批次輸入
     print("\n--- 測試批次輸入 ---")
     batch_size = 4
-    dummy_batch_state_resnet = torch.randn(batch_size, n_step, feature_dim)
     
     dummy_batch_state_transformer = torch.randn(batch_size, n_step, feature_dim)
     policy_probs_batch_trans, value_batch_trans = transformer_model.get_policy_value(dummy_batch_state_transformer)
     print(f"Transformer 批次策略機率形狀: {policy_probs_batch_trans.shape}")
     print(f"Transformer 批次狀態價值形狀: {value_batch_trans.shape}")
     assert policy_probs_batch_trans.shape == (batch_size, num_actions)
-    assert value_batch_trans.shape == (batch_size, 1)
+    assert value_batch_trans.shape == (batch_size, 1) # 確保價值形狀正確
