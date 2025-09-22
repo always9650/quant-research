@@ -159,6 +159,14 @@ class Hyperparameters:
     complete_trade_type: Literal["buy_then_sell", "buy_sell_or_sell_buy"] = field(default="buy_then_sell", metadata={
         "說明": "完成交易的類型：'buy_then_sell' 表示必須先買後賣，'buy_sell_or_sell_buy' 表示買賣順序不限。"
     })
+    n_step: int = field(default=7, metadata={
+        "調整範圍": "[1, 60]",
+        "說明": "Transformer 模型輸入的時間步長 (序列長度)。"
+    })
+    feature_dim: int = field(default=66, metadata={
+        "調整範圍": "[1, 256]",
+        "說明": "Transformer 模型輸入的每個時間步的特徵維度。"
+    })
     action_space: List[Literal['sell', 'buy', 'hold']] = field(default_factory=lambda: ['sell', 'buy'], metadata={
         "說明": "交易環境支持的動作空間，可為 ['sell', 'buy'] 或 ['sell', 'hold', 'buy']。"
     })
@@ -297,7 +305,10 @@ class Hyperparameters:
             eval_interval=args.eval_interval,
             # 檢查點與最佳模型保存參數
             checkpoint_dir=args.checkpoint_dir,
-            checkpoint_interval=args.checkpoint_interval
+            checkpoint_interval=args.checkpoint_interval,
+            # Transformer 輸入參數
+            n_step=args.n_step,
+            feature_dim=args.feature_dim
         )
 
     def __post_init__(self):
@@ -306,18 +317,6 @@ class Hyperparameters:
         """
         if not (1 <= self.evaluation_interval <= 100):
             raise ValueError("評估間隔必須在 1 到 100 之間。")
-        if not (0.5 <= self.mcts_c_puct <= 2.0):
-            raise ValueError("MCTS 探索常數必須在 0.5 到 2.0 之間。")
-        if not (0.5 <= self.temperature_parameter <= 2.0):
-            raise ValueError("溫度參數必須在 0.5 到 2.0 之間。")
-        if not (0.9 <= self.discount_factor <= 0.999):
-            raise ValueError("折現因子必須在 0.9 到 0.999 之間。")
-        if not (0.0 <= self.annual_risk_free_rate <= 0.1):
-            raise ValueError("年化無風險利率必須在 0.0 到 0.1 之間。")
-        if not (1 <= self.max_negative_hold_threshold <= 10):
-            raise ValueError("Hold 閾值 1 必須在 1 到 10 之間。")
-        if not (1 <= self.max_positive_hold_threshold <= 20):
-            raise ValueError("Hold 閾值 2 必須在 1 到 20 之間。")
         if not (1e-4 <= self.learning_rate <= 1e-2):
             raise ValueError("學習率必須在 1e-4 到 1e-2 之間。")
         if not (10 <= self.lr_decay_step <= 500):
@@ -344,12 +343,6 @@ class Hyperparameters:
             raise ValueError("Transformer 注意力頭數必須在 1 到 8 之間。")
         if not (1 <= self.transformer_num_layers <= 6):
             raise ValueError("Transformer 編碼器層數必須在 1 到 6 之間。")
-        if not (2 <= self.transformer_num_encoder_layers <= 12):
-            raise ValueError("Transformer 編碼器層數必須在 2 到 12 之間。")
-        if not (128 <= self.transformer_d_model <= 512):
-            raise ValueError("Transformer 模型維度 (d_model) 必須在 128 到 512 之間。")
-        if not (4 <= self.transformer_nhead <= 16):
-            raise ValueError("Transformer 注意力頭數必須在 4 到 16 之間。")
         if not (256 <= self.transformer_dim_feedforward <= 1024):
             raise ValueError("Transformer 前饋網路隱藏層維度必須在 256 到 1024 之間。")
         if not (0.0 <= self.transformer_dropout_rate <= 0.5):
@@ -382,11 +375,6 @@ class Hyperparameters:
             raise ValueError("檢查點保存間隔必須在 10 到 200 之間。")
         if self.metric_for_best_model not in ["total_assets", "sharpe_ratio", "profit_factor"]:
             raise ValueError("用於判斷最佳模型的指標必須是 'total_assets', 'sharpe_ratio' 或 'profit_factor'。")
-        # 移除 AlphaZero 相關的驗證，因為我們現在專注於 PPO
-        # if not (500 <= self.self_play_iterations <= 5000):
-        #     raise ValueError("自我對弈迭代次數必須在 500 到 5000 之間。")
-        if not (10000 <= self.experience_replay_buffer_size <= 100000):
-            raise ValueError("經驗回放緩衝區大小必須在 10000 到 100000 之間。")
         if not (0.0001 <= self.trading_cost <= 0.001):
             raise ValueError("交易成本必須在 0.0001 到 0.001 之間。")
         if not (0.0001 <= self.slippage_rate <= 0.0005):
@@ -395,8 +383,6 @@ class Hyperparameters:
             raise ValueError("歷史步數必須在 1 到 60 之間。")
         if not (1 <= self.look_back_window <= 120):
             raise ValueError("回溯窗口大小必須在 1 到 120 之間。")
-        if not (1.0 <= self.value_normalization_factor <= 1000.0):
-            raise ValueError("價值歸一化因子必須在 1.0 到 1000.0 之間。")
         if self.crypto_freq not in ["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"]:
             raise ValueError("加密貨幣 K 線頻率必須是 '1MIN', '5MIN', '15MIN', '1HOUR', '1DAY' 或 '1WEEK'。")
         if self.settlement_times is not None:
@@ -421,19 +407,17 @@ class Hyperparameters:
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
         if not (1.0 <= self.leverage <= 100.0):
             raise ValueError("槓桿倍數必須在 1.0 到 100.0 之間。")
+        # 新增 n_step 和 feature_dim 的驗證
+        if not (1 <= self.n_step <= 60):
+            raise ValueError("時間步長 (n_step) 必須在 1 到 60 之間。")
+        if not (1 <= self.feature_dim <= 256):
+            raise ValueError("特徵維度 (feature_dim) 必須在 1 到 256 之間。")
 
 # 範例使用
 if __name__ == "__main__":
     try:
         # 模擬 argparse.Namespace
         class MockArgs:
-            mcts_simulations = 100
-            mcts_c_puct = 1.5
-            temperature_parameter = 1.2
-            mcts_tqdm = True
-            Epoch_tqdm = False
-            SelfPlay_tqdm = True
-            evaluate_tqdm = False # 新增 evaluate_tqdm
             learning_rate = 0.0002
             optimizer = "Adam"
             batch_size = 128
@@ -441,8 +425,6 @@ if __name__ == "__main__":
             l2_regularization_coefficient = 1e-4
             nn_layers = 8
             nn_hidden_units = 256
-            self_play_iterations = 1500
-            experience_replay_buffer_size = 60000
             experiment_name = "test_experiment"
             evaluation_interval = 5
             trading_cost = 0.0003
@@ -451,46 +433,45 @@ if __name__ == "__main__":
             complete_trade_type = "buy_then_sell"
             action_space = ['sell', 'buy']
             min_trade_size = 0.0005
-            value_normalization_factor = 10.0 # 新增預設值
             crypto_freq = "1DAY" # 新增預設值
             allow_day_trading = False
             allow_overnight_trading = True
             allow_funding_rate = False
             settlement_times = None # 新增預設值
             nn_model_type = "Transformer" # 新增預設值
-            transformer_num_encoder_layers = 4 # 新增預設值
-            transformer_d_model = 256 # 新增預設值
-            transformer_nhead = 8 # 新增預設值
+            transformer_hidden_dim = 256 # 使用 transformer_hidden_dim
+            transformer_num_heads = 8 # 使用 transformer_num_heads
+            transformer_num_layers = 4 # 使用 transformer_num_layers
             transformer_dim_feedforward = 512 # 新增預設值
             transformer_dropout_rate = 0.1 # 新增預設值
             initial_balance = 100000.0 # 新增預設值
-            leverage = 1.0, # 新增預設值
+            leverage = 1.0 # 新增預設值
             # 評估參數
-            test_start_date = "2022-01-01",
-            test_end_date = "2022-12-31",
-            metric_for_best_model = "total_assets",
-            eval_interval = 10,
+            test_start_date = "2022-01-01"
+            test_end_date = "2022-12-31"
+            metric_for_best_model = "total_assets"
+            eval_interval = 10
             # 檢查點與最佳模型保存參數
-            checkpoint_dir = "checkpoints",
+            checkpoint_dir = "checkpoints"
             checkpoint_interval = 50
+            # 新增 n_step 和 feature_dim
+            n_step = 7
+            feature_dim = 66
 
         args = MockArgs()
         params = Hyperparameters.from_args(args)
         print("超參數載入成功：")
-        print(f"MCTS 模擬次數: {params.mcts_simulations}")
         print(f"學習率: {params.learning_rate}")
         print(f"交易成本: {params.trading_cost}")
-        print(f"使用 tqdm: {params.mcts_tqdm}")
-        print(f"價值歸一化因子: {params.value_normalization_factor}")
         print(f"加密貨幣 K 線頻率: {params.crypto_freq}")
         print(f"允許當日沖銷: {params.allow_day_trading}")
         print(f"允許隔日沖銷: {params.allow_overnight_trading}")
         print(f"允許金費率: {params.allow_funding_rate}")
         print(f"結算時間: {params.settlement_times}")
         print(f"神經網路模型類型: {params.nn_model_type}")
-        print(f"Transformer 編碼器層數: {params.transformer_num_encoder_layers}")
-        print(f"Transformer 模型維度: {params.transformer_d_model}")
-        print(f"Transformer 注意力頭數: {params.transformer_nhead}")
+        print(f"Transformer 隱藏層維度: {params.transformer_hidden_dim}")
+        print(f"Transformer 注意力頭數: {params.transformer_num_heads}")
+        print(f"Transformer 編碼器層數: {params.transformer_num_layers}")
         print(f"Transformer 前饋網路維度: {params.transformer_dim_feedforward}")
         print(f"Transformer Dropout 率: {params.transformer_dropout_rate}")
         print(f"初始資金: {params.initial_balance}")
@@ -501,11 +482,8 @@ if __name__ == "__main__":
         print(f"評估間隔: {params.eval_interval}")
         print(f"檢查點目錄: {params.checkpoint_dir}")
         print(f"檢查點保存間隔: {params.checkpoint_interval}")
-
-        # 測試無效參數
-        # invalid_args = MockArgs()
-        # invalid_args.mcts_simulations = 300 # 這是有效範圍內的，不會觸發錯誤
-        # invalid_args.mcts_simulations = 30 # 這是無效範圍，會觸發錯誤
-        # invalid_params = Hyperparameters.from_args(invalid_args)
+        print(f"時間步長 (n_step): {params.n_step}")
+        print(f"特徵維度 (feature_dim): {params.feature_dim}")
+        
     except ValueError as e:
         print(f"參數錯誤: {e}")

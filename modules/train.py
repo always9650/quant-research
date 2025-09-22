@@ -13,7 +13,7 @@ from modules.account import AccountManager # 帳戶管理
 from modules.broker import Broker # 經紀人
 from modules.trading_rules import TradingRules # 交易規則
 from modules.trading_environment import TradingEnvironment # 交易環境
-from modules.network import PolicyValueNetwork # 神經網路 (PolicyValueNetwork)
+from modules.network import Transformer # 神經網路 (Transformer)
 from modules.performance_metrics import PerformanceMetrics # 績效指標
 from modules.expert_feedback import ExpertFeedback # 專家回饋
 from modules.recoder import Recoder # 記錄器
@@ -59,7 +59,8 @@ class Trainer:
             trading_rules_module=self.trading_rules,
             expert_feedback_module=self.expert_feedback,
             action_space=self.hp.action_space,
-            observation_space=self.hp.observation_space,
+            n_step=self.hp.n_step, # 傳遞 n_step
+            feature_dim=self.hp.feature_dim, # 傳遞 feature_dim
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
             mode="train"
@@ -81,19 +82,23 @@ class Trainer:
             trading_rules_module=TradingRules(self.hp),
             expert_feedback_module=ExpertFeedback(self.hp),
             action_space=self.hp.action_space,
-            observation_space=self.hp.observation_space,
+            n_step=self.hp.n_step, # 傳遞 n_step
+            feature_dim=self.hp.feature_dim, # 傳遞 feature_dim
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
             mode="eval"
         )
 
-        # 初始化神經網路 (Policy-Value Network)
-        self.policy_value_network = PolicyValueNetwork(
-            input_dim=self.hp.observation_space['shape'][0],
-            action_dim=self.hp.action_space['n'],
-            hidden_dim=self.hp.transformer_hidden_dim,
-            num_heads=self.hp.transformer_num_heads,
-            num_layers=self.hp.transformer_num_layers
+        # 初始化神經網路 (Transformer)
+        self.policy_value_network = Transformer(
+            n_step=self.hp.n_step,
+            feature_dim=self.hp.feature_dim,
+            num_actions=len(self.hp.action_space), # 動作空間的數量
+            num_encoder_layers=self.hp.transformer_num_layers,
+            d_model=self.hp.transformer_hidden_dim,
+            nhead=self.hp.transformer_num_heads,
+            dim_feedforward=self.hp.transformer_dim_feedforward,
+            dropout_rate=self.hp.transformer_dropout_rate
         ).to(self.device)
 
         # 初始化優化器
@@ -132,9 +137,10 @@ class Trainer:
         
         with torch.no_grad():
             while not done:
-                state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-                action_probs, _ = self.policy_value_network(state_tensor)
-                action = torch.argmax(action_probs, dim=-1).item() # 在評估時選擇確定性動作
+                # 將狀態重塑為 (1, n_step, feature_dim)
+                state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.n_step, self.hp.feature_dim)
+                action_logits, _ = self.policy_value_network(state_tensor)
+                action = torch.argmax(action_logits, dim=-1).item() # 在評估時選擇確定性動作
 
                 next_state, reward, done, info = self.eval_env.step(action)
                 
@@ -298,10 +304,11 @@ class Trainer:
             step_count = 0
 
             while not done:
-                state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-                action_probs, value = self.policy_value_network(state_tensor)
+                # 將狀態重塑為 (1, n_step, feature_dim)
+                state_tensor = torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.n_step, self.hp.feature_dim)
+                action_logits, value = self.policy_value_network(state_tensor)
                 
-                dist = torch.distributions.Categorical(logits=action_probs)
+                dist = torch.distributions.Categorical(logits=action_logits)
                 action = dist.sample()
                 log_prob = dist.log_prob(action)
 
@@ -368,20 +375,23 @@ if __name__ == "__main__":
             self.symbol = "AAPL"
             self.train_start_date = "2020-01-01"
             self.train_end_date = "2021-12-31"
-            self.test_start_date = "2022-01-01" # 新增
-            self.test_end_date = "2022-12-31" # 新增
-            self.metric_for_best_model = "total_assets" # 新增
-            self.eval_interval = 10 # 新增
-            self.checkpoint_dir = "checkpoints" # 新增
-            self.checkpoint_interval = 50 # 新增
-            self.data_source = "csv" # 或 "postgresql"
+            self.test_start_date = "2022-01-01"
+            self.test_end_date = "2022-12-31"
+            self.metric_for_best_model = "total_assets"
+            self.eval_interval = 10
+            self.checkpoint_dir = "checkpoints"
+            self.checkpoint_interval = 50
+            self.data_source = "csv"
             self.use_data_augmentation = False
-            self.action_space = {'n': 3, 'actions': ['hold', 'buy', 'sell']} # 假設 0:hold, 1:buy, 2:sell
-            self.observation_space = {'shape': (100,)} # 假設狀態向量長度為 100
+            self.action_space = ['hold', 'buy', 'sell'] # 動作空間列表
+            self.n_step = 7 # Transformer 輸入的時間步長
+            self.feature_dim = 66 # Transformer 輸入的每個時間步的特徵維度
             self.look_back_window = 30
             self.transformer_hidden_dim = 128
             self.transformer_num_heads = 4
             self.transformer_num_layers = 2
+            self.transformer_dim_feedforward = 512 # 新增 Transformer 前饋網路維度
+            self.transformer_dropout_rate = 0.1 # 新增 Transformer Dropout 率
             self.learning_rate = 1e-4
             self.lr_decay_step = 100
             self.lr_decay_gamma = 0.9
@@ -393,13 +403,13 @@ if __name__ == "__main__":
             self.ppo_value_loss_coef = 0.5
             self.ppo_entropy_coef = 0.01
             self.num_episodes = 1000
-            self.rollout_length = 2048 # 每次 PPO 更新前收集的步數
-            self.save_interval = 100 # 這個參數現在可能不再直接用於模型保存，而是由 _save_best_model 和 _save_checkpoint 管理
+            self.rollout_length = 2048
+            self.save_interval = 100
             self.log_dir = "logs/train"
             self.tensorboard_log_dir = "runs/train"
             self.max_grad_norm = 0.5
-            self.enable_checkpoint = True # 新增
-            self.model_save_dir = "models" # 新增，用於保存最佳模型
+            self.enable_checkpoint = True
+            self.model_save_dir = "models"
 
     hp = MockHyperparameters()
     trainer = Trainer(hp)

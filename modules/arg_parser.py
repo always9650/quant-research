@@ -95,6 +95,10 @@ def parse_args():
     parser.add_argument('--complete_trade_type', type=str, default=hp.complete_trade_type,
                         choices=["buy_then_sell", "buy_sell_or_sell_buy"],
                         help=hp_metadata["complete_trade_type"]["說明"] + f" (預設: {hp.complete_trade_type})")
+    parser.add_argument('--n_step', type=int, default=hp.n_step,
+                        help=hp_metadata["n_step"]["說明"] + f" (預設: {hp.n_step})")
+    parser.add_argument('--feature_dim', type=int, default=hp.feature_dim,
+                        help=hp_metadata["feature_dim"]["說明"] + f" (預設: {hp.feature_dim})")
     parser.add_argument('--action_space', nargs='+', type=str, default=hp.action_space,
                         choices=['sell', 'buy', 'hold'],
                         help=hp_metadata["action_space"]["說明"] + f" (預設: {hp.action_space})")
