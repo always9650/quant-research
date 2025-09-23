@@ -4,7 +4,6 @@ from typing import Dict, Any, Optional
 
 class TradingEnvironment:
     def __init__(self,
-                 dataprocess_module: Any, # Placeholder for dataprocess.py instance
                  account_module: Any,     # Placeholder for account.py instance
                  broker_module: Any,      # Placeholder for broker.py instance
                  trading_rules_module: Any, # Placeholder for trading_rules.py instance
@@ -19,7 +18,6 @@ class TradingEnvironment:
         初始化交易環境。
 
         Args:
-            dataprocess_module (Any): dataprocess.py 模組的實例，用於特徵提取。
             account_module (Any): account.py 模組的實例，用於帳戶管理。
             broker_module (Any): broker.py 模組的實例，用於交易執行。
             trading_rules_module (Any): trading_rules.py 模組的實例，用於交易規則檢查。
@@ -31,7 +29,6 @@ class TradingEnvironment:
             mode (str): 環境模式 ("train" 或 "evaluate")。
             data (Optional[pd.DataFrame]): 原始市場數據，包含 OHLCV 和其他原始特徵。
         """
-        self.dataprocess_module = dataprocess_module
         self.account_module = account_module
         self.broker_module = broker_module
         self.trading_rules_module = trading_rules_module
@@ -53,7 +50,7 @@ class TradingEnvironment:
 
     def set_data(self, data: pd.DataFrame):
         """
-        設置環境的數據並進行預處理。
+        設置環境的數據
 
         Args:
             data (pd.DataFrame): 原始市場數據。
@@ -89,7 +86,7 @@ class TradingEnvironment:
             # 如果數據已經用完，返回一個表示結束的狀態
             return np.zeros(self.observation_space['shape'])
 
-        current_market_data = self.processed_data.iloc[self.current_step]
+        current_market_data = self.data.iloc[self.current_step]
         account_info = self.account_module.get_account_info()
 
         # 將市場數據和帳戶信息結合為狀態
