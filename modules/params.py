@@ -1,6 +1,7 @@
 import argparse
 from dataclasses import dataclass, field
 from typing import Optional, Literal, List
+import os # 新增 os 模組
 
 @dataclass
 class Hyperparameters:
@@ -8,6 +9,16 @@ class Hyperparameters:
     儲存所有超參數的資料類別。
     """
     
+    # 系統運行模式
+    mode: Literal["train", "evaluate"] = field(default="train", metadata={"說明": "系統運行模式：'train' 或 'evaluate'。"})
+
+    # 訓練/評估數據參數
+    train_end_date: str = field(default='2022-01-01', metadata={"說明": "訓練數據的結束日期 (格式: YYYY-MM-DD)。"})
+    test_start_date: str = field(default='2022-01-01', metadata={"說明": "測試數據的開始日期 (格式: YYYY-MM-DD)。"})
+    train_valid_split_rate: float = field(default=0.7, metadata={"說明": "訓練數據中用於訓練和驗證的分割比例。"})
+    symbols: List[str] = field(default_factory=lambda: ['2330.TW'], metadata={"說明": "要載入的股票代碼列表。"})
+    train_single_stock: bool = field(default=True, metadata={"說明": "是否單股票訓練/評估模式。"})
+
     # 神經網路訓練參數
     learning_rate: float = field(default=0.001, metadata={
         "調整範圍": "[1e-4, 1e-2]",
@@ -298,8 +309,7 @@ class Hyperparameters:
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,
-            # 評估參數
-            test_start_date=args.test_start_date,
+            # 評估參數 (已存在，但需要確保從 args 傳入)
             test_end_date=args.test_end_date,
             metric_for_best_model=args.metric_for_best_model,
             eval_interval=args.eval_interval,
@@ -308,13 +318,26 @@ class Hyperparameters:
             checkpoint_interval=args.checkpoint_interval,
             # Transformer 輸入參數
             n_step=args.n_step,
-            feature_dim=args.feature_dim
+            feature_dim=args.feature_dim,
+            # 新增參數
+            mode=args.mode,
+            train_end_date=args.train_end_date,
+            test_start_date=args.test_start_date,
+            train_valid_split_rate=args.train_valid_split_rate,
+            symbols=args.symbols,
+            train_single_stock=args.train_single_stock,
         )
 
     def __post_init__(self):
         """
         初始化後驗證參數。
         """
+        if self.mode not in ["train", "evaluate"]:
+            raise ValueError("模式必須是 'train' 或 'evaluate'。")
+        if not (0.0 < self.train_valid_split_rate < 1.0):
+            raise ValueError("訓練/驗證分割比例必須在 0.0 到 1.0 之間。")
+        if not self.symbols:
+            raise ValueError("股票代碼列表不能為空。")
         if not (1 <= self.evaluation_interval <= 100):
             raise ValueError("評估間隔必須在 1 到 100 之間。")
         if not (1e-4 <= self.learning_rate <= 1e-2):
@@ -457,10 +480,45 @@ if __name__ == "__main__":
             # 新增 n_step 和 feature_dim
             n_step = 7
             feature_dim = 66
+            # 新增參數
+            mode = "train"
+            train_end_date = "2022-01-01"
+            train_valid_split_rate = 0.7
+            symbols = ['2330.TW']
+            train_single_stock = True
+            # PPO 參數
+            ppo_clip_epsilon = 0.2
+            ppo_gamma = 0.99
+            ppo_gae_lambda = 0.95
+            ppo_epochs = 10
+            ppo_mini_batch_size = 64
+            ppo_value_loss_coef = 0.5
+            ppo_entropy_coef = 0.01
+            # 訓練日誌與保存參數
+            num_episodes = 1000
+            rollout_length = 2048
+            save_interval = 100
+            log_dir = "logs/train"
+            tensorboard_log_dir = "runs/train"
+            max_grad_norm = 0.5
+            verbose = False
+            # 專家回饋參數
+            expert_reward_weight_profit_factor = 0.6
+            expert_reward_weight_rsi_signal = 0.4
+            expert_reward_weight_macd_cross_signal = 0.4
+            expert_rules_json_path = None
+            look_back_window = 30
+
 
         args = MockArgs()
         params = Hyperparameters.from_args(args)
         print("超參數載入成功：")
+        print(f"模式: {params.mode}")
+        print(f"訓練結束日期: {params.train_end_date}")
+        print(f"測試開始日期: {params.test_start_date}")
+        print(f"訓練/驗證分割比例: {params.train_valid_split_rate}")
+        print(f"股票代碼: {params.symbols}")
+        print(f"單股票訓練: {params.train_single_stock}")
         print(f"學習率: {params.learning_rate}")
         print(f"交易成本: {params.trading_cost}")
         print(f"加密貨幣 K 線頻率: {params.crypto_freq}")
