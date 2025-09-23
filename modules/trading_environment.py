@@ -4,7 +4,6 @@ from typing import Dict, Any, Optional
 
 class TradingEnvironment:
     def __init__(self,
-                 data: pd.DataFrame,
                  dataprocess_module: Any, # Placeholder for dataprocess.py instance
                  account_module: Any,     # Placeholder for account.py instance
                  broker_module: Any,      # Placeholder for broker.py instance
@@ -14,12 +13,12 @@ class TradingEnvironment:
                  observation_space: Dict[str, Any],
                  initial_balance: float = 100000,
                  look_back_window: int = 30,
-                 mode: str = "train"):
+                 mode: str = "train",
+                 data: Optional[pd.DataFrame] = None): # 將 data 設為可選參數
         """
         初始化交易環境。
 
         Args:
-            data (pd.DataFrame): 原始市場數據，包含 OHLCV 和其他原始特徵。
             dataprocess_module (Any): dataprocess.py 模組的實例，用於特徵提取。
             account_module (Any): account.py 模組的實例，用於帳戶管理。
             broker_module (Any): broker.py 模組的實例，用於交易執行。
@@ -30,8 +29,8 @@ class TradingEnvironment:
             initial_balance (float): 初始帳戶餘額。
             look_back_window (int): 觀察窗口大小，用於特徵計算。
             mode (str): 環境模式 ("train" 或 "evaluate")。
+            data (Optional[pd.DataFrame]): 原始市場數據，包含 OHLCV 和其他原始特徵。
         """
-        self.data = data.copy()
         self.dataprocess_module = dataprocess_module
         self.account_module = account_module
         self.broker_module = broker_module
@@ -43,33 +42,25 @@ class TradingEnvironment:
         self.look_back_window = look_back_window
         self.mode = mode
 
+        self.data: Optional[pd.DataFrame] = None 
+
         self.current_step = 0
-        self.processed_data = None
         self.state = None
         self.done = False
 
-        self._prepare_data()
+        if data is not None:
+            self.set_data(data) 
+
+    def set_data(self, data: pd.DataFrame):
+        """
+        設置環境的數據並進行預處理。
+
+        Args:
+            data (pd.DataFrame): 原始市場數據。
+        """
+        self.data = data.copy()
         self.reset()
 
-    def _prepare_data(self):
-        """
-        準備數據，包括特徵工程。
-        """
-        # 確保數據按日期排序
-        if 'date' in self.data.columns:
-            self.data = self.data.sort_values(by='date').reset_index(drop=True)
-        else:
-            raise ValueError("數據中必須包含 'date' 列。")
-
-        # 執行特徵工程
-        self.processed_data = self.dataprocess_module.process_data(self.data)
-
-        # 移除因 look_back_window 產生的 NaN 行
-        self.processed_data = self.processed_data.iloc[self.look_back_window - 1:].reset_index(drop=True)
-        self.data = self.data.iloc[self.look_back_window - 1:].reset_index(drop=True)
-
-        if self.processed_data.empty:
-            raise ValueError("經過特徵工程後數據為空，請檢查數據和 look_back_window 設置。")
 
     def reset(self) -> np.ndarray:
         """
@@ -91,7 +82,10 @@ class TradingEnvironment:
         Returns:
             np.ndarray: 當前環境狀態。
         """
-        if self.current_step >= len(self.processed_data):
+        if self.data is None or self.data.empty:
+            raise ValueError("processed_data 為空，請先調用 set_data() 方法設置數據並進行預處理。")
+
+        if self.current_step >= len(self.data):
             # 如果數據已經用完，返回一個表示結束的狀態
             return np.zeros(self.observation_space['shape'])
 
@@ -148,6 +142,9 @@ class TradingEnvironment:
         if self.done:
             raise RuntimeError("環境已結束，請調用 reset() 重置。")
 
+        if self.data is None or self.data.empty:
+            raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
+
         current_price_data = self.data.iloc[self.current_step]
         
         # 執行交易
@@ -172,7 +169,7 @@ class TradingEnvironment:
         self.current_step += 1
 
         # 判斷是否結束
-        self.done = (self.current_step >= len(self.processed_data)) or \
+        self.done = (self.current_step >= len(self.data)) or \
                     self.account_module.is_bankrupt() or \
                     self.trading_rules_module.should_terminate_episode(self.account_module) # 根據交易規則判斷是否結束
 
