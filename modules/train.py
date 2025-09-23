@@ -62,20 +62,6 @@ class Trainer:
         self.data_loader = DataLoader()
         self.data_augmentation = DataAugmentation()
         self.data_processor = DataProcessor(self.hp)
-        self.account_manager = AccountManager(self.hp.initial_balance, self.hp.leverage)
-        self.broker = Broker(self.hp)
-
-        settlement_times_obj = None
-        if self.hp.settlement_times:
-            settlement_times_obj = [time.fromisoformat(t) for t in self.hp.settlement_times]
-
-        self.trading_rules = TradingRules(
-            allow_day_trading=self.hp.allow_day_trading,
-            allow_swing_trading=self.hp.allow_overnight_trading,
-            manage_funding_rate=self.hp.allow_funding_rate,
-            funding_rate_settlement_times=settlement_times_obj
-        )
-        self.expert_feedback = ExpertFeedback(self.hp)
         self.recorder = Recoder(self.hp.log_dir, self.hp.tensorboard_log_dir)
         self.performance_metrics = PerformanceMetrics()
 
@@ -139,33 +125,19 @@ class Trainer:
         Args:
             mode (str): 環境模式 ("train" 或 "eval")。
         """
-        if mode == "train":
-            env_account_manager = self.account_manager
-            env_broker = self.broker
-            env_trading_rules = self.trading_rules
-            env_expert_feedback = self.expert_feedback
-            target_env = "env"
-            start_date = self.hp.train_start_date
-            end_date = self.hp.train_end_date
-        elif mode == "eval":
-            # 評估環境使用獨立的帳戶管理器、經紀人、交易規則和專家回饋
-            env_account_manager = AccountManager(self.hp.initial_balance, self.hp.leverage)
-            env_broker = Broker(self.hp)
-            settlement_times_obj = None
-            if self.hp.settlement_times:
-                settlement_times_obj = [time.fromisoformat(t) for t in self.hp.settlement_times]
-            env_trading_rules = TradingRules(
-                allow_day_trading=self.hp.allow_day_trading,
-                allow_swing_trading=self.hp.allow_overnight_trading,
-                manage_funding_rate=self.hp.allow_funding_rate,
-                funding_rate_settlement_times=settlement_times_obj
-            )
-            env_expert_feedback = ExpertFeedback(self.hp)
-            target_env = "eval_env"
-            start_date = self.hp.test_start_date
-            end_date = self.hp.test_end_date
-        else:
-            raise ValueError(f"無效的環境模式: {mode}")
+        env_account_manager = AccountManager(self.hp.initial_balance, self.hp.leverage)
+        env_broker = Broker(self.hp)
+        settlement_times_obj = None
+        if self.hp.settlement_times:
+            settlement_times_obj = [time.fromisoformat(t) for t in self.hp.settlement_times]
+        env_trading_rules = TradingRules(
+            allow_day_trading=self.hp.allow_day_trading,
+            allow_swing_trading=self.hp.allow_overnight_trading,
+            manage_funding_rate=self.hp.allow_funding_rate,
+            funding_rate_settlement_times=settlement_times_obj
+        )
+        env_expert_feedback = ExpertFeedback(self.hp)
+        target_env = "env" if mode == "train"  else "eval_env"
 
         # 創建 TradingEnvironment 實例，但不傳入 data
         # data 將在訓練或評估循環中動態設置
