@@ -7,7 +7,10 @@ from datetime import time
 
 # 假設這些模組已經存在或將被創建
 from modules.params import Hyperparameters # 超參數管理
-from modules.load_data import DataLoader, split_df_by_date, split_df_by_rate # 數據載入
+from modules.load_data import (DataLoader, 
+                               split_df_by_date, 
+                               split_df_by_rate, 
+                               padding_by_date) # 數據載入
 from modules.data_augmentation import DataAugmentation # 資料增生
 from modules.dataprocess import DataProcessor # 特徵工程
 from modules.account import AccountManager # 帳戶管理
@@ -181,59 +184,135 @@ class Trainer:
         }, checkpoint_path)
         self.recorder.log(f"檢查點已保存至 {checkpoint_path}")
 
-    def _prepare_episode_data(self, episode: int):
+    def _augment_and_split_single_stock_data(self, stock_data: pd.DataFrame, end_date: str, start_date: Optional[str] = None) -> pd.DataFrame:
         """
-        根據訓練模式準備每個劇集的數據（單股票或多股票）。
-        處理數據載入、增生和訓練/驗證分割。
+        對單一股票數據進行增生（如果啟用）和按日期分割。
 
         Args:
-            episode (int): 當前的訓練劇集數。
+            stock_data (pd.DataFrame): 原始股票數據。
+            end_date (str): 分割數據的結束日期。
+            start_date (Optional[str]): 分割數據的開始日期，僅在評估模式下使用。
 
         Returns:
-            tuple: 包含 train_data 和 valid_data 的元組。
+            pd.DataFrame: 處理後的股票數據。
         """
-        train_data = None
-        valid_data = None
-
-        if self.hp.train_single_stock:
-            # 單股票訓練模式，每個 episode 隨機選擇一個股票進行訓練
-            selected_symbol = random.choice(list(self.all_stocks_data.keys()))
-            current_stock_data = self.all_stocks_data[selected_symbol]
-            if current_stock_data.empty:
-                self.recorder.log(f"警告: 股票 {selected_symbol} 在訓練日期範圍內沒有數據，跳過此劇集。")
-                return None, None
-            
-            # 資料增生
-            augmented_data = self.data_augmentation.augment_data(current_stock_data)
-            
-            # 資料分割
-            train_data = split_df_by_date(augmented_data, end=self.hp.train_end_date, column_name="Date")
-            df_train, valid_data = split_df_by_rate(df_train, self.hp.train_valid_split_rate)
+        if self.hp.use_data_augmentation and self.hp.mode == "train":
+            augmented_data = self.data_augmentation.augment_data(stock_data)
         else:
-            # 多股票訓練模式，將所有股票數據合併
-            combined_train_data = {}
-            for symbol, data in self.all_stocks_data.items():
-                if data.empty:
-                    self.recorder.log(f"警告: 股票 {symbol} 在訓練日期範圍內沒有數據，將跳過。")
-                    continue
-                combined_train_data[symbol] = data
-            
-            if not combined_train_data:
-                raise ValueError("在訓練日期範圍內沒有可用的多股票數據。")
+            augmented_data = stock_data
 
-            train_data = combined_train_data
-            
-            # 為多股票評估環境準備數據
-            combined_eval_data = {}
-            for symbol, data in self.all_stocks_data.items():
-                stock_data = data.loc[self.hp.test_start_date:self.hp.test_end_date]
-                if stock_data.empty:
-                    self.recorder.log(f"警告: 股票 {symbol} 在評估日期範圍內沒有數據，將跳過。")
-                    continue
-                combined_eval_data[symbol] = stock_data
-            valid_data = combined_eval_data
+        if self.hp.mode == "train":
+            split_data = split_df_by_date(augmented_data, end=end_date, column_name="Date")
+        elif self.hp.mode == "evaluate":
+            split_data = split_df_by_date(augmented_data, start=start_date, column_name="Date")
+        else:
+            raise ValueError(f"不支援的模式: {self.hp.mode}")
         
+        return split_data
+
+    def _get_train_valid_data_for_symbol(self, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """
+        為訓練模式下單一股票準備訓練和驗證數據。
+
+        Args:
+            symbol (str): 股票代碼。
+
+        Returns:
+            tuple[pd.DataFrame, pd.DataFrame]: 訓練數據和驗證數據。
+        """
+        current_stock_data = self.all_stocks_data[symbol]
+        split_data = self._augment_and_split_single_stock_data(current_stock_data, end_date=self.hp.train_end_date)
+        train_data, valid_data = split_df_by_rate(split_data, self.hp.train_valid_split_rate)
         return train_data, valid_data
+
+    def _get_test_data_for_symbol(self, symbol: str) -> pd.DataFrame:
+        """
+        為評估模式下單一股票準備測試數據。
+
+        Args:
+            symbol (str): 股票代碼。
+
+        Returns:
+            pd.DataFrame: 測試數據。
+        """
+        current_stock_data = self.all_stocks_data[symbol]
+        test_data = self._augment_and_split_single_stock_data(current_stock_data, start_date=self.hp.test_start_date, end_date="") # end_date 在此處不使用
+        return test_data
+
+    def _prepare_single_stock_split(self, iteration_index: int) -> tuple[Any, Any]:
+        """
+        準備單一股票的數據分割，用於訓練或評估。
+
+        Args:
+            iteration_index (int): 當前迭代的索引，用於評估模式下選擇股票。
+
+        Returns:
+            tuple[Any, Any]: 訓練數據和驗證數據（訓練模式），或測試數據（評估模式）。
+        """
+        if self.hp.mode == "train":
+            selected_symbol = random.choice(list(self.all_stocks_data.keys()))
+            train_data, valid_data = self._get_train_valid_data_for_symbol(selected_symbol)
+            return train_data, valid_data
+        elif self.hp.mode == "evaluate":
+            selected_symbol = list(self.all_stocks_data.keys())[iteration_index]
+            test_data = self._get_test_data_for_symbol(selected_symbol)
+            return test_data, None
+        else:
+            raise ValueError(f"不支援的模式: {self.hp.mode}")
+
+    def _prepare_multi_stock_split(self) -> tuple[Any, Any]:
+        """
+        準備多股票的數據分割，用於訓練或評估。
+
+        Returns:
+            tuple[Any, Any]: 訓練數據和驗證數據（訓練模式），或測試數據（評估模式）。
+        """
+        if self.hp.mode == "train":
+            train_data = {}
+            valid_data = {}
+            for symbol in self.all_stocks_data.keys():
+                train_df, valid_df = self._get_train_valid_data_for_symbol(symbol)
+                train_data[symbol] = train_df
+                valid_data[symbol] = valid_df
+            
+            train_data = padding_by_date(train_data)
+            valid_data = padding_by_date(valid_data)
+            return train_data, valid_data
+        elif self.hp.mode == "evaluate":
+            test_data = {}
+            for symbol in self.all_stocks_data.keys():
+                test_df = self._get_test_data_for_symbol(symbol)
+                test_data[symbol] = test_df
+            
+            test_data = padding_by_date(test_data)
+            return test_data, None
+        else:
+            raise ValueError(f"不支援的模式: {self.hp.mode}")
+
+    def _get_data_split(self, iter_n: int) -> Any:
+        """
+        處理數據載入、增生和分割。
+        根據訓練模式和單一/多股票設定，生成訓練/驗證或測試數據。
+
+        Args:
+            iter_n (int): 迭代次數，通常為劇集數或評估股票數。
+
+        Yields:
+            Any: 準備好的數據。在訓練模式下為 (train_data, valid_data)，在評估模式下為 test_data。
+        """
+        for i in range(iter_n):
+            if self.hp.train_single_stock:
+                data, valid_data = self._prepare_single_stock_split(i)
+                if self.hp.mode == "train":
+                    yield data, valid_data
+                elif self.hp.mode == "evaluate":
+                    yield data
+            else:
+                data, valid_data = self._prepare_multi_stock_split()
+                if self.hp.mode == "train":
+                    yield data, valid_data
+                elif self.hp.mode == "evaluate":
+                    yield data
 
     def _update_environment_data(self, train_data: Any, valid_data: Any):
         """
@@ -484,12 +563,11 @@ class Trainer:
         if self.hp.mode == "evaluate":
             self.evaluate()
             return
-
-        for episode in range(self.hp.num_episodes):
-            self.current_episode = episode # 更新當前劇集數
+        self.current_episode += 0
+        for train_data, valid_data in self._get_data_split(self.hp.num_episodes):
             
-            train_data, valid_data = self._prepare_episode_data(episode)
-            if train_data is None and valid_data is None:
+            if train_data is None or valid_data is None: # 檢查任一數據為空
+                self.recorder.log(f"警告: Episode {self.current_episode} 訓練或驗證數據準備失敗，跳過此劇集。")
                 continue # 如果沒有數據，跳過此劇集
             self._update_environment_data(train_data, valid_data)
             
@@ -541,6 +619,8 @@ class Trainer:
             if self.hp.enable_checkpoint and (self.current_episode + 1) % self.hp.checkpoint_interval == 0:
                 self._save_checkpoint(self.current_episode, eval_metrics)
 
+            self.current_episode += 1
+            
         self.recorder.close()
 
     def evaluate(self, training_episode: Optional[int] = None) -> Dict[str, float]:
@@ -552,8 +632,18 @@ class Trainer:
 
         self.policy_value_network.eval() # 設置為評估模式
         
-        for episode in range(self.hp.eval_num_episodes): # 使用 eval_num_episodes
-            state = self.eval_env.reset()
+        if self.hp.mode == "evaluate":
+            iteratation_data = self._get_data_split(len(self.all_stocks_data))
+        else:
+            iteratation_data = range(1)
+        
+        for valid_data in iteratation_data: 
+
+            if self.hp.mode == "evaluate":
+                self.eval_env.set_data(valid_data)
+            else:
+                state = self.eval_env.reset()
+
             done = False
             episode_rewards = []
             actions_taken = []
