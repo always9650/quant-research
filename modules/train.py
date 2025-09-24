@@ -637,7 +637,7 @@ class Trainer:
         else:
             iteratation_data = range(1)
         
-        for valid_data in iteratation_data: 
+        for episode, valid_data in enumerate(iteratation_data): 
 
             if self.hp.mode == "evaluate":
                 self.eval_env.set_data(valid_data)
