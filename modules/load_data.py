@@ -7,30 +7,27 @@ from sqlalchemy.engine.base import Engine
 from sqlalchemy import create_engine, inspect
 from typing import Dict, Any, Optional
 from collections import Counter
+from modules.params import Hyperparameters # 導入 Hyperparameters
 
 def parse_date(date_str):
     try:
-        # 嘗試解析為 Unix Timestamp（毫秒）
         return pd.to_datetime(date_str, unit='ms')
     except ValueError:
         try:
-            # 嘗試解析為字串格式的日期時間
             return pd.to_datetime(date_str)
         except ValueError:
-            # 如果都無法解析，返回 NaT
             return pd.NaT
 
 class DataLoader:
     """
     負責從數據源載入原始市場數據。
-
-    此類別提供連接數據庫、執行查詢和載入數據的方法。
-    目前為抽象實現，需根據實際數據庫類型進行調整。
     """
 
-    def __init__(self, crypto_freq: str = "1DAY"):
+    def __init__(self, hyperparameters: Hyperparameters):
         """
         初始化數據載入器。
+        Args:
+            hyperparameters (Hyperparameters): 超參數實例，包含數據庫連接資訊和 crypto_freq。
         """
         load_dotenv()
         self.IP = os.getenv('psql_ip')
@@ -38,7 +35,7 @@ class DataLoader:
         self.USER = os.getenv('psql_user')
         self.PSWORD = os.getenv('psql_psword')
         self.engine = None
-        self.crypto_freq = crypto_freq
+        self.crypto_freq = hyperparameters.crypto_freq
         self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
         self.table_name_to_engine_map: Dict[str, str] = {}
         self._initialize_table_names()
@@ -46,10 +43,9 @@ class DataLoader:
     def _connect_db(self, dataset: str) -> Engine:
         """
         建立與數據庫的連接。
-
-        Returns:
-            Engine: SQLAlchemy 引擎對象。
         """
+        if not all([self.IP, self.PORT, self.USER, self.PSWORD]):
+            raise ValueError("數據庫連接參數 (IP, PORT, USER, PSWORD) 未完整配置。")
         return create_engine(
             f'postgresql://{self.USER}:{self.PSWORD}@{self.IP}:{self.PORT}/{dataset}', echo=False)
 
@@ -75,7 +71,7 @@ class DataLoader:
                 for table_name in table_names:
                     self.table_name_to_engine_map[table_name] = engine_name
             except Exception as e:
-                print(f"無法連接到資料庫 '{engine_name}' 或獲取表名: {e}")
+                print(f"警告: 無法連接到資料庫 '{engine_name}' 或獲取表名: {e}")
 
     def get_stock_OHLC(self, engine: Engine, stock: str) -> pd.DataFrame:
         """Fetches stock price from dataset. """
@@ -142,22 +138,12 @@ class DataLoader:
 def split_df_by_date(df: pd.DataFrame, start=None, end=None, column_name='date') -> pd.DataFrame:
     """
     Splits a DataFrame by date range.
-
-    Parameters:
-        df (pd.DataFrame): Input DataFrame.
-        start (str or datetime.date): Start date.
-        end (str or datetime.date): End date.
-
-    Returns:
-        pd.DataFrame: DataFrame split by date range.
     """
-    # Ensure dates are in datetime format
     if isinstance(start, str):
         start = pd.to_datetime(start)
     if isinstance(end, str):
         end = pd.to_datetime(end)
 
-    # Split DataFrame by date range
     if start and end:
         df_split = df[(df[column_name] >= start) & (df[column_name] <= end)]
     elif start:
@@ -176,10 +162,10 @@ def split_df_by_rate(df: pd.DataFrame, rate: float) -> tuple[pd.DataFrame, pd.Da
 
     return df_train , df_test
 
-def split_train_valid_test_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    df_train = split_df_by_date(df, end='2022-01-01', column_name="Date")
-    df_test = split_df_by_date(df, start='2022-01-01', column_name="Date")
-    df_train, df_valid = split_df_by_rate(df_train, 0.7)
+def split_train_valid_test_data(df: pd.DataFrame, train_end_date: str, test_start_date: str, train_valid_split_rate: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    df_train_full = split_df_by_date(df, end=train_end_date, column_name="Date")
+    df_test = split_df_by_date(df, start=test_start_date, column_name="Date")
+    df_train, df_valid = split_df_by_rate(df_train_full, train_valid_split_rate)
     return df_train, df_valid, df_test
 
 def infer_common_freq(dfs):
@@ -192,20 +178,16 @@ def infer_common_freq(dfs):
         delta = df['Date'].diff().dropna()
         all_deltas.extend(delta)
 
-    # 統計最常見的時間間隔
     counter = Counter(all_deltas)
     most_common = counter.most_common(1)[0][0]
     return pd.tseries.frequencies.to_offset(most_common).freqstr
 
 def padding_by_date(dfs):
-    # 確保 datetime 格式
     for df in dfs:
         df['Date'] = pd.to_datetime(df['Date'])
 
-    # 推斷最合適的 freq
     freq = infer_common_freq(dfs)
 
-    # 計算共同可用的日期範圍
     start_date = max(df['Date'].min() for df in dfs)
     end_date = min(df['Date'].max() for df in dfs)
 
@@ -217,7 +199,7 @@ def padding_by_date(dfs):
     padded_arrays = []
     for df in dfs:
         df = df.sort_values('Date')
-        df = df.groupby('Date').first().copy()  # <- 解決重複 index 問題
+        df = df.groupby('Date').first().copy()
         df = df.reindex(common_dates)
         df.index.name = 'Date'
         df = df.reset_index()
@@ -232,14 +214,31 @@ def padding_by_date(dfs):
 
     return data_padding
 
-# 範例使用 (需要根據實際數據庫配置和數據庫驅動進行修改)
+# 範例使用
 if __name__ == "__main__":
-
-    print("--- 測試 DataLoader ---")
-    # 為了測試，這裡假設 crypto_freq 為 "1DAY"
-    data_loader = DataLoader(crypto_freq="1DAY")
+    from modules.params import Hyperparameters # 導入 Hyperparameters
+    hp = Hyperparameters(crypto_freq="1DAY", psql_ip="localhost", psql_port="5432", psql_user="user", psql_psword="password") # 模擬超參數
+    data_loader = DataLoader(hyperparameters=hp)
     
     symbols_to_load = ["2330TW", "BTCUSDT", "mock_file.csv"]
     for df, symbol in data_loader.load_stocks(symbols_to_load):
         print(f"\n載入的 {symbol} 數據:")
         print(df.head())
+
+    # 測試 split_train_valid_test_data
+    print("\n--- 測試 split_train_valid_test_data ---")
+    # 創建一個模擬的 OHLCV DataFrame
+    data = {
+        'Date': pd.to_datetime(pd.date_range(start='2021-01-01', periods=100, freq='D')),
+        'Open': np.random.rand(100) * 100 + 100,
+        'High': np.random.rand(100) * 10 + 195,
+        'Low': np.random.rand(100) * 10 + 180,
+        'Close': np.random.rand(100) * 15 + 185,
+        'Volume': np.random.randint(1000, 5000, 100)
+    }
+    df_raw = pd.DataFrame(data)
+
+    train_df, valid_df, test_df = split_train_valid_test_data(df_raw, '2022-01-01', '2022-01-01', 0.7)
+    print(f"訓練數據形狀: {train_df.shape}")
+    print(f"驗證數據形狀: {valid_df.shape}")
+    print(f"測試數據形狀: {test_df.shape}")

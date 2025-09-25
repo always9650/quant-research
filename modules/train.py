@@ -2,35 +2,28 @@ import torch
 import torch.optim as optim
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Optional
-from datetime import time
+from typing import Dict, Any, Optional, List
+import random
 
-# 假設這些模組已經存在或將被創建
-from modules.params import Hyperparameters # 超參數管理
+from modules.params import Hyperparameters
 from modules.load_data import (DataLoader, 
                                split_df_by_date, 
                                split_df_by_rate, 
-                               padding_by_date) # 數據載入
-from modules.data_augmentation import DataAugmentation # 資料增生
-from modules.dataprocess import DataProcessor # 特徵工程
-from modules.account import AccountManager # 帳戶管理
-from modules.broker import Broker # 經紀人
-from modules.trading_rules import TradingRules # 交易規則
-from modules.trading_environment import TradingEnvironment # 交易環境
-from modules.network import Transformer # 神經網路 (Transformer)
-from modules.performance_metrics import PerformanceMetrics # 績效指標
-from modules.expert_feedback import ExpertFeedback # 專家回饋
-from modules.recoder import Recoder # 記錄器
-import random # 新增 random 模組
+                               split_train_valid_test_data, # 導入新的分割函數
+                               padding_by_date)
+from modules.data_augmentation import DataAugmentation
+from modules.dataprocess import DataProcessor
+from modules.account import AccountManager
+from modules.broker import Broker
+from modules.trading_rules import TradingRules
+from modules.trading_environment import TradingEnvironment
+from modules.network import Transformer
+from modules.performance_metrics import PerformanceMetrics
+from modules.expert_feedback import ExpertFeedback
+from modules.recoder import Recoder
 
 class Trainer:
     def __init__(self, hyperparameters: Hyperparameters):
-        """
-        初始化訓練器。
-
-        Args:
-            hyperparameters (Hyperparameters): 超參數實例。
-        """
         self.hp = hyperparameters
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -39,10 +32,8 @@ class Trainer:
         self._initialize_ppo_parameters()
         self._initialize_tracking_variables()
 
-        # 載入所有股票數據
-        self._load_all_stock_data()
+        self._load_and_process_all_stock_data() # 更新數據載入和預處理流程
 
-        # 根據模式初始化環境
         self.env: Optional[TradingEnvironment] = None
         self.eval_env: Optional[TradingEnvironment] = None
 
@@ -54,24 +45,20 @@ class Trainer:
             # 在評估模式下，載入模型
             if self.hp.model_path:
                 self.policy_value_network.load_state_dict(torch.load(self.hp.model_path, map_location=self.device))
-                self.recorder.log(f"已載入模型: {self.hp.model_path}")
+                self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
             else:
-                self.recorder.log("警告: 評估模式未提供模型路徑。")
+                self.recorder.log_text("警告: 評估模式未提供模型路徑。")
 
     def _initialize_core_modules(self):
-        """
-        初始化核心模組，例如數據載入、數據處理、帳戶管理等。
-        """
-        self.data_loader = DataLoader()
-        self.data_augmentation = DataAugmentation()
+        self.data_loader = DataLoader(self.hp)
+        self.data_augmentation = DataAugmentation(self.hp)
         self.data_processor = DataProcessor(self.hp)
-        self.recorder = Recoder(self.hp.log_dir, self.hp.tensorboard_log_dir)
-        self.performance_metrics = PerformanceMetrics()
+        self.recorder = Recoder(self.hp)
+        # PerformanceMetrics 的初始化需要 Buy, Sell, Hold 常量，這些來自 TradingEnvironment
+        # 因此在創建環境後再初始化 PerformanceMetrics
+        self.performance_metrics: Optional[PerformanceMetrics] = None
 
     def _initialize_network_and_optimizer(self):
-        """
-        初始化神經網路和優化器。
-        """
         self.policy_value_network = Transformer(
             n_step=self.hp.n_step,
             feature_dim=self.hp.feature_dim,
@@ -87,9 +74,6 @@ class Trainer:
         self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
 
     def _initialize_ppo_parameters(self):
-        """
-        初始化 PPO 相關參數。
-        """
         self.clip_epsilon = self.hp.ppo_clip_epsilon
         self.gamma = self.hp.ppo_gamma
         self.gae_lambda = self.hp.ppo_gae_lambda
@@ -99,25 +83,22 @@ class Trainer:
         self.entropy_coef = self.hp.ppo_entropy_coef
 
     def _initialize_tracking_variables(self):
-        """
-        初始化用於追蹤訓練進度和最佳模型的變數。
-        """
-        self.buffer = [] # 儲存 (state, action, reward, next_state, done, log_prob, value)
+        self.buffer = []
         self.best_metric_value = -float('inf')
         self.best_model_path = ""
 
-    def _load_all_stock_data(self):
+    def _load_and_process_all_stock_data(self):
         """
-        載入所有股票數據。
+        載入所有股票數據並進行預處理。
         """
-        self.all_stocks_data = {}
+        self.raw_stocks_data = {}
         for df, symbol in self.data_loader.load_stocks(self.hp.symbols):
-            self.all_stocks_data[symbol] = df
-            if self.all_stocks_data[symbol].empty:
-                self.recorder.log(f"警告: 股票 {symbol} 的數據為空。")
-                del self.all_stocks_data[symbol]
+            self.raw_stocks_data[symbol] = df
+            if self.raw_stocks_data[symbol].empty:
+                self.recorder.log_text(f"警告: 股票 {symbol} 的數據為空。")
+                del self.raw_stocks_data[symbol]
         
-        if not self.all_stocks_data:
+        if not self.raw_stocks_data:
             raise ValueError("沒有可用的股票數據進行訓練或評估。")
 
     def _create_environment(self, mode: str):
@@ -211,31 +192,13 @@ class Trainer:
         return split_data
 
     def _get_train_valid_data_for_symbol(self, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """
-        為訓練模式下單一股票準備訓練和驗證數據。
-
-        Args:
-            symbol (str): 股票代碼。
-
-        Returns:
-            tuple[pd.DataFrame, pd.DataFrame]: 訓練數據和驗證數據。
-        """
-        current_stock_data = self.all_stocks_data[symbol]
+        current_stock_data = self.raw_stocks_data[symbol]
         split_data = self._augment_and_split_single_stock_data(current_stock_data, end_date=self.hp.train_end_date)
         train_data, valid_data = split_df_by_rate(split_data, self.hp.train_valid_split_rate)
         return train_data, valid_data
 
     def _get_test_data_for_symbol(self, symbol: str) -> pd.DataFrame:
-        """
-        為評估模式下單一股票準備測試數據。
-
-        Args:
-            symbol (str): 股票代碼。
-
-        Returns:
-            pd.DataFrame: 測試數據。
-        """
-        current_stock_data = self.all_stocks_data[symbol]
+        current_stock_data = self.raw_stocks_data[symbol]
         test_data = self._augment_and_split_single_stock_data(current_stock_data, start_date=self.hp.test_start_date, end_date="") # end_date 在此處不使用
         return test_data
 
@@ -378,14 +341,14 @@ class Trainer:
             value = torch.mean(value, dim=0, keepdim=True)
 
         if is_eval:
-            action = torch.argmax(action_logits, dim=-1) # 在評估時選擇確定性動作
-            log_prob = torch.tensor(0.0, device=self.device) # 評估模式下不需要 log_prob
+            action = torch.argmax(action_logits, dim=-1)
+            log_prob = torch.tensor(0.0, device=self.device)
         else:
             dist = torch.distributions.Categorical(logits=action_logits)
             action = dist.sample()
             log_prob = dist.log_prob(action)
         
-        return action, log_prob, value
+        return action, log_prob, value.squeeze(0) # 確保 value 是單一數值
 
     def _handle_ppo_update_and_scheduler(self):
         """
@@ -397,61 +360,32 @@ class Trainer:
                 self.scheduler.step()
 
     def _log_episode_results(self, total_reward: float, step_count: int):
-        """
-        將每個訓練劇集的總獎勵、步數、最終餘額和總資產記錄到日誌和 TensorBoard。
-
-        Args:
-            total_reward (float): 當前劇集的總獎勵。
-            step_count (int): 當前劇集的步數。
-        """
-        self.recorder.log(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Balance = {self.env.account_module.balance:.2f}, Total Assets = {self.env.account_module.total_assets:.2f}")
+        self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {self.env.portfolio_value_history[-1]:.2f}")
         self.recorder.to_tensorboard(
-            tag="train/total_reward", value=total_reward, step=self.current_episode
+            tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
         )
         self.recorder.to_tensorboard(
-            tag="train/final_balance", value=self.env.account_module.balance, step=self.current_episode
-        )
-        self.recorder.to_tensorboard(
-            tag="train/total_assets", value=self.env.account_module.total_assets, step=self.current_episode
+            tag="train/final_portfolio_value", scalar_value=self.env.portfolio_value_history[-1], global_step=self.current_episode, write_type="scalar"
         )
 
     def _handle_evaluation_and_model_save(self, episode: int) -> Dict[str, float]:
-        """
-        處理定期模型評估（根據 eval_interval）和最佳模型的保存。
-
-        Args:
-            episode (int): 當前的訓練劇集數。
-
-        Returns:
-            Dict[str, float]: 評估指標。
-        """
         eval_metrics = {}
-        if (episode + 1) % self.hp.eval_interval == 0:
-            eval_metrics = self.evaluate(training_episode=episode) # 呼叫新的 evaluate 方法
+        if (episode + 1) % self.hp.evaluation_interval == 0: # 修正為 evaluation_interval
+            eval_metrics = self.evaluate(training_episode=episode)
             self._save_best_model(episode, eval_metrics)
         return eval_metrics
 
     def _calculate_and_log_evaluation_metrics(self, training_episode: Optional[int], eval_episode_num: int) -> Dict[str, float]:
-        """
-        計算績效指標並將其記錄到日誌和 TensorBoard。
-
-        Args:
-            training_episode (Optional[int]): 如果在訓練過程中呼叫，則為當前的訓練劇集數。
-            eval_episode_num (int): 當前的評估劇集數。
-
-        Returns:
-            Dict[str, float]: 計算出的績效指標。
-        """
-        metrics = self.performance_metrics.calculate_metrics(
-            self.eval_env.account_module.history,
-            self.eval_env.data.index[-len(self.eval_env.account_module.history):]
-        )
+        if self.performance_metrics is None:
+            raise ValueError("PerformanceMetrics 未初始化。")
+            
+        metrics = self.performance_metrics.calculate_metrics() # 呼叫 calculate_metrics
         
         log_prefix = "eval" if training_episode is None else f"train_eval_episode_{training_episode + 1}"
-        self.recorder.log(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): Total Assets = {metrics.get('total_assets', 0):.2f}, Sharpe Ratio = {metrics.get('sharpe_ratio', 0):.4f}, Profit Factor = {metrics.get('profit_factor', 0):.4f}")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/total_assets", value=metrics.get("total_assets", 0), step=training_episode if training_episode is not None else eval_episode_num)
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/sharpe_ratio", value=metrics.get("sharpe_ratio", 0), step=training_episode if training_episode is not None else eval_episode_num)
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/profit_factor", value=metrics.get("profit_factor", 0), step=training_episode if training_episode is not None else eval_episode_num)
+        self.recorder.log_text(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): CAGR = {metrics.get('CAGR', 0):.4f}, Sharpe Ratio = {metrics.get('Sharpe Ratio', 0):.4f}, Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=metrics.get("Sharpe Ratio", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         return metrics
 
@@ -465,14 +399,14 @@ class Trainer:
         """
         current_metric_value = metrics.get(self.hp.metric_for_best_model)
         if current_metric_value is None:
-            self.recorder.log(f"警告: 無法找到指標 '{self.hp.metric_for_best_model}'。不保存最佳模型。")
+            self.recorder.log_text(f"警告: 無法找到指標 '{self.hp.metric_for_best_model}'。不保存最佳模型。")
             return
 
         if current_metric_value > self.best_metric_value:
             self.best_metric_value = current_metric_value
-            self.best_model_path = f"{self.hp.checkpoint_dir}/best_model_episode_{episode + 1}.pth" # 修改為 checkpoint_dir
+            self.best_model_path = f"{self.hp.checkpoint_dir}/best_model_episode_{episode + 1}_{self.hp.metric_for_best_model}_{current_metric_value:.4f}.pth"
             torch.save(self.policy_value_network.state_dict(), self.best_model_path)
-            self.recorder.log(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{self.hp.metric_for_best_model}' = {self.best_metric_value:.4f}")
+            self.recorder.log_text(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{self.hp.metric_for_best_model}' = {self.best_metric_value:.4f}")
 
     def _ppo_update(self):
         """
@@ -567,7 +501,7 @@ class Trainer:
         for train_data, valid_data in self._get_data_split(self.hp.num_episodes):
             
             if train_data is None or valid_data is None: # 檢查任一數據為空
-                self.recorder.log(f"警告: Episode {self.current_episode} 訓練或驗證數據準備失敗，跳過此劇集。")
+                self.recorder.log_text(f"警告: Episode {self.current_episode} 訓練或驗證數據準備失敗，跳過此劇集。")
                 continue # 如果沒有數據，跳過此劇集
             self._update_environment_data(train_data, valid_data)
             

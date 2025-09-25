@@ -26,11 +26,10 @@ class Broker:
                  account: Account,
                  trading_rules: TradingRules,
                  hyperparameters: Hyperparameters,
-                 verbose: bool,
                  datetime_series: pd.Series, # Pass the datetime series
                  current_step_ref: List[int], # A mutable reference to current_step
                  Sell: int, Buy: int, Hold: int, Fail: int, Success: int,
-                 ShortPosition: int, NoPosiotion: int, BuyPosition: int):
+                 ShortPosition: int, NoPosition: int, BuyPosition: int): # 更正 NoPosiotion 為 NoPosition
         """
         初始化 Broker。
 
@@ -38,7 +37,6 @@ class Broker:
             account (Account): 帳戶實例。
             trading_rules (TradingRules): 交易規則實例。
             hyperparameters (Hyperparameters): 超參數實例。
-            verbose (bool): 是否啟用詳細輸出。
             datetime_series (pd.Series): 包含所有時間步的 datetime 物件序列。
             current_step_ref (List[int]): 對 TradingEnvironment.current_step 的可變引用。
             Sell (int): Sell action constant.
@@ -47,63 +45,46 @@ class Broker:
             Fail (int): Trade Fail constant.
             Success (int): Trade Success constant.
             ShortPosition (int): Short position constant.
-            NoPosiotion (int): No position constant.
+            NoPosition (int): No position constant.
             BuyPosition (int): Buy position constant.
         """
         self.account = account
         self.trading_rules = trading_rules
         self.hyperparameters = hyperparameters
-        self.verbose = verbose
+        self.verbose = hyperparameters.verbose # 從 hyperparameters 獲取 verbose
         self.datetime_series = datetime_series
-        self.current_step_ref = current_step_ref # Store the reference
+        self.current_step_ref = current_step_ref
 
-        # Store constants
         self.Sell = Sell
         self.Buy = Buy
         self.Hold = Hold
         self.Fail = Fail
         self.Success = Success
         self.ShortPosition = ShortPosition
-        self.NoPosiotion = NoPosiotion
+        self.NoPosition = NoPosition # 更正 NoPosiotion 為 NoPosition
         self.BuyPosition = BuyPosition
 
     @property
     def current_step(self) -> int:
-        """Property to access the current_step from the TradingEnvironment."""
         return self.current_step_ref[0]
 
     def _log_trade_verbose(self, message: str):
-        """
-        在 verbose 模式下列印交易相關的詳細訊息。
-        """
         if self.verbose:
             print(message)
 
     def _check_min_trade_size_and_log(self, trade_amount: float, action_description: str) -> bool:
-        """
-        檢查計算出的交易量是否達到最小交易量，並在不足時列印警告。
-        """
         if trade_amount < self.hyperparameters.min_trade_size:
             self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試 {action_description}，但數量不足以達到最小交易量。")
             return False
         return True
 
     def _calculate_long_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
-        """
-        計算開多時的最大可交易量。
-        """
         return max(self.hyperparameters.min_trade_size, (self.account.current_cash * 0.9) / current_price)
 
     def _calculate_short_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
-        """
-        計算開空時的最大可交易量。
-        """
         return max(self.hyperparameters.min_trade_size, (self.account.calculate_portfolio_value(current_price) * 0.9) / current_price)
 
     def _execute_open_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理開多邏輯，包括檢查規則、計算數量、執行買入訂單和記錄日誌。
-        """
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
@@ -119,9 +100,6 @@ class Broker:
         return trade_success, trade_amount, action_type
 
     def _execute_close_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理平多邏輯，包括檢查規則、獲取持倉量、執行賣出訂單和記錄日誌。
-        """
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
@@ -135,9 +113,6 @@ class Broker:
         return trade_success, trade_amount, action_type
 
     def _execute_open_short(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理開空邏輯，包括檢查規則、計算數量、執行賣空訂單和記錄日誌。
-        """
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
@@ -153,9 +128,6 @@ class Broker:
         return trade_success, trade_amount, action_type
 
     def _execute_close_short(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理平空邏輯，包括檢查規則、獲取持倉量、執行平倉訂單和記錄日誌。
-        """
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
@@ -169,9 +141,6 @@ class Broker:
         return trade_success, trade_amount, action_type
 
     def _handle_buy_action(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理買入動作的邏輯。
-        """
         if self.hyperparameters.complete_trade_type == "buy_then_sell":
             return self._execute_open_long(current_price)
         elif self.hyperparameters.complete_trade_type == "buy_sell_or_sell_buy":
@@ -182,9 +151,6 @@ class Broker:
         return False, 0.0, self.Hold
 
     def _handle_sell_action(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        """
-        處理賣出動作的邏輯。
-        """
         if self.hyperparameters.complete_trade_type == "buy_then_sell":
             return self._execute_close_long(current_price)
         elif self.hyperparameters.complete_trade_type == "buy_sell_or_sell_buy":
@@ -194,13 +160,13 @@ class Broker:
                 return self._execute_open_short(current_price)
         return False, 0.0, self.Hold
 
-    def Execute_order(self, action_idx: int, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
+    def execute_trade(self, action_idx: int, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]: # 更名 Execute_order 為 execute_trade
         """
         根據動作索引執行交易，並返回交易結果。
         """
         trade_success = False
         trade_amount = 0.0
-        action_type = self.Hold # 預設為 Hold
+        action_type = self.Hold
 
         if action_idx == self.Buy:
             trade_success, trade_amount, action_type = self._handle_buy_action(current_price)

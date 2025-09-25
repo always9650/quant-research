@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 from typing import Dict, Any, List, Tuple
-from modules.params import Hyperparameters # 導入 Hyperparameters
+from modules.params import Hyperparameters
 
 class PerformanceMetrics:
     """
@@ -14,7 +14,8 @@ class PerformanceMetrics:
                  trade_log: List[Dict[str, Any]],
                  portfolio_value_history: List[float],
                  dates: pd.DatetimeIndex,
-                 hyperparameters: Hyperparameters): # 接收 hyperparameters 實例
+                 hyperparameters: Hyperparameters,
+                 Buy: int, Sell: int, Hold: int): # 新增 Buy, Sell, Hold 常量
         """
         初始化績效指標計算器。
 
@@ -24,23 +25,26 @@ class PerformanceMetrics:
             portfolio_value_history (List[float]): 每個時間步的投資組合價值歷史。
             dates (pd.DatetimeIndex): 環境中對應的日期時間索引。
             hyperparameters (Hyperparameters): 超參數實例，包含 annual_risk_free_rate。
+            Buy (int): Buy action constant.
+            Sell (int): Sell action constant.
+            Hold (int): Hold action constant.
         """
         self.initial_cash = initial_cash
         self.trade_log = trade_log
         self.portfolio_value_history = np.array(portfolio_value_history)
         self.dates = dates
-        self.hyperparameters = hyperparameters # 儲存超參數
-        self.risk_free_rate = self.hyperparameters.annual_risk_free_rate # 從超參數獲取無風險利率
+        self.hyperparameters = hyperparameters
+        self.risk_free_rate = self.hyperparameters.annual_risk_free_rate
         
-        # 確保 portfolio_value_history 和 dates 長度一致
+        self.Buy = Buy
+        self.Sell = Sell
+        self.Hold = Hold
+        
         if len(self.portfolio_value_history) != len(self.dates):
-            # 如果不一致，可能是因為環境提前結束，或者數據處理有問題
-            # 這裡進行截斷或填充，以匹配較短的那個
             min_len = min(len(self.portfolio_value_history), len(self.dates))
             self.portfolio_value_history = self.portfolio_value_history[:min_len]
             self.dates = self.dates[:min_len]
             if len(self.portfolio_value_history) == 0:
-                # 如果歷史記錄為空，則設置為初始現金，並將日期設置為單個初始日期
                 self.portfolio_value_history = np.array([self.initial_cash])
                 self.dates = pd.DatetimeIndex([self.dates[0]]) if len(self.dates) > 0 else pd.DatetimeIndex([datetime.now()])
             
@@ -51,18 +55,10 @@ class PerformanceMetrics:
         """
         計算每日收益率。
         """
-        # 將投資組合價值歷史轉換為 Series，並以日期為索引
         portfolio_series = pd.Series(self.portfolio_value_history, index=self.dates)
-        
-        # 如果數據頻率不是日，則需要重採樣為日頻率
-        # 這裡假設 portfolio_value_history 已經是每個時間步的價值，
-        # 我們需要的是每日的最終價值來計算每日收益
-        
-        # 確保索引是唯一的，如果有多個相同日期，取最後一個值
         portfolio_series = portfolio_series.groupby(portfolio_series.index.date).last()
-        portfolio_series.index = pd.to_datetime(portfolio_series.index) # 轉換回 datetime
+        portfolio_series.index = pd.to_datetime(portfolio_series.index)
 
-        # 計算每日收益率
         daily_returns = portfolio_series.pct_change().dropna()
         return daily_returns
 
@@ -73,11 +69,9 @@ class PerformanceMetrics:
         if len(self.portfolio_value_history) < 2:
             return 0.0
 
-        # 確保日期是唯一的，並按時間排序
         start_date = self.dates.min()
         end_date = self.dates.max()
         
-        # 計算總年數
         delta_years = (end_date - start_date).days / 365.25
         
         if delta_years <= 0:
@@ -85,7 +79,6 @@ class PerformanceMetrics:
 
         final_value = self.portfolio_value_history[-1]
         
-        # 避免初始現金為零導致的錯誤
         if self.initial_cash <= 0:
             return 0.0
 
@@ -101,69 +94,55 @@ class PerformanceMetrics:
 
         portfolio_series = pd.Series(self.portfolio_value_history)
         
-        # 計算累計最大值
         peak = portfolio_series.expanding(min_periods=1).max()
-        # 計算回撤
         drawdown = (portfolio_series - peak) / peak
-        # 最大回撤是回撤的最小值
         max_drawdown = drawdown.min()
-        return abs(max_drawdown) # 回撤通常表示為正值
+        return abs(max_drawdown)
 
     def calculate_sharpe_ratio(self) -> float:
         """
         計算夏普比率 (Sharpe Ratio)。
-        假設每日收益率已經計算。
         """
         if len(self.daily_returns) < 2:
             return 0.0
 
-        # 年化無風險利率轉換為每日無風險利率
-        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1 # 假設每年有 252 個交易日
+        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1
 
         excess_returns = self.daily_returns - daily_risk_free_rate
         
-        # 計算超額收益的平均值和標準差
         avg_excess_return = excess_returns.mean()
         std_excess_return = excess_returns.std()
 
         if std_excess_return == 0:
-            return 0.0 # 避免除以零
+            return 0.0
 
         sharpe_ratio = avg_excess_return / std_excess_return
-        
-        # 年化夏普比率
-        annualized_sharpe_ratio = sharpe_ratio * np.sqrt(252) # 假設每年有 252 個交易日
+        annualized_sharpe_ratio = sharpe_ratio * np.sqrt(252)
         return annualized_sharpe_ratio
 
     def calculate_sortino_ratio(self) -> float:
         """
         計算索提諾比率 (Sortino Ratio)。
-        只考慮下行風險 (負收益率的標準差)。
         """
         if len(self.daily_returns) < 2:
             return 0.0
 
-        # 年化無風險利率轉換為每日無風險利率
-        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1 # 假設每年有 252 個交易日
+        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1
 
         excess_returns = self.daily_returns - daily_risk_free_rate
         
-        # 只考慮負的超額收益 (下行風險)
         downside_returns = excess_returns[excess_returns < 0]
         
         if len(downside_returns) == 0:
-            return float('inf') if excess_returns.mean() > 0 else 0.0 # 如果沒有下行風險，索提諾比率為無限大或0
+            return float('inf') if excess_returns.mean() > 0 else 0.0
 
-        # 計算下行標準差
         downside_std = downside_returns.std()
 
         if downside_std == 0:
-            return float('inf') if excess_returns.mean() > 0 else 0.0 # 避免除以零
+            return float('inf') if excess_returns.mean() > 0 else 0.0
 
         sortino_ratio = excess_returns.mean() / downside_std
-        
-        # 年化索提諾比率
-        annualized_sortino_ratio = sortino_ratio * np.sqrt(252) # 假設每年有 252 個交易日
+        annualized_sortino_ratio = sortino_ratio * np.sqrt(252)
         return annualized_sortino_ratio
 
     def _analyze_trades(self) -> List[Dict[str, Any]]:
@@ -171,7 +150,7 @@ class PerformanceMetrics:
         分析交易日誌，識別完整的買賣對，並計算每筆交易的盈虧和持倉時間。
         """
         analyzed_trades = []
-        open_positions = {} # 儲存未平倉的買入交易 {stock_id: {entry_price, entry_time, amount}}
+        open_positions = {}
 
         for log in self.trade_log:
             action_type = log["action_type"]
@@ -181,18 +160,16 @@ class PerformanceMetrics:
             datetime_obj = log["datetime"]
             step = log["step"]
 
-            # 這裡假設是單一股票交易，如果有多股票需要 stock_id
-            stock_id = "default_stock" # 簡化處理，如果環境是多股票，需要從 log 中獲取 stock_id
+            stock_id = "default_stock"
 
-            if action_type == 1 and trade_success: # Buy
-                # 記錄買入交易，等待賣出平倉
+            if action_type == self.Buy and trade_success:
                 open_positions[stock_id] = {
                     "entry_price": current_price,
                     "entry_time": datetime_obj,
                     "entry_step": step,
                     "amount": trade_amount
                 }
-            elif action_type == 0 and trade_success: # Sell
+            elif action_type == self.Sell and trade_success: # 修正 action_type 判斷
                 if stock_id in open_positions:
                     buy_info = open_positions.pop(stock_id)
                     entry_price = buy_info["entry_price"]
@@ -200,10 +177,7 @@ class PerformanceMetrics:
                     entry_step = buy_info["entry_step"]
                     amount = buy_info["amount"]
 
-                    # 計算盈虧
                     profit_loss = (current_price - entry_price) * amount
-                    
-                    # 計算持倉時間 (以天為單位)
                     holding_time_days = (datetime_obj - entry_time).total_seconds() / (24 * 3600)
                     
                     analyzed_trades.append({
@@ -229,7 +203,7 @@ class PerformanceMetrics:
         total_loss = sum(abs(t["profit_loss"]) for t in self.trade_analysis if t["profit_loss"] < 0)
 
         if total_loss == 0:
-            return float('inf') if total_profit > 0 else 0.0 # 如果沒有虧損，盈虧比為無限大或0
+            return float('inf') if total_profit > 0 else 0.0
         
         return total_profit / total_loss
 
@@ -257,7 +231,7 @@ class PerformanceMetrics:
         
         return total_holding_time / total_trades
 
-    def get_all_metrics(self) -> Dict[str, Any]:
+    def calculate_metrics(self) -> Dict[str, Any]: # 更名 get_all_metrics 為 calculate_metrics
         """
         計算並返回所有績效指標。
         """
@@ -265,7 +239,7 @@ class PerformanceMetrics:
             "CAGR": self.calculate_cagr(),
             "Max Drawdown": self.calculate_max_drawdown(),
             "Sharpe Ratio": self.calculate_sharpe_ratio(),
-            "Sortino Ratio": self.calculate_sortino_ratio(), # 新增索提諾比率
+            "Sortino Ratio": self.calculate_sortino_ratio(),
             "Profit/Loss Ratio": self.calculate_profit_loss_ratio(),
             "Win Rate": self.calculate_win_rate(),
             "Average Holding Time (Days)": self.calculate_average_holding_time(),
@@ -313,10 +287,11 @@ if __name__ == "__main__":
         trade_log=mock_trade_log,
         portfolio_value_history=mock_portfolio_value_history,
         dates=mock_dates,
-        hyperparameters=hp # 傳入 hyperparameters
+        hyperparameters=hp, # 傳入 hyperparameters
+        Buy=1, Sell=0, Hold=-1 # 傳入常量
     )
 
-    metrics = calculator.get_all_metrics()
+    metrics = calculator.calculate_metrics()
 
     print("--- 績效指標結果 ---")
     for key, value in metrics.items():
@@ -334,9 +309,10 @@ if __name__ == "__main__":
         trade_log=[],
         portfolio_value_history=single_point_history,
         dates=single_point_dates,
-        hyperparameters=hp # 傳入 hyperparameters
+        hyperparameters=hp, # 傳入 hyperparameters
+        Buy=1, Sell=0, Hold=-1 # 傳入常量
     )
-    single_metrics = single_point_calculator.get_all_metrics()
+    single_metrics = single_point_calculator.calculate_metrics()
     for key, value in single_metrics.items():
         if isinstance(value, float):
             print(f"{key}: {value:.4f}")
@@ -354,9 +330,10 @@ if __name__ == "__main__":
         trade_log=[],
         portfolio_value_history=no_trade_history,
         dates=no_trade_dates,
-        hyperparameters=hp # 傳入 hyperparameters
+        hyperparameters=hp, # 傳入 hyperparameters
+        Buy=1, Sell=0, Hold=-1 # 傳入常量
     )
-    no_trade_metrics = no_trade_calculator.get_all_metrics()
+    no_trade_metrics = no_trade_calculator.calculate_metrics()
     for key, value in no_trade_metrics.items():
         if isinstance(value, float):
             print(f"{key}: {value:.4f}")

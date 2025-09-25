@@ -123,11 +123,17 @@ def parse_args():
                         help=hp_metadata["allow_funding_rate"]["說明"] + f" (預設: {hp.allow_funding_rate})")
     parser.add_argument('--settlement_times', nargs='+', type=str, default=hp.settlement_times,
                         help=hp_metadata["settlement_times"]["說明"] + f" (預設: {hp.settlement_times})")
+    parser.add_argument('--annual_risk_free_rate', type=float, default=hp.annual_risk_free_rate,
+                        help=hp_metadata["annual_risk_free_rate"]["說明"] + f" (預設: {hp.annual_risk_free_rate})")
     
     parser.add_argument('--enable_checkpoint', action='store_true',
                         help="啟用訓練過程中的模型檢查點保存和載入功能。")
     parser.add_argument('--disable_checkpoint', action='store_false', dest='enable_checkpoint',
                         help="禁用訓練過程中的模型檢查點保存和載入功能。")
+    parser.add_argument('--use_data_augmentation', action='store_true', default=hp.use_data_augmentation,
+                        help=hp_metadata["use_data_augmentation"]["說明"] + f" (預設: {hp.use_data_augmentation})")
+    parser.add_argument('--no_use_data_augmentation', action='store_false', dest='use_data_augmentation',
+                        help="禁用數據增生。")
 
     # 專家回饋參數
     parser.add_argument('--expert_reward_weight_profit_factor', type=float, default=hp.expert_reward_weight_profit_factor,

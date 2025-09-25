@@ -1,17 +1,20 @@
 import pandas as pd
 import numpy as np
 from scipy.interpolate import CubicSpline
-from modules.params import Params # 假設 params 模組存在且可導入
+from modules.params import Hyperparameters # 導入 Hyperparameters
 
 class DataAugmentation:
-    def __init__(self, params: Params):
-        self.params = params
+    def __init__(self, hyperparameters: Hyperparameters):
+        self.hyperparameters = hyperparameters
 
     def augment_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         隨機套用資料增生功能。
         """
         augmented_df = df.copy()
+
+        if not self.hyperparameters.use_data_augmentation:
+            return augmented_df
 
         # 隨機決定是否套用隨機噪音
         if np.random.rand() < 0.5: # 50% 機率套用
@@ -25,7 +28,6 @@ class DataAugmentation:
 
         # 隨機決定是否套用價格反轉
         if np.random.rand() < 0.5: # 50% 機率套用
-            # 價格反轉內部已有隨機判斷，這裡只決定是否呼叫該方法
             augmented_df = self._price_flip(augmented_df)
 
         # 隨機決定是否套用隨機縮放
