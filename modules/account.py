@@ -18,6 +18,12 @@ class AccountManager:
     margin_ratio: float = 0.0
     verbose: bool = False
 
+    # 新增追蹤平均買入/做空價格的屬性
+    _total_buy_amount: float = 0.0
+    _total_buy_cost: float = 0.0
+    _total_short_amount: float = 0.0
+    _total_short_revenue: float = 0.0
+
     def __post_init__(self):
         if self.initial_cash < 0:
             raise ValueError("初始現金不能為負值。")
@@ -27,6 +33,10 @@ class AccountManager:
             raise ValueError("保證金比率必須在 0.0 到 1.0 之間。")
         self.current_cash = self.initial_cash
         self.initial_portfolio_value = self.initial_cash # 初始化時設定
+        self._total_buy_amount = 0.0 # 初始化追蹤屬性
+        self._total_buy_cost = 0.0
+        self._total_short_amount = 0.0
+        self._total_short_revenue = 0.0
 
     def reset(self):
         """
@@ -35,6 +45,10 @@ class AccountManager:
         self.current_cash = self.initial_cash
         self.current_position = 0.0
         self.realized_pnl = 0.0
+        self._total_buy_amount = 0.0 # 重置追蹤屬性
+        self._total_buy_cost = 0.0
+        self._total_short_amount = 0.0
+        self._total_short_revenue = 0.0
         if self.verbose:
             print("帳戶已重置。")
 
@@ -116,6 +130,8 @@ class AccountManager:
 
             self.current_cash -= cost_with_fees_and_leverage
             self.current_position += amount
+            self._total_buy_amount += amount # 新增
+            self._total_buy_cost += total_cost # 新增
             if self.verbose:
                 print(f"成功買入 {amount} 單位 {price}，總成本 (含費用): {cost_with_fees_and_leverage:.2f}")
             return True
@@ -137,8 +153,15 @@ class AccountManager:
             total_revenue = amount * price
             revenue_after_fees = total_revenue * (1 - trading_cost_rate)
             self.current_cash += revenue_after_fees
-            self.current_position -= amount
             self.realized_pnl += (price - self._get_average_buy_price()) * amount # 假設有平均買入價格
+            # 根據賣出數量調整平均買入成本
+            if self._total_buy_amount > 0:
+                self._total_buy_cost -= self._get_average_buy_price() * amount
+                self._total_buy_amount -= amount
+                if self._total_buy_amount < 1e-9: # 避免浮點數誤差導致負數或極小值
+                    self._total_buy_amount = 0.0
+                    self._total_buy_cost = 0.0
+            self.current_position -= amount
             if self.verbose:
                 print(f"成功賣出 {amount} 單位 {price}，總收益 (扣除費用): {revenue_after_fees:.2f}")
             return True
@@ -174,6 +197,8 @@ class AccountManager:
 
         self.current_cash += revenue_after_fees_and_leverage
         self.current_position -= amount
+        self._total_short_amount += amount # 新增
+        self._total_short_revenue += total_revenue # 新增
         if self.verbose:
             print(f"成功做空 {amount} 單位 {price}，總收益 (扣除費用): {revenue_after_fees_and_leverage:.2f}")
         return True
@@ -193,8 +218,15 @@ class AccountManager:
             
             if self.current_cash >= cost_with_fees:
                 self.current_cash -= cost_with_fees
-                self.current_position += amount
                 self.realized_pnl += (self._get_average_short_price() - price) * amount # 假設有平均做空價格
+                # 根據回補數量調整平均做空收益
+                if self._total_short_amount > 0:
+                    self._total_short_revenue -= self._get_average_short_price() * amount
+                    self._total_short_amount -= amount
+                    if self._total_short_amount < 1e-9: # 避免浮點數誤差導致負數或極小值
+                        self._total_short_amount = 0.0
+                        self._total_short_revenue = 0.0
+                self.current_position += amount
                 if self.verbose:
                     print(f"成功回補空頭 {amount} 單位 {price}，總成本 (含費用): {cost_with_fees:.2f}")
                 return True
@@ -239,19 +271,19 @@ class AccountManager:
 
     def _get_average_buy_price(self) -> float:
         """
-        獲取平均買入價格 (簡化，實際應用中需要更複雜的邏輯)。
+        獲取平均買入價格。
         """
-        # 這裡需要更複雜的邏輯來追蹤每次買入的成本
-        # 為了簡化，暫時返回一個預設值或基於當前價格的估計
-        return 0.0 # 實際應用中應根據交易歷史計算
+        if self._total_buy_amount > 0:
+            return self._total_buy_cost / self._total_buy_amount
+        return 0.0
 
     def _get_average_short_price(self) -> float:
         """
-        獲取平均做空價格 (簡化，實際應用中需要更複雜的邏輯)。
+        獲取平均做空價格。
         """
-        # 這裡需要更複雜的邏輯來追蹤每次做空的價格
-        # 為了簡化，暫時返回一個預設值或基於當前價格的估計
-        return 0.0 # 實際應用中應根據交易歷史計算
+        if self._total_short_amount > 0:
+            return self._total_short_revenue / self._total_short_amount
+        return 0.0
 
 # 範例使用
 if __name__ == "__main__":
