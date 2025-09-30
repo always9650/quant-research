@@ -18,18 +18,14 @@ class Broker:
     Hold: int
     Fail: int
     Success: int
-    ShortPosition: int
-    NoPosiotion: int
-    BuyPosition: int
 
     def __init__(self,
                  account: Account,
                  trading_rules: TradingRules,
                  hyperparameters: Hyperparameters,
-                 datetime_series: pd.Series, # Pass the datetime series
-                 current_step_ref: List[int], # A mutable reference to current_step
-                 Sell: int, Buy: int, Hold: int, Fail: int, Success: int,
-                 ShortPosition: int, NoPosition: int, BuyPosition: int): # 更正 NoPosiotion 為 NoPosition
+                 datetime_series: pd.Series, 
+                 current_step_ref: List[int],
+                 Sell: int, Buy: int, Hold: int, Fail: int, Success: int,): 
         """
         初始化 Broker。
 
@@ -44,9 +40,6 @@ class Broker:
             Hold (int): Hold action constant.
             Fail (int): Trade Fail constant.
             Success (int): Trade Success constant.
-            ShortPosition (int): Short position constant.
-            NoPosition (int): No position constant.
-            BuyPosition (int): Buy position constant.
         """
         self.account = account
         self.trading_rules = trading_rules
@@ -60,9 +53,6 @@ class Broker:
         self.Hold = Hold
         self.Fail = Fail
         self.Success = Success
-        self.ShortPosition = ShortPosition
-        self.NoPosition = NoPosition # 更正 NoPosiotion 為 NoPosition
-        self.BuyPosition = BuyPosition
 
     @property
     def current_step(self) -> int:
