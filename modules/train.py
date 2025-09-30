@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from typing import Dict, Any, Optional, List
 import random
+from datetime import time
 
 from modules.params import Hyperparameters
 from modules.load_data import (DataLoader, 
@@ -23,11 +24,24 @@ from modules.expert_feedback import ExpertFeedback
 from modules.recoder import Recoder
 
 class Trainer:
+    # 定義動作常量
+    Sell = 0
+    Buy = 1
+    Hold = 2
+    # 定義交易結果常量
+    Fail = 0
+    Success = 1
+    # 定義持倉狀態常量
+    ShortPosition = -1
+    NoPosition = 0
+    BuyPosition = 1
+    
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.current_step_ref: List[int] = [0] # 新增可變引用，用於在環境和 Broker 之間共享當前時間步
 
-        self._initialize_core_modules()
+        self._initialize_data_core_modules()
         self._initialize_network_and_optimizer()
         self._initialize_ppo_parameters()
         self._initialize_tracking_variables()
@@ -49,13 +63,11 @@ class Trainer:
             else:
                 self.recorder.log_text("警告: 評估模式未提供模型路徑。")
 
-    def _initialize_core_modules(self):
+    def _initialize_data_core_modules(self):
         self.data_loader = DataLoader(self.hp)
         self.data_augmentation = DataAugmentation(self.hp)
         self.data_processor = DataProcessor(self.hp)
         self.recorder = Recoder(self.hp)
-        # PerformanceMetrics 的初始化需要 Buy, Sell, Hold 常量，這些來自 TradingEnvironment
-        # 因此在創建環境後再初始化 PerformanceMetrics
         self.performance_metrics: Optional[PerformanceMetrics] = None
 
     def _initialize_network_and_optimizer(self):
@@ -109,8 +121,12 @@ class Trainer:
         Args:
             mode (str): 環境模式 ("train" 或 "eval")。
         """
-        env_account_manager = AccountManager(self.hp.initial_balance, self.hp.leverage)
-        env_broker = Broker(self.hp)
+        env_account_manager = AccountManager(
+            initial_cash=self.hp.initial_balance,
+            leverage=self.hp.leverage,
+            margin_ratio=self.hp.margin_ratio, # 新增 margin_ratio
+            verbose=self.hp.verbose # 從 hyperparameters 獲取 verbose
+        )
         settlement_times_obj = None
         if self.hp.settlement_times:
             settlement_times_obj = [time.fromisoformat(t) for t in self.hp.settlement_times]
@@ -118,7 +134,16 @@ class Trainer:
             allow_day_trading=self.hp.allow_day_trading,
             allow_swing_trading=self.hp.allow_overnight_trading,
             manage_funding_rate=self.hp.allow_funding_rate,
-            funding_rate_settlement_times=settlement_times_obj
+            funding_rate_settlement_times=settlement_times_obj,
+            verbose=self.hp.verbose # 從 hyperparameters 獲取 verbose
+        )
+        env_broker = Broker(
+            account=env_account_manager,
+            trading_rules=env_trading_rules,
+            hyperparameters=self.hp,
+            datetime_series=pd.Series([], dtype='datetime64[ns]'), # 初始為空，將在 set_data 中更新
+            current_step_ref=self.current_step_ref,
+            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
         )
         env_expert_feedback = ExpertFeedback(self.hp)
         target_env = "env" if mode == "train"  else "eval_env"
@@ -137,13 +162,22 @@ class Trainer:
             feature_dim=self.hp.feature_dim,
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
-            mode=mode
+            mode=mode,
+            current_step_ref=self.current_step_ref # 傳遞 current_step_ref
         )
 
         if target_env == "env":
             self.env = environment
         else:
             self.eval_env = environment
+        
+        # 在環境創建後初始化 PerformanceMetrics
+        self.performance_metrics = PerformanceMetrics(
+            account_module=env_account_manager,
+            broker_module=env_broker,
+            action_space=self.hp.action_space,
+            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold,
+        )
 
     def _save_checkpoint(self, episode: int, metrics: Dict[str, float]):
         """
@@ -650,6 +684,8 @@ if __name__ == "__main__":
             self.train_single_stock = True # 新增 train_single_stock
             self.train_valid_split_rate = 0.7 # 新增 train_valid_split_rate
             self.eval_num_episodes = 1 # 新增 eval_num_episodes
+            self.margin_ratio = 0.0 # 新增 margin_ratio
+            self.verbose = False # 新增 verbose
 
     hp = MockHyperparameters()
     trainer = Trainer(hp)
