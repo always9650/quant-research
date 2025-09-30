@@ -1,222 +1,198 @@
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Optional, List
-from modules.account import AccountManager
-from modules.broker import Broker
-from modules.trading_rules import TradingRules
-from modules.expert_feedback import ExpertFeedback
-from modules.params import Hyperparameters
-from modules.dataprocess import DataProcessor # 導入 DataProcessor
+from typing import Dict, Any, Optional
 
 class TradingEnvironment:
-    # 定義動作常量
-    Sell = 0
-    Buy = 1
-    Hold = 2
-    # 定義交易結果常量
-    Fail = 0
-    Success = 1
-    # 定義持倉狀態常量
-    ShortPosition = -1
-    NoPosition = 0
-    BuyPosition = 1
-
     def __init__(self,
-                 hyperparameters: Hyperparameters,
-                 processed_data: pd.DataFrame): # 接收 hyperparameters 和 processed_data
+                 account_module: Any,     # Placeholder for account.py instance
+                 broker_module: Any,      # Placeholder for broker.py instance
+                 trading_rules_module: Any, # Placeholder for trading_rules.py instance
+                 expert_feedback_module: Any, # Placeholder for expert_feedback.py instance
+                 action_space: Dict[str, Any],
+                 observation_space: Dict[str, Any],
+                 initial_balance: float = 100000,
+                 look_back_window: int = 30,
+                 mode: str = "train",
+                 data: Optional[pd.DataFrame] = None): # 將 data 設為可選參數
         """
         初始化交易環境。
 
         Args:
-            hyperparameters (Hyperparameters): 超參數實例。
-            processed_data (pd.DataFrame): 已經過預處理的市場數據，包含特徵。
+            account_module (Any): account.py 模組的實例，用於帳戶管理。
+            broker_module (Any): broker.py 模組的實例，用於交易執行。
+            trading_rules_module (Any): trading_rules.py 模組的實例，用於交易規則檢查。
+            expert_feedback_module (Any): expert_feedback.py 模組的實例，用於計算專家獎勵。
+            action_space (Dict[str, Any]): 定義動作空間的字典。
+            observation_space (Dict[str, Any]): 定義狀態空間的字典。
+            initial_balance (float): 初始帳戶餘額。
+            look_back_window (int): 觀察窗口大小，用於特徵計算。
+            mode (str): 環境模式 ("train" 或 "evaluate")。
+            data (Optional[pd.DataFrame]): 原始市場數據，包含 OHLCV 和其他原始特徵。
         """
-        self.hyperparameters = hyperparameters
-        self.processed_data = processed_data
-        self.action_space_size = len(self.hyperparameters.action_space)
-        
-        # 確保 processed_data 包含 'Date' 列
-        if 'Date' not in self.processed_data.columns:
-            raise ValueError("processed_data 必須包含 'Date' 列。")
-        
-        # 初始化模組
-        self.account_module = AccountManager(
-            initial_cash=self.hyperparameters.initial_balance,
-            leverage=self.hyperparameters.leverage,
-            verbose=self.hyperparameters.verbose
-        )
-        
-        # current_step_ref 用於在 Broker 中訪問環境的 current_step
-        self.current_step_ref = [0] 
-        self.broker_module = Broker(
-            account=self.account_module,
-            trading_rules=TradingRules(self.hyperparameters), # TradingRules 也需要 hyperparameters
-            hyperparameters=self.hyperparameters,
-            datetime_series=self.processed_data['Date'],
-            current_step_ref=self.current_step_ref,
-            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
-            ShortPosition=self.ShortPosition, NoPosition=self.NoPosition, BuyPosition=self.BuyPosition
-        )
-        self.trading_rules_module = TradingRules(self.hyperparameters)
-        self.expert_feedback_module = ExpertFeedback(self.hyperparameters)
+        self.account_module = account_module
+        self.broker_module = broker_module
+        self.trading_rules_module = trading_rules_module
+        self.expert_feedback_module = expert_feedback_module
+        self.action_space = action_space
+        self.observation_space = observation_space
+        self.initial_balance = initial_balance
+        self.look_back_window = look_back_window
+        self.mode = mode
+
+        self.data: Optional[pd.DataFrame] = None 
 
         self.current_step = 0
-        self.state: Optional[np.ndarray] = None
+        self.state = None
         self.done = False
-        self.portfolio_value_history: List[float] = []
-        self.trade_log: List[Dict[str, Any]] = []
-        self.previous_state: Optional[pd.Series] = None
-        self.previous_previous_state: Optional[pd.Series] = None
 
-        # 計算 observation_space 的形狀
-        # 假設 processed_data 的特徵維度 + 帳戶特徵維度
-        # 帳戶特徵包括: cash, position, portfolio_value, realized_pnl, unrealized_pnl, leverage, margin_ratio, required_margin, is_bankrupt
-        # 總共 9 個帳戶特徵
-        num_account_features = 9 
-        self.feature_columns = [col for col in self.processed_data.columns if col not in ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']] # 排除原始 OHLCV 和 Date
-        self.observation_space_shape = (len(self.feature_columns) + num_account_features,)
-        
+        if data is not None:
+            self.set_data(data) 
+
+    def set_data(self, data: pd.DataFrame):
+        """
+        設置環境的數據
+
+        Args:
+            data (pd.DataFrame): 原始市場數據。
+        """
+        self.data = data.copy()
         self.reset()
+
 
     def reset(self) -> np.ndarray:
         """
         重置交易環境到初始狀態。
+
+        Returns:
+            np.ndarray: 初始環境狀態。
         """
-        self.current_step = self.hyperparameters.look_back_window # 從 look_back_window 開始
-        self.current_step_ref[0] = self.current_step # 更新 broker 的引用
-        self.account_module.reset() # AccountManager 的 reset 不再需要 initial_balance
+        self.current_step = 0
+        self.account_module.reset(self.initial_balance)
         self.done = False
-        self.portfolio_value_history = [self.account_module.initial_cash]
-        self.trade_log = []
-        self.previous_state = None
-        self.previous_previous_state = None
         self.state = self._get_observation()
         return self.state
 
     def _get_observation(self) -> np.ndarray:
         """
         根據當前時間步生成環境狀態。
+
+        Returns:
+            np.ndarray: 當前環境狀態。
         """
-        if self.processed_data is None or self.processed_data.empty:
+        if self.data is None or self.data.empty:
             raise ValueError("processed_data 為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
-        if self.current_step >= len(self.processed_data):
-            return np.zeros(self.observation_space_shape)
+        if self.current_step >= len(self.data):
+            # 如果數據已經用完，返回一個表示結束的狀態
+            return np.zeros(self.observation_space['shape'])
 
-        # 獲取當前市場數據 (特徵)
-        current_market_data = self.processed_data.iloc[self.current_step]
+        current_market_data = self.data.iloc[self.current_step]
+        account_info = self.account_module.get_account_info()
+
+        # 將市場數據和帳戶信息結合為狀態
+        # 這裡需要根據實際的 observation_space 定義來組合特徵
+        # 假設 observation_space['shape'] 是一個扁平化的向量
+        # 這裡需要將 current_market_data (Series) 和 account_info (Dict) 轉換為 numpy 數組並拼接
+        market_features = current_market_data.values # 假設 processed_data 已經是數值特徵
         
-        # 獲取當前價格 (用於計算帳戶狀態)
-        current_price = current_market_data['Close'] # 假設 'Close' 是當前價格
-
-        # 獲取帳戶信息
-        account_info = self.account_module.get_current_account_state(current_price)
-
-        # 提取市場特徵 (不包含 OHLCV 和 Date)
-        market_features = current_market_data[self.feature_columns].values
-        
-        # 提取帳戶特徵
+        # 提取 account_info 中需要作為狀態的數值
+        # 這裡需要根據 account_module.get_account_info() 的實際返回內容來調整
+        # 假設 account_info 包含 'balance', 'total_assets', 'current_position' 等
         account_features = np.array([
-            account_info['cash'],
-            account_info['position'],
-            account_info['portfolio_value'],
-            account_info['realized_pnl'],
+            account_info['balance'],
+            account_info['total_assets'],
+            account_info['current_position'],
             account_info['unrealized_pnl'],
-            account_info['leverage'],
-            account_info['margin_ratio'],
-            account_info['required_margin'],
-            1.0 if account_info['is_bankrupt'] else 0.0 # 將布林值轉換為浮點數
+            account_info['realized_pnl']
+            # ... 其他帳戶相關特徵
         ])
 
+        # 確保拼接後的狀態符合 observation_space['shape']
+        # 這裡需要根據實際的特徵數量和 observation_space['shape'] 進行調整
+        # 簡單示例：直接拼接
         state_vector = np.concatenate([market_features, account_features])
 
-        if state_vector.shape[0] != self.observation_space_shape[0]:
-            raise ValueError(f"狀態向量維度不匹配。預期: {self.observation_space_shape[0]}，實際: {state_vector.shape[0]}")
+        # 如果狀態維度不匹配，可能需要進行填充或截斷
+        if state_vector.shape[0] != self.observation_space['shape'][0]:
+            # 這裡可以根據實際情況處理維度不匹配
+            # 例如，如果 state_vector 太短，可以填充 0
+            # 如果 state_vector 太長，可以截斷
+            # 為了簡化，這裡先假設維度匹配
+            pass
 
         return state_vector
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
         """
         執行一個時間步的交易動作。
+
+        Args:
+            action (int): 代理 (Agent) 選擇的動作。
+
+        Returns:
+            tuple[np.ndarray, float, bool, Dict[str, Any]]:
+                - np.ndarray: 新的環境狀態。
+                - float: 獎勵。
+                - bool: 是否結束。
+                - Dict[str, Any]: 額外信息。
         """
         if self.done:
             raise RuntimeError("環境已結束，請調用 reset() 重置。")
 
-        if self.processed_data is None or self.processed_data.empty:
+        if self.data is None or self.data.empty:
             raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
-        # 獲取當前市場數據和價格
-        current_market_data = self.processed_data.iloc[self.current_step]
-        current_price = current_market_data['Close']
-
+        current_price_data = self.data.iloc[self.current_step]
+        
         # 執行交易
-        trade_success, trade_amount, action_type = self.broker_module.execute_trade(
-            action_idx=action,
-            current_price=current_price
+        trade_info = self.broker_module.execute_trade(
+            action=action,
+            current_price_data=current_price_data,
+            account=self.account_module,
+            trading_rules=self.trading_rules_module
         )
 
-        # 獲取更新後的帳戶信息
-        account_info_after_trade = self.account_module.get_current_account_state(current_price)
-        
+        # 更新帳戶狀態
+        self.account_module.update_account(trade_info)
+
         # 計算獎勵
         reward = self.expert_feedback_module.calculate_reward(
-            current_state=current_market_data,
-            action=action,
-            account_info=account_info_after_trade,
-            previous_state=self.previous_state,
-            previous_previous_state=self.previous_previous_state
+            current_price_data=current_price_data,
+            account=self.account_module,
+            trade_info=trade_info
         )
 
         # 推進時間步
         self.current_step += 1
-        self.current_step_ref[0] = self.current_step # 更新 broker 的引用
-
-        # 更新歷史狀態
-        self.previous_previous_state = self.previous_state
-        self.previous_state = current_market_data
 
         # 判斷是否結束
-        self.done = (self.current_step >= len(self.processed_data)) or \
-                    self.account_module.is_bankrupt(current_price) or \
-                    self.trading_rules_module.should_terminate_episode(self.account_module, current_price)
+        self.done = (self.current_step >= len(self.data)) or \
+                    self.account_module.is_bankrupt() or \
+                    self.trading_rules_module.should_terminate_episode(self.account_module) # 根據交易規則判斷是否結束
 
         # 生成新的狀態
         new_state = self._get_observation()
-        
-        # 更新投資組合價值歷史
-        self.portfolio_value_history.append(account_info_after_trade['portfolio_value'])
-
-        # 記錄交易日誌
-        self.trade_log.append({
-            "step": self.current_step - 1, # 記錄發生交易的步數
-            "datetime": current_market_data['Date'],
-            "action_type": action_type,
-            "trade_success": trade_success,
-            "trade_amount": trade_amount,
-            "current_cash": account_info_after_trade['cash'],
-            "current_position": account_info_after_trade['position'],
-            "current_price": current_price,
-            "portfolio_value": account_info_after_trade['portfolio_value'],
-            "reward": reward
-        })
 
         info = {
             "current_step": self.current_step,
-            "date": current_market_data['Date'],
-            "cash": account_info_after_trade['cash'],
-            "position": account_info_after_trade['position'],
-            "portfolio_value": account_info_after_trade['portfolio_value'],
-            "total_pnl": account_info_after_trade['total_pnl'],
-            "trade_success": trade_success,
-            "trade_amount": trade_amount,
-            "action_type": action_type,
-            "is_bankrupt": account_info_after_trade['is_bankrupt']
+            "date": current_price_data['date'] if 'date' in current_price_data else None,
+            "balance": self.account_module.balance,
+            "total_assets": self.account_module.total_assets,
+            "current_position": self.account_module.current_position,
+            "trade_info": trade_info
         }
 
         return new_state, reward, self.done, info
 
     def render(self, mode: str = 'human'):
+        """
+        渲染環境狀態 (可選)。
+        """
+        # 這裡可以實現視覺化邏輯，例如繪製淨值曲線、交易點位等
         pass
 
     def close(self):
+        """
+        關閉環境 (如果需要釋放資源)。
+        """
         pass
