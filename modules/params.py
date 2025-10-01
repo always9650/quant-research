@@ -326,10 +326,7 @@ class Hyperparameters:
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,
-            # 評估參數 (已存在，但需要確保從 args 傳入)
-            test_end_date=args.test_end_date,
             metric_for_best_model=args.metric_for_best_model,
-            eval_interval=args.eval_interval,
             # 檢查點與最佳模型保存參數
             model_path=args.model_path,
             checkpoint_dir=args.checkpoint_dir,

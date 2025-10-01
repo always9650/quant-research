@@ -167,6 +167,9 @@ def parse_args():
                         help="評估模式下要載入的模型路徑。 (預設: saved_models/best_model_iter_10_reward_0.00.pth)")
     parser.add_argument('--eval_num_episodes', type=int, default=1,
                         help="評估模式下運行的回合數。 (預設: 1)")
+    parser.add_argument('--metric_for_best_model', type=str, default=hp.metric_for_best_model,
+                        choices=hp_metadata["metric_for_best_model"]["選項"],
+                        help=hp_metadata["metric_for_best_model"]["說明"] + f" (預設: {hp.metric_for_best_model})")
 
 
     args = parser.parse_args()
