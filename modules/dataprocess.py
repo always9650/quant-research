@@ -22,15 +22,30 @@ class DataProcessor:
         self.feature_columns = []
         
         # 計算新增特徵列數
+        # 計算新增特徵列數
         # 這裡假設 Volume 列總是存在於輸入數據中，如果不是，則需要更動態的判斷
-        num_window_features_per_window = 7 + 4 + 1 + 4 # Technical (SMA, STD, BB_Upper, BB_Lower, BB_Width, BB_Position, RSI), Price (Open_Position_vH, Low_Position_vH, Close_Position_vH, Low_Position_, MA_Distance_), Statistical (Skew, Kurt, Autocorr, Z_Score)
-        num_volume_window_features_per_window = 3 # VWAP, VWAP_Distance, Volume_Position
         
-        num_fixed_features = 4 + 4 + 5 # Technical (MACD_Hist, ATR_14, CCI_14, Momentum), Price (Return_{1,5,10,20}, HL_Gap, OC_Gap, Upper_Shadow, Lower_Shadow, Body)
-        num_fixed_volume_features = 1 + 1 # Technical (Volatility), Price (Volume_Change)
+        # 每個 window_size 的特徵數量
+        # Technical: SMA, STD, BB_Upper, BB_Lower, BB_Width, BB_Position, RSI (7)
+        # Price: Open_Position_vH, Low_Position_vH, Close_Position_vH, Low_Position_, MA_Distance_ (5)
+        # Statistical: Skew, Kurt, Autocorr, Z_Score (4)
+        num_features_per_window = 7 + 5 + 4 
+        
+        # 每個 window_size 的 Volume 相關特徵數量
+        # Volume: VWAP, VWAP_Distance, Volume_Position (3)
+        num_volume_features_per_window = 3 
+        
+        # 固定特徵數量 (不隨 window_size 變化)
+        # Technical: MACD_Hist, ATR_14, CCI_14, Momentum (4)
+        # Price: Return_{1,5,10,20} (4), HL_Gap, OC_Gap, Upper_Shadow, Lower_Shadow, Body (5)
+        num_fixed_features = 4 + 4 + 5 
+        
+        # 固定 Volume 相關特徵數量
+        # Volume: Volatility, Volume_Change (2)
+        num_fixed_volume_features = 1 + 1 
         
         self.num_features = (
-            len(self.window_sizes) * (num_window_features_per_window + num_volume_window_features_per_window) +
+            len(self.window_sizes) * (num_features_per_window + num_volume_features_per_window) +
             num_fixed_features +
             num_fixed_volume_features
         )
