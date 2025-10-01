@@ -135,6 +135,10 @@ class Hyperparameters:
         "調整範圍": "[10, 200]",
         "說明": "每隔多少個劇集保存一次檢查點。"
     })
+    metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor"] = field(
+        default="total_assets", 
+        metadata={"說明": "用於判斷最佳模型的指標。", "選項": ["total_assets", "sharpe_ratio", "profit_factor"]}
+    )
     rollout_length: int = field(default=2048, metadata={
         "調整範圍": "[512, 4096]",
         "說明": "每次 PPO 更新前收集的步數。"
@@ -411,8 +415,6 @@ class Hyperparameters:
             raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
             raise ValueError("梯度裁剪最大範數必須在 0.1 到 1.0 之間。")
-        if not (1 <= self.eval_interval <= 100):
-            raise ValueError("評估間隔必須在 1 到 100 之間。")
         if not (10 <= self.checkpoint_interval <= 200):
             raise ValueError("檢查點保存間隔必須在 10 到 200 之間。")
         if self.metric_for_best_model not in ["total_assets", "sharpe_ratio", "profit_factor"]:
