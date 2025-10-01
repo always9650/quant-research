@@ -20,7 +20,20 @@ class DataProcessor:
         self.window_sizes = hyperparameters.window_sizes
         self.normalize_method = hyperparameters.normalize_method
         self.feature_columns = []
-
+        
+        # 計算新增特徵列數
+        # 這裡假設 Volume 列總是存在於輸入數據中，如果不是，則需要更動態的判斷
+        num_window_features_per_window = 7 + 4 + 1 + 4 # Technical (SMA, STD, BB_Upper, BB_Lower, BB_Width, BB_Position, RSI), Price (Open_Position_vH, Low_Position_vH, Close_Position_vH, Low_Position_, MA_Distance_), Statistical (Skew, Kurt, Autocorr, Z_Score)
+        num_volume_window_features_per_window = 3 # VWAP, VWAP_Distance, Volume_Position
+        
+        num_fixed_features = 4 + 4 + 5 # Technical (MACD_Hist, ATR_14, CCI_14, Momentum), Price (Return_{1,5,10,20}, HL_Gap, OC_Gap, Upper_Shadow, Lower_Shadow, Body)
+        num_fixed_volume_features = 1 + 1 # Technical (Volatility), Price (Volume_Change)
+        
+        self.num_features = (
+            len(self.window_sizes) * (num_window_features_per_window + num_volume_window_features_per_window) +
+            num_fixed_features +
+            num_fixed_volume_features
+        )
     def bollinger_normalize(self, series: pd.Series, window: int = 20, k: float = 2.0) -> pd.Series:
         """
         對一個時間序列進行布林帶歸一化處理，回傳 0~1 之間的位置值。
