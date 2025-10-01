@@ -200,14 +200,15 @@ class Trainer:
             pd.DataFrame: 處理後的股票數據。
         """
         if self.hp.use_data_augmentation and self.hp.mode == "train":
-            augmented_data = self.data_augmentation.augment_data(stock_data)
+            df = self.data_augmentation.augment_data(stock_data)
+            df = self.data_processor.process(df)
         else:
-            augmented_data = stock_data
+            df = stock_data
 
         if self.hp.mode == "train":
-            split_data = split_df_by_date(augmented_data, end=end_date, column_name="Date")
+            split_data = split_df_by_date(df, end=end_date, column_name="Date")
         elif self.hp.mode == "evaluate":
-            split_data = split_df_by_date(augmented_data, start=start_date, column_name="Date")
+            split_data = split_df_by_date(df, start=start_date, column_name="Date")
         else:
             raise ValueError(f"不支援的模式: {self.hp.mode}")
         
