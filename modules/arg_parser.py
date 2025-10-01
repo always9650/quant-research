@@ -122,9 +122,10 @@ def parse_args():
                         help=hp_metadata["allow_funding_rate"]["說明"] + f" (預設: {hp.allow_funding_rate})")
     parser.add_argument('--settlement_times', nargs='+', type=str, default=hp.settlement_times,
                         help=hp_metadata["settlement_times"]["說明"] + f" (預設: {hp.settlement_times})")
+    parser.add_argument('--margin_ratio', type=float, default=hp.margin_ratio,
+                        help=hp_metadata["margin_ratio"]["說明"] + f" (預設: {hp.margin_ratio})")
     parser.add_argument('--annual_risk_free_rate', type=float, default=hp.annual_risk_free_rate,
                         help=hp_metadata["annual_risk_free_rate"]["說明"] + f" (預設: {hp.annual_risk_free_rate})")
-    
     parser.add_argument('--enable_checkpoint', action='store_true',
                         help="啟用訓練過程中的模型檢查點保存和載入功能。")
     parser.add_argument('--disable_checkpoint', action='store_false', dest='enable_checkpoint',
@@ -165,6 +166,10 @@ def parse_args():
                         help=hp_metadata["leverage"]["說明"] + f" (預設: {hp.leverage})")
     parser.add_argument('--model_path', type=str, default='saved_models/best_model_iter_10_reward_0.00.pth',
                         help="評估模式下要載入的模型路徑。 (預設: saved_models/best_model_iter_10_reward_0.00.pth)")
+    parser.add_argument('--checkpoint_dir', type=str, default='saved_models/checkpoints/',
+                        help="評估模式下要載入的模型路徑。 (預設: saved_models/checkpoints/)")
+    parser.add_argument('--checkpoint_interval', type=str, default=50,
+                        help="每隔多少個劇集保存一次檢查點。 (預設: 50)")
     parser.add_argument('--eval_num_episodes', type=int, default=1,
                         help="評估模式下運行的回合數。 (預設: 1)")
     parser.add_argument('--metric_for_best_model', type=str, default=hp.metric_for_best_model,

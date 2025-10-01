@@ -112,7 +112,7 @@ class Hyperparameters:
     })
 
     # 訓練日誌與保存參數
-    experiment_name: str = field(default="alphazero_training", metadata={
+    experiment_name: str = field(default="training", metadata={
         "說明": "TensorBoard 日誌和模型保存的實驗名稱。"
     })
     evaluation_interval: int = field(default=10, metadata={
