@@ -192,6 +192,12 @@ class Hyperparameters:
         "調整範圍": "[1, 256]",
         "說明": "Transformer 模型輸入的每個時間步的特徵維度。"
     })
+    window_sizes: int = field(default=7, metadata={
+        "說明": "用於計算技術指標的窗口大小。"
+    })
+    normalize_method: Literal["zscore", "minmax", "tanh"] = field(default="zscore", metadata={
+        "說明": "數據標準化方法。", "選項": ["zscore", "minmax", "tanh"]
+    })
     action_space: List[Literal['sell', 'buy', 'hold']] = field(default_factory=lambda: ['sell', 'buy'], metadata={
         "說明": "交易環境支持的動作空間，可為 ['sell', 'buy'] 或 ['sell', 'hold', 'buy']。"
     })
@@ -344,6 +350,8 @@ class Hyperparameters:
             margin_ratio=args.margin_ratio,
             use_data_augmentation=args.use_data_augmentation,
             annual_risk_free_rate=args.annual_risk_free_rate,
+            window_sizes=args.window_sizes,
+            normalize_method=args.normalize_method,
         )
 
     def __post_init__(self):
@@ -457,6 +465,10 @@ class Hyperparameters:
             raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
         if not (self.annual_risk_free_rate >= 0.0):
             raise ValueError("年化無風險利率 (annual_risk_free_rate) 必須大於或等於 0。")
+        if not (1 <= self.window_sizes <= 60): # 假設 window_sizes 的合理範圍
+            raise ValueError("窗口大小 (window_sizes) 必須在 1 到 60 之間。")
+        if self.normalize_method not in ["zscore", "minmax", "tanh"]:
+            raise ValueError("標準化方法 (normalize_method) 必須是 'zscore', 'minmax' 或 'tanh'。")
 
 # 範例使用
 if __name__ == "__main__":
@@ -535,6 +547,8 @@ if __name__ == "__main__":
             margin_ratio = 0.0
             use_data_augmentation = True
             annual_risk_free_rate = 0.005
+            window_sizes = 7 # 新增預設值
+            normalize_method = "zscore" # 新增預設值
 
 
         args = MockArgs()
@@ -573,6 +587,8 @@ if __name__ == "__main__":
         print(f"保證金比例: {params.margin_ratio}")
         print(f"使用資料增生: {params.use_data_augmentation}")
         print(f"年化無風險利率: {params.annual_risk_free_rate}")
+        print(f"窗口大小: {params.window_sizes}")
+        print(f"標準化方法: {params.normalize_method}")
         
     except ValueError as e:
         print(f"參數錯誤: {e}")
