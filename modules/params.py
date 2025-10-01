@@ -192,6 +192,10 @@ class Hyperparameters:
         "調整範圍": "[1, 256]",
         "說明": "Transformer 模型輸入的每個時間步的特徵維度。"
     })
+    slide_window: int = field(default=20, metadata={
+        "調整範圍": "[1, 120]",
+        "說明": "用於計算技術指標的滑動窗口大小。"
+    })
     window_sizes: List[int] = field(default_factory=lambda: [20, 50, 100], metadata={
         "說明": "用於計算技術指標的窗口大小列表。"
     })
@@ -352,6 +356,7 @@ class Hyperparameters:
             annual_risk_free_rate=args.annual_risk_free_rate,
             window_sizes=args.window_sizes,
             normalize_method=args.normalize_method,
+            slide_window=args.slide_window, # 新增 slide_window
         )
 
     def __post_init__(self):
@@ -465,6 +470,8 @@ class Hyperparameters:
             raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
         if not (self.annual_risk_free_rate >= 0.0):
             raise ValueError("年化無風險利率 (annual_risk_free_rate) 必須大於或等於 0。")
+        if not (1 <= self.slide_window <= 120):
+            raise ValueError("滑動窗口大小 (slide_window) 必須在 1 到 120 之間。")
         if not all(1 <= ws <= 120 for ws in self.window_sizes): # 假設 window_sizes 的合理範圍
             raise ValueError("窗口大小 (window_sizes) 列表中的每個值必須在 1 到 120 之間。")
         if self.normalize_method not in ["zscore", "minmax", "tanh"]:
@@ -549,6 +556,7 @@ if __name__ == "__main__":
             annual_risk_free_rate = 0.005
             window_sizes = [20, 50, 100] # 新增預設值
             normalize_method = "zscore" # 新增預設值
+            slide_window = 20 # 新增預設值
 
 
         args = MockArgs()
@@ -589,6 +597,7 @@ if __name__ == "__main__":
         print(f"年化無風險利率: {params.annual_risk_free_rate}")
         print(f"窗口大小: {params.window_sizes}")
         print(f"標準化方法: {params.normalize_method}")
+        print(f"滑動窗口大小: {params.slide_window}") # 新增 slide_window
         
     except ValueError as e:
         print(f"參數錯誤: {e}")

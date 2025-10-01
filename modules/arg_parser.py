@@ -113,6 +113,8 @@ def parse_args():
     parser.add_argument('--normalize_method', type=str, default=hp.normalize_method,
                         choices=hp_metadata["normalize_method"]["選項"],
                         help=hp_metadata["normalize_method"]["說明"] + f" (預設: {hp.normalize_method})")
+    parser.add_argument('--slide_window', type=int, default=hp.slide_window,
+                        help=hp_metadata["slide_window"]["說明"] + f" (預設: {hp.slide_window})")
 
     # TradingRules 模式參數
     parser.add_argument('--allow_day_trading', action='store_true', default=hp.allow_day_trading,
@@ -196,3 +198,4 @@ if __name__ == "__main__":
         print(f"  {arg}: {getattr(args, arg)}")
     print(f"  window_sizes: {args.window_sizes}")
     print(f"  normalize_method: {args.normalize_method}")
+    print(f"  slide_window: {args.slide_window}")
