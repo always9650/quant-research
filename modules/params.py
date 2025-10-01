@@ -125,7 +125,10 @@ class Hyperparameters:
     })
 
     # 檢查點與最佳模型保存參數
-    checkpoint_dir: str = field(default="checkpoints", metadata={
+    model_path: str = field(default="./saved_models", metadata={
+        "說明": "模型保存的根目錄。"
+    })
+    checkpoint_dir: str = field(default="./saved_models/checkpoints", metadata={
         "說明": "檢查點保存的目錄。"
     })
     checkpoint_interval: int = field(default=50, metadata={
@@ -152,6 +155,12 @@ class Hyperparameters:
     })
 
     # 交易環境參數
+    margin_ratio: float = field(default=0.0, metadata={
+        "說明": "交易保證金比例。"
+    })
+    annual_risk_free_rate: float = field(default=0.005, metadata={
+        "說明": "年化無風險利率。"
+    })
     trading_cost: float = field(default=0.0005, metadata={
         "調整範圍": "[0.0001, 0.001]",
         "說明": "每次交易的成本百分比（例如佣金、手續費）。"
@@ -222,6 +231,9 @@ class Hyperparameters:
     })
 
     # 資料增生參數
+    use_data_augmentation: bool = field(default=True, metadata={
+        "說明": "是否啟用資料增生。"
+    })
     data_augmentation_config: dict = field(default_factory=lambda: {
         "enable_random_noise": False,
         "random_noise_level": 0.01,
@@ -315,6 +327,7 @@ class Hyperparameters:
             metric_for_best_model=args.metric_for_best_model,
             eval_interval=args.eval_interval,
             # 檢查點與最佳模型保存參數
+            model_path=args.model_path,
             checkpoint_dir=args.checkpoint_dir,
             checkpoint_interval=args.checkpoint_interval,
             # Transformer 輸入參數
@@ -327,12 +340,17 @@ class Hyperparameters:
             train_valid_split_rate=args.train_valid_split_rate,
             symbols=args.symbols,
             train_single_stock=args.train_single_stock,
+            margin_ratio=args.margin_ratio,
+            use_data_augmentation=args.use_data_augmentation,
+            annual_risk_free_rate=args.annual_risk_free_rate,
         )
 
     def __post_init__(self):
         """
         初始化後驗證參數。
         """
+        if not os.path.exists(self.model_path):
+            os.makedirs(self.model_path, exist_ok=True)
         if self.mode not in ["train", "evaluate"]:
             raise ValueError("模式必須是 'train' 或 'evaluate'。")
         if not (0.0 < self.train_valid_split_rate < 1.0):
@@ -436,6 +454,10 @@ class Hyperparameters:
             raise ValueError("時間步長 (n_step) 必須在 1 到 60 之間。")
         if not (1 <= self.feature_dim <= 256):
             raise ValueError("特徵維度 (feature_dim) 必須在 1 到 256 之間。")
+        if not (0.0 <= self.margin_ratio <= 1.0):
+            raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
+        if not (self.annual_risk_free_rate >= 0.0):
+            raise ValueError("年化無風險利率 (annual_risk_free_rate) 必須大於或等於 0。")
 
 # 範例使用
 if __name__ == "__main__":
@@ -476,7 +498,8 @@ if __name__ == "__main__":
             metric_for_best_model = "total_assets"
             eval_interval = 10
             # 檢查點與最佳模型保存參數
-            checkpoint_dir = "checkpoints"
+            model_path = "./saved_models"
+            checkpoint_dir = "./saved_models/checkpoints"
             checkpoint_interval = 50
             # 新增 n_step 和 feature_dim
             n_step = 7
@@ -509,6 +532,10 @@ if __name__ == "__main__":
             expert_reward_weight_macd_cross_signal = 0.4
             expert_rules_json_path = None
             look_back_window = 30
+            # 新增參數
+            margin_ratio = 0.0
+            use_data_augmentation = True
+            annual_risk_free_rate = 0.005
 
 
         args = MockArgs()
@@ -539,10 +566,14 @@ if __name__ == "__main__":
         print(f"測試結束日期: {params.test_end_date}")
         print(f"最佳模型指標: {params.metric_for_best_model}")
         print(f"評估間隔: {params.eval_interval}")
+        print(f"模型保存路徑: {params.model_path}")
         print(f"檢查點目錄: {params.checkpoint_dir}")
         print(f"檢查點保存間隔: {params.checkpoint_interval}")
         print(f"時間步長 (n_step): {params.n_step}")
         print(f"特徵維度 (feature_dim): {params.feature_dim}")
+        print(f"保證金比例: {params.margin_ratio}")
+        print(f"使用資料增生: {params.use_data_augmentation}")
+        print(f"年化無風險利率: {params.annual_risk_free_rate}")
         
     except ValueError as e:
         print(f"參數錯誤: {e}")
