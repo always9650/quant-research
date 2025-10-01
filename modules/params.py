@@ -192,8 +192,8 @@ class Hyperparameters:
         "調整範圍": "[1, 256]",
         "說明": "Transformer 模型輸入的每個時間步的特徵維度。"
     })
-    window_sizes: int = field(default=7, metadata={
-        "說明": "用於計算技術指標的窗口大小。"
+    window_sizes: List[int] = field(default_factory=lambda: [20, 50, 100], metadata={
+        "說明": "用於計算技術指標的窗口大小列表。"
     })
     normalize_method: Literal["zscore", "minmax", "tanh"] = field(default="zscore", metadata={
         "說明": "數據標準化方法。", "選項": ["zscore", "minmax", "tanh"]
@@ -465,8 +465,8 @@ class Hyperparameters:
             raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
         if not (self.annual_risk_free_rate >= 0.0):
             raise ValueError("年化無風險利率 (annual_risk_free_rate) 必須大於或等於 0。")
-        if not (1 <= self.window_sizes <= 60): # 假設 window_sizes 的合理範圍
-            raise ValueError("窗口大小 (window_sizes) 必須在 1 到 60 之間。")
+        if not all(1 <= ws <= 120 for ws in self.window_sizes): # 假設 window_sizes 的合理範圍
+            raise ValueError("窗口大小 (window_sizes) 列表中的每個值必須在 1 到 120 之間。")
         if self.normalize_method not in ["zscore", "minmax", "tanh"]:
             raise ValueError("標準化方法 (normalize_method) 必須是 'zscore', 'minmax' 或 'tanh'。")
 
@@ -547,7 +547,7 @@ if __name__ == "__main__":
             margin_ratio = 0.0
             use_data_augmentation = True
             annual_risk_free_rate = 0.005
-            window_sizes = 7 # 新增預設值
+            window_sizes = [20, 50, 100] # 新增預設值
             normalize_method = "zscore" # 新增預設值
 
 

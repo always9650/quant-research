@@ -108,7 +108,7 @@ def parse_args():
     parser.add_argument('--crypto_freq', type=str, default=hp.crypto_freq,
                         choices=["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"],
                         help=hp_metadata["crypto_freq"]["說明"] + f" (預設: {hp.crypto_freq})")
-    parser.add_argument('--window_sizes', type=int, default=hp.window_sizes,
+    parser.add_argument('--window_sizes', nargs='+', type=int, default=hp.window_sizes,
                         help=hp_metadata["window_sizes"]["說明"] + f" (預設: {hp.window_sizes})")
     parser.add_argument('--normalize_method', type=str, default=hp.normalize_method,
                         choices=hp_metadata["normalize_method"]["選項"],
