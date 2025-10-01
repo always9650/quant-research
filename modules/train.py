@@ -127,16 +127,7 @@ class Trainer:
             margin_ratio=self.hp.margin_ratio, # 新增 margin_ratio
             verbose=self.hp.verbose # 從 hyperparameters 獲取 verbose
         )
-        settlement_times_obj = None
-        if self.hp.settlement_times:
-            settlement_times_obj = [time.fromisoformat(t) for t in self.hp.settlement_times]
-        env_trading_rules = TradingRules(
-            allow_day_trading=self.hp.allow_day_trading,
-            allow_swing_trading=self.hp.allow_overnight_trading,
-            manage_funding_rate=self.hp.allow_funding_rate,
-            funding_rate_settlement_times=settlement_times_obj,
-            verbose=self.hp.verbose # 從 hyperparameters 獲取 verbose
-        )
+        env_trading_rules = TradingRules(hyperparameters=self.hp)
         env_broker = Broker(
             account=env_account_manager,
             trading_rules=env_trading_rules,
@@ -151,19 +142,16 @@ class Trainer:
         # 創建 TradingEnvironment 實例，但不傳入 data
         # data 將在訓練或評估循環中動態設置
         environment = TradingEnvironment(
-            data={}, # 初始為空字典，數據將通過 set_data 更新
-            dataprocess_module=self.data_processor,
             account_module=env_account_manager,
             broker_module=env_broker,
             trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
             action_space=self.hp.action_space,
-            n_step=self.hp.n_step,
-            feature_dim=self.hp.feature_dim,
+            observation_space=self.hp.observation_space, # 新增 observation_space
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
             mode=mode,
-            current_step_ref=self.current_step_ref # 傳遞 current_step_ref
+            data=None # 初始為 None，數據將通過 set_data 更新
         )
 
         if target_env == "env":
@@ -394,12 +382,13 @@ class Trainer:
                 self.scheduler.step()
 
     def _log_episode_results(self, total_reward: float, step_count: int):
-        self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {self.env.portfolio_value_history[-1]:.2f}")
+        final_portfolio_value = self.env.account_module.total_assets # 從 account_module 獲取最終投資組合價值
+        self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {final_portfolio_value:.2f}")
         self.recorder.to_tensorboard(
             tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
         )
         self.recorder.to_tensorboard(
-            tag="train/final_portfolio_value", scalar_value=self.env.portfolio_value_history[-1], global_step=self.current_episode, write_type="scalar"
+            tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
         )
 
     def _handle_evaluation_and_model_save(self, episode: int) -> Dict[str, float]:
