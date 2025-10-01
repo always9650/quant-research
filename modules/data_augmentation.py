@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from scipy.interpolate import CubicSpline
-from modules.params import Hyperparameters # 導入 Hyperparameters
+from modules.params import Hyperparameters 
 
 class DataAugmentation:
     def __init__(self, hyperparameters: Hyperparameters):

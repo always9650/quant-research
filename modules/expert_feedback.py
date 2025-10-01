@@ -1,9 +1,9 @@
 import os 
 import json 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 import pandas as pd
 import numpy as np
-from modules.params import Hyperparameters # 導入 Hyperparameters
+from modules.params import Hyperparameters
 
 class ExpertFeedback:
     """

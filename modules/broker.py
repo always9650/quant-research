@@ -3,7 +3,7 @@ import pandas as pd
 from datetime import datetime
 from typing import Dict, Any, Tuple, List, Literal, Optional, Union
 
-from modules.account import Account
+from modules.account import AccountManager
 from modules.trading_rules import TradingRules
 from modules.params import Hyperparameters
 
@@ -20,7 +20,7 @@ class Broker:
     Success: int
 
     def __init__(self,
-                 account: Account,
+                 account: AccountManager,
                  trading_rules: TradingRules,
                  hyperparameters: Hyperparameters,
                  datetime_series: pd.Series, 
