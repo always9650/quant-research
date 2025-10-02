@@ -50,7 +50,7 @@ class TradingEnvironment:
         self.current_step = 0
         self.state = None
         self.done = False
-        self._account_state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
+        self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
 
         if data is not None:
             self.set_data(data)
@@ -67,14 +67,14 @@ class TradingEnvironment:
 
     def _initialize_state_cache(self):
         """
-        初始化 _account_state_cache，用全零的觀測向量填充。
+        初始化 _state_cache，用全零的觀測向量填充。
         """
         # 清空現有的緩存
-        self._account_state_cache.clear()
+        self._state_cache.clear()
         # 填充 slide_window 個全零的觀測向量
         dummy_observation = np.zeros(self._num_market_features)
         for _ in range(self.slide_window):
-            self._account_state_cache.append(dummy_observation)
+            self._state_cache.append(dummy_observation)
 
     def reset(self) -> np.ndarray:
         """
@@ -112,10 +112,10 @@ class TradingEnvironment:
         current_step_observation = market_features
 
         # 將當前觀測添加到滑動窗口緩存中
-        self._account_state_cache.append(current_step_observation)
+        self._state_cache.append(current_step_observation)
 
         # 返回滑動窗口中的所有觀測，形成 (slide_window, num_features) 的形狀
-        return np.array(list(self._account_state_cache))
+        return np.array(list(self._state_cache))
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
         """
