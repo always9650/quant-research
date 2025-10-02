@@ -1,17 +1,20 @@
 import numpy as np
 import pandas as pd
+import collections
 from typing import Dict, Any, Optional
 
 class TradingEnvironment:
+    Date, Open, Higt, Low, Close, other = range(6)
     def __init__(self,
                  account_module: Any,     # Placeholder for account.py instance
                  broker_module: Any,      # Placeholder for broker.py instance
                  trading_rules_module: Any, # Placeholder for trading_rules.py instance
                  expert_feedback_module: Any, # Placeholder for expert_feedback.py instance
                  action_space: Dict[str, Any],
-                 observation_space: Dict[str, Any],
+                 num_feature: int = 66,
                  initial_balance: float = 100000,
                  look_back_window: int = 30,
+                 slide_window: int = 1, # 新增 slide_window 參數
                  mode: str = "train",
                  data: Optional[pd.DataFrame] = None): # 將 data 設為可選參數
         """
@@ -26,6 +29,7 @@ class TradingEnvironment:
             observation_space (Dict[str, Any]): 定義狀態空間的字典。
             initial_balance (float): 初始帳戶餘額。
             look_back_window (int): 觀察窗口大小，用於特徵計算。
+            slide_window (int): 滑動窗口大小，用於歷史觀察。
             mode (str): 環境模式 ("train" 或 "evaluate")。
             data (Optional[pd.DataFrame]): 原始市場數據，包含 OHLCV 和其他原始特徵。
         """
@@ -34,9 +38,11 @@ class TradingEnvironment:
         self.trading_rules_module = trading_rules_module
         self.expert_feedback_module = expert_feedback_module
         self.action_space = action_space
-        self.observation_space = observation_space
+        self._num_market_features = num_feature
+        self.observation_space = {'shape': (self.slide_window, self._num_market_features)}
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
+        self.slide_window = slide_window # 初始化 slide_window
         self.mode = mode
 
         self.data: Optional[pd.DataFrame] = None 
@@ -44,9 +50,10 @@ class TradingEnvironment:
         self.current_step = 0
         self.state = None
         self.done = False
+        self._account_state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
 
         if data is not None:
-            self.set_data(data) 
+            self.set_data(data)
 
     def set_data(self, data: pd.DataFrame):
         """
@@ -58,6 +65,16 @@ class TradingEnvironment:
         self.data = data.copy()
         self.reset()
 
+    def _initialize_state_cache(self):
+        """
+        初始化 _account_state_cache，用全零的觀測向量填充。
+        """
+        # 清空現有的緩存
+        self._account_state_cache.clear()
+        # 填充 slide_window 個全零的觀測向量
+        dummy_observation = np.zeros(self._num_market_features)
+        for _ in range(self.slide_window):
+            self._account_state_cache.append(dummy_observation)
 
     def reset(self) -> np.ndarray:
         """
@@ -69,6 +86,7 @@ class TradingEnvironment:
         self.current_step = 0
         self.account_module.reset(self.initial_balance)
         self.done = False
+        self._initialize_state_cache() # 初始化滑動窗口緩存
         self.state = self._get_observation()
         return self.state
 
@@ -87,40 +105,17 @@ class TradingEnvironment:
             return np.zeros(self.observation_space['shape'])
 
         current_market_data = self.data.iloc[self.current_step]
-        account_info = self.account_module.get_account_info()
 
-        # 將市場數據和帳戶信息結合為狀態
-        # 這裡需要根據實際的 observation_space 定義來組合特徵
-        # 假設 observation_space['shape'] 是一個扁平化的向量
-        # 這裡需要將 current_market_data (Series) 和 account_info (Dict) 轉換為 numpy 數組並拼接
-        market_features = current_market_data.values # 假設 processed_data 已經是數值特徵
+        # 觀測只包含市場數據
+        market_features = current_market_data.values[:self._num_market_features] # 確保只取市場特徵的數量
         
-        # 提取 account_info 中需要作為狀態的數值
-        # 這裡需要根據 account_module.get_account_info() 的實際返回內容來調整
-        # 假設 account_info 包含 'balance', 'total_assets', 'current_position' 等
-        account_features = np.array([
-            account_info['balance'],
-            account_info['total_assets'],
-            account_info['current_position'],
-            account_info['unrealized_pnl'],
-            account_info['realized_pnl']
-            # ... 其他帳戶相關特徵
-        ])
+        current_step_observation = market_features
 
-        # 確保拼接後的狀態符合 observation_space['shape']
-        # 這裡需要根據實際的特徵數量和 observation_space['shape'] 進行調整
-        # 簡單示例：直接拼接
-        state_vector = np.concatenate([market_features, account_features])
+        # 將當前觀測添加到滑動窗口緩存中
+        self._account_state_cache.append(current_step_observation)
 
-        # 如果狀態維度不匹配，可能需要進行填充或截斷
-        if state_vector.shape[0] != self.observation_space['shape'][0]:
-            # 這裡可以根據實際情況處理維度不匹配
-            # 例如，如果 state_vector 太短，可以填充 0
-            # 如果 state_vector 太長，可以截斷
-            # 為了簡化，這裡先假設維度匹配
-            pass
-
-        return state_vector
+        # 返回滑動窗口中的所有觀測，形成 (slide_window, num_features) 的形狀
+        return np.array(list(self._account_state_cache))
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
         """
