@@ -147,9 +147,9 @@ class Trainer:
             trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
             action_space=self.hp.action_space,
-            observation_space=self.hp.observation_space, # 新增 observation_space
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
+            slide_window=self.hp.slide_window, # 新增 slide_window
             mode=mode,
             data=None # 初始為 None，數據將通過 set_data 更新
         )
@@ -632,7 +632,7 @@ if __name__ == "__main__":
         def __init__(self):
             self.initial_balance = 100000
             self.leverage = 1
-            self.symbols = ["AAPL"] # 修改為 symbols 列表
+            self.symbols = ["AAPL"] 
             self.train_start_date = "2020-01-01"
             self.train_end_date = "2021-12-31"
             self.test_start_date = "2022-01-01"
@@ -643,15 +643,15 @@ if __name__ == "__main__":
             self.checkpoint_interval = 50
             self.data_source = "csv"
             self.use_data_augmentation = False
-            self.action_space = ['hold', 'buy', 'sell'] # 動作空間列表
-            self.n_step = 7 # Transformer 輸入的時間步長
-            self.feature_dim = 66 # Transformer 輸入的每個時間步的特徵維度
+            self.action_space = ['hold', 'buy', 'sell']
+            self.n_step = 7 
+            self.feature_dim = 66 
             self.look_back_window = 30
             self.transformer_hidden_dim = 128
             self.transformer_num_heads = 4
             self.transformer_num_layers = 2
-            self.transformer_dim_feedforward = 512 # 新增 Transformer 前饋網路維度
-            self.transformer_dropout_rate = 0.1 # 新增 Transformer Dropout 率
+            self.transformer_dim_feedforward = 512
+            self.transformer_dropout_rate = 0.1 
             self.learning_rate = 1e-4
             self.lr_decay_step = 100
             self.lr_decay_gamma = 0.9
@@ -669,13 +669,14 @@ if __name__ == "__main__":
             self.tensorboard_log_dir = "runs/train"
             self.max_grad_norm = 0.5
             self.enable_checkpoint = True
-            self.model_save_dir = "models" # 這個參數在 _save_best_model 中被替換為 checkpoint_dir
-            self.mode = "train" # 新增 mode
-            self.train_single_stock = True # 新增 train_single_stock
-            self.train_valid_split_rate = 0.7 # 新增 train_valid_split_rate
-            self.eval_num_episodes = 1 # 新增 eval_num_episodes
-            self.margin_ratio = 0.0 # 新增 margin_ratio
-            self.verbose = False # 新增 verbose
+            self.model_save_dir = "models"
+            self.mode = "train" 
+            self.train_single_stock = True 
+            self.train_valid_split_rate = 0.7
+            self.eval_num_episodes = 1 
+            self.margin_ratio = 0.0 
+            self.verbose = False 
+            self.slide_window = 30 
 
     hp = MockHyperparameters()
     trainer = Trainer(hp)
