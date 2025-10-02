@@ -39,10 +39,10 @@ class TradingEnvironment:
         self.expert_feedback_module = expert_feedback_module
         self.action_space = action_space
         self._num_market_features = num_feature
+        self.slide_window = slide_window
         self.observation_space = {'shape': (self.slide_window, self._num_market_features)}
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
-        self.slide_window = slide_window # 初始化 slide_window
         self.mode = mode
 
         self.data: Optional[pd.DataFrame] = None 
