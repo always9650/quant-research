@@ -16,9 +16,8 @@ class DataAugmentation:
         if not self.hyperparameters.use_data_augmentation:
             return augmented_df
 
-        # 在每次 augment_data 呼叫時更新欄位映射
-        self._lower_case_columns_map = {col.lower(): col for col in augmented_df.columns}
-
+        augmented_df.columns = [col.lower() for col in augmented_df.columns]
+        
         # 隨機決定是否套用隨機噪音
         if np.random.rand() < 0.5: # 50% 機率套用
             noise_level = np.random.uniform(0.005, 0.02)
@@ -98,11 +97,12 @@ class DataAugmentation:
         # 創建一個新的日期時間索引
         new_index = df_copy.index + (inferred_freq * shift_by)
         
-        # 重新索引數據，並填充因平移產生的 NaN 值
-        # 使用 reindex 確保數據長度不變，並將原始數據映射到新時間軸
-        shifted_df = df_copy.set_index(new_index).reindex(df_copy.index)
+        # 使用 shift 方法進行時間平移，並填充因平移產生的 NaN 值
+        # shift 方法會根據 inferred_freq 進行時間軸上的移動
+        shifted_df = df_copy.shift(periods=shift_by, freq=inferred_freq)
         
         # 填充缺失值，先向前填充，再向後填充
+        # 確保所有 NaN 值都被處理，以保持數據完整性
         shifted_df = shifted_df.ffill().bfill()
         
         return shifted_df
