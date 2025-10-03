@@ -82,7 +82,7 @@ class Trainer:
         self.total_feature_dim = self.hp.feature_dim + time_feature_dim 
 
         self.policy_value_network = Transformer(
-            n_step=self.hp.n_step,
+            n_step=self.hp.slide_window,
             feature_dim=self.total_feature_dim, # 使用計算出的 total_feature_dim
             num_actions=len(self.hp.action_space),
             num_encoder_layers=self.hp.transformer_num_layers,
@@ -215,11 +215,13 @@ class Trainer:
         print(stock_data.head(5))
         if self.hp.use_data_augmentation and self.hp.mode == "train":
             df = self.data_augmentation.augment_data(stock_data)
+            print(df.columns)
             df = self.data_processor.process(df)
+            print(df.columns)
         else:
             df = stock_data
         print("--- after process and augment---")
-        print(stock_data.head(5))
+        print(df.head(5))
         if self.hp.mode == "train":
             split_data = split_df_by_date(df, end=end_date, column_name="Date")
         elif self.hp.mode == "evaluate":
@@ -231,9 +233,6 @@ class Trainer:
 
     def _get_train_valid_data_for_symbol(self, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         current_stock_data = self.raw_stocks_data[symbol]
-        print(symbol)
-        print(current_stock_data.columns)
-        print(current_stock_data.head(5))
         split_data = self._augment_and_split_single_stock_data(current_stock_data, end_date=self.hp.train_end_date)
         train_data, valid_data = split_df_by_rate(split_data, self.hp.train_valid_split_rate)
         return train_data, valid_data
@@ -348,11 +347,10 @@ class Trainer:
                 state_tensors.append(torch.tensor(state[symbol], dtype=torch.float32, device=self.device))
             if not state_tensors:
                 self.recorder.log("警告: 沒有可用的股票狀態，返回空張量。")
-                return torch.empty(0, self.hp.n_step, self.total_feature_dim, device=self.device) # 使用 total_feature_dim
-            return torch.stack(state_tensors).reshape(len(state_tensors), self.hp.n_step, self.total_feature_dim) # 使用 total_feature_dim
+                return torch.empty(0, self.hp.slide_window, self.total_feature_dim, device=self.device) # 使用 total_feature_dim
+            return torch.stack(state_tensors).reshape(len(state_tensors), self.hp.slide_window, self.total_feature_dim) # 使用 total_feature_dim
         else:
-            print(state.shape)
-            return torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.n_step, self.total_feature_dim) # 使用 total_feature_dim
+            return torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.slide_window, self.total_feature_dim) # 使用 total_feature_dim
 
     def _select_action_and_value(self, state: Any, is_eval: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
@@ -663,7 +661,7 @@ if __name__ == "__main__":
             self.data_source = "csv"
             self.use_data_augmentation = False
             self.action_space = ['hold', 'buy', 'sell']
-            self.n_step = 7 
+            self.slide_window = 7 
             self.feature_dim = 66 
             self.look_back_window = 30
             self.transformer_hidden_dim = 128
