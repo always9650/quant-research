@@ -235,11 +235,11 @@ class Trainer:
             tuple[Any, Any]: 訓練數據和驗證數據（訓練模式），或測試數據（評估模式）。
         """
         if self.hp.mode == "train":
-            selected_symbol = random.choice(list(self.all_stocks_data.keys()))
+            selected_symbol = random.choice(list(self.raw_stocks_data.keys()))
             train_data, valid_data = self._get_train_valid_data_for_symbol(selected_symbol)
             return train_data, valid_data
         elif self.hp.mode == "evaluate":
-            selected_symbol = list(self.all_stocks_data.keys())[iteration_index]
+            selected_symbol = list(self.raw_stocks_data.keys())[iteration_index]
             test_data = self._get_test_data_for_symbol(selected_symbol)
             return test_data, None
         else:
@@ -255,7 +255,7 @@ class Trainer:
         if self.hp.mode == "train":
             train_data = {}
             valid_data = {}
-            for symbol in self.all_stocks_data.keys():
+            for symbol in self.raw_stocks_data.keys():
                 train_df, valid_df = self._get_train_valid_data_for_symbol(symbol)
                 train_data[symbol] = train_df
                 valid_data[symbol] = valid_df
@@ -265,7 +265,7 @@ class Trainer:
             return train_data, valid_data
         elif self.hp.mode == "evaluate":
             test_data = {}
-            for symbol in self.all_stocks_data.keys():
+            for symbol in self.raw_stocks_data.keys():
                 test_df = self._get_test_data_for_symbol(symbol)
                 test_data[symbol] = test_df
             
@@ -520,7 +520,7 @@ class Trainer:
         if self.hp.mode == "evaluate":
             self.evaluate()
             return
-        self.current_episode += 0
+        self.current_episode = 0
         for train_data, valid_data in self._get_data_split(self.hp.num_episodes):
             
             if train_data is None or valid_data is None: # 檢查任一數據為空
@@ -590,7 +590,7 @@ class Trainer:
         self.policy_value_network.eval() # 設置為評估模式
         
         if self.hp.mode == "evaluate":
-            iteratation_data = self._get_data_split(len(self.all_stocks_data))
+            iteratation_data = self._get_data_split(len(self.raw_stocks_data))
         else:
             iteratation_data = range(1)
         
