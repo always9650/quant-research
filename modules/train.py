@@ -161,10 +161,9 @@ class Trainer:
         
         # 在環境創建後初始化 PerformanceMetrics
         self.performance_metrics = PerformanceMetrics(
-            account_module=env_account_manager,
-            broker_module=env_broker,
-            action_space=self.hp.action_space,
-            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold,
+            initial_cash=self.hp.initial_balance,
+            hyperparameters=self.hp,
+            Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
 
     def _save_checkpoint(self, episode: int, metrics: Dict[str, float]):
