@@ -16,6 +16,9 @@ class DataAugmentation:
         if not self.hyperparameters.use_data_augmentation:
             return augmented_df
 
+        # 在每次 augment_data 呼叫時更新欄位映射
+        self._lower_case_columns_map = {col.lower(): col for col in augmented_df.columns}
+
         # 隨機決定是否套用隨機噪音
         if np.random.rand() < 0.5: # 50% 機率套用
             noise_level = np.random.uniform(0.005, 0.02)
