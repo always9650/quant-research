@@ -82,12 +82,15 @@ class DataProcessor:
         Returns:
             處理後的 pandas DataFrame
         """
+        # 將所有欄位名稱的首字母大寫
+        df.columns = [col.capitalize() for col in df.columns]
+       
         required_columns = ['Open', 'High', 'Low', 'Close']
         if not all(col in df.columns for col in required_columns):
             raise ValueError(f"DataFrame 必須包含以下列: {required_columns}")
         
         df_processed = df.copy()
-        
+
         date_col = None
         if 'Date' in df_processed.columns:
             date_col = df_processed['Date'].copy()
@@ -106,7 +109,7 @@ class DataProcessor:
             df_processed['Date'] = date_col.iloc[max(self.window_sizes):].reset_index(drop=True)
             new_order = ['Date'] + [col for col in df_processed.columns if col != 'Date']
             df_processed = df_processed[new_order] 
-            
+
         # 保存特徵列名，不包含原始 OHLCV 和 Date 列
         self.feature_columns = [col for col in df_processed.columns.tolist() if col not in required_columns + ['Date']]
         
