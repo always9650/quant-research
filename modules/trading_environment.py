@@ -84,7 +84,7 @@ class TradingEnvironment:
             np.ndarray: 初始環境狀態。
         """
         self.current_step = 0
-        self.account_module.reset(self.initial_balance)
+        self.account_module.reset()
         self.done = False
         self._initialize_state_cache() # 初始化滑動窗口緩存
         self.state = self._get_observation()
