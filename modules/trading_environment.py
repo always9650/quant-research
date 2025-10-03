@@ -6,17 +6,19 @@ from typing import Dict, Any, Optional
 class TradingEnvironment:
     Date, Open, Higt, Low, Close, other = range(6)
     def __init__(self,
-                 account_module: Any,     # Placeholder for account.py instance
-                 broker_module: Any,      # Placeholder for broker.py instance
-                 trading_rules_module: Any, # Placeholder for trading_rules.py instance
-                 expert_feedback_module: Any, # Placeholder for expert_feedback.py instance
+                 account_module: Any,     
+                 broker_module: Any,      
+                 trading_rules_module: Any, 
+                 expert_feedback_module: Any,
                  action_space: Dict[str, Any],
                  num_feature: int = 66,
                  initial_balance: float = 100000,
                  look_back_window: int = 30,
-                 slide_window: int = 1, # 新增 slide_window 參數
+                 slide_window: int = 1, 
                  mode: str = "train",
-                 data: Optional[pd.DataFrame] = None): # 將 data 設為可選參數
+                 has_hour_minute_features: bool = True,
+                 has_second_features: bool = False, 
+                 data: Optional[pd.DataFrame] = None):
         """
         初始化交易環境。
 
@@ -40,12 +42,22 @@ class TradingEnvironment:
         self.action_space = action_space
         self._num_market_features = num_feature
         self.slide_window = slide_window
-        self.observation_space = {'shape': (self.slide_window, self._num_market_features)}
+        self.has_hour_minute_features = has_hour_minute_features
+        self.has_second_features = has_second_features
+
+        self._time_feature_dim = 1 # dayofweek
+        if self.has_hour_minute_features:
+            self._time_feature_dim += 2 # hour, minute
+        if self.has_second_features:
+            self._time_feature_dim += 1 # second
+        
+        self.observation_space = {'shape': (self.slide_window, self._num_market_features + self._time_feature_dim)}
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
         self.mode = mode
 
-        self.data: Optional[pd.DataFrame] = None 
+        self.data: Optional[pd.DataFrame] = None
+        self.datetime: Optional[pd.Series] = None # 新增 datetime 屬性
 
         self.current_step = 0
         self.state = None
@@ -63,6 +75,13 @@ class TradingEnvironment:
             data (pd.DataFrame): 原始市場數據。
         """
         self.data = data.copy()
+        # 確保 datetime 屬性被正確設定
+        if isinstance(self.data.index, pd.DatetimeIndex):
+            self.datetime = self.data.index
+        elif 'Date' in self.data.columns and pd.api.types.is_datetime64_any_dtype(self.data['Date']):
+            self.datetime = self.data['Date']
+        else:
+            raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
         self.reset()
 
     def _initialize_state_cache(self):
@@ -71,8 +90,10 @@ class TradingEnvironment:
         """
         # 清空現有的緩存
         self._state_cache.clear()
-        # 填充 slide_window 個全零的觀測向量
-        dummy_observation = np.zeros(self._num_market_features)
+        # 填充 slide_window 個全零的觀測向量，考慮市場特徵和時間特徵的總和
+        # remove 'Date', 'Open', 'High', 'Low', 'Close'
+        total_feature_dim = self._num_market_features + self._time_feature_dim - self.other 
+        dummy_observation = np.zeros(total_feature_dim, dtype=np.float32)
         for _ in range(self.slide_window):
             self._state_cache.append(dummy_observation)
 
@@ -90,6 +111,33 @@ class TradingEnvironment:
         self.state = self._get_observation()
         return self.state
 
+    def _get_time_features(self, step_idx: int) -> np.ndarray:
+        """
+        根據當前時間步獲取時間特徵。
+
+        Args:
+            step_idx (int): 當前時間步的索引。
+
+        Returns:
+            np.ndarray: 包含時間特徵的 NumPy 陣列。
+        """
+        if self.datetime is None:
+            raise ValueError("datetime 屬性為空，請先調用 set_data() 方法設置數據。")
+
+        current_datetime = self.datetime.iloc[step_idx] # 使用 .iloc 確保正確索引
+
+        time_f = [current_datetime.weekday() / 6]  # Monday=0, Sunday=6, 歸一化到 [0, 1]
+
+        if self.has_hour_minute_features:
+            time_f.extend([
+                current_datetime.hour / 23,           # 0-23, 歸一化到 [0, 1]
+                current_datetime.minute / 59          # 0-59, 歸一化到 [0, 1]
+            ])
+        if self.has_second_features:
+            time_f.append(current_datetime.second / 59) # 0-59, 歸一化到 [0, 1]
+            
+        return np.array(time_f, dtype=np.float32) # 確保返回 float32 類型
+
     def _get_observation(self) -> np.ndarray:
         """
         根據當前時間步生成環境狀態。
@@ -103,18 +151,27 @@ class TradingEnvironment:
         if self.current_step >= len(self.data):
             # 如果數據已經用完，返回一個表示結束的狀態
             return np.zeros(self.observation_space['shape'])
-
-        current_market_data = self.data.iloc[self.current_step]
-
-        # 觀測只包含市場數據
-        market_features = current_market_data.values[:self._num_market_features] # 確保只取市場特徵的數量
+        print(f"data shape: {self.data.shape}")
+        market_features = self.data.iloc[self.current_step]
+        print(market_features.shape)
+        market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
+        print(market_features)
+        # 提取市場特徵，確保不包含 Timestamp
+        # 假設 Timestamp 不在 _num_market_features 範圍內，或者在 set_data 時已處理
+        market_features = market_features.values.astype(np.float32)
         
-        current_step_observation = market_features
+        # 獲取時間特徵
+        time_features = self._get_time_features(self.current_step)
+
+        # 將市場特徵和時間特徵進行拼接
+        current_step_observation = np.concatenate((market_features, time_features))
 
         # 將當前觀測添加到滑動窗口緩存中
         self._state_cache.append(current_step_observation)
 
-        # 返回滑動窗口中的所有觀測，形成 (slide_window, num_features) 的形狀
+        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的形狀
+        for i in self._state_cache:
+            print(i.shape)
         return np.array(list(self._state_cache))
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
@@ -170,7 +227,7 @@ class TradingEnvironment:
 
         info = {
             "current_step": self.current_step,
-            "date": current_price_data['date'] if 'date' in current_price_data else None,
+            "date": current_price_data['Date'] if 'Date' in current_price_data else None,
             "balance": self.account_module.balance,
             "total_assets": self.account_module.total_assets,
             "current_position": self.account_module.current_position,
