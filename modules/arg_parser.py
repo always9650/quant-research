@@ -115,6 +115,14 @@ def parse_args():
                         help=hp_metadata["normalize_method"]["說明"] + f" (預設: {hp.normalize_method})")
     parser.add_argument('--slide_window', type=int, default=hp.slide_window,
                         help=hp_metadata["slide_window"]["說明"] + f" (預設: {hp.slide_window})")
+    parser.add_argument('--has_hour_minute_features', action='store_true', default=hp.has_hour_minute_features,
+                        help=hp_metadata["has_hour_minute_features"]["說明"] + f" (預設: {hp.has_hour_minute_features})")
+    parser.add_argument('--no_has_hour_minute_features', action='store_false', dest='has_hour_minute_features',
+                        help="不包含小時和分鐘特徵。")
+    parser.add_argument('--has_second_features', action='store_true', default=hp.has_second_features,
+                        help=hp_metadata["has_second_features"]["說明"] + f" (預設: {hp.has_second_features})")
+    parser.add_argument('--no_has_second_features', action='store_false', dest='has_second_features',
+                        help="不包含秒特徵。")
 
     # TradingRules 模式參數
     parser.add_argument('--allow_day_trading', action='store_true', default=hp.allow_day_trading,

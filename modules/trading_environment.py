@@ -11,13 +11,13 @@ class TradingEnvironment:
                  trading_rules_module: Any, 
                  expert_feedback_module: Any,
                  action_space: Dict[str, Any],
-                 num_feature: int = 66,
+                 total_feature_dim: int, # 從外部傳入 total_feature_dim
                  initial_balance: float = 100000,
+                 has_hour_minute_features: bool = False,
+                 has_second_features: bool = False, 
                  look_back_window: int = 30,
                  slide_window: int = 1, 
                  mode: str = "train",
-                 has_hour_minute_features: bool = True,
-                 has_second_features: bool = False, 
                  data: Optional[pd.DataFrame] = None):
         """
         初始化交易環境。
@@ -40,18 +40,11 @@ class TradingEnvironment:
         self.trading_rules_module = trading_rules_module
         self.expert_feedback_module = expert_feedback_module
         self.action_space = action_space
-        self._num_market_features = num_feature
-        self.slide_window = slide_window
-        self.has_hour_minute_features = has_hour_minute_features
-        self.has_second_features = has_second_features
-
-        self._time_feature_dim = 1 # dayofweek
-        if self.has_hour_minute_features:
-            self._time_feature_dim += 2 # hour, minute
-        if self.has_second_features:
-            self._time_feature_dim += 1 # second
-        
-        self.observation_space = {'shape': (self.slide_window, self._num_market_features + self._time_feature_dim)}
+        self.total_feature_dim = total_feature_dim 
+        self.slide_window = slide_window 
+        self.has_hour_minute_features = has_hour_minute_features,
+        self.has_second_features = has_second_features,
+        self.observation_space = {'shape': (self.slide_window, self.total_feature_dim)} 
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
         self.mode = mode
@@ -91,9 +84,7 @@ class TradingEnvironment:
         # 清空現有的緩存
         self._state_cache.clear()
         # 填充 slide_window 個全零的觀測向量，考慮市場特徵和時間特徵的總和
-        # remove 'Date', 'Open', 'High', 'Low', 'Close'
-        total_feature_dim = self._num_market_features + self._time_feature_dim - self.other 
-        dummy_observation = np.zeros(total_feature_dim, dtype=np.float32)
+        dummy_observation = np.zeros(self.total_feature_dim, dtype=np.float32)
         for _ in range(self.slide_window):
             self._state_cache.append(dummy_observation)
 
@@ -151,11 +142,8 @@ class TradingEnvironment:
         if self.current_step >= len(self.data):
             # 如果數據已經用完，返回一個表示結束的狀態
             return np.zeros(self.observation_space['shape'])
-        print(f"data shape: {self.data.shape}")
         market_features = self.data.iloc[self.current_step]
-        print(market_features.shape)
         market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
-        print(market_features)
         # 提取市場特徵，確保不包含 Timestamp
         # 假設 Timestamp 不在 _num_market_features 範圍內，或者在 set_data 時已處理
         market_features = market_features.values.astype(np.float32)
@@ -170,8 +158,6 @@ class TradingEnvironment:
         self._state_cache.append(current_step_observation)
 
         # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的形狀
-        for i in self._state_cache:
-            print(i.shape)
         return np.array(list(self._state_cache))
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:

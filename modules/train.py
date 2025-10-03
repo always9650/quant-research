@@ -71,9 +71,19 @@ class Trainer:
         self.performance_metrics: Optional[PerformanceMetrics] = None
 
     def _initialize_network_and_optimizer(self):
+        # 計算 total_feature_dim
+        time_feature_dim = 1 # dayofweek
+        if self.hp.has_hour_minute_features:
+            time_feature_dim += 2 # hour, minute
+        if self.hp.has_second_features:
+            time_feature_dim += 1 # second
+        
+        # feature_dim 來自 Dataprocess 產生欄位數量，預設扣除 Date 與 OHCP。
+        self.total_feature_dim = self.hp.feature_dim + time_feature_dim 
+
         self.policy_value_network = Transformer(
             n_step=self.hp.n_step,
-            feature_dim=self.hp.feature_dim,
+            feature_dim=self.total_feature_dim, # 使用計算出的 total_feature_dim
             num_actions=len(self.hp.action_space),
             num_encoder_layers=self.hp.transformer_num_layers,
             d_model=self.hp.transformer_hidden_dim,
@@ -147,6 +157,9 @@ class Trainer:
             trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
             action_space=self.hp.action_space,
+            total_feature_dim=self.total_feature_dim, # 傳入計算出的 total_feature_dim
+            has_hour_minute_features = self.hp.has_hour_minute_features,
+            has_second_features = self.hp.has_second_features,
             initial_balance=self.hp.initial_balance,
             look_back_window=self.hp.look_back_window,
             slide_window=self.hp.slide_window, # 新增 slide_window
@@ -198,12 +211,15 @@ class Trainer:
         Returns:
             pd.DataFrame: 處理後的股票數據。
         """
+        print("--- augment ---")
+        print(stock_data.head(5))
         if self.hp.use_data_augmentation and self.hp.mode == "train":
             df = self.data_augmentation.augment_data(stock_data)
             df = self.data_processor.process(df)
         else:
             df = stock_data
-
+        print("--- after process and augment---")
+        print(stock_data.head(5))
         if self.hp.mode == "train":
             split_data = split_df_by_date(df, end=end_date, column_name="Date")
         elif self.hp.mode == "evaluate":
@@ -215,6 +231,9 @@ class Trainer:
 
     def _get_train_valid_data_for_symbol(self, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         current_stock_data = self.raw_stocks_data[symbol]
+        print(symbol)
+        print(current_stock_data.columns)
+        print(current_stock_data.head(5))
         split_data = self._augment_and_split_single_stock_data(current_stock_data, end_date=self.hp.train_end_date)
         train_data, valid_data = split_df_by_rate(split_data, self.hp.train_valid_split_rate)
         return train_data, valid_data
@@ -329,10 +348,11 @@ class Trainer:
                 state_tensors.append(torch.tensor(state[symbol], dtype=torch.float32, device=self.device))
             if not state_tensors:
                 self.recorder.log("警告: 沒有可用的股票狀態，返回空張量。")
-                return torch.empty(0, self.hp.n_step, self.hp.feature_dim, device=self.device)
-            return torch.stack(state_tensors).reshape(len(state_tensors), self.hp.n_step, self.hp.feature_dim)
+                return torch.empty(0, self.hp.n_step, self.total_feature_dim, device=self.device) # 使用 total_feature_dim
+            return torch.stack(state_tensors).reshape(len(state_tensors), self.hp.n_step, self.total_feature_dim) # 使用 total_feature_dim
         else:
-            return torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.n_step, self.hp.feature_dim)
+            print(state.shape)
+            return torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.n_step, self.total_feature_dim) # 使用 total_feature_dim
 
     def _select_action_and_value(self, state: Any, is_eval: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """

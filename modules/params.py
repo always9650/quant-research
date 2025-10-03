@@ -188,9 +188,15 @@ class Hyperparameters:
         "調整範圍": "[1, 60]",
         "說明": "Transformer 模型輸入的時間步長 (序列長度)。"
     })
-    feature_dim: int = field(default=66, metadata={
+    feature_dim: int = field(default=61, metadata={
         "調整範圍": "[1, 256]",
-        "說明": "Transformer 模型輸入的每個時間步的特徵維度。"
+        "說明": "Dataprocess 產生欄位數量，預設扣除Date 與OHCP。"
+    })
+    has_hour_minute_features: bool = field(default=False, metadata={
+        "說明": "是否包含小時和分鐘特徵。"
+    })
+    has_second_features: bool = field(default=False, metadata={
+        "說明": "是否包含秒特徵。"
     })
     slide_window: int = field(default=20, metadata={
         "調整範圍": "[1, 120]",
@@ -357,6 +363,8 @@ class Hyperparameters:
             window_sizes=args.window_sizes,
             normalize_method=args.normalize_method,
             slide_window=args.slide_window, # 新增 slide_window
+            has_hour_minute_features=args.has_hour_minute_features,
+            has_second_features=args.has_second_features,
         )
 
     def __post_init__(self):
