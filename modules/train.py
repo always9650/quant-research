@@ -395,8 +395,8 @@ class Trainer:
             if self.scheduler:
                 self.scheduler.step()
 
-    def _log_episode_results(self, total_reward: float, step_count: int):
-        final_portfolio_value = self.env.account_module.total_assets # 從 account_module 獲取最終投資組合價值
+    def _log_episode_results(self, total_reward: float, step_count: int, info:Dict[str, Any]):
+        final_portfolio_value = info['total_assets']
         self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {final_portfolio_value:.2f}")
         self.recorder.to_tensorboard(
             tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
@@ -581,7 +581,7 @@ class Trainer:
                     self._handle_ppo_update_and_scheduler()
                     break
             
-            self._log_episode_results(total_reward, step_count)
+            self._log_episode_results(total_reward, step_count, info)
             # 記錄其他需要監控的指標
 
             eval_metrics = self._handle_evaluation_and_model_save(self.current_episode)

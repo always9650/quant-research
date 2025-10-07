@@ -181,7 +181,7 @@ class TradingEnvironment:
 
         # Get current state as pd.Series
         current_state_series = self.data.iloc[self.current_step]
-        
+
         # Get previous states as pd.Series if available
         previous_state_series = None
         if self.current_step > 0:
@@ -239,6 +239,7 @@ class TradingEnvironment:
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "action_type": action_type,
+            "total_assets":self.account_module.calculate_portfolio_value(current_state_series['Close'])
         }
 
         return new_state, reward, self.done, info
