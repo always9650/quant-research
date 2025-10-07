@@ -211,18 +211,11 @@ class Trainer:
         Returns:
             pd.DataFrame: 處理後的股票數據。
         """
-        print("--- augment ---")
-        print(stock_data.head(5))
         if self.hp.use_data_augmentation and self.hp.mode == "train":
             df = self.data_augmentation.augment_data(stock_data)
-            print(df.columns)
-            print(f'after augment {df.head(2)}')
             df = self.data_processor.process(df)
-            print(df.columns)
         else:
             df = stock_data
-        print("--- after process and augment---")
-        print(df.head(5))
         if self.hp.mode == "train":
             split_data = split_df_by_date(df, end=end_date, column_name="Date")
         elif self.hp.mode == "evaluate":

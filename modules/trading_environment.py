@@ -155,7 +155,7 @@ class TradingEnvironment:
 
         # 將當前觀測添加到滑動窗口緩存中
         self._state_cache.append(current_step_observation)
-        print(len(self._state_cache))
+
         # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的形狀
         return np.array(list(self._state_cache))
 
@@ -180,22 +180,28 @@ class TradingEnvironment:
             raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
         current_price_data = self.data.iloc[self.current_step]['Close']
-        print(f'step {self.current_step}: {current_price_data}')
+
         # 執行交易
-        trade_info = self.broker_module.execute_trade(
+        trade_success, trade_amount, action_type = self.broker_module.execute_trade(
             action_idx=action,
             current_price=current_price_data,
         )
+        trade_info = (trade_success, trade_amount, action_type) # 重新打包 trade_info 以便傳遞
 
-        # 更新帳戶狀態
-        self.account_module.update_account(trade_info)
+        reward = 0.0 # 初始化獎勵
 
-        # 計算獎勵
-        reward = self.expert_feedback_module.calculate_reward(
-            current_price_data=current_price_data,
-            account=self.account_module,
-            trade_info=trade_info
-        )
+        if trade_success:
+            # 更新帳戶狀態
+            # self.account_module.update_account(trade_info)
+            # 計算獎勵
+            reward = self.expert_feedback_module.calculate_reward(
+                current_price_data=current_price_data,
+                account=self.account_module,
+                trade_info=trade_info
+            )
+        else:
+            reward = -5.0 # 交易失敗，設置懲罰
+            # 交易失敗不更新帳戶狀態，因為沒有實際交易發生
 
         # 推進時間步
         self.current_step += 1
