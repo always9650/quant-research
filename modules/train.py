@@ -216,6 +216,7 @@ class Trainer:
         if self.hp.use_data_augmentation and self.hp.mode == "train":
             df = self.data_augmentation.augment_data(stock_data)
             print(df.columns)
+            print(f'after augment {df.head(2)}')
             df = self.data_processor.process(df)
             print(df.columns)
         else:
@@ -327,8 +328,10 @@ class Trainer:
         """
         if train_data is not None:
             self.env.set_data(train_data)
+            self.env.broker_module.set_datetime_series(self.env.datetime)
         if valid_data is not None:
             self.eval_env.set_data(valid_data)
+            self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
 
     def _process_state_for_network(self, state: Any) -> torch.Tensor:
         """

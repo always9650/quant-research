@@ -179,14 +179,12 @@ class TradingEnvironment:
         if self.data is None or self.data.empty:
             raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
-        current_price_data = self.data.iloc[self.current_step]
-        
+        current_price_data = self.data.iloc[self.current_step]['Close']
+        print(f'step {self.current_step}: {current_price_data}')
         # 執行交易
         trade_info = self.broker_module.execute_trade(
-            action=action,
-            current_price_data=current_price_data,
-            account=self.account_module,
-            trading_rules=self.trading_rules_module
+            action_idx=action,
+            current_price=current_price_data,
         )
 
         # 更新帳戶狀態

@@ -89,6 +89,12 @@ class Broker:
             action_type = self.Hold
         return trade_success, trade_amount, action_type
 
+    def set_datetime_series(self, datetime_series: pd.Series):
+        """
+        設置或更新 datetime_series。
+        """
+        self.datetime_series = datetime_series
+
     def _execute_close_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
         trade_success = False
         trade_amount = 0.0
