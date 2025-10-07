@@ -208,8 +208,7 @@ class TradingEnvironment:
 
         # 判斷是否結束
         self.done = (self.current_step >= len(self.data)) or \
-                    self.account_module.is_bankrupt(current_price_data) or \
-                    self.trading_rules_module.should_terminate_episode(self.account_module) # 根據交易規則判斷是否結束
+                    self.account_module.is_bankrupt(current_price_data)
 
         # 生成新的狀態
         new_state = self._get_observation()

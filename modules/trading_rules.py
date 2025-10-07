@@ -61,13 +61,6 @@ class TradingRules:
 
         return True
 
-    def should_terminate_episode(self, account_module: AccountManager, current_price: float) -> bool:
-        """
-        判斷是否應該終止當前劇集。
-        例如，如果帳戶破產。
-        """
-        return account_module.is_bankrupt(current_price)
-
 # 範例使用
 if __name__ == "__main__":
     from modules.params import Hyperparameters
