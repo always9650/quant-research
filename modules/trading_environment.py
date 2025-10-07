@@ -42,8 +42,8 @@ class TradingEnvironment:
         self.action_space = action_space
         self.total_feature_dim = total_feature_dim 
         self.slide_window = slide_window 
-        self.has_hour_minute_features = has_hour_minute_features,
-        self.has_second_features = has_second_features,
+        self.has_hour_minute_features = has_hour_minute_features
+        self.has_second_features = has_second_features
         self.observation_space = {'shape': (self.slide_window, self.total_feature_dim)} 
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
@@ -126,7 +126,6 @@ class TradingEnvironment:
             ])
         if self.has_second_features:
             time_f.append(current_datetime.second / 59) # 0-59, 歸一化到 [0, 1]
-            
         return np.array(time_f, dtype=np.float32) # 確保返回 float32 類型
 
     def _get_observation(self) -> np.ndarray:
@@ -156,7 +155,7 @@ class TradingEnvironment:
 
         # 將當前觀測添加到滑動窗口緩存中
         self._state_cache.append(current_step_observation)
-
+        print(len(self._state_cache))
         # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的形狀
         return np.array(list(self._state_cache))
 
