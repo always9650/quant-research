@@ -179,25 +179,42 @@ class TradingEnvironment:
         if self.data is None or self.data.empty:
             raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
-        current_price_data = self.data.iloc[self.current_step]['Close']
+        # Get current state as pd.Series
+        current_state_series = self.data.iloc[self.current_step]
+        
+        # Get previous states as pd.Series if available
+        previous_state_series = None
+        if self.current_step > 0:
+            previous_state_series = self.data.iloc[self.current_step - 1]
+
+        previous_previous_state_series = None
+        if self.current_step > 1:
+            previous_previous_state_series = self.data.iloc[self.current_step - 2]
 
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
             action_idx=action,
-            current_price=current_price_data,
+            current_price=current_state_series['Close'], # Use 'Close' from current_state_series
         )
-        trade_info = (trade_success, trade_amount, action_type) # 重新打包 trade_info 以便傳遞
+        # Get current account state for total_pnl
+        current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
 
+        # Construct account_info dictionary
+        account_info_dict = {
+            'cash': self.account_module.current_cash,
+            'initial_balance': self.account_module.initial_cash,
+            'total_pnl': current_account_state['total_pnl']
+        }
         reward = 0.0 # 初始化獎勵
 
         if trade_success:
-            # 更新帳戶狀態
-            # self.account_module.update_account(trade_info)
             # 計算獎勵
             reward = self.expert_feedback_module.calculate_reward(
-                current_price_data=current_price_data,
-                account=self.account_module,
-                trade_info=trade_info
+                current_state=current_state_series,
+                action=action,
+                account_info=account_info_dict,
+                previous_state=previous_state_series,
+                previous_previous_state=previous_previous_state_series
             )
         else:
             reward = -5.0 # 交易失敗，設置懲罰
@@ -208,18 +225,20 @@ class TradingEnvironment:
 
         # 判斷是否結束
         self.done = (self.current_step >= len(self.data)) or \
-                    self.account_module.is_bankrupt(current_price_data)
+                    self.account_module.is_bankrupt(current_state_series['Close'])
 
         # 生成新的狀態
         new_state = self._get_observation()
 
         info = {
             "current_step": self.current_step,
-            "date": current_price_data['Date'] if 'Date' in current_price_data else None,
-            "balance": self.account_module.balance,
-            "total_assets": self.account_module.total_assets,
-            "current_position": self.account_module.current_position,
-            "trade_info": trade_info
+            "date": current_state_series['Date'],
+            "current_cash": current_account_state['cash'], 
+            "total_pnl": current_account_state['total_pnl'], 
+            "position": current_account_state['position'], 
+            "trade_success": trade_success,
+            "trade_amount": trade_amount,
+            "action_type": action_type,
         }
 
         return new_state, reward, self.done, info
