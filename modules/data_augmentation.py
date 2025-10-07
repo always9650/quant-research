@@ -104,7 +104,7 @@ class DataAugmentation:
         # 填充缺失值，先向前填充，再向後填充
         # 確保所有 NaN 值都被處理，以保持數據完整性
         shifted_df = shifted_df.ffill().bfill()
-        
+        shifted_df = shifted_df.reset_index()
         return shifted_df
 
 
