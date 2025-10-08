@@ -39,12 +39,20 @@ class DataAugmentation:
             scale_range = (scale_lower, scale_upper)
             augmented_df = self._random_scale(augmented_df, scale_range)
 
-        # 隨機決定是否套用時間序列變形
-        if np.random.rand() < 0.5: # 50% 機率套用
-            sigma = np.random.uniform(0.05, 0.15)
-            augmented_df = self._time_series_warp(augmented_df, sigma)
+        # # 隨機決定是否套用時間序列變形
+        # if np.random.rand() < 0.5: # 50% 機率套用
+        #     sigma = np.random.uniform(0.05, 0.15)
+        #     augmented_df = self._time_series_warp(augmented_df, sigma)
 
         return augmented_df
+
+    def _ensure_high_low_order(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        翻轉後需要重新調整 high 和 low，確保 high > low
+        """
+        if 'high' in df.columns and 'low' in df.columns:
+            df['high'], df['low'] = df[['low', 'high']].max(axis=1), df[['low', 'high']].min(axis=1)
+        return df
 
     def _add_random_noise(self, df: pd.DataFrame, noise_level: float) -> pd.DataFrame:
         """
@@ -66,7 +74,7 @@ class DataAugmentation:
             df_copy[volume_col] += noise
             # 確保成交量不會變成負數
             df_copy[volume_col] = df_copy[volume_col].apply(lambda x: max(0, x))
-        return df_copy
+        return self._ensure_high_low_order(df_copy)
 
     def _time_shift(self, df: pd.DataFrame, shift_range: int) -> pd.DataFrame:
         """
@@ -110,22 +118,16 @@ class DataAugmentation:
 
     def _price_flip(self, df: pd.DataFrame) -> pd.DataFrame:
         """
-        對價格數據進行反轉，模擬趨勢反轉。
-        這會將價格序列圍繞其平均值進行翻轉。
+        對價格走勢數據進行反轉，模擬趨勢反轉。
         """
         df_copy = df.copy()
         price_cols = ['open', 'high', 'low', 'close']
         
+        range = df.open.max() + df.open.min()
         for col in price_cols:
-            if col in df_copy.columns:
-                mean_price = df_copy[col].mean()
-                df_copy[col] = 2 * mean_price - df_copy[col]
+            df_copy[col] = 2 * range - df[col]
         
-        # 翻轉後需要重新調整 high 和 low，確保 high > low
-        if 'high' in df_copy.columns and 'low' in df_copy.columns:
-            df_copy['high'], df_copy['low'] = df_copy[['low', 'high']].max(axis=1), df_copy[['low', 'high']].min(axis=1)
-        
-        return df_copy
+        return self._ensure_high_low_order(df_copy)
 
     def _random_scale(self, df: pd.DataFrame, scale_range: tuple) -> pd.DataFrame:
         """
@@ -145,7 +147,7 @@ class DataAugmentation:
             df_copy[volume_col] *= scale_factor
             df_copy[volume_col] = df_copy[volume_col].apply(lambda x: max(0, x)) # 確保成交量非負
         
-        return df_copy
+        return self._ensure_high_low_order(df_copy)
 
     def _time_series_warp(self, df: pd.DataFrame, sigma: float) -> pd.DataFrame:
         """
