@@ -39,7 +39,6 @@ class Trainer:
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.current_step_ref: List[int] = [0] # 新增可變引用，用於在環境和 Broker 之間共享當前時間步
 
         self._initialize_data_core_modules()
         self._initialize_network_and_optimizer()
@@ -143,7 +142,6 @@ class Trainer:
             trading_rules=env_trading_rules,
             hyperparameters=self.hp,
             datetime_series=pd.Series([], dtype='datetime64[ns]'), # 初始為空，將在 set_data 中更新
-            current_step_ref=self.current_step_ref,
             Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
         )
         env_expert_feedback = ExpertFeedback(self.hp)

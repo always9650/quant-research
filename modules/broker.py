@@ -24,7 +24,6 @@ class Broker:
                  trading_rules: TradingRules,
                  hyperparameters: Hyperparameters,
                  datetime_series: pd.Series, 
-                 current_step_ref: List[int],
                  Sell: int, Buy: int, Hold: int, Fail: int, Success: int,): 
         """
         初始化 Broker。
@@ -34,7 +33,6 @@ class Broker:
             trading_rules (TradingRules): 交易規則實例。
             hyperparameters (Hyperparameters): 超參數實例。
             datetime_series (pd.Series): 包含所有時間步的 datetime 物件序列。
-            current_step_ref (List[int]): 對 TradingEnvironment.current_step 的可變引用。
             Sell (int): Sell action constant.
             Buy (int): Buy action constant.
             Hold (int): Hold action constant.
@@ -46,17 +44,13 @@ class Broker:
         self.hyperparameters = hyperparameters
         self.verbose = hyperparameters.verbose # 從 hyperparameters 獲取 verbose
         self.datetime_series = datetime_series
-        self.current_step_ref = current_step_ref
+        self.current_step = 0
 
         self.Sell = Sell
         self.Buy = Buy
         self.Hold = Hold
         self.Fail = Fail
         self.Success = Success
-
-    @property
-    def current_step(self) -> int:
-        return self.current_step_ref[0]
 
     def _log_trade_verbose(self, message: str):
         if self.verbose:
@@ -156,13 +150,14 @@ class Broker:
                 return self._execute_open_short(current_price)
         return False, 0.0, self.Hold
 
-    def execute_trade(self, action_idx: int, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]: # 更名 Execute_order 為 execute_trade
+    def execute_trade(self, action_idx: int, current_price: Union[float, np.ndarray], current_step: int) -> Tuple[bool, float, int]: # 更名 Execute_order 為 execute_trade
         """
         根據動作索引執行交易，並返回交易結果。
         """
         trade_success = False
         trade_amount = 0.0
         action_type = self.Hold
+        self.current_step = current_step
 
         if action_idx == self.Buy:
             trade_success, trade_amount, action_type = self._handle_buy_action(current_price)

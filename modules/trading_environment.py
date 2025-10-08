@@ -195,6 +195,7 @@ class TradingEnvironment:
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
             action_idx=action,
             current_price=current_state_series['Close'], # Use 'Close' from current_state_series
+            current_step = self.current_step
         )
         # Get current account state for total_pnl
         current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
