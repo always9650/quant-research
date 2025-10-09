@@ -411,11 +411,20 @@ class Trainer:
             self._save_best_model(episode, eval_metrics)
         return eval_metrics
 
-    def _calculate_and_log_evaluation_metrics(self, training_episode: Optional[int], eval_episode_num: int) -> Dict[str, float]:
+    def _calculate_and_log_evaluation_metrics(self,
+                                             training_episode: Optional[int],
+                                             eval_episode_num: int,
+                                             trade_log: List[Dict[str, Any]],
+                                             portfolio_value_history: List[float],
+                                             dates: pd.DatetimeIndex) -> Dict[str, float]:
         if self.performance_metrics is None:
             raise ValueError("PerformanceMetrics 未初始化。")
             
-        metrics = self.performance_metrics.calculate_metrics() # 呼叫 calculate_metrics
+        metrics = self.performance_metrics.calculate_metrics(
+            trade_log=trade_log,
+            portfolio_value_history=portfolio_value_history,
+            dates=dates
+        )
         
         log_prefix = "eval" if training_episode is None else f"train_eval_episode_{training_episode + 1}"
         self.recorder.log_text(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): CAGR = {metrics.get('CAGR', 0):.4f}, Sharpe Ratio = {metrics.get('Sharpe Ratio', 0):.4f}, Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}")
@@ -631,7 +640,12 @@ class Trainer:
                     actions_taken.append(action)
                     state = next_state
 
-            metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode)
+            # 在評估循環結束後，獲取所需的數據
+            current_trade_log = self.eval_env.trade_log
+            current_portfolio_history = self.eval_env.portfolio_value_history
+            current_dates = self.eval_env.datetime
+
+            metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode, current_trade_log, current_portfolio_history, current_dates)
             
         self.recorder.close()
         return metrics # 在評估模式下返回指標

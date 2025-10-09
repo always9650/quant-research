@@ -56,6 +56,8 @@ class TradingEnvironment:
         self.state = None
         self.done = False
         self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
+        self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
+        self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
 
         if data is not None:
             self.set_data(data)
@@ -99,6 +101,8 @@ class TradingEnvironment:
         self.account_module.reset()
         self.done = False
         self._initialize_state_cache() # 初始化滑動窗口緩存
+        self.trade_log = [] # 重置交易日誌
+        self.portfolio_value_history = [] # 重置投資組合價值歷史
         self.state = self._get_observation()
         return self.state
 
@@ -240,8 +244,22 @@ class TradingEnvironment:
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "action_type": action_type,
-            "total_assets":self.account_module.calculate_portfolio_value(current_state_series['Close'])
+            "total_assets": self.account_module.calculate_portfolio_value(current_state_series['Close'])
         }
+
+        # 記錄交易日誌
+        self.trade_log.append({
+            "step": self.current_step,
+            "datetime": current_state_series['Date'],
+            "action_type": action_type,
+            "trade_success": trade_success,
+            "trade_amount": trade_amount,
+            "current_cash": current_account_state['cash'],
+            "current_position": current_account_state['position'],
+            "current_price": current_state_series['Close']
+        })
+        # 記錄投資組合價值歷史
+        self.portfolio_value_history.append(info["total_assets"])
 
         return new_state, reward, self.done, info
 
