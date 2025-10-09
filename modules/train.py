@@ -321,6 +321,7 @@ class Trainer:
             self.env.set_data(train_data)
             self.env.broker_module.set_datetime_series(self.env.datetime)
         if valid_data is not None:
+            valid_data = valid_data.reset_index(drop=True)
             self.eval_env.set_data(valid_data)
             self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
 
