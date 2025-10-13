@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any, Optional, List, Literal
 from torch.utils.tensorboard import SummaryWriter
 from modules.params import Hyperparameters 
+import pandas as pd 
 
 class Recoder:
     """
@@ -79,6 +80,25 @@ class Recoder:
         if self.csv_file:
             self.csv_file.close()
             print("CSV 檔案已關閉。")
+
+    def log_dataframe(self, df: pd.DataFrame, name: Optional[str] = None):
+        """
+        記錄 pandas DataFrame 到 CSV 檔案。
+
+        Args:
+            df (pd.DataFrame): 要記錄的 DataFrame。
+            name (Optional[str]): 檔案名稱的識別符。如果為 None，則使用 'default'。
+        """
+        if not isinstance(df, pd.DataFrame):
+            self.log_text("警告: log_dataframe 函數需要一個 pandas DataFrame 作為輸入。", level="WARNING")
+            return
+
+        file_name = f"trade_log_{name or 'default'}.csv"
+        file_path = os.path.join(self.hyperparameters.log_dir, file_name)
+        
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        df.to_csv(file_path, index=False)
+        self.log_text(f"DataFrame 已保存至 {os.path.abspath(file_path)}")
 
 if __name__ == '__main__':
     print("--- Recoder 範例使用 ---")

@@ -397,12 +397,14 @@ class Trainer:
     def _log_episode_results(self, total_reward: float, step_count: int, info:Dict[str, Any]):
         final_portfolio_value = info['total_assets']
         self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {final_portfolio_value:.2f}")
-        self.recorder.to_tensorboard(
-            tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
-        )
-        self.recorder.to_tensorboard(
-            tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
-        )
+        
+        if self.hp.mode == 'train':
+            self.recorder.to_tensorboard(
+                tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
+            )
+            self.recorder.to_tensorboard(
+                tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
+            )
 
     def _handle_evaluation_and_model_save(self, episode: int) -> Dict[str, float]:
         eval_metrics = {}
@@ -442,12 +444,36 @@ class Trainer:
         self.recorder.log_text(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): CAGR = {metrics.get('CAGR', 0):.4f}, Sharpe Ratio = {sharpe_ratio:.4f}, Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}, Total Assets = {total_assets:.4f}, Profit Factor = {profit_factor:.4f}")
         
         # Updated to_tensorboard calls
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        if self.hp.mode == 'train':
+            self.recorder.to_tensorboard(tag=f"{log_prefix}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{log_prefix}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{log_prefix}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{log_prefix}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
+        elif self.hp.mode == "evaluate":
+            # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV
+            trade_df = pd.DataFrame(trade_log)
+            portfolio_df = pd.DataFrame({
+                'Date': dates,
+                'Portfolio_Value': portfolio_value_history
+            })
+            
+            # 確保日期格式一致以便合併
+            if 'Date' in trade_df.columns:
+                trade_df['Date'] = pd.to_datetime(trade_df['Date'])
+            portfolio_df['Date'] = pd.to_datetime(portfolio_df['Date'])
+
+            # 根據日期合併兩個 DataFrame
+            # 使用 merge 而不是 join，因為 trade_log 可能不是每個日期都有記錄
+            merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
+            
+            # 輸出合併後的 DataFrame
+            file_name_suffix = f"{log_prefix}_episode_{eval_episode_num + 1}"
+            self.recorder.log_dataframe(merged_df, name=file_name_suffix)
+        else:
+            raise ValueError(f"不支援的模式: {self.hp.mode}")
+
         return metrics
 
     def _save_best_model(self, episode: int, metrics: Dict[str, float]):
@@ -675,7 +701,7 @@ class Trainer:
 
             metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode, current_trade_log, current_portfolio_history, current_dates)
             
-        self.recorder.close()
+        # self.recorder.close()
         return metrics # 在評估模式下返回指標
 
 
