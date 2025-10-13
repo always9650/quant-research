@@ -247,7 +247,7 @@ class PerformanceMetrics:
             "Max Drawdown": self.calculate_max_drawdown(),
             "Sharpe Ratio": self.calculate_sharpe_ratio(),
             "Sortino Ratio": self.calculate_sortino_ratio(),
-            "Profit/Loss Ratio": self.calculate_profit_loss_ratio(),
+            "profit_factor": self.calculate_profit_loss_ratio(), # Changed key from "Profit/Loss Ratio" to "profit_factor"
             "Win Rate": self.calculate_win_rate(),
             "Average Holding Time (Days)": self.calculate_average_holding_time(),
             "Total Trades": len(self.trade_analysis),

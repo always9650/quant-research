@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import collections
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 class TradingEnvironment:
     Date, Open, Higt, Low, Close, other = range(6)

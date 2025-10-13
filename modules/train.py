@@ -426,11 +426,27 @@ class Trainer:
             dates=dates
         )
         
+        # Calculate total_assets if portfolio_value_history is not empty
+        total_assets = portfolio_value_history[-1] if portfolio_value_history else self.hp.initial_balance # Fallback to initial_cash if history is empty
+
+        # Add total_assets to metrics for consistent access, if not already present
+        if 'total_assets' not in metrics:
+            metrics['total_assets'] = total_assets
+        
+        # Use 'profit_factor' from metrics, assuming it's available after performance_metrics.calculate_metrics is updated
+        profit_factor = metrics.get('profit_factor', 0.0) # Use 'profit_factor' key
+        sharpe_ratio = metrics.get('Sharpe Ratio', 0.0) # Keep 'Sharpe Ratio' as is
+
         log_prefix = "eval" if training_episode is None else f"train_eval_episode_{training_episode + 1}"
-        self.recorder.log_text(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): CAGR = {metrics.get('CAGR', 0):.4f}, Sharpe Ratio = {metrics.get('Sharpe Ratio', 0):.4f}, Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}")
+        # Updated log_text to include total_assets and profit_factor
+        self.recorder.log_text(f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): CAGR = {metrics.get('CAGR', 0):.4f}, Sharpe Ratio = {sharpe_ratio:.4f}, Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}, Total Assets = {total_assets:.4f}, Profit Factor = {profit_factor:.4f}")
+        
+        # Updated to_tensorboard calls
         self.recorder.to_tensorboard(tag=f"{log_prefix}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=metrics.get("Sharpe Ratio", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         self.recorder.to_tensorboard(tag=f"{log_prefix}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+        self.recorder.to_tensorboard(tag=f"{log_prefix}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         return metrics
 
@@ -442,16 +458,28 @@ class Trainer:
             episode (int): 當前的訓練劇集數。
             metrics (Dict[str, float]): 當前評估的績效指標。
         """
-        current_metric_value = metrics.get(self.hp.metric_for_best_model)
+        metric_name = self.hp.metric_for_best_model
+        current_metric_value = metrics.get(metric_name)
+
+        # Check if the metric is available
         if current_metric_value is None:
-            self.recorder.log_text(f"警告: 無法找到指標 '{self.hp.metric_for_best_model}'。不保存最佳模型。")
+            # Provide a more specific warning if the metric is not found in the returned metrics
+            available_metrics = list(metrics.keys())
+            self.recorder.log_text(f"警告: 無法找到指標 '{metric_name}'。可用的指標有: {available_metrics}。不保存最佳模型。")
             return
 
+        # For metrics like 'total_assets' and 'profit_factor', we want to maximize.
+        # The current logic `current_metric_value > self.best_metric_value` already handles maximization.
+        # If there were minimization metrics, we would need to adjust `self.best_metric_value` initialization and comparison.
+        
+        # Assuming maximization for all metrics for now, as per the original code's implication.
+        # If 'total_assets' or 'profit_factor' are chosen, they are maximized.
         if current_metric_value > self.best_metric_value:
             self.best_metric_value = current_metric_value
-            self.best_model_path = f"{self.hp.checkpoint_dir}/best_model_episode_{episode + 1}_{self.hp.metric_for_best_model}_{current_metric_value:.4f}.pth"
+            # Ensure the metric name in the path is consistent
+            self.best_model_path = f"{self.hp.checkpoint_dir}/best_model_episode_{episode + 1}_{metric_name}_{current_metric_value:.4f}.pth"
             torch.save(self.policy_value_network.state_dict(), self.best_model_path)
-            self.recorder.log_text(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{self.hp.metric_for_best_model}' = {self.best_metric_value:.4f}")
+            self.recorder.log_text(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{metric_name}' = {self.best_metric_value:.4f}")
 
     def _ppo_update(self):
         """
