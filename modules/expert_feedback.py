@@ -43,6 +43,12 @@ class ExpertFeedback:
         self._config_from_hyperparameters()
         self.reward_weights = self.expert_config['reward_weights']
         self.rules = self.expert_config['rules']
+        self.rule_evaluators = {
+            'rsi_signal': self._evaluate_rsi_signal,
+            'macd_cross_signal': self._evaluate_macd_cross_signal,
+            'candlestick_pattern': self._evaluate_candlestick_pattern,
+            'trade_profit_factor': self._evaluate_trade_profit_factor
+        }
 
     def _config_from_hyperparameters(self):
         
@@ -58,81 +64,96 @@ class ExpertFeedback:
 
     def _evaluate_rule(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                         previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
-        reward = 0.0
         rule_type = rule.get('type')
 
-        if rule_type == 'rsi_signal':
-            rsi_oversold_threshold = rule.get('oversold_threshold', 30)
-            rsi_overbought_threshold = rule.get('overbought_threshold', 70)
-            if 'RSI_14' in current_state: # 假設 RSI 特徵名稱為 RSI_14
-                if current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 1: # RSI 超賣買入 (RSI 已標準化到 [0,1])
-                    reward += rule.get('buy_reward', 0.1)
-                elif current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 2: # RSI 超賣賣出 (懲罰)
-                    reward -= rule.get('oversold_sell_penalty', 0.05)
-                elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 2: # RSI 超買賣出
-                    reward += rule.get('sell_reward', 0.1)
-                elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 1: # RSI 超買買入 (懲罰)
-                    reward -= rule.get('overbought_buy_penalty', 0.05)
+        evaluator = self.rule_evaluators.get(rule_type)
+        if evaluator:
+            return evaluator(rule, current_state, action, account_info, previous_state, previous_previous_state)
 
-        elif rule_type == 'macd_cross_signal':
-            if 'MACD_Hist' in current_state and previous_state is not None: # 假設 MACD_Hist 是布林帶歸一化後的
-                prev_macd_hist = previous_state.get('MACD_Hist')
+        return 0.0
 
-                if prev_macd_hist is not None:
-                    # MACD 金叉 (MACD_Hist 從負值變為正值，或從接近0的負值變為正值)
-                    if current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 1: # 假設 0.5 為中線
-                        reward += rule.get('buy_reward', 0.15)
-                    elif current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 2:
-                        reward -= rule.get('buy_cross_sell_penalty', 0.07)
-                    # MACD 死叉 (MACD_Hist 從正值變為負值，或從接近0的正值變為負值)
-                    elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 2:
-                        reward += rule.get('sell_reward', 0.15)
-                    elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 1:
-                        reward -= rule.get('sell_cross_buy_penalty', 0.07)
-                elif prev_macd_hist is None: # 如果沒有 previous_state，則簡化為當前狀態判斷
-                    if current_state['MACD_Hist'] > 0.5 and action == 1:
-                        reward += rule.get('buy_reward', 0.15)
-                    elif current_state['MACD_Hist'] < 0.5 and action == 1:
-                        reward -= rule.get('buy_cross_sell_penalty', 0.07)
-                    elif current_state['MACD_Hist'] < 0.5 and action == 2:
-                        reward += rule.get('sell_reward', 0.15)
-                    elif current_state['MACD_Hist'] > 0.5 and action == 2:
-                        reward -= rule.get('sell_cross_buy_penalty', 0.07)
+    def _evaluate_rsi_signal(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                              previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        reward = 0.0
+        rsi_oversold_threshold = rule.get('oversold_threshold', 30)
+        rsi_overbought_threshold = rule.get('overbought_threshold', 70)
+        if 'RSI_14' in current_state: # 假設 RSI 特徵名稱為 RSI_14
+            if current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 1: # RSI 超賣買入 (RSI 已標準化到 [0,1])
+                reward += rule.get('buy_reward', 0.1)
+            elif current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 2: # RSI 超賣賣出 (懲罰)
+                reward -= rule.get('oversold_sell_penalty', 0.05)
+            elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 2: # RSI 超買賣出
+                reward += rule.get('sell_reward', 0.1)
+            elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 1: # RSI 超買買入 (懲罰)
+                reward -= rule.get('overbought_buy_penalty', 0.05)
+        return reward
 
-        elif rule_type == 'candlestick_pattern':
-            if previous_state is not None:
-                pattern = self._identify_candlestick_pattern(current_state, previous_state, previous_previous_state)
-                if pattern is not None:
-                    expected_pattern = rule.get('pattern_type')
-                    reward_action = rule.get('reward_on_action')
-                    penalty_action = rule.get('penalty_on_action')
-                    reward_value = rule.get('reward_value', 0.0)
-                    penalty_value = rule.get('penalty_value', 0.0)
+    def _evaluate_macd_cross_signal(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                                    previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        reward = 0.0
+        if 'MACD_Hist' in current_state and previous_state is not None: # 假設 MACD_Hist 是布林帶歸一化後的
+            prev_macd_hist = previous_state.get('MACD_Hist')
 
-                    if pattern == expected_pattern:
-                        if action == reward_action:
-                            reward += reward_value
-                        elif action == penalty_action:
-                            reward -= penalty_value
-                    elif pattern == 'doji':
-                        doji_reward_action = rule.get('doji_reward_on_action')
-                        doji_penalty_action = rule.get('doji_penalty_on_action')
-                        doji_reward_value = rule.get('doji_reward_value', 0.0)
-                        doji_penalty_value = rule.get('doji_penalty_value', 0.0)
+            if prev_macd_hist is not None:
+                # MACD 金叉 (MACD_Hist 從負值變為正值，或從接近0的負值變為正值)
+                if current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 1: # 假設 0.5 為中線
+                    reward += rule.get('buy_reward', 0.15)
+                elif current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 2:
+                    reward -= rule.get('buy_cross_sell_penalty', 0.07)
+                # MACD 死叉 (MACD_Hist 從正值變為負值，或從接近0的正值變為負值)
+                elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 2:
+                    reward += rule.get('sell_reward', 0.15)
+                elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 1:
+                    reward -= rule.get('sell_cross_buy_penalty', 0.07)
+            elif prev_macd_hist is None: # 如果沒有 previous_state，則簡化為當前狀態判斷
+                if current_state['MACD_Hist'] > 0.5 and action == 1:
+                    reward += rule.get('buy_reward', 0.15)
+                elif current_state['MACD_Hist'] < 0.5 and action == 1:
+                    reward -= rule.get('buy_cross_sell_penalty', 0.07)
+                elif current_state['MACD_Hist'] < 0.5 and action == 2:
+                    reward += rule.get('sell_reward', 0.15)
+                elif current_state['MACD_Hist'] > 0.5 and action == 2:
+                    reward -= rule.get('sell_cross_buy_penalty', 0.07)
+        return reward
 
-                        if action == doji_reward_action:
-                            reward += doji_reward_value
-                        elif action == doji_penalty_action:
-                            reward -= doji_penalty_value
+    def _evaluate_candlestick_pattern(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                                      previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        reward = 0.0
+        if previous_state is not None:
+            pattern = self._identify_candlestick_pattern(current_state, previous_state, previous_previous_state)
+            if pattern is not None:
+                expected_pattern = rule.get('pattern_type')
+                reward_action = rule.get('reward_on_action')
+                penalty_action = rule.get('penalty_on_action')
+                reward_value = rule.get('reward_value', 0.0)
+                penalty_value = rule.get('penalty_value', 0.0)
 
-        elif rule_type == 'trade_profit_factor':
-            if 'total_pnl' in account_info: # 修正為 total_pnl
-                profit_loss = account_info['total_pnl']
-                if profit_loss > 0:
-                    reward += profit_loss * rule.get('weight', 0.01)
-                else:
-                    reward += profit_loss * rule.get('penalty_weight', 0.02)
+                if pattern == expected_pattern:
+                    if action == reward_action:
+                        reward += reward_value
+                    elif action == penalty_action:
+                        reward -= penalty_value
+                elif pattern == 'doji':
+                    doji_reward_action = rule.get('doji_reward_on_action')
+                    doji_penalty_action = rule.get('doji_penalty_on_action')
+                    doji_reward_value = rule.get('doji_reward_value', 0.0)
+                    doji_penalty_value = rule.get('doji_penalty_value', 0.0)
 
+                    if action == doji_reward_action:
+                        reward += doji_reward_value
+                    elif action == doji_penalty_action:
+                        reward -= doji_penalty_value
+        return reward
+
+    def _evaluate_trade_profit_factor(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                                     previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        reward = 0.0
+        if 'total_pnl' in account_info: # 修正為 total_pnl
+            profit_loss = account_info['total_pnl']
+            if profit_loss > 0:
+                reward += profit_loss * rule.get('weight', 0.01)
+            else:
+                reward += profit_loss * rule.get('penalty_weight', 0.02)
         return reward
 
     def calculate_reward(self,
