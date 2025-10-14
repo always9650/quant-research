@@ -100,7 +100,8 @@ class DataProcessor:
         df_processed = self._calculate_statistical_features(df_processed)
         df_processed = self._normalize_features(df_processed)
         
-        df_processed = df_processed.iloc[max(self.window_sizes):]
+        warmup_period = 2 * max(self.window_sizes) 
+        df_processed = df_processed.iloc[warmup_period:]
         df_processed = df_processed.ffill().fillna(0)
         
         df_processed.reset_index(drop=True, inplace=True)
