@@ -18,12 +18,13 @@ class Recoder:
         Args:
             hyperparameters (Hyperparameters): 超參數實例，包含日誌目錄和是否啟用 TensorBoard。
         """
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         self.hyperparameters = hyperparameters
         self.enable_tensorboard = True # 預設啟用 TensorBoard
-        self.csv_path = os.path.join(hyperparameters.log_dir, f"{hyperparameters.experiment_name}_log.csv")
+        self.csv_path = os.path.join(hyperparameters.log_dir, f"{timestamp}_log.csv")
         self.csv_file = None
         self.csv_writer = None
-        self.log_dir = hyperparameters.tensorboard_log_dir
+        self.log_dir = os.path.join(hyperparameters.tensorboard_log_dir, f"{timestamp}")
 
         if self.enable_tensorboard:
             os.makedirs(self.log_dir, exist_ok=True)

@@ -445,11 +445,11 @@ class Trainer:
         
         # Updated to_tensorboard calls
         if self.hp.mode == 'train':
-            self.recorder.to_tensorboard(tag=f"{log_prefix}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{log_prefix}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{log_prefix}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{log_prefix}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{log_prefix}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"eval/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"eval/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"eval/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"eval/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"eval/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         elif self.hp.mode == "evaluate":
             # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV

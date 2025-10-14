@@ -548,8 +548,8 @@ if __name__ == "__main__":
             num_episodes = 1000
             rollout_length = 2048
             save_interval = 100
-            log_dir = "logs/train"
-            tensorboard_log_dir = "runs/train"
+            log_dir = "logs"
+            tensorboard_log_dir = "runs"
             max_grad_norm = 0.5
             verbose = False
             # 專家回饋參數
