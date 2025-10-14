@@ -405,6 +405,11 @@ class Trainer:
             self.recorder.to_tensorboard(
                 tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
             )
+            # 記錄當前學習率
+            current_lr = self.optimizer.param_groups[0]['lr']
+            self.recorder.to_tensorboard(
+                tag="train/learning_rate", scalar_value=current_lr, global_step=self.current_episode, write_type="scalar"
+            )
 
     def _handle_evaluation_and_model_save(self, episode: int) -> Dict[str, float]:
         eval_metrics = {}
@@ -587,6 +592,13 @@ class Trainer:
                 torch.nn.utils.clip_grad_norm_(self.policy_value_network.parameters(), self.hp.max_grad_norm)
                 self.optimizer.step()
 
+        # 記錄 PPO 損失到 TensorBoard
+        if self.hp.mode == 'train':
+            self.recorder.to_tensorboard(tag="ppo/policy_loss", scalar_value=policy_loss.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.to_tensorboard(tag="ppo/value_loss", scalar_value=value_loss.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.to_tensorboard(tag="ppo/entropy", scalar_value=entropy.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.to_tensorboard(tag="ppo/total_loss", scalar_value=loss.item(), global_step=self.current_episode, write_type="scalar")
+
         self.buffer.clear() # 清空緩衝區
 
     def train(self):
@@ -700,6 +712,11 @@ class Trainer:
             current_dates = self.eval_env.datetime
 
             metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode, current_trade_log, current_portfolio_history, current_dates)
+            
+            # 記錄評估階段的單集總獎勵
+            if self.hp.mode == 'train' and training_episode is not None:
+                self.recorder.to_tensorboard(tag=f"eval/episode_total_reward", scalar_value=sum(episode_rewards), global_step=training_episode, write_type="scalar")
+            
             
         # self.recorder.close()
         return metrics # 在評估模式下返回指標
