@@ -15,6 +15,8 @@ def parse_args():
     # 建立一個字典來儲存所有欄位的 metadata
     hp_metadata = {f.name: f.metadata for f in fields(Hyperparameters) if f.metadata}
 
+    parser.add_argument('--enable_tqdm', action='store_true',
+                        help="啟用tqdm。")
 
     # 神經網路訓練參數
     parser.add_argument('--learning_rate', type=float, default=hp.learning_rate,
@@ -143,8 +145,7 @@ def parse_args():
                         help=hp_metadata["annual_risk_free_rate"]["說明"] + f" (預設: {hp.annual_risk_free_rate})")
     parser.add_argument('--enable_checkpoint', action='store_true',
                         help="啟用訓練過程中的模型檢查點保存和載入功能。")
-    parser.add_argument('--disable_checkpoint', action='store_false', dest='enable_checkpoint',
-                        help="禁用訓練過程中的模型檢查點保存和載入功能。")
+    
     parser.add_argument('--use_data_augmentation', action='store_true', default=hp.use_data_augmentation,
                         help=hp_metadata["use_data_augmentation"]["說明"] + f" (預設: {hp.use_data_augmentation})")
     parser.add_argument('--no_use_data_augmentation', action='store_false', dest='use_data_augmentation',

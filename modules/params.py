@@ -20,6 +20,10 @@ class Hyperparameters:
     symbols: List[str] = field(default_factory=lambda: ['2330.TW'], metadata={"說明": "要載入的股票代碼列表。"})
     train_single_stock: bool = field(default=True, metadata={"說明": "是否單股票訓練/評估模式。"})
 
+    enable_tqdm: bool = field(default=False, metadata={
+        "說明": "是否啟用tqdm。"
+    })
+
     # 神經網路訓練參數
     learning_rate: float = field(default=0.001, metadata={
         "調整範圍": "[1e-4, 1e-2]",
@@ -295,6 +299,7 @@ class Hyperparameters:
         從 argparse.Namespace 物件創建 Hyperparameters 實例。
         """
         return cls(
+            enable_tqdm = args.enable_tqdm,
             learning_rate=args.learning_rate,
             optimizer=args.optimizer,
             batch_size=args.batch_size,

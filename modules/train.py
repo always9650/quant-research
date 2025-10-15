@@ -5,6 +5,7 @@ import pandas as pd
 from typing import Dict, Any, Optional, List
 import random
 from datetime import time
+from tqdm import tqdm # 導入 tqdm
 
 from modules.params import Hyperparameters
 from modules.load_data import (DataLoader, 
@@ -609,10 +610,18 @@ class Trainer:
             self.evaluate()
             return
         self.current_episode = 0
-        for train_data, valid_data in self._get_data_split(self.hp.num_episodes):
+        
+        # 根據 enable_tqdm 決定是否使用 tqdm
+        data_iterator = self._get_data_split(self.hp.num_episodes)
+        if self.hp.enable_tqdm:
+            data_iterator = tqdm(data_iterator, total=self.hp.num_episodes, desc="訓練劇集")
+
+        for train_data, valid_data in data_iterator:
             
             if train_data is None or valid_data is None: # 檢查任一數據為空
                 self.recorder.log_text(f"警告: Episode {self.current_episode} 訓練或驗證數據準備失敗，跳過此劇集。")
+                if self.hp.enable_tqdm:
+                    data_iterator.update(1) # 如果跳過，也要更新 tqdm 進度
                 continue # 如果沒有數據，跳過此劇集
             self._update_environment_data(train_data, valid_data)
             
