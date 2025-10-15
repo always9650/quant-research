@@ -213,7 +213,7 @@ class Trainer:
             df = self.data_augmentation.augment_data(stock_data)
             df = self.data_processor.process(df)
         else:
-            df = stock_data
+            df = self.data_processor.process(stock_data)
         if self.hp.mode == "train":
             split_data = split_df_by_date(df, end=end_date, column_name="Date")
         elif self.hp.mode == "evaluate":
@@ -247,11 +247,11 @@ class Trainer:
         if self.hp.mode == "train":
             selected_symbol = random.choice(list(self.raw_stocks_data.keys()))
             train_data, valid_data = self._get_train_valid_data_for_symbol(selected_symbol)
-            return train_data, valid_data
+            return train_data, valid_data.reset_index(drop=True)
         elif self.hp.mode == "evaluate":
             selected_symbol = list(self.raw_stocks_data.keys())[iteration_index]
             test_data = self._get_test_data_for_symbol(selected_symbol)
-            return test_data, None
+            return test_data.reset_index(drop=True), None
         else:
             raise ValueError(f"不支援的模式: {self.hp.mode}")
 
@@ -321,7 +321,7 @@ class Trainer:
             self.env.set_data(train_data)
             self.env.broker_module.set_datetime_series(self.env.datetime)
         if valid_data is not None:
-            valid_data = valid_data.reset_index(drop=True)
+            # valid_data = valid_data.reset_index(drop=True)
             self.eval_env.set_data(valid_data)
             self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
 
@@ -686,10 +686,9 @@ class Trainer:
 
             if self.hp.mode == "evaluate":
                 self.eval_env.set_data(valid_data)
-            else:
-                state = self.eval_env.reset()
-
+                self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
             done = False
+            state = self.eval_env.reset()
             episode_rewards = []
             actions_taken = []
             

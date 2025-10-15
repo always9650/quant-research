@@ -141,7 +141,7 @@ class PerformanceMetrics:
             trade_success = log["trade_success"]
             current_price = log["current_price"]
             trade_amount = log["trade_amount"]
-            datetime_obj = log["datetime"]
+            datetime_obj = log["Date"]
             step = log["step"]
 
             stock_id = "default_stock"

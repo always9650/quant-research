@@ -77,7 +77,6 @@ class TradingEnvironment:
             self.datetime = self.data['Date']
         else:
             raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
-        self.reset()
 
     def _initialize_state_cache(self):
         """
@@ -250,7 +249,7 @@ class TradingEnvironment:
         # 記錄交易日誌
         self.trade_log.append({
             "step": self.current_step,
-            "datetime": current_state_series['Date'],
+            "Date": current_state_series['Date'],
             "action_type": action_type,
             "trade_success": trade_success,
             "trade_amount": trade_amount,
