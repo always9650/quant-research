@@ -126,6 +126,9 @@ class Hyperparameters:
 
     # 檢查點與最佳模型保存參數
     model_path: str = field(default="./saved_models", metadata={
+        "說明": "載入模型。"
+    })
+    model_dir: str = field(default="./saved_models", metadata={
         "說明": "模型保存的根目錄。"
     })
     checkpoint_dir: str = field(default="./saved_models/checkpoints", metadata={

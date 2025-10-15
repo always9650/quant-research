@@ -508,7 +508,7 @@ class Trainer:
         if current_metric_value > self.best_metric_value:
             self.best_metric_value = current_metric_value
             # Ensure the metric name in the path is consistent
-            self.best_model_path = f"{self.hp.checkpoint_dir}/best_model_episode_{episode + 1}_{metric_name}_{current_metric_value:.4f}.pth"
+            self.best_model_path = f"{self.hp.model_dir}/best_model_episode_{episode + 1}_{metric_name}_{current_metric_value:.4f}.pth"
             torch.save(self.policy_value_network.state_dict(), self.best_model_path)
             self.recorder.log_text(f"新的最佳模型已保存至 {self.best_model_path}，指標 '{metric_name}' = {self.best_metric_value:.4f}")
 

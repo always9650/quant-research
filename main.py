@@ -20,7 +20,7 @@ def main():
     # 創建目錄 (如果不存在)
     os.makedirs(hp.log_dir, exist_ok=True)
     os.makedirs(hp.tensorboard_log_dir, exist_ok=True)
-    os.makedirs(hp.model_path, exist_ok=True)
+    os.makedirs(hp.model_dir, exist_ok=True)
     os.makedirs(hp.checkpoint_dir, exist_ok=True)
 
     # 根據 argparse 參數創建 Hyperparameters 實例
