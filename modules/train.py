@@ -103,6 +103,7 @@ class Trainer:
         self.mini_batch_size = self.hp.ppo_mini_batch_size
         self.value_loss_coef = self.hp.ppo_value_loss_coef
         self.entropy_coef = self.hp.ppo_entropy_coef
+        self.sampling_temperature = self.hp.sampling_temperature # 新增採樣溫度
 
     def _initialize_tracking_variables(self):
         self.buffer = []
@@ -380,7 +381,8 @@ class Trainer:
             action = torch.argmax(action_logits, dim=-1)
             log_prob = torch.tensor(0.0, device=self.device)
         else:
-            dist = torch.distributions.Categorical(logits=action_logits)
+            # 應用溫度縮放來增加隨機性
+            dist = torch.distributions.Categorical(logits=action_logits / self.sampling_temperature)
             action = dist.sample()
             log_prob = dist.log_prob(action)
         

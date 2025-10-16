@@ -111,8 +111,12 @@ class Hyperparameters:
         "說明": "PPO 價值損失的係數。"
     })
     ppo_entropy_coef: float = field(default=0.01, metadata={
-        "調整範圍": "[0.0, 0.1]",
-        "說明": "PPO 熵正則化的係數，鼓勵探索。"
+        "調整範圍": "[0.0, 0.5]",
+        "說明": "PPO 熵正則化的係數，鼓勵探索。較高的值會增加策略的隨機性。"
+    })
+    sampling_temperature: float = field(default=1.0, metadata={
+        "調整範圍": "[0.1, 5.0]",
+        "說明": "動作採樣的溫度參數。大於 1.0 會增加探索，小於 1.0 會減少探索。"
     })
 
     # 訓練日誌與保存參數
@@ -373,6 +377,7 @@ class Hyperparameters:
             slide_window=args.slide_window, # 新增 slide_window
             has_hour_minute_features=args.has_hour_minute_features,
             has_second_features=args.has_second_features,
+            sampling_temperature=args.sampling_temperature, # 新增 sampling_temperature
         )
 
     def __post_init__(self):
@@ -432,7 +437,9 @@ class Hyperparameters:
         if not (0.1 <= self.ppo_value_loss_coef <= 1.0):
             raise ValueError("PPO 價值損失係數必須在 0.1 到 1.0 之間。")
         if not (0.0 <= self.ppo_entropy_coef <= 0.1):
-            raise ValueError("PPO 熵正則化係數必須在 0.0 到 0.1 之間。")
+            raise ValueError("PPO 熵正則化係數必須在 0.0 到 0.5 之間。")
+        if not (0.1 <= self.sampling_temperature <= 5.0):
+            raise ValueError("採樣溫度 (sampling_temperature) 必須在 0.1 到 5.0 之間。")
         if not (100 <= self.num_episodes <= 10000):
             raise ValueError("訓練劇集數必須在 100 到 10000 之間。")
         if not (512 <= self.rollout_length <= 4096):
@@ -614,6 +621,7 @@ if __name__ == "__main__":
         print(f"窗口大小: {params.window_sizes}")
         print(f"標準化方法: {params.normalize_method}")
         print(f"滑動窗口大小: {params.slide_window}") # 新增 slide_window
+        print(f"採樣溫度: {params.sampling_temperature}") # 新增 sampling_temperature
         
     except ValueError as e:
         print(f"參數錯誤: {e}")

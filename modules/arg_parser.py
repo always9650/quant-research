@@ -65,6 +65,8 @@ def parse_args():
                         help=hp_metadata["ppo_value_loss_coef"]["說明"] + f" (預設: {hp.ppo_value_loss_coef})")
     parser.add_argument('--ppo_entropy_coef', type=float, default=hp.ppo_entropy_coef,
                         help=hp_metadata["ppo_entropy_coef"]["說明"] + f" (預設: {hp.ppo_entropy_coef})")
+    parser.add_argument('--sampling_temperature', type=float, default=hp.sampling_temperature,
+                        help=hp_metadata["sampling_temperature"]["說明"] + f" (預設: {hp.sampling_temperature})")
 
     # 訓練日誌與保存參數
     parser.add_argument('--experiment_name', type=str, default=hp.experiment_name,
@@ -210,3 +212,4 @@ if __name__ == "__main__":
     print(f"  window_sizes: {args.window_sizes}")
     print(f"  normalize_method: {args.normalize_method}")
     print(f"  slide_window: {args.slide_window}")
+    print(f"  sampling_temperature: {args.sampling_temperature}")
