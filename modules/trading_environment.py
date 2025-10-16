@@ -251,6 +251,7 @@ class TradingEnvironment:
             "step": self.current_step,
             "Date": current_state_series['Date'],
             "predict_action": action,
+            "reward": reward, 
             "action_type": action_type,
             "trade_success": trade_success,
             "trade_amount": trade_amount,

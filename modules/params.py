@@ -133,7 +133,7 @@ class Hyperparameters:
     })
 
     # 檢查點與最佳模型保存參數
-    model_path: str = field(default="./saved_models", metadata={
+    model_path: Optional[str] = field(default=None, metadata={
         "說明": "載入模型。"
     })
     model_dir: str = field(default="./saved_models", metadata={
@@ -384,8 +384,6 @@ class Hyperparameters:
         """
         初始化後驗證參數。
         """
-        if not os.path.exists(self.model_path):
-            os.makedirs(self.model_path, exist_ok=True)
         if self.mode not in ["train", "evaluate"]:
             raise ValueError("模式必須是 'train' 或 'evaluate'。")
         if not (0.0 < self.train_valid_split_rate < 1.0):

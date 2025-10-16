@@ -56,12 +56,14 @@ class Trainer:
             self._create_environment(mode="eval") # 為訓練過程中的評估初始化評估環境
         elif self.hp.mode == "evaluate":
             self._create_environment(mode="eval")
-            # 在評估模式下，載入模型
-            if self.hp.model_path:
-                self.policy_value_network.load_state_dict(torch.load(self.hp.model_path, map_location=self.device))
-                self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
-            else:
-                self.recorder.log_text("警告: 評估模式未提供模型路徑。")
+
+        # 如果提供了模型路徑，則載入模型
+        if self.hp.model_path:
+            self.policy_value_network.load_state_dict(torch.load(self.hp.model_path, map_location=self.device))
+            self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
+        elif self.hp.mode == "evaluate":
+            # 如果是評估模式但未提供模型路徑，則發出警告
+            self.recorder.log_text("警告: 評估模式未提供模型路徑。")
 
     def _initialize_data_core_modules(self):
         self.data_loader = DataLoader(self.hp)
