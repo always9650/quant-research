@@ -250,6 +250,7 @@ class TradingEnvironment:
         self.trade_log.append({
             "step": self.current_step,
             "Date": current_state_series['Date'],
+            "predict_action": action,
             "action_type": action_type,
             "trade_success": trade_success,
             "trade_amount": trade_amount,
