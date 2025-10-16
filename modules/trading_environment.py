@@ -10,7 +10,6 @@ class TradingEnvironment:
                  broker_module: Any,      
                  trading_rules_module: Any, 
                  expert_feedback_module: Any,
-                 action_space: Dict[str, Any],
                  total_feature_dim: int, # 從外部傳入 total_feature_dim
                  initial_balance: float = 100000,
                  has_hour_minute_features: bool = False,
@@ -27,7 +26,6 @@ class TradingEnvironment:
             broker_module (Any): broker.py 模組的實例，用於交易執行。
             trading_rules_module (Any): trading_rules.py 模組的實例，用於交易規則檢查。
             expert_feedback_module (Any): expert_feedback.py 模組的實例，用於計算專家獎勵。
-            action_space (Dict[str, Any]): 定義動作空間的字典。
             observation_space (Dict[str, Any]): 定義狀態空間的字典。
             initial_balance (float): 初始帳戶餘額。
             look_back_window (int): 觀察窗口大小，用於特徵計算。
@@ -39,7 +37,6 @@ class TradingEnvironment:
         self.broker_module = broker_module
         self.trading_rules_module = trading_rules_module
         self.expert_feedback_module = expert_feedback_module
-        self.action_space = action_space
         self.total_feature_dim = total_feature_dim 
         self.slide_window = slide_window 
         self.has_hour_minute_features = has_hour_minute_features

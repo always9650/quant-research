@@ -86,7 +86,7 @@ class Trainer:
         self.policy_value_network = Transformer(
             n_step=self.hp.slide_window,
             feature_dim=self.total_feature_dim, # 使用計算出的 total_feature_dim
-            num_actions=len(self.hp.action_space),
+            num_actions=self.hp.num_action_space,
             num_encoder_layers=self.hp.transformer_num_layers,
             d_model=self.hp.transformer_hidden_dim,
             nhead=self.hp.transformer_num_heads,
@@ -158,7 +158,6 @@ class Trainer:
             broker_module=env_broker,
             trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
-            action_space=self.hp.action_space,
             total_feature_dim=self.total_feature_dim, # 傳入計算出的 total_feature_dim
             has_hour_minute_features = self.hp.has_hour_minute_features,
             has_second_features = self.hp.has_second_features,
@@ -368,7 +367,7 @@ class Trainer:
         if state_tensor.numel() == 0: # 檢查是否為空張量
             # 如果狀態為空，則返回默認值或處理錯誤
             # 這裡返回一個隨機動作和零值，具體行為可能需要根據實際情況調整
-            num_actions = len(self.hp.action_space)
+            num_actions = self.hp.num_action_space
             random_action = torch.tensor(random.randint(0, num_actions - 1), device=self.device)
             return random_action, torch.tensor(0.0, device=self.device), torch.tensor(0.0, device=self.device)
 
@@ -763,7 +762,7 @@ if __name__ == "__main__":
             self.checkpoint_interval = 50
             self.data_source = "csv"
             self.use_data_augmentation = False
-            self.action_space = ['hold', 'buy', 'sell']
+            self.num_action_space = 3
             self.slide_window = 7 
             self.feature_dim = 66 
             self.look_back_window = 30

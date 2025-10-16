@@ -102,9 +102,9 @@ def parse_args():
                         help=hp_metadata["n_step"]["說明"] + f" (預設: {hp.n_step})")
     parser.add_argument('--feature_dim', type=int, default=hp.feature_dim,
                         help=hp_metadata["feature_dim"]["說明"] + f" (預設: {hp.feature_dim})")
-    parser.add_argument('--action_space', nargs='+', type=str, default=hp.action_space,
-                        choices=['sell', 'buy', 'hold'],
-                        help=hp_metadata["action_space"]["說明"] + f" (預設: {hp.action_space})")
+    parser.add_argument('--num_action_space', nargs='+', type=int, default=hp.num_action_space,
+                        choices=['2', '3'],
+                        help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")
     parser.add_argument('--min_trade_size', type=float, default=hp.min_trade_size,
                         help=hp_metadata["min_trade_size"]["說明"] + f" (預設: {hp.min_trade_size})")
     parser.add_argument('--verbose', type=bool, default=hp.verbose,

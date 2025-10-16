@@ -219,8 +219,8 @@ class Hyperparameters:
     normalize_method: Literal["zscore", "minmax", "tanh"] = field(default="zscore", metadata={
         "說明": "數據標準化方法。", "選項": ["zscore", "minmax", "tanh"]
     })
-    action_space: List[Literal['sell', 'buy', 'hold']] = field(default_factory=lambda: ['sell', 'buy'], metadata={
-        "說明": "交易環境支持的動作空間，可為 ['sell', 'buy'] 或 ['sell', 'hold', 'buy']。"
+    num_action_space: int = field(default=3, metadata={
+        "說明": "交易環境支持的動作空間數量，可為 2: ['sell', 'buy'] 或 3 :['sell', 'hold', 'buy']。"
     })
     min_trade_size: float = field(default=0.001, metadata={
         "調整範圍": "[0.0001, 0.01]",
@@ -336,7 +336,7 @@ class Hyperparameters:
             n_step_features=args.n_step_features,
             look_back_window=args.look_back_window,
             complete_trade_type=args.complete_trade_type,
-            action_space=args.action_space,
+            num_action_space=args.num_action_space,
             min_trade_size=args.min_trade_size,
             verbose=args.verbose, # 新增 verbose
             crypto_freq=args.crypto_freq, # 新增 crypto_freq
@@ -516,7 +516,7 @@ if __name__ == "__main__":
             slippage_rate = 0.0001
             n_step_features = 10
             complete_trade_type = "buy_then_sell"
-            action_space = ['sell', 'buy']
+            num_action_space = 2
             min_trade_size = 0.0005
             crypto_freq = "1DAY" # 新增預設值
             allow_day_trading = False

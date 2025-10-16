@@ -29,10 +29,6 @@ def main():
     # 為了簡化，我們將直接從 args 創建一個字典
     hp_dict = vars(hp)
     
-    # 由於 action_space 和 observation_space 是字典，需要特殊處理
-    # 這裡假設它們在 Hyperparameters 中有默認值或在其他地方被設置
-    # 為了讓程式碼可運行，我們暫時添加默認值
-    hp_dict['action_space'] = {'n': 3, 'actions': ['hold', 'buy', 'sell']} # 假設 0:hold, 1:buy, 2:sell
     hyperparameters = Hyperparameters(**hp_dict)
 
 
