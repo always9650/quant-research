@@ -644,12 +644,6 @@ class Trainer:
             
             state = self.env.reset()
             valid_actions = self.env.get_valid_actions() # 獲取初始合法動作
-            episode_rewards = []
-            episode_log_probs = []
-            episode_values = []
-            episode_dones = []
-            episode_states = []
-            episode_actions = []
             
             done = False
             total_reward = 0
@@ -660,23 +654,13 @@ class Trainer:
                 if action.numel() == 0: # 如果沒有可用的股票狀態，_select_action_and_value 會返回空張量
                     break
                 next_state, reward, done, info = self.env.step(action.item())
-                print(step_count, info['trade_success'], action, valid_actions, self.env.account_module.current_position, reward)
                 valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
 
                 self.buffer.append((state, action.item(), reward, next_state, done, log_prob.item(), value.item()))
 
-                episode_rewards.append(reward)
-                episode_log_probs.append(log_prob.item())
-                episode_values.append(value.item())
-                episode_dones.append(done)
-                episode_states.append(state)
-                episode_actions.append(action.item())
-
                 state = next_state
                 total_reward += reward
                 step_count += 1
-                if step_count > 21:
-                    raise
 
                 self._handle_ppo_update_and_scheduler()
 
@@ -721,7 +705,6 @@ class Trainer:
             state = self.eval_env.reset()
             valid_actions = self.eval_env.get_valid_actions() # 獲取初始合法動作
             episode_rewards = []
-            actions_taken = []
             
             with torch.no_grad():
                 while not done:
@@ -734,7 +717,6 @@ class Trainer:
                     valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
                     
                     episode_rewards.append(reward)
-                    actions_taken.append(action)
                     state = next_state
 
             # 在評估循環結束後，獲取所需的數據
