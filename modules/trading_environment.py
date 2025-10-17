@@ -217,8 +217,11 @@ class TradingEnvironment:
                 previous_state=previous_state_series,
                 previous_previous_state=previous_previous_state_series
             )
+        # 由於已經實施了動作遮罩，理論上 trade_success 不會為 False。
+        # 為安全起見，保留 else 區塊但將懲罰設為 0 或一個較小的值，
+        # 以便在發生意外錯誤時不會對模型產生劇烈影響。
         else:
-            reward = -5.0 # 交易失敗，設置懲罰
+            reward = 0.0 # 交易失敗，不給予懲罰
             # 交易失敗不更新帳戶狀態，因為沒有實際交易發生
 
         # 推進時間步
@@ -240,7 +243,8 @@ class TradingEnvironment:
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "action_type": action_type,
-            "total_assets": self.account_module.calculate_portfolio_value(current_state_series['Close'])
+            "total_assets": self.account_module.calculate_portfolio_value(current_state_series['Close']),
+            "valid_actions": self.get_valid_actions()
         }
 
         # 記錄交易日誌
@@ -260,6 +264,22 @@ class TradingEnvironment:
         self.portfolio_value_history.append(info["total_assets"])
 
         return new_state, reward, self.done, info
+
+    def get_valid_actions(self) -> List[int]:
+        """
+        根據當前帳戶狀態返回一個包含合法動作的列表。
+        動作: 0 (持有), 1 (買入), 2 (賣出)
+        """
+        valid_actions = [0]  # "持有" 動作始終是合法的
+
+        if self.account_module.current_position <= 0:
+            valid_actions.append(1)
+
+        # 檢查是否可以賣出 (有持倉)
+        if self.account_module.current_position >= 0:
+            valid_actions.append(2)
+
+        return valid_actions
 
     def render(self, mode: str = 'human'):
         """

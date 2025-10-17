@@ -350,13 +350,14 @@ class Trainer:
         else:
             return torch.tensor(state, dtype=torch.float32, device=self.device).reshape(1, self.hp.slide_window, self.total_feature_dim) # 使用 total_feature_dim
 
-    def _select_action_and_value(self, state: Any, is_eval: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _select_action_and_value(self, state: Any, valid_actions: Optional[List[int]] = None, is_eval: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         根據當前狀態，通過策略網路選擇動作、計算對數機率和預測價值。
         處理多股票情況下的動作和價值聚合，並根據 is_eval 參數決定是採樣動作還是選擇確定性動作。
 
         Args:
             state (Any): 環境返回的原始狀態。
+            valid_actions (Optional[List[int]]): 合法動作列表，用於動作遮罩。
             is_eval (bool): 是否為評估模式。
 
         Returns:
@@ -365,29 +366,31 @@ class Trainer:
         state_tensor = self._process_state_for_network(state)
         
         if state_tensor.numel() == 0: # 檢查是否為空張量
-            # 如果狀態為空，則返回默認值或處理錯誤
-            # 這裡返回一個隨機動作和零值，具體行為可能需要根據實際情況調整
             num_actions = self.hp.num_action_space
             random_action = torch.tensor(random.randint(0, num_actions - 1), device=self.device)
             return random_action, torch.tensor(0.0, device=self.device), torch.tensor(0.0, device=self.device)
 
         action_logits, value = self.policy_value_network(state_tensor)
 
-        # 如果是多股票模式，action_logits 和 value 可能有多個輸出，需要聚合
         if isinstance(state, dict) and state_tensor.shape[0] > 1:
             action_logits = torch.mean(action_logits, dim=0, keepdim=True)
             value = torch.mean(value, dim=0, keepdim=True)
+
+        # 應用動作遮罩 (Action Masking)
+        if valid_actions is not None:
+            mask = torch.full(action_logits.shape, float('-inf'), device=self.device)
+            mask[:, valid_actions] = 0
+            action_logits += mask
 
         if is_eval:
             action = torch.argmax(action_logits, dim=-1)
             log_prob = torch.tensor(0.0, device=self.device)
         else:
-            # 應用溫度縮放來增加隨機性
             dist = torch.distributions.Categorical(logits=action_logits / self.sampling_temperature)
             action = dist.sample()
             log_prob = dist.log_prob(action)
         
-        return action, log_prob, value.squeeze(0) # 確保 value 是單一數值
+        return action, log_prob, value.squeeze(0)
 
     def _handle_ppo_update_and_scheduler(self):
         """
@@ -640,6 +643,7 @@ class Trainer:
             self._update_environment_data(train_data, valid_data)
             
             state = self.env.reset()
+            valid_actions = self.env.get_valid_actions() # 獲取初始合法動作
             episode_rewards = []
             episode_log_probs = []
             episode_values = []
@@ -652,11 +656,12 @@ class Trainer:
             step_count = 0
 
             while not done:
-                action, log_prob, value = self._select_action_and_value(state)
+                action, log_prob, value = self._select_action_and_value(state, valid_actions=valid_actions)
                 if action.numel() == 0: # 如果沒有可用的股票狀態，_select_action_and_value 會返回空張量
                     break
 
                 next_state, reward, done, info = self.env.step(action.item())
+                valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
 
                 self.buffer.append((state, action.item(), reward, next_state, done, log_prob.item(), value.item()))
 
@@ -712,17 +717,19 @@ class Trainer:
                 self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
             done = False
             state = self.eval_env.reset()
+            valid_actions = self.eval_env.get_valid_actions() # 獲取初始合法動作
             episode_rewards = []
             actions_taken = []
             
             with torch.no_grad():
                 while not done:
-                    action, _, _ = self._select_action_and_value(state, is_eval=True)
+                    action, _, _ = self._select_action_and_value(state, valid_actions=valid_actions, is_eval=True)
                     if action.numel() == 0: # 如果沒有可用的股票狀態，_select_action_and_value 會返回空張量
                         break
-                    action = action.item() # 獲取動作的數值
+                    action_item = action.item() # 獲取動作的數值
 
-                    next_state, reward, done, info = self.eval_env.step(action)
+                    next_state, reward, done, info = self.eval_env.step(action_item)
+                    valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
                     
                     episode_rewards.append(reward)
                     actions_taken.append(action)
