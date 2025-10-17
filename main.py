@@ -23,17 +23,8 @@ def main():
     os.makedirs(hp.model_dir, exist_ok=True)
     os.makedirs(hp.checkpoint_dir, exist_ok=True)
 
-    # 根據 argparse 參數創建 Hyperparameters 實例
-    # 這裡需要手動將 argparse.Namespace 轉換為 Hyperparameters 期望的字典或直接傳遞
-    # 假設 Hyperparameters 類別有一個 from_argparse 方法或可以直接從字典初始化
-    # 為了簡化，我們將直接從 args 創建一個字典
-    hp_dict = vars(hp)
-    
-    hyperparameters = Hyperparameters(**hp_dict)
-
-
     # 初始化並啟動訓練器
-    trainer = Trainer(hyperparameters)
+    trainer = Trainer(hp)
     if hp.mode == "train":
         trainer.train()
     elif hp.mode == "evaluate":
