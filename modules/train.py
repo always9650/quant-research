@@ -377,7 +377,7 @@ class Trainer:
             value = torch.mean(value, dim=0, keepdim=True)
 
         # 應用動作遮罩 (Action Masking)
-        if valid_actions is not None:
+        if self.hp.mode == "train" and valid_actions is not None:
             mask = torch.full(action_logits.shape, float('-inf'), device=self.device)
             mask[:, valid_actions] = 0
             action_logits += mask
@@ -659,8 +659,8 @@ class Trainer:
                 action, log_prob, value = self._select_action_and_value(state, valid_actions=valid_actions)
                 if action.numel() == 0: # 如果沒有可用的股票狀態，_select_action_and_value 會返回空張量
                     break
-
                 next_state, reward, done, info = self.env.step(action.item())
+                print(step_count, info['trade_success'], action, valid_actions, self.env.account_module.current_position, reward)
                 valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
 
                 self.buffer.append((state, action.item(), reward, next_state, done, log_prob.item(), value.item()))
@@ -675,6 +675,8 @@ class Trainer:
                 state = next_state
                 total_reward += reward
                 step_count += 1
+                if step_count > 21:
+                    raise
 
                 self._handle_ppo_update_and_scheduler()
 
