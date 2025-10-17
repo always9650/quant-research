@@ -156,7 +156,7 @@ class TradingEnvironment:
         # 將當前觀測添加到滑動窗口緩存中
         self._state_cache.append(current_step_observation)
 
-        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的形狀
+        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shapes
         return np.array(list(self._state_cache))
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
@@ -191,6 +191,9 @@ class TradingEnvironment:
         if self.current_step > 1:
             previous_previous_state_series = self.data.iloc[self.current_step - 2]
 
+        # 獲取執行交易前的 total_pnl
+        previous_total_pnl = self.account_module.get_current_account_state(current_state_series['Close'])['total_pnl']
+
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
             action_idx=action,
@@ -200,11 +203,16 @@ class TradingEnvironment:
         # Get current account state for total_pnl
         current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
 
+        # 計算單步盈虧變化
+        current_total_pnl = current_account_state['total_pnl']
+        step_pnl_change = current_total_pnl - previous_total_pnl
+
         # Construct account_info dictionary
         account_info_dict = {
             'cash': self.account_module.current_cash,
             'initial_balance': self.account_module.initial_cash,
-            'total_pnl': current_account_state['total_pnl']
+            'total_pnl': current_total_pnl, 
+            'step_pnl_change': step_pnl_change 
         }
         reward = 0.0 # 初始化獎勵
 

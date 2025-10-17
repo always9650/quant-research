@@ -148,12 +148,13 @@ class ExpertFeedback:
     def _evaluate_trade_profit_factor(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                      previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
         reward = 0.0
-        if 'total_pnl' in account_info: # 修正為 total_pnl
-            profit_loss = account_info['total_pnl']
-            if profit_loss > 0:
-                reward += profit_loss * rule.get('weight', 0.01)
+        # --- 修改點：使用 step_pnl_change 而非 total_pnl ---
+        if 'step_pnl_change' in account_info:
+            pnl_change = account_info['step_pnl_change']
+            if pnl_change > 0:
+                reward += pnl_change * rule.get('weight', 0.005) # 使用原始 weight
             else:
-                reward += profit_loss * rule.get('penalty_weight', 0.02)
+                reward += pnl_change * rule.get('penalty_weight', 0.01) # 使用原始 penalty_weight
         return reward
 
     def calculate_reward(self,
