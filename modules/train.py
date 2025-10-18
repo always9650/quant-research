@@ -427,10 +427,11 @@ class Trainer:
 
     def _calculate_and_log_evaluation_metrics(self,
                                              training_episode: Optional[int],
-                                             eval_episode_num: int,
+                                             eval_episode_num: Optional[int],
                                              trade_log: List[Dict[str, Any]],
                                              portfolio_value_history: List[float],
-                                             dates: pd.DatetimeIndex) -> Dict[str, float]:
+                                             dates: pd.DatetimeIndex,
+                                             tag: Optional[str] = 'eval') -> Dict[str, float]:
         if self.performance_metrics is None:
             raise ValueError("PerformanceMetrics 未初始化。")
             
@@ -453,9 +454,17 @@ class Trainer:
         total_trades = metrics.get('Total Trades', 0.0) 
         
         log_prefix = "eval" if training_episode is None else f"train_eval_episode_{training_episode + 1}"
+        if training_episode and eval_episode_num is not None:
+            log_prefix = f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): "
+        elif training_episode >= 0:
+            log_prefix = f"Train Episode {training_episode + 1}"
+        elif eval_episode_num:
+            log_prefix = f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): "
+        else:
+            ValueError("Must be choose one between training_episode or eval_episode_num")
         # Updated log_text to include total_assets and profit_factor
         log_message = (
-            f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): "
+            f"{log_prefix} "
             f"CAGR = {metrics.get('CAGR', 0):.4f}, "
             f"Sharpe Ratio = {sharpe_ratio:.4f}, "
             f"Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}, "
@@ -467,12 +476,12 @@ class Trainer:
         
         # Updated to_tensorboard calls
         if self.hp.mode == 'train':
-            self.recorder.to_tensorboard(tag=f"eval/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"eval/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"eval/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"eval/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"eval/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"eval/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.to_tensorboard(tag=f"{tag}/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         elif self.hp.mode == "evaluate":
             # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV
@@ -669,6 +678,7 @@ class Trainer:
                     self._handle_ppo_update_and_scheduler()
                     break
             
+            self._calculate_and_log_evaluation_metrics(self.current_episode, None, self.env.trade_log, self.env.portfolio_value_history, self.env.datetime, tag='train')
             self._log_episode_results(total_reward, step_count, info)
             # 記錄其他需要監控的指標
 
@@ -724,7 +734,7 @@ class Trainer:
             current_portfolio_history = self.eval_env.portfolio_value_history
             current_dates = self.eval_env.datetime
 
-            metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode, current_trade_log, current_portfolio_history, current_dates)
+            metrics = self._calculate_and_log_evaluation_metrics(training_episode, episode, current_trade_log, current_portfolio_history, current_dates, tag='eval')
             
             # 記錄評估階段的單集總獎勵
             if self.hp.mode == 'train' and training_episode is not None:
