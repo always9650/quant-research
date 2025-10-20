@@ -28,7 +28,8 @@ class ExpertFeedback:
             'rules': [
                 {'type': 'rsi_signal', 'oversold_threshold': 30, 'overbought_threshold': 70, 'buy_reward': 0.1, 'oversold_sell_penalty': 0.05, 'sell_reward': 0.1, 'overbought_buy_penalty': 0.05},
                 {'type': 'macd_cross_signal', 'buy_reward': 0.15, 'buy_cross_sell_penalty': 0.07, 'sell_reward': 0.15, 'sell_cross_buy_penalty': 0.07},
-                {'type': 'trade_profit_factor', 'weight': 0.005, 'penalty_weight': 0.01},
+                {'type': 'trade_profit_factor', 'weight': 0.01, 'penalty_weight': 0.01},
+                {'type': 'hold_incentive', 'hold_reward': 0.01, 'volatility_threshold': 0.02},
                 {'type': 'candlestick_pattern', 'pattern_type': 'hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
                 {'type': 'candlestick_pattern', 'pattern_type': 'bullish_engulfing', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
                 {'type': 'candlestick_pattern', 'pattern_type': 'bearish_engulfing', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15},
@@ -47,7 +48,8 @@ class ExpertFeedback:
             'rsi_signal': self._evaluate_rsi_signal,
             'macd_cross_signal': self._evaluate_macd_cross_signal,
             'candlestick_pattern': self._evaluate_candlestick_pattern,
-            'trade_profit_factor': self._evaluate_trade_profit_factor
+            'trade_profit_factor': self._evaluate_trade_profit_factor,
+            'hold_incentive': self._evaluate_hold_incentive
         }
 
     def _config_from_hyperparameters(self):
@@ -152,10 +154,23 @@ class ExpertFeedback:
         if 'step_pnl_change' in account_info:
             pnl_change = account_info['step_pnl_change']
             if pnl_change > 0:
-                reward += pnl_change * rule.get('weight', 0.005) # 使用原始 weight
+                reward += pnl_change * rule.get('weight', 0.01) # 使用對稱權重
             else:
-                reward += pnl_change * rule.get('penalty_weight', 0.01) # 使用原始 penalty_weight
+                reward += pnl_change * rule.get('penalty_weight', 0.01) # 使用對稱權重
         return reward
+
+    def _evaluate_hold_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                                 previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        """
+        在市場趨勢不明朗時，對「持有」動作給予正面獎勵。
+        """
+        if action == 0:
+            # 這裡可以設計一個簡單的判斷條件，例如當市場波動性較低時
+            # 假設狀態中有名為 'ATR_14' 的波動率指標
+            if 'ATR_14' in current_state and current_state['ATR_14'] < rule.get('volatility_threshold', 0.02):
+                # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
+                return rule.get('hold_reward', 0.01)
+        return 0.0
 
     def calculate_reward(self,
                          current_state: pd.Series,
