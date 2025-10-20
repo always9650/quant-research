@@ -663,6 +663,8 @@ class Trainer:
                 continue # 如果沒有數據，跳過此劇集
             self._update_environment_data(train_data, valid_data)
             
+            # Ensure the network is in training mode at the start of each episode
+            self.policy_value_network.train()
             state = self.env.reset()
             valid_actions = self.env.get_valid_actions() # 獲取初始合法動作
             
