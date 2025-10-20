@@ -37,8 +37,10 @@ def parse_args():
                         help=hp_metadata["nn_layers"]["說明"] + f" (預設: {hp.nn_layers})")
     parser.add_argument('--nn_hidden_units', type=int, default=hp.nn_hidden_units,
                         help=hp_metadata["nn_hidden_units"]["說明"] + f" (預設: {hp.nn_hidden_units})")
-    parser.add_argument('--nn_model_type', type=str, default=hp.nn_model_type, choices=["ResNet", "Transformer"],
+    parser.add_argument('--nn_model_type', type=str, default=hp.nn_model_type, choices=["Transformer", "LSTM"],
                         help=hp_metadata["nn_model_type"]["說明"] + f" (預設: {hp.nn_model_type})")
+    
+    # Transformer 參數
     parser.add_argument('--transformer_hidden_dim', type=int, default=hp.transformer_hidden_dim,
                         help=hp_metadata["transformer_hidden_dim"]["說明"] + f" (預設: {hp.transformer_hidden_dim})")
     parser.add_argument('--transformer_num_heads', type=int, default=hp.transformer_num_heads,
@@ -49,6 +51,14 @@ def parse_args():
                         help=hp_metadata["transformer_dim_feedforward"]["說明"] + f" (預設: {hp.transformer_dim_feedforward})")
     parser.add_argument('--transformer_dropout_rate', type=float, default=hp.transformer_dropout_rate,
                         help=hp_metadata["transformer_dropout_rate"]["說明"] + f" (預設: {hp.transformer_dropout_rate})")
+
+    # LSTM 參數
+    parser.add_argument('--lstm_hidden_size', type=int, default=hp.lstm_hidden_size,
+                        help=hp_metadata["lstm_hidden_size"]["說明"] + f" (預設: {hp.lstm_hidden_size})")
+    parser.add_argument('--lstm_num_layers', type=int, default=hp.lstm_num_layers,
+                        help=hp_metadata["lstm_num_layers"]["說明"] + f" (預設: {hp.lstm_num_layers})")
+    parser.add_argument('--lstm_dropout_rate', type=float, default=hp.lstm_dropout_rate,
+                        help=hp_metadata["lstm_dropout_rate"]["說明"] + f" (預設: {hp.lstm_dropout_rate})")
 
     # PPO 參數
     parser.add_argument('--ppo_clip_epsilon', type=float, default=hp.ppo_clip_epsilon,

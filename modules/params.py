@@ -61,9 +61,11 @@ class Hyperparameters:
         "調整範圍": "[128, 512]",
         "說明": "神經網路隱藏層的單元數。"
     })
-    nn_model_type: Literal["ResNet", "Transformer"] = field(default="Transformer", metadata={
-        "說明": "神經網路模型類型：'ResNet' 或 'Transformer'。"
+    nn_model_type: Literal["Transformer", "LSTM"] = field(default="Transformer", metadata={
+        "說明": "神經網路模型類型：'Transformer' 或 'LSTM'。"
     })
+    
+    # Transformer 參數
     transformer_hidden_dim: int = field(default=128, metadata={
         "調整範圍": "[64, 512]",
         "說明": "Transformer 隱藏層的維度。"
@@ -83,6 +85,20 @@ class Hyperparameters:
     transformer_dropout_rate: float = field(default=0.1, metadata={
         "調整範圍": "[0.0, 0.5]",
         "說明": "Transformer 模型中 Dropout 層的丟棄機率。"
+    })
+
+    # LSTM 參數
+    lstm_hidden_size: int = field(default=256, metadata={
+        "調整範圍": "[128, 512]",
+        "說明": "LSTM 隱藏層的大小。"
+    })
+    lstm_num_layers: int = field(default=2, metadata={
+        "調整範圍": "[1, 4]",
+        "說明": "LSTM 層的數量。"
+    })
+    lstm_dropout_rate: float = field(default=0.2, metadata={
+        "調整範圍": "[0.0, 0.5]",
+        "說明": "LSTM Dropout 層的丟棄機率。"
     })
 
     # PPO 參數
@@ -311,9 +327,13 @@ class Hyperparameters:
             l2_regularization_coefficient=args.l2_regularization_coefficient,
             nn_layers=args.nn_layers,
             nn_hidden_units=args.nn_hidden_units,
+            nn_model_type=args.nn_model_type,
             transformer_hidden_dim=args.transformer_hidden_dim,
             transformer_num_heads=args.transformer_num_heads,
             transformer_num_layers=args.transformer_num_layers,
+            lstm_hidden_size=args.lstm_hidden_size,
+            lstm_num_layers=args.lstm_num_layers,
+            lstm_dropout_rate=args.lstm_dropout_rate,
             lr_decay_step=args.lr_decay_step,
             lr_decay_gamma=args.lr_decay_gamma,
             ppo_clip_epsilon=args.ppo_clip_epsilon,
@@ -410,8 +430,8 @@ class Hyperparameters:
             raise ValueError("神經網路層數必須在 5 到 20 之間。")
         if not (128 <= self.nn_hidden_units <= 512):
             raise ValueError("神經網路隱藏單元數必須在 128 到 512 之間。")
-        if self.nn_model_type not in ["ResNet", "Transformer"]:
-            raise ValueError("神經網路模型類型必須是 'ResNet' 或 'Transformer'。")
+        if self.nn_model_type not in ["Transformer", "LSTM"]:
+            raise ValueError("神經網路模型類型必須是 'Transformer' 或 'LSTM'。")
         if not (64 <= self.transformer_hidden_dim <= 512):
             raise ValueError("Transformer 隱藏層維度必須在 64 到 512 之間。")
         if not (1 <= self.transformer_num_heads <= 8):
@@ -422,6 +442,12 @@ class Hyperparameters:
             raise ValueError("Transformer 前饋網路隱藏層維度必須在 256 到 1024 之間。")
         if not (0.0 <= self.transformer_dropout_rate <= 0.5):
             raise ValueError("Transformer Dropout 率必須在 0.0 到 0.5 之間。")
+        if not (128 <= self.lstm_hidden_size <= 512):
+            raise ValueError("LSTM 隱藏層大小必須在 128 到 512 之間。")
+        if not (1 <= self.lstm_num_layers <= 4):
+            raise ValueError("LSTM 層數必須在 1 到 4 之間。")
+        if not (0.0 <= self.lstm_dropout_rate <= 0.5):
+            raise ValueError("LSTM Dropout 率必須在 0.0 到 0.5 之間。")
         if not (0.1 <= self.ppo_clip_epsilon <= 0.3):
             raise ValueError("PPO 裁剪參數必須在 0.1 到 0.3 之間。")
         if not (0.9 <= self.ppo_gamma <= 0.999):

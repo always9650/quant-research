@@ -19,7 +19,7 @@ from modules.account import AccountManager
 from modules.broker import Broker
 from modules.trading_rules import TradingRules
 from modules.trading_environment import TradingEnvironment
-from modules.network import Transformer
+from modules.network import Transformer, LSTMNetwork
 from modules.performance_metrics import PerformanceMetrics
 from modules.expert_feedback import ExpertFeedback
 from modules.recoder import Recoder
@@ -83,16 +83,28 @@ class Trainer:
         # feature_dim 來自 Dataprocess 產生欄位數量，預設扣除 Date 與 OHCP。
         self.total_feature_dim = self.hp.feature_dim + time_feature_dim 
 
-        self.policy_value_network = Transformer(
-            n_step=self.hp.slide_window,
-            feature_dim=self.total_feature_dim, # 使用計算出的 total_feature_dim
-            num_actions=self.hp.num_action_space,
-            num_encoder_layers=self.hp.transformer_num_layers,
-            d_model=self.hp.transformer_hidden_dim,
-            nhead=self.hp.transformer_num_heads,
-            dim_feedforward=self.hp.transformer_dim_feedforward,
-            dropout_rate=self.hp.transformer_dropout_rate
-        ).to(self.device)
+        if self.hp.nn_model_type == 'Transformer':
+            self.policy_value_network = Transformer(
+                n_step=self.hp.slide_window,
+                feature_dim=self.total_feature_dim, # 使用計算出的 total_feature_dim
+                num_actions=self.hp.num_action_space,
+                num_encoder_layers=self.hp.transformer_num_layers,
+                d_model=self.hp.transformer_hidden_dim,
+                nhead=self.hp.transformer_num_heads,
+                dim_feedforward=self.hp.transformer_dim_feedforward,
+                dropout_rate=self.hp.transformer_dropout_rate
+            ).to(self.device)
+        elif self.hp.nn_model_type == 'LSTM':
+            self.policy_value_network = LSTMNetwork(
+                n_step=self.hp.slide_window,
+                feature_dim=self.total_feature_dim,
+                num_actions=self.hp.num_action_space,
+                hidden_size=self.hp.lstm_hidden_size,
+                num_layers=self.hp.lstm_num_layers,
+                dropout_rate=self.hp.lstm_dropout_rate
+            ).to(self.device)
+        else:
+            raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
 
         self.optimizer = optim.Adam(self.policy_value_network.parameters(), lr=self.hp.learning_rate)
         self.scheduler = optim.lr_scheduler.StepLR(self.optimizer, step_size=self.hp.lr_decay_step, gamma=self.hp.lr_decay_gamma)
