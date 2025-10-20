@@ -144,6 +144,75 @@ class Transformer(NetworkBase):
 
         return action, value # 回傳 logits 和 value
 
+class LSTMNetwork(NetworkBase):
+    """
+    基於 LSTM 架構的神經網路。
+
+    適用於處理序列數據，作為一個比 Transformer 更簡單的基準模型。
+    輸入形狀為 (batch_size, n_step, feature_dim)。
+    """
+    def __init__(self, n_step: int, feature_dim: int, num_actions: int, 
+                 hidden_size: int = 256, num_layers: int = 2, dropout_rate: float = 0.2):
+        """
+        初始化 LSTM 模型。
+
+        Args:
+            n_step (int): 時間步長 (序列長度)。
+            feature_dim (int): 每個時間步的特徵維度。
+            num_actions (int): 可能的動作數量。
+            hidden_size (int): LSTM 隱藏層的大小。
+            num_layers (int): LSTM 層的數量。
+            dropout_rate (float): Dropout 層的丟棄機率。
+        """
+        super().__init__(feature_dim, num_actions)
+        self.n_step = n_step
+        self.feature_dim = feature_dim
+        self.hidden_size = hidden_size
+        self.num_layers = num_layers
+
+        self.lstm = nn.LSTM(
+            input_size=feature_dim,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            batch_first=True, # 輸入形狀為 (batch, seq, feature)
+            dropout=dropout_rate if num_layers > 1 else 0 # 僅在多層 LSTM 中使用 dropout
+        )
+        
+        self.dropout = nn.Dropout(dropout_rate)
+
+        # 策略頭
+        self.action_head = nn.Linear(hidden_size, num_actions)
+        # 價值頭
+        self.value_head = nn.Linear(hidden_size, 1)
+
+    def forward(self, state: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        """
+        前向傳播。
+
+        Args:
+            state (torch.Tensor): 輸入狀態張量 (batch_size, n_step, feature_dim)。
+
+        Returns:
+            Tuple[torch.Tensor, torch.Tensor]: 包含動作 logits 和狀態價值的元組。
+        """
+        # LSTM 輸出包含 (output, (h_n, c_n))
+        # output 形狀: (batch_size, n_step, hidden_size)
+        # h_n 形狀: (num_layers, batch_size, hidden_size)
+        lstm_out, (h_n, c_n) = self.lstm(state)
+
+        # 我們使用最後一個時間步的隱藏狀態 h_n 的最後一層來做決策
+        # h_n[-1] 的形狀是 (batch_size, hidden_size)
+        last_hidden_state = h_n[-1]
+        
+        # 應用 Dropout
+        last_hidden_state = self.dropout(last_hidden_state)
+
+        # 計算策略 logits 和價值
+        action_logits = self.action_head(last_hidden_state)
+        value = self.value_head(last_hidden_state)
+
+        return action_logits, value
+
 # 範例使用
 if __name__ == "__main__":
     # 測試 Transformer
