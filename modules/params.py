@@ -25,8 +25,8 @@ class Hyperparameters:
     })
 
     # 神經網路訓練參數
-    learning_rate: float = field(default=0.001, metadata={
-        "調整範圍": "[1e-4, 1e-2]",
+    learning_rate: float = field(default=0.0003, metadata={
+        "調整範圍": "[1e-5, 1e-2]",
         "說明": "神經網路訓練的初始學習率。"
     })
     lr_decay_step: int = field(default=100, metadata={
@@ -110,7 +110,7 @@ class Hyperparameters:
         "調整範圍": "[0.1, 1.0]",
         "說明": "PPO 價值損失的係數。"
     })
-    ppo_entropy_coef: float = field(default=0.01, metadata={
+    ppo_entropy_coef: float = field(default=0.05, metadata={
         "調整範圍": "[0.0, 0.5]",
         "說明": "PPO 熵正則化的係數，鼓勵探索。較高的值會增加策略的隨機性。"
     })
@@ -434,7 +434,7 @@ class Hyperparameters:
             raise ValueError("PPO mini-batch 大小必須在 32 到 256 之間。")
         if not (0.1 <= self.ppo_value_loss_coef <= 1.0):
             raise ValueError("PPO 價值損失係數必須在 0.1 到 1.0 之間。")
-        if not (0.0 <= self.ppo_entropy_coef <= 0.1):
+        if not (0.0 <= self.ppo_entropy_coef <= 0.5):
             raise ValueError("PPO 熵正則化係數必須在 0.0 到 0.5 之間。")
         if not (0.1 <= self.sampling_temperature <= 5.0):
             raise ValueError("採樣溫度 (sampling_temperature) 必須在 0.1 到 5.0 之間。")
