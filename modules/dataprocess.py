@@ -135,7 +135,9 @@ class DataProcessor:
             df[f'BB_Upper_{window}'] = df[f'SMA_{window}'] + 2 * df[f'STD_{window}']
             df[f'BB_Lower_{window}'] = df[f'SMA_{window}'] - 2 * df[f'STD_{window}']
             df[f'BB_Width_{window}'] = (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}']) / df[f'SMA_{window}']
-            df[f'BB_Position_{window}'] = (df['Close'] - df[f'BB_Lower_{window}']) / (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}'])
+            # Rank Transform for BB_Position
+            bb_pos = (df['Close'] - df[f'BB_Lower_{window}']) / (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}'])
+            df[f'BB_Position_{window}'] = bb_pos.rolling(window=window).rank(pct=True)
             
             delta = df['Close'].diff()
             gain = delta.where(delta > 0, 0).rolling(window=window).mean()
@@ -148,9 +150,10 @@ class DataProcessor:
             if window == 20:
                 df['RSI_Momentum_20'] = df['RSI_20'].diff()
 
-        # 新增波動率比率
+        # Re-evaluate volatility_ratio with normalization
         if 20 in self.window_sizes and 100 in self.window_sizes:
-            df['Volatility_Ratio'] = df['STD_20'] / df['STD_100']
+            vol_ratio = df['STD_20'] / df['STD_100']
+            df['Volatility_Ratio'] = vol_ratio / vol_ratio.rolling(window=max(self.window_sizes)).mean()
 
         ema12 = df['Close'].ewm(span=12, adjust=False).mean() 
         ema26 = df['Close'].ewm(span=26, adjust=False).mean()
@@ -196,12 +199,11 @@ class DataProcessor:
             df[f'Low_Position_{window}'] = df['Low'] / df['Close'].rolling(window=window).max()
         
         for window in self.window_sizes:
-            if f'SMA_{window}' in df.columns:
-                # 改為計算絕對距離
-                df[f'MA_Distance_{window}'] = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
-            else:
+            # Differencing for MA_Distance
+            if f'SMA_{window}' not in df.columns:
                 df[f'SMA_{window}'] = df['Close'].rolling(window=window).mean()
-                df[f'MA_Distance_{window}'] = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
+            ma_dist = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
+            df[f'MA_Distance_{window}'] = ma_dist.diff()
         
         df['HL_Gap'] = (df['High'] - df['Low']) / df['Close']
         df['OC_Gap'] = (df['Close'] - df['Open']) / df['Open']
@@ -246,7 +248,9 @@ class DataProcessor:
             )
         
         for window in self.window_sizes:
-            df[f'Z_Score_{window}'] = (df['Close'] - df['Close'].rolling(window=window).mean()) / df['Close'].rolling(window=window).std()
+            # Rank Transform for Z_Score
+            z_score = (df['Close'] - df['Close'].rolling(window=window).mean()) / df['Close'].rolling(window=window).std()
+            df[f'Z_Score_{window}'] = z_score.rolling(window=window).rank(pct=True)
         
         return df
     
