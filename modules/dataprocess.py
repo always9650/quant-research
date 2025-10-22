@@ -170,7 +170,7 @@ class DataProcessor:
         ranges = pd.concat([high_low, high_close, low_close], axis=1)
         true_range = np.max(ranges, axis=1)
         df['ATR_14'] = true_range.rolling(window=14).mean()
-        df['ATR_14'] = self.bollinger_normalize(df['ATR_14'])
+        # ATR_14 的歸一化移至 _calculate_price_features 中，以便先用其原始值歸一化K線特徵
         
         typical_price = (df['High'] + df['Low'] + df['Close']) / 3
         mean_dev = np.abs(typical_price - typical_price.rolling(window=14).mean()).rolling(window=14).mean()
@@ -193,10 +193,18 @@ class DataProcessor:
             df[f'Return_{window}'] = df['Close'].pct_change(periods=window).abs()
         
         for window in self.window_sizes:
-            df[f'Open_Position_vH{window}'] = df['Open'] / df['High'].rolling(window=window).max()
-            df[f'Low_Position_vH{window}'] = df['Low'] / df['High'].rolling(window=window).max()
-            df[f'Close_Position_vH{window}'] = df['Close'] / df['High'].rolling(window=window).max()
-            df[f'Low_Position_{window}'] = df['Low'] / df['Close'].rolling(window=window).max()
+            # --- 倉位特徵: 應用百分位排名轉換 ---
+            open_pos_vh = df['Open'] / df['High'].rolling(window=window).max()
+            df[f'Open_Position_vH{window}'] = open_pos_vh.rolling(window=window).rank(pct=True)
+
+            low_pos_vh = df['Low'] / df['High'].rolling(window=window).max()
+            df[f'Low_Position_vH{window}'] = low_pos_vh.rolling(window=window).rank(pct=True)
+
+            close_pos_vh = df['Close'] / df['High'].rolling(window=window).max()
+            df[f'Close_Position_vH{window}'] = close_pos_vh.rolling(window=window).rank(pct=True)
+
+            low_pos = df['Low'] / df['Close'].rolling(window=window).max()
+            df[f'Low_Position_{window}'] = low_pos.rolling(window=window).rank(pct=True)
         
         for window in self.window_sizes:
             # Differencing for MA_Distance
@@ -204,15 +212,19 @@ class DataProcessor:
                 df[f'SMA_{window}'] = df['Close'].rolling(window=window).mean()
             ma_dist = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
             df[f'MA_Distance_{window}'] = ma_dist.diff()
-        
-        df['HL_Gap'] = (df['High'] - df['Low']) / df['Close']
-        df['OC_Gap'] = (df['Close'] - df['Open']) / df['Open']
 
-        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)) / df['Close']
-        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']) / df['Close']
-        df['Body'] = abs(df['Close'] - df['Open']) / df['Close']
+        # --- K線形態特徵: 使用 ATR 進行歸一化 ---
+        atr_safe = df['ATR_14'].replace(0, 1e-9)
+        df['HL_Gap'] = (df['High'] - df['Low']) / atr_safe
+        df['OC_Gap'] = (df['Close'] - df['Open']) / atr_safe
+        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)) / atr_safe
+        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']) / atr_safe
+        df['Body'] = abs(df['Close'] - df['Open']) / atr_safe
         
         # 在所有價格特徵計算完畢後進行布林帶歸一化
+        # 首先歸一化 ATR_14 本身
+        df['ATR_14'] = self.bollinger_normalize(df['ATR_14'])
+        
         for window in self.window_sizes:
             if f'MA_Distance_{window}' in df.columns:
                 df[f'MA_Distance_{window}'] = self.bollinger_normalize(df[f'MA_Distance_{window}'])
@@ -240,12 +252,16 @@ class DataProcessor:
         """
         計算統計特徵
         """
+        smoothing_period = 100  # 為高階矩特徵定義一個長的平滑週期
         for window in self.window_sizes:
-            df[f'Skew_{window}'] = df['Close'].rolling(window=window).skew().pct_change(periods=1, fill_method=None)
-            df[f'Kurt_{window}'] = df['Close'].rolling(window=window).kurt().pct_change(periods=1, fill_method=None)
-            df[f'Autocorr_{window}'] = df['Close'].rolling(window=window).apply(
+            # --- 高階統計特徵: 應用長期移動平均進行平滑 ---
+            df[f'Skew_{window}'] = df['Close'].rolling(window=window).skew().rolling(window=smoothing_period).mean()
+            df[f'Kurt_{window}'] = df['Close'].rolling(window=window).kurt().rolling(window=smoothing_period).mean()
+            
+            autocorr = df['Close'].rolling(window=window).apply(
                 lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
             )
+            df[f'Autocorr_{window}'] = autocorr.rolling(window=smoothing_period).mean()
         
         for window in self.window_sizes:
             # Rank Transform for Z_Score
