@@ -99,6 +99,15 @@ class DataProcessor:
         df_processed = self._calculate_price_features(df_processed)
         df_processed = self._calculate_statistical_features(df_processed)
         df_processed = self._normalize_features(df_processed)
+
+        # 移除不穩定的中間特徵
+        cols_to_drop = []
+        for window in self.window_sizes:
+            cols_to_drop.extend([
+                f'SMA_{window}', f'STD_{window}', 
+                f'BB_Upper_{window}', f'BB_Lower_{window}'
+            ])
+        df_processed = df_processed.drop(columns=cols_to_drop, errors='ignore')
         
         warmup_period = 2 * max(self.window_sizes) 
         df_processed = df_processed.iloc[warmup_period:]
@@ -134,7 +143,15 @@ class DataProcessor:
             rs = gain / loss
             df[f'RSI_{window}'] = 100 - (100 / (1 + rs))
             df[f'RSI_{window}'] = df[f'RSI_{window}'] / 100
-        
+            
+            # 新增 RSI 動量
+            if window == 20:
+                df['RSI_Momentum_20'] = df['RSI_20'].diff()
+
+        # 新增波動率比率
+        if 20 in self.window_sizes and 100 in self.window_sizes:
+            df['Volatility_Ratio'] = df['STD_20'] / df['STD_100']
+
         ema12 = df['Close'].ewm(span=12, adjust=False).mean() 
         ema26 = df['Close'].ewm(span=26, adjust=False).mean()
         df['MACD'] = ema12 - ema26
@@ -169,7 +186,8 @@ class DataProcessor:
         計算價格特徵
         """
         for window in [1, 5, 10, 20]:
-            df[f'Return_{window}'] = df['Close'].pct_change(periods=window)
+            # 改為計算絕對回報率
+            df[f'Return_{window}'] = df['Close'].pct_change(periods=window).abs()
         
         for window in self.window_sizes:
             df[f'Open_Position_vH{window}'] = df['Open'] / df['High'].rolling(window=window).max()
@@ -179,10 +197,11 @@ class DataProcessor:
         
         for window in self.window_sizes:
             if f'SMA_{window}' in df.columns:
-                df[f'MA_Distance_{window}'] = (df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']
+                # 改為計算絕對距離
+                df[f'MA_Distance_{window}'] = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
             else:
                 df[f'SMA_{window}'] = df['Close'].rolling(window=window).mean()
-                df[f'MA_Distance_{window}'] = (df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']
+                df[f'MA_Distance_{window}'] = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
         
         df['HL_Gap'] = (df['High'] - df['Low']) / df['Close']
         df['OC_Gap'] = (df['Close'] - df['Open']) / df['Open']
