@@ -129,12 +129,28 @@ class DataProcessor:
         """
         計算技術指標
         """
+        # --- 提前計算 ATR 和 NATR 供後續使用 ---
+        high_low = df['High'] - df['Low']
+        high_close = np.abs(df['High'] - df['Close'].shift())
+        low_close = np.abs(df['Low'] - df['Close'].shift())
+        ranges = pd.concat([high_low, high_close, low_close], axis=1)
+        true_range = np.max(ranges, axis=1)
+        df['ATR_14'] = true_range.rolling(window=14).mean()
+        df['NATR_14'] = (df['ATR_14'] / df['Close']).replace([np.inf, -np.inf], np.nan).ffill()
+
+        # --- 第五次改進：相對化波動率特徵的基準 ---
+        long_term_natr_mean = df['NATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
+
         for window in self.window_sizes:
             df[f'SMA_{window}'] = df['Close'].rolling(window=window).mean()
             df[f'STD_{window}'] = df['Close'].rolling(window=window).std()
             df[f'BB_Upper_{window}'] = df[f'SMA_{window}'] + 2 * df[f'STD_{window}']
             df[f'BB_Lower_{window}'] = df[f'SMA_{window}'] - 2 * df[f'STD_{window}']
-            df[f'BB_Width_{window}'] = (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}']) / df[f'SMA_{window}']
+            
+            # 使用 long_term_natr_mean 相對化 BB_Width
+            bb_width_raw = (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}']) / df[f'SMA_{window}']
+            df[f'BB_Width_{window}'] = bb_width_raw / long_term_natr_mean
+
             # Rank Transform for BB_Position
             bb_pos = (df['Close'] - df[f'BB_Lower_{window}']) / (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}'])
             df[f'BB_Position_{window}'] = bb_pos.rolling(window=window).rank(pct=True)
@@ -142,13 +158,18 @@ class DataProcessor:
             delta = df['Close'].diff()
             gain = delta.where(delta > 0, 0).rolling(window=window).mean()
             loss = -delta.where(delta < 0, 0).rolling(window=window).mean()
-            rs = gain / loss
+            rs = gain / loss.replace(0, 1e-9) # 避免除以零
             df[f'RSI_{window}'] = 100 - (100 / (1 + rs))
             df[f'RSI_{window}'] = df[f'RSI_{window}'] / 100
             
             # 新增 RSI 動量
             if window == 20:
                 df['RSI_Momentum_20'] = df['RSI_20'].diff()
+
+        # --- 第五次改進：交互化 BB_Position ---
+        if 'RSI_Momentum_20' in df.columns:
+            for window in self.window_sizes:
+                df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_{window}'] * df['RSI_Momentum_20']
 
         # Re-evaluate volatility_ratio with normalization
         if 20 in self.window_sizes and 100 in self.window_sizes:
@@ -162,17 +183,9 @@ class DataProcessor:
         df['MACD_Hist'] = df['MACD'] - df['MACD_Signal']
 
         df['MACD_Hist'] = self.bollinger_normalize(df['MACD_Hist'])
-        df = df.drop(columns=['MACD', 'MACD_Signal']) # 修正：將結果賦值回 df
+        df = df.drop(columns=['MACD', 'MACD_Signal'])
 
-        high_low = df['High'] - df['Low']
-        high_close = np.abs(df['High'] - df['Close'].shift())
-        low_close = np.abs(df['Low'] - df['Close'].shift())
-        ranges = pd.concat([high_low, high_close, low_close], axis=1)
-        true_range = np.max(ranges, axis=1)
-        df['ATR_14'] = true_range.rolling(window=14).mean()
-        # --- 第四次改進：新增 NATR ---
-        df['NATR_14'] = df['ATR_14'] / df['Close']
-        # ATR_14 的歸一化移至 _calculate_price_features 中，以便先用其原始值歸一化K線特徵
+        # ATR 和 NATR 的計算已移至函數開頭
         
         typical_price = (df['High'] + df['Low'] + df['Close']) / 3
         mean_dev = np.abs(typical_price - typical_price.rolling(window=14).mean()).rolling(window=14).mean()
@@ -181,7 +194,7 @@ class DataProcessor:
         
         df['Momentum'] = df['Close'].pct_change(periods=10)
         
-        if 'Volume' in df.columns: # 檢查 Volume 列是否存在
+        if 'Volume' in df.columns:
             df['Volatility'] = df['Close'].rolling(window=20).std() / df['Close'].rolling(window=20).mean()
         
         return df
@@ -255,30 +268,40 @@ class DataProcessor:
         """
         計算統計特徵
         """
-        smoothing_period = 100  # 為高階矩特徵定義一個長的平滑週期
-        returns = df['Close'].pct_change() # 計算回報率
+        returns = df['Close'].pct_change()
 
         for window in self.window_sizes:
-            # --- 第四次改進：對回報率進行 Winsorization 處理後計算高階統計特徵 ---
+            # --- Winsorization and high-order stats calculation ---
             def winsorize_and_skew(x):
-                # 處理 NaN 值
-                if pd.isna(x).all():
-                    return np.nan
+                if pd.isna(x).all(): return np.nan
                 q = np.nanquantile(x, [0.05, 0.95])
                 x_clipped = np.clip(x, q[0], q[1])
                 return pd.Series(x_clipped).skew()
 
             def winsorize_and_kurt(x):
-                if pd.isna(x).all():
-                    return np.nan
+                if pd.isna(x).all(): return np.nan
                 q = np.nanquantile(x, [0.05, 0.95])
                 x_clipped = np.clip(x, q[0], q[1])
                 return pd.Series(x_clipped).kurt()
 
-            df[f'Skew_{window}'] = returns.rolling(window=window).apply(winsorize_and_skew, raw=True).rolling(window=smoothing_period).mean()
-            df[f'Kurt_{window}'] = returns.rolling(window=window).apply(winsorize_and_kurt, raw=True).rolling(window=smoothing_period).mean()
+            skew_raw = returns.rolling(window=window).apply(winsorize_and_skew, raw=True)
+            kurt_raw = returns.rolling(window=window).apply(winsorize_and_kurt, raw=True)
+
+            # --- 第五次改進：狀態化高階統計特徵 ---
+            long_term_window = 250
+            skew_q_02 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(0.2)
+            skew_q_08 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(0.8)
+            df[f'Skew_State_{window}'] = 0
+            df.loc[skew_raw > skew_q_08, f'Skew_State_{window}'] = 1
+            df.loc[skew_raw < skew_q_02, f'Skew_State_{window}'] = -1
             
-            # --- 第四次改進：捕捉自相關性的變化趨勢 ---
+            kurt_q_02 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(0.2)
+            kurt_q_08 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(0.8)
+            df[f'Kurt_State_{window}'] = 0
+            df.loc[kurt_raw > kurt_q_08, f'Kurt_State_{window}'] = 1
+            df.loc[kurt_raw < kurt_q_02, f'Kurt_State_{window}'] = -1
+
+            # --- Autocorrelation trend ---
             autocorr = df['Close'].rolling(window=window).apply(
                 lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
             )
@@ -288,6 +311,11 @@ class DataProcessor:
             # Rank Transform for Z_Score
             z_score = (df['Close'] - df['Close'].rolling(window=window).mean()) / df['Close'].rolling(window=window).std()
             df[f'Z_Score_{window}'] = z_score.rolling(window=window).rank(pct=True)
+
+        # --- 第五次改進：交互化 Z_Score ---
+        if 'RSI_Momentum_20' in df.columns:
+            for window in self.window_sizes:
+                df[f'Z_Score_Momentum_{window}'] = df[f'Z_Score_{window}'] * df['RSI_Momentum_20']
         
         return df
     
