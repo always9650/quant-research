@@ -170,6 +170,8 @@ class DataProcessor:
         ranges = pd.concat([high_low, high_close, low_close], axis=1)
         true_range = np.max(ranges, axis=1)
         df['ATR_14'] = true_range.rolling(window=14).mean()
+        # --- 第四次改進：新增 NATR ---
+        df['NATR_14'] = df['ATR_14'] / df['Close']
         # ATR_14 的歸一化移至 _calculate_price_features 中，以便先用其原始值歸一化K線特徵
         
         typical_price = (df['High'] + df['Low'] + df['Close']) / 3
@@ -213,17 +215,18 @@ class DataProcessor:
             ma_dist = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
             df[f'MA_Distance_{window}'] = ma_dist.diff()
 
-        # --- K線形態特徵: 使用 ATR 進行歸一化 ---
-        atr_safe = df['ATR_14'].replace(0, 1e-9)
-        df['HL_Gap'] = (df['High'] - df['Low']) / atr_safe
-        df['OC_Gap'] = (df['Close'] - df['Open']) / atr_safe
-        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)) / atr_safe
-        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']) / atr_safe
-        df['Body'] = abs(df['Close'] - df['Open']) / atr_safe
+        # --- K線形態特徵: 使用 NATR 進行歸一化 (第四次改進) ---
+        natr_safe = df['NATR_14'].replace(0, 1e-9)
+        df['HL_Gap'] = (df['High'] - df['Low']) / natr_safe
+        df['OC_Gap'] = (df['Close'] - df['Open']) / natr_safe
+        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)) / natr_safe
+        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']) / natr_safe
+        df['Body'] = abs(df['Close'] - df['Open']) / natr_safe
         
         # 在所有價格特徵計算完畢後進行布林帶歸一化
-        # 首先歸一化 ATR_14 本身
+        # 首先歸一化 ATR_14 和 NATR_14 本身
         df['ATR_14'] = self.bollinger_normalize(df['ATR_14'])
+        df['NATR_14'] = self.bollinger_normalize(df['NATR_14'])
         
         for window in self.window_sizes:
             if f'MA_Distance_{window}' in df.columns:
@@ -253,15 +256,33 @@ class DataProcessor:
         計算統計特徵
         """
         smoothing_period = 100  # 為高階矩特徵定義一個長的平滑週期
+        returns = df['Close'].pct_change() # 計算回報率
+
         for window in self.window_sizes:
-            # --- 高階統計特徵: 應用長期移動平均進行平滑 ---
-            df[f'Skew_{window}'] = df['Close'].rolling(window=window).skew().rolling(window=smoothing_period).mean()
-            df[f'Kurt_{window}'] = df['Close'].rolling(window=window).kurt().rolling(window=smoothing_period).mean()
+            # --- 第四次改進：對回報率進行 Winsorization 處理後計算高階統計特徵 ---
+            def winsorize_and_skew(x):
+                # 處理 NaN 值
+                if pd.isna(x).all():
+                    return np.nan
+                q = np.nanquantile(x, [0.05, 0.95])
+                x_clipped = np.clip(x, q[0], q[1])
+                return pd.Series(x_clipped).skew()
+
+            def winsorize_and_kurt(x):
+                if pd.isna(x).all():
+                    return np.nan
+                q = np.nanquantile(x, [0.05, 0.95])
+                x_clipped = np.clip(x, q[0], q[1])
+                return pd.Series(x_clipped).kurt()
+
+            df[f'Skew_{window}'] = returns.rolling(window=window).apply(winsorize_and_skew, raw=True).rolling(window=smoothing_period).mean()
+            df[f'Kurt_{window}'] = returns.rolling(window=window).apply(winsorize_and_kurt, raw=True).rolling(window=smoothing_period).mean()
             
+            # --- 第四次改進：捕捉自相關性的變化趨勢 ---
             autocorr = df['Close'].rolling(window=window).apply(
                 lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
             )
-            df[f'Autocorr_{window}'] = autocorr.rolling(window=smoothing_period).mean()
+            df[f'Autocorr_{window}'] = autocorr.diff(20)
         
         for window in self.window_sizes:
             # Rank Transform for Z_Score
