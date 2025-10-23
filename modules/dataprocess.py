@@ -3,6 +3,21 @@ import numpy as np
 from typing import List 
 from modules.params import Hyperparameters
 
+def _calculate_hurst_exponent(ts: np.ndarray) -> float:
+    """使用 R/S 分析計算赫斯特指數"""
+    n = len(ts)
+    if n < 20:
+        return 0.5
+    
+    lags = range(2, 20)
+    # variances of lagged differences
+    tau = [np.var(ts[lag:] - ts[:-lag]) for lag in lags]
+    
+    # use log-log regression on variance vs lag
+    m = np.polyfit(np.log(lags), np.log(tau), 1)
+    
+    return m[0] / 2.0
+
 class DataProcessor:
     """
     數據處理類，用於將原始金融時間序列數據轉換為適合強化學習的特徵。
@@ -203,11 +218,13 @@ class DataProcessor:
         rolling_std = momentum_raw.rolling(window=100, min_periods=1).std().replace(0, 1e-9)
         df['Momentum'] = (momentum_raw - rolling_mean) / rolling_std
 
-        # --- 第七次改進：創建條件化交互特徵 ---
-        if 'Volatility_Ratio' in df.columns and 'Momentum' in df.columns:
-            df['Momentum_in_High_Vol'] = df['Momentum'] * (df['Volatility_Ratio'] > 0.75)
-            df['Momentum_in_Mid_Vol'] = df['Momentum'] * ((df['Volatility_Ratio'] >= 0.25) & (df['Volatility_Ratio'] <= 0.75))
-            df['Momentum_in_Low_Vol'] = df['Momentum'] * (df['Volatility_Ratio'] < 0.25)
+        # --- 第九次改進：引入市場狀態過濾動量 ---
+        sma_200 = df['Close'].rolling(window=200, min_periods=1).mean()
+        bull_regime = df['Close'] > sma_200
+        bear_regime = df['Close'] < sma_200
+        
+        df['Momentum_Bull_Regime'] = df['Momentum'] * bull_regime
+        df['Momentum_Bear_Regime'] = df['Momentum'] * bear_regime
         
         if 'Volume' in df.columns:
             df['Volatility'] = df['Close'].rolling(window=20).std() / df['Close'].rolling(window=20).mean()
@@ -243,13 +260,12 @@ class DataProcessor:
             ma_dist = ((df['Close'] - df[f'SMA_{window}']) / df[f'SMA_{window}']).abs()
             df[f'MA_Distance_{window}'] = ma_dist.diff()
 
-        # --- K線形態特徵: 使用 NATR 進行歸一化 (第四次改進) ---
-        natr_safe = df['NATR_14'].replace(0, 1e-9)
-        df['HL_Gap'] = (df['High'] - df['Low']) / natr_safe
-        df['OC_Gap'] = (df['Close'] - df['Open']) / natr_safe
-        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)) / natr_safe
-        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']) / natr_safe
-        df['Body'] = abs(df['Close'] - df['Open']) / natr_safe
+        # --- 第九次改進：K線形態特徵應用滾動窗口百分位排名 ---
+        df['HL_Gap'] = (df['High'] - df['Low']).rolling(window=50).rank(pct=True)
+        df['OC_Gap'] = (df['Close'] - df['Open']).rolling(window=50).rank(pct=True)
+        df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)).rolling(window=50).rank(pct=True)
+        df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']).rolling(window=50).rank(pct=True)
+        df['Body'] = abs(df['Close'] - df['Open']).rolling(window=50).rank(pct=True)
         
         # 在所有價格特徵計算完畢後進行布林帶歸一化
         # 首先歸一化 ATR_14 和 NATR_14 本身
@@ -259,11 +275,12 @@ class DataProcessor:
         for window in self.window_sizes:
             if f'MA_Distance_{window}' in df.columns:
                 df[f'MA_Distance_{window}'] = self.bollinger_normalize(df[f'MA_Distance_{window}'])
-        df['HL_Gap'] = self.bollinger_normalize(df['HL_Gap']) 
-        df['OC_Gap'] = self.bollinger_normalize(df['OC_Gap']) 
-        df['Upper_Shadow'] = self.bollinger_normalize(df['Upper_Shadow']) 
-        df['Lower_Shadow'] = self.bollinger_normalize(df['Lower_Shadow']) 
-        df['Body'] = self.bollinger_normalize(df['Body']) 
+        # 由於K線形態特徵已轉換為百分位排名，不再需要額外的布林帶歸一化
+        # df['HL_Gap'] = self.bollinger_normalize(df['HL_Gap']) 
+        # df['OC_Gap'] = self.bollinger_normalize(df['OC_Gap']) 
+        # df['Upper_Shadow'] = self.bollinger_normalize(df['Upper_Shadow']) 
+        # df['Lower_Shadow'] = self.bollinger_normalize(df['Lower_Shadow']) 
+        # df['Body'] = self.bollinger_normalize(df['Body']) 
         
         if 'Volume' in df.columns:
             df['Volume_Change'] = df['Volume'].pct_change()
@@ -339,6 +356,9 @@ class DataProcessor:
             for window in self.window_sizes:
                 df[f'Z_Score_Momentum_{window}'] = df[f'Z_Score_{window}'] * df['RSI_Momentum_20']
         
+        # --- 第九次改進：新增赫斯特指數 ---
+        df['Hurst_100'] = df['Close'].rolling(window=100).apply(_calculate_hurst_exponent, raw=True)
+
         return df
     
     def _normalize_features(self, df: pd.DataFrame) -> pd.DataFrame:
