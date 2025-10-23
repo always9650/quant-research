@@ -171,12 +171,13 @@ class DataProcessor:
             for window in self.window_sizes:
                 df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_{window}'] * df['RSI_Momentum_20']
 
-        # Re-evaluate volatility_ratio with normalization
+        # --- 第六次改進：波動率特徵轉換為相對排名 ---
         if 20 in self.window_sizes and 100 in self.window_sizes:
-            vol_ratio = df['STD_20'] / df['STD_100']
-            df['Volatility_Ratio'] = vol_ratio / vol_ratio.rolling(window=max(self.window_sizes)).mean()
+            vol_ratio = df['STD_20'] / df['STD_100'].replace(0, 1e-9)
+            # 使用長週期（例如252天）的百分位排名
+            df['Volatility_Ratio'] = vol_ratio.rolling(window=252, min_periods=1).rank(pct=True)
 
-        ema12 = df['Close'].ewm(span=12, adjust=False).mean() 
+        ema12 = df['Close'].ewm(span=12, adjust=False).mean()
         ema26 = df['Close'].ewm(span=26, adjust=False).mean()
         df['MACD'] = ema12 - ema26
         df['MACD_Signal'] = df['MACD'].ewm(span=9, adjust=False).mean()
@@ -192,7 +193,11 @@ class DataProcessor:
         df['CCI_14'] = (typical_price - typical_price.rolling(window=14).mean()) / (0.015 * mean_dev)
         df['CCI_14'] = self.bollinger_normalize(df['CCI_14'])
         
-        df['Momentum'] = df['Close'].pct_change(periods=10)
+        # --- 第六次改進：動量特徵應用自適應歸一化 ---
+        momentum_raw = df['Close'].pct_change(periods=10)
+        rolling_mean = momentum_raw.rolling(window=100, min_periods=1).mean()
+        rolling_std = momentum_raw.rolling(window=100, min_periods=1).std().replace(0, 1e-9)
+        df['Momentum'] = (momentum_raw - rolling_mean) / rolling_std
         
         if 'Volume' in df.columns:
             df['Volatility'] = df['Close'].rolling(window=20).std() / df['Close'].rolling(window=20).mean()
@@ -306,6 +311,11 @@ class DataProcessor:
                 lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
             )
             df[f'Autocorr_{window}'] = autocorr.diff(20)
+
+            # --- 第六次改進：特徵化自相關性的不穩定性 ---
+            if window == 20:
+                # 計算 autocorr_20 在長窗口（100週期）內的滾動標準差
+                df['Autocorr_20_Stability'] = autocorr.rolling(window=100, min_periods=1).std()
         
         for window in self.window_sizes:
             # Rank Transform for Z_Score
