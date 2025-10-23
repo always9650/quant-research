@@ -138,6 +138,10 @@ class DataProcessor:
         df['ATR_14'] = true_range.rolling(window=14).mean()
         df['NATR_14'] = (df['ATR_14'] / df['Close']).replace([np.inf, -np.inf], np.nan).ffill()
 
+        # --- 第七次改進：引入自適應波動率特徵 ---
+        atr_sma_100 = df['ATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
+        df['ATR_Ratio'] = df['ATR_14'] / atr_sma_100
+
         # --- 第五次改進：相對化波動率特徵的基準 ---
         long_term_natr_mean = df['NATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
 
@@ -198,6 +202,12 @@ class DataProcessor:
         rolling_mean = momentum_raw.rolling(window=100, min_periods=1).mean()
         rolling_std = momentum_raw.rolling(window=100, min_periods=1).std().replace(0, 1e-9)
         df['Momentum'] = (momentum_raw - rolling_mean) / rolling_std
+
+        # --- 第七次改進：創建條件化交互特徵 ---
+        if 'Volatility_Ratio' in df.columns and 'Momentum' in df.columns:
+            df['Momentum_in_High_Vol'] = df['Momentum'] * (df['Volatility_Ratio'] > 0.75)
+            df['Momentum_in_Mid_Vol'] = df['Momentum'] * ((df['Volatility_Ratio'] >= 0.25) & (df['Volatility_Ratio'] <= 0.75))
+            df['Momentum_in_Low_Vol'] = df['Momentum'] * (df['Volatility_Ratio'] < 0.25)
         
         if 'Volume' in df.columns:
             df['Volatility'] = df['Close'].rolling(window=20).std() / df['Close'].rolling(window=20).mean()
@@ -306,13 +316,15 @@ class DataProcessor:
             df.loc[kurt_raw > kurt_q_08, f'Kurt_State_{window}'] = 1
             df.loc[kurt_raw < kurt_q_02, f'Kurt_State_{window}'] = -1
 
-            # --- Autocorrelation trend ---
+            # --- 第七次改進：將自相關性狀態化 ---
             autocorr = df['Close'].rolling(window=window).apply(
                 lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
             )
-            df[f'Autocorr_{window}'] = autocorr.diff(20)
+            df[f'Autocorr_State_{window}'] = 0
+            df.loc[autocorr > 0.1, f'Autocorr_State_{window}'] = 1
+            df.loc[autocorr < -0.1, f'Autocorr_State_{window}'] = -1
 
-            # --- 第六次改進：特徵化自相關性的不穩定性 ---
+            # --- 第六次改進：特徵化自相關性的不穩定性 (保留) ---
             if window == 20:
                 # 計算 autocorr_20 在長窗口（100週期）內的滾動標準差
                 df['Autocorr_20_Stability'] = autocorr.rolling(window=100, min_periods=1).std()
