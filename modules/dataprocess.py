@@ -157,6 +157,10 @@ class DataProcessor:
         atr_sma_100 = df['ATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
         df['ATR_Ratio'] = df['ATR_14'] / atr_sma_100
 
+        # --- 第十次改進：引入波動率衝擊特徵 ---
+        atr_ratio_sma_200 = df['ATR_Ratio'].rolling(window=200, min_periods=1).mean()
+        df['Volatility_Shock'] = (df['ATR_Ratio'] - atr_ratio_sma_200) / df['ATR_14'].replace(0, 1e-9)
+
         # --- 第五次改進：相對化波動率特徵的基準 ---
         long_term_natr_mean = df['NATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
 
@@ -184,6 +188,8 @@ class DataProcessor:
             # 新增 RSI 動量
             if window == 20:
                 df['RSI_Momentum_20'] = df['RSI_20'].diff()
+                # --- 第十次改進：引入動量變動率特徵 ---
+                df['Momentum_Acceleration'] = df['RSI_Momentum_20'].diff()
 
         # --- 第五次改進：交互化 BB_Position ---
         if 'RSI_Momentum_20' in df.columns:
@@ -358,6 +364,23 @@ class DataProcessor:
         
         # --- 第九次改進：新增赫斯特指數 ---
         df['Hurst_100'] = df['Close'].rolling(window=100).apply(_calculate_hurst_exponent, raw=True)
+
+        # --- 第十次改進：創建市場結構交互特徵 ---
+        # 1. 將 Hurst 指數離散化
+        df['Hurst_State'] = 0
+        df.loc[df['Hurst_100'] > 0.1, 'Hurst_State'] = 1
+        df.loc[df['Hurst_100'] < -0.1, 'Hurst_State'] = -1
+        
+        # 2. 創建交互特徵
+        # 確保交互的特徵已經存在
+        required_interaction_cols = ['Momentum', 'HL_Gap', 'OC_Gap']
+        if all(col in df.columns for col in required_interaction_cols):
+            df['Momentum_x_Hurst'] = df['Momentum'] * df['Hurst_State']
+            df['HL_Gap_x_Hurst'] = df['HL_Gap'] * df['Hurst_State']
+            df['OC_Gap_x_Hurst'] = df['OC_Gap'] * df['Hurst_State']
+        
+        # 移除中間狀態特徵，只保留交互後的結果
+        df = df.drop(columns=['Hurst_State'], errors='ignore')
 
         return df
     
