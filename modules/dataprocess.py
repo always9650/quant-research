@@ -116,7 +116,7 @@ class DataProcessor:
         df_processed = self._normalize_features(df_processed)
 
         # 移除不穩定的中間特徵
-        cols_to_drop = []
+        cols_to_drop = ['ATR_14', 'NATR_14'] # 移除原始波動率指標
         for window in self.window_sizes:
             cols_to_drop.extend([
                 f'SMA_{window}', f'STD_{window}', 
@@ -202,27 +202,12 @@ class DataProcessor:
             # 使用長週期（例如252天）的百分位排名
             df['Volatility_Ratio'] = vol_ratio.rolling(window=252, min_periods=1).rank(pct=True)
 
-        ema12 = df['Close'].ewm(span=12, adjust=False).mean()
-        ema26 = df['Close'].ewm(span=26, adjust=False).mean()
-        df['MACD'] = ema12 - ema26
-        df['MACD_Signal'] = df['MACD'].ewm(span=9, adjust=False).mean()
-        df['MACD_Hist'] = df['MACD'] - df['MACD_Signal']
-
-        df['MACD_Hist'] = self.bollinger_normalize(df['MACD_Hist'])
-        df = df.drop(columns=['MACD', 'MACD_Signal'])
-
+        # --- 第十一次迭代移除 MACD_Hist & CCI_14 ---
         # ATR 和 NATR 的計算已移至函數開頭
         
-        typical_price = (df['High'] + df['Low'] + df['Close']) / 3
-        mean_dev = np.abs(typical_price - typical_price.rolling(window=14).mean()).rolling(window=14).mean()
-        df['CCI_14'] = (typical_price - typical_price.rolling(window=14).mean()) / (0.015 * mean_dev)
-        df['CCI_14'] = self.bollinger_normalize(df['CCI_14'])
-        
-        # --- 第六次改進：動量特徵應用自適應歸一化 ---
+        # --- 第十一次迭代：動量特徵應用分位數化 ---
         momentum_raw = df['Close'].pct_change(periods=10)
-        rolling_mean = momentum_raw.rolling(window=100, min_periods=1).mean()
-        rolling_std = momentum_raw.rolling(window=100, min_periods=1).std().replace(0, 1e-9)
-        df['Momentum'] = (momentum_raw - rolling_mean) / rolling_std
+        df['Momentum'] = momentum_raw.rolling(window=252, min_periods=1).rank(pct=True)
 
         # --- 第九次改進：引入市場狀態過濾動量 ---
         sma_200 = df['Close'].rolling(window=200, min_periods=1).mean()
@@ -267,16 +252,18 @@ class DataProcessor:
             df[f'MA_Distance_{window}'] = ma_dist.diff()
 
         # --- 第九次改進：K線形態特徵應用滾動窗口百分位排名 ---
-        df['HL_Gap'] = (df['High'] - df['Low']).rolling(window=50).rank(pct=True)
+        hl_raw = df['High'] - df['Low']
+        df['HL_Gap'] = hl_raw.rolling(window=50).rank(pct=True)
         df['OC_Gap'] = (df['Close'] - df['Open']).rolling(window=50).rank(pct=True)
         df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)).rolling(window=50).rank(pct=True)
         df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']).rolling(window=50).rank(pct=True)
         df['Body'] = abs(df['Close'] - df['Open']).rolling(window=50).rank(pct=True)
+
+        # --- 第十一次迭代：新增 K線形態變異性 ---
+        df['Gap_Volatility'] = hl_raw.rolling(window=50).std()
         
         # 在所有價格特徵計算完畢後進行布林帶歸一化
-        # 首先歸一化 ATR_14 和 NATR_14 本身
-        df['ATR_14'] = self.bollinger_normalize(df['ATR_14'])
-        df['NATR_14'] = self.bollinger_normalize(df['NATR_14'])
+        # --- 第十一次迭代移除 ATR/NATR 的歸一化與最終特徵 ---
         
         for window in self.window_sizes:
             if f'MA_Distance_{window}' in df.columns:
@@ -347,20 +334,11 @@ class DataProcessor:
             df.loc[autocorr > 0.1, f'Autocorr_State_{window}'] = 1
             df.loc[autocorr < -0.1, f'Autocorr_State_{window}'] = -1
 
-            # --- 第六次改進：特徵化自相關性的不穩定性 (保留) ---
+            # --- 第十一次迭代：將自相關性不穩定性改為二階差分 ---
             if window == 20:
-                # 計算 autocorr_20 在長窗口（100週期）內的滾動標準差
-                df['Autocorr_20_Stability'] = autocorr.rolling(window=100, min_periods=1).std()
+                df['Autocorr_20_Stability'] = autocorr.diff().diff()
         
-        for window in self.window_sizes:
-            # Rank Transform for Z_Score
-            z_score = (df['Close'] - df['Close'].rolling(window=window).mean()) / df['Close'].rolling(window=window).std()
-            df[f'Z_Score_{window}'] = z_score.rolling(window=window).rank(pct=True)
-
-        # --- 第五次改進：交互化 Z_Score ---
-        if 'RSI_Momentum_20' in df.columns:
-            for window in self.window_sizes:
-                df[f'Z_Score_Momentum_{window}'] = df[f'Z_Score_{window}'] * df['RSI_Momentum_20']
+        # --- 第十一次迭代：移除 Z_Score 系列特徵 ---
         
         # --- 第九次改進：新增赫斯特指數 ---
         df['Hurst_100'] = df['Close'].rolling(window=100).apply(_calculate_hurst_exponent, raw=True)
