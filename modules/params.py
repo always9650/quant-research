@@ -126,7 +126,7 @@ class Hyperparameters:
         "調整範圍": "[0.1, 1.0]",
         "說明": "PPO 價值損失的係數。"
     })
-    ppo_entropy_coef: float = field(default=0.05, metadata={
+    ppo_entropy_coef: float = field(default=0.1, metadata={
         "調整範圍": "[0.0, 0.5]",
         "說明": "PPO 熵正則化的係數，鼓勵探索。較高的值會增加策略的隨機性。"
     })
@@ -282,13 +282,13 @@ class Hyperparameters:
         "說明": "是否啟用資料增生。"
     })
     data_augmentation_config: dict = field(default_factory=lambda: {
-        "enable_random_noise": False,
+        "enable_random_noise": True,
         "random_noise_level": 0.01,
         "enable_time_shift": False,
         "time_shift_range": 5, # 單位為分鐘或數據點數
         "enable_price_flip": False,
         "price_flip_probability": 0.1,
-        "enable_random_scale": False,
+        "enable_random_scale": True,
         "random_scale_range": (0.9, 1.1),
         "enable_time_series_warp": False,
         "time_series_warp_sigma": 0.1 # 扭曲強度

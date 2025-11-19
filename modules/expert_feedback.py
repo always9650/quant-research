@@ -28,7 +28,7 @@ class ExpertFeedback:
             'rules': [
                 {'type': 'rsi_signal', 'oversold_threshold': 30, 'overbought_threshold': 70, 'buy_reward': 0.1, 'oversold_sell_penalty': 0.05, 'sell_reward': 0.1, 'overbought_buy_penalty': 0.05},
                 {'type': 'macd_cross_signal', 'buy_reward': 0.15, 'buy_cross_sell_penalty': 0.07, 'sell_reward': 0.15, 'sell_cross_buy_penalty': 0.07},
-                {'type': 'trade_profit_factor', 'weight': 0.01, 'penalty_weight': 0.01},
+                {'type': 'trade_profit_factor', 'weight': 1.0, 'penalty_weight': 1.0},
                 {'type': 'hold_incentive', 'hold_reward': 0.01, 'volatility_threshold': 0.02},
                 {'type': 'candlestick_pattern', 'pattern_type': 'hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
                 {'type': 'candlestick_pattern', 'pattern_type': 'bullish_engulfing', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
