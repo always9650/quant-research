@@ -126,7 +126,7 @@ class Hyperparameters:
         "調整範圍": "[0.1, 1.0]",
         "說明": "PPO 價值損失的係數。"
     })
-    ppo_entropy_coef: float = field(default=0.1, metadata={
+    ppo_entropy_coef: float = field(default=0.01, metadata={
         "調整範圍": "[0.0, 0.5]",
         "說明": "PPO 熵正則化的係數，鼓勵探索。較高的值會增加策略的隨機性。"
     })

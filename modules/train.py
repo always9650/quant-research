@@ -560,6 +560,10 @@ class Trainer:
         states = torch.tensor(np.array(states), dtype=torch.float32, device=self.device)
         actions = torch.tensor(np.array(actions), dtype=torch.long, device=self.device)
         rewards = torch.tensor(np.array(rewards), dtype=torch.float32, device=self.device)
+        
+        # 對獎勵進行標準化
+        rewards = (rewards - rewards.mean()) / (rewards.std() + 1e-8)
+        
         dones = torch.tensor(np.array(dones), dtype=torch.float32, device=self.device)
         old_log_probs = torch.tensor(np.array(old_log_probs), dtype=torch.float32, device=self.device)
         old_values = torch.tensor(np.array(old_values), dtype=torch.float32, device=self.device)
