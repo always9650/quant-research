@@ -172,6 +172,12 @@ def parse_args():
                         help=hp_metadata["expert_reward_weight_macd_cross_signal"]["說明"] + f" (預設: {hp.expert_reward_weight_macd_cross_signal})")
     parser.add_argument('--expert_rules_json_path', type=str, default=hp.expert_rules_json_path,
                         help=hp_metadata["expert_rules_json_path"]["說明"] + f" (預設: {hp.expert_rules_json_path})")
+    parser.add_argument('--expert_reward_weight_trade_profit', type=float, default=hp.expert_reward_weight_trade_profit,
+                        help=hp_metadata["expert_reward_weight_trade_profit"]["說明"] + f" (預設: {hp.expert_reward_weight_trade_profit})")
+    parser.add_argument('--expert_reward_hold_incentive', type=float, default=hp.expert_reward_hold_incentive,
+                        help=hp_metadata["expert_reward_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_hold_incentive})")
+    parser.add_argument('--expert_reward_hold_volatility_threshold', type=float, default=hp.expert_reward_hold_volatility_threshold,
+                        help=hp_metadata["expert_reward_hold_volatility_threshold"]["說明"] + f" (預設: {hp.expert_reward_hold_volatility_threshold})")
 
     # 新增的參數，用於指定訓練或評估模式
     parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate"],
