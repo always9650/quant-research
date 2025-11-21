@@ -110,8 +110,6 @@ def parse_args():
                         help=hp_metadata["complete_trade_type"]["說明"] + f" (預設: {hp.complete_trade_type})")
     parser.add_argument('--n_step', type=int, default=hp.n_step,
                         help=hp_metadata["n_step"]["說明"] + f" (預設: {hp.n_step})")
-    parser.add_argument('--feature_dim', type=int, default=hp.feature_dim,
-                        help=hp_metadata["feature_dim"]["說明"] + f" (預設: {hp.feature_dim})")
     parser.add_argument('--num_action_space', nargs='+', type=int, default=hp.num_action_space,
                         choices=['2', '3'],
                         help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")

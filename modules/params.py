@@ -215,10 +215,6 @@ class Hyperparameters:
         "調整範圍": "[1, 60]",
         "說明": "Transformer 模型輸入的時間步長 (序列長度)。"
     })
-    feature_dim: int = field(default=61, metadata={
-        "調整範圍": "[1, 256]",
-        "說明": "Dataprocess 產生欄位數量，預設扣除Date 與OHCP。"
-    })
     has_hour_minute_features: bool = field(default=False, metadata={
         "說明": "是否包含小時和分鐘特徵。"
     })
@@ -401,7 +397,6 @@ class Hyperparameters:
             checkpoint_interval=args.checkpoint_interval,
             # Transformer 輸入參數
             n_step=args.n_step,
-            feature_dim=args.feature_dim,
             # 新增參數
             mode=args.mode,
             train_end_date=args.train_end_date,
@@ -539,8 +534,6 @@ class Hyperparameters:
         # 新增 n_step 和 feature_dim 的驗證
         if not (1 <= self.n_step <= 60):
             raise ValueError("時間步長 (n_step) 必須在 1 到 60 之間。")
-        if not (1 <= self.feature_dim <= 256):
-            raise ValueError("特徵維度 (feature_dim) 必須在 1 到 256 之間。")
         if not (0.0 <= self.margin_ratio <= 1.0):
             raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
         if not (self.annual_risk_free_rate >= 0.0):
@@ -594,9 +587,8 @@ if __name__ == "__main__":
             model_path = "./saved_models"
             checkpoint_dir = "./saved_models/checkpoints"
             checkpoint_interval = 50
-            # 新增 n_step 和 feature_dim
+            # 新增 n_step
             n_step = 7
-            feature_dim = 66
             # 新增參數
             mode = "train"
             train_end_date = "2022-01-01"
@@ -669,7 +661,6 @@ if __name__ == "__main__":
         print(f"檢查點目錄: {params.checkpoint_dir}")
         print(f"檢查點保存間隔: {params.checkpoint_interval}")
         print(f"時間步長 (n_step): {params.n_step}")
-        print(f"特徵維度 (feature_dim): {params.feature_dim}")
         print(f"保證金比例: {params.margin_ratio}")
         print(f"使用資料增生: {params.use_data_augmentation}")
         print(f"年化無風險利率: {params.annual_risk_free_rate}")

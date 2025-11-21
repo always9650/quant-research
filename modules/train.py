@@ -42,11 +42,24 @@ class Trainer:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         self._initialize_data_core_modules()
+        self._load_and_process_all_stock_data() # 提前載入數據以確定 feature_dim
+
+        # 透過處理一份樣本數據來動態確定 feature_dim
+        # 獲取一份訓練數據樣本
+        sample_train_data, _ = next(self._get_data_split(1))
+        if self.hp.train_single_stock:
+            # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
+            self.feature_dim = sample_train_data.shape[1] - 5
+        else:
+            # 多股票模式，從字典中隨機選一個 DataFrame 計算
+            first_key = next(iter(sample_train_data))
+            self.feature_dim = sample_train_data[first_key].shape[1] - 5
+        
+        self.recorder.log_text(f"動態計算的 feature_dim 為: {self.feature_dim}")
+
         self._initialize_network_and_optimizer()
         self._initialize_ppo_parameters()
         self._initialize_tracking_variables()
-
-        self._load_and_process_all_stock_data() # 更新數據載入和預處理流程
 
         self.env: Optional[TradingEnvironment] = None
         self.eval_env: Optional[TradingEnvironment] = None
@@ -81,7 +94,7 @@ class Trainer:
             time_feature_dim += 1 # second
         
         # feature_dim 來自 Dataprocess 產生欄位數量，預設扣除 Date 與 OHCP。
-        self.total_feature_dim = self.hp.feature_dim + time_feature_dim 
+        self.total_feature_dim = self.feature_dim + time_feature_dim 
 
         if self.hp.nn_model_type == 'Transformer':
             self.policy_value_network = Transformer(
