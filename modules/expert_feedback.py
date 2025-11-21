@@ -44,6 +44,7 @@ class ExpertFeedback:
         self._config_from_hyperparameters()
         self.reward_weights = self.expert_config['reward_weights']
         self.rules = self.expert_config['rules']
+        self.consecutive_holds = 0  # 新增：追蹤連續持有次數
         self.rule_evaluators = {
             'rsi_signal': self._evaluate_rsi_signal,
             'macd_cross_signal': self._evaluate_macd_cross_signal,
@@ -165,14 +166,20 @@ class ExpertFeedback:
         """
         在市場趨勢不明朗時，對「持有」動作給予正面獎勵。
         """
-        if action == 0:
-            volatility_threshold = self.hyperparameters.expert_reward_hold_volatility_threshold
-            hold_reward = self.hyperparameters.expert_reward_hold_incentive
-            # 這裡可以設計一個簡單的判斷條件，例如當市場波動性較低時
-            # 假設狀態中有名為 'ATR_14' 的波動率指標
-            if 'ATR_14' in current_state and current_state['ATR_14'] < volatility_threshold:
-                # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
-                return hold_reward
+        if action == 0:  # 持有
+            self.consecutive_holds += 1
+            upperbound = self.hyperparameters.expert_reward_hold_upperbound
+            
+            if self.consecutive_holds <= upperbound:
+                volatility_threshold = self.hyperparameters.expert_reward_hold_volatility_threshold
+                hold_reward = self.hyperparameters.expert_reward_hold_incentive
+                # 假設狀態中有名為 'ATR_14' 的波動率指標
+                if 'ATR_14' in current_state and current_state['ATR_14'] < volatility_threshold:
+                    # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
+                    return hold_reward
+        else:  # 非持有動作，重置計數器
+            self.consecutive_holds = 0
+            
         return 0.0
 
     def calculate_reward(self,

@@ -324,6 +324,10 @@ class Hyperparameters:
         "調整範圍": "[0.01, 0.05]",
         "說明": "觸發持有獎勵的波動率閾值 (基於 ATR)。"
     })
+    expert_reward_hold_upperbound: int = field(default=15, metadata={
+        "調整範圍": "[1, 60]",
+        "說明": "連續持有獎勵的次數上限。"
+    })
 
     @classmethod
     def from_args(cls, args: argparse.Namespace):
@@ -386,6 +390,7 @@ class Hyperparameters:
             expert_reward_weight_trade_profit=args.expert_reward_weight_trade_profit,
             expert_reward_hold_incentive=args.expert_reward_hold_incentive,
             expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
+            expert_reward_hold_upperbound=args.expert_reward_hold_upperbound,
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,
@@ -524,6 +529,8 @@ class Hyperparameters:
             raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")
         if not (0.01 <= self.expert_reward_hold_volatility_threshold <= 0.05):
             raise ValueError("觸發持有獎勵的波動率閾值必須在 0.01 到 0.05 之間。")
+        if not (1 <= self.expert_reward_hold_upperbound <= 10):
+            raise ValueError("連續持有獎勵的次數上限必須在 1 到 10 之間。")
         # 帳戶參數驗證
         if not (10000.0 <= self.initial_balance <= 1000000.0):
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")

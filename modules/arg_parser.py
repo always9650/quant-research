@@ -178,6 +178,8 @@ def parse_args():
                         help=hp_metadata["expert_reward_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_hold_incentive})")
     parser.add_argument('--expert_reward_hold_volatility_threshold', type=float, default=hp.expert_reward_hold_volatility_threshold,
                         help=hp_metadata["expert_reward_hold_volatility_threshold"]["說明"] + f" (預設: {hp.expert_reward_hold_volatility_threshold})")
+    parser.add_argument('--expert_reward_hold_upperbound', type=int, default=hp.expert_reward_hold_upperbound,
+                        help=hp_metadata["expert_reward_hold_upperbound"]["說明"] + f" (預設: {hp.expert_reward_hold_upperbound})")
 
     # 新增的參數，用於指定訓練或評估模式
     parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate"],
