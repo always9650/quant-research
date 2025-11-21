@@ -10,6 +10,7 @@ tools/
 Demo.py
 *.csv
 *.txt
+*.png
 nohup.out
 Result/
 saved_models/
