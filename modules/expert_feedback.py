@@ -153,10 +153,11 @@ class ExpertFeedback:
         # --- 修改點：使用 step_pnl_change 而非 total_pnl ---
         if 'step_pnl_change' in account_info:
             pnl_change = account_info['step_pnl_change']
+            weight = self.hyperparameters.expert_reward_weight_trade_profit
             if pnl_change > 0:
-                reward += pnl_change * rule.get('weight', 5.0) # 使用對稱權重
+                reward += pnl_change * weight
             else:
-                reward += pnl_change * rule.get('penalty_weight', 5.0) # 使用對稱權重
+                reward += pnl_change * weight
         return reward
 
     def _evaluate_hold_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
@@ -164,12 +165,14 @@ class ExpertFeedback:
         """
         在市場趨勢不明朗時，對「持有」動作給予正面獎勵。
         """
-        # if action == 0:
-        #     # 這裡可以設計一個簡單的判斷條件，例如當市場波動性較低時
-        #     # 假設狀態中有名為 'ATR_14' 的波動率指標
-        #     if 'ATR_14' in current_state and current_state['ATR_14'] < rule.get('volatility_threshold', 0.02):
-        #         # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
-        #         return rule.get('hold_reward', 0.01)
+        if action == 0:
+            volatility_threshold = self.hyperparameters.expert_reward_hold_volatility_threshold
+            hold_reward = self.hyperparameters.expert_reward_hold_incentive
+            # 這裡可以設計一個簡單的判斷條件，例如當市場波動性較低時
+            # 假設狀態中有名為 'ATR_14' 的波動率指標
+            if 'ATR_14' in current_state and current_state['ATR_14'] < volatility_threshold:
+                # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
+                return hold_reward
         return 0.0
 
     def calculate_reward(self,

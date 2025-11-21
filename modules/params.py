@@ -312,6 +312,18 @@ class Hyperparameters:
     expert_rules_json_path: Optional[str] = field(default=None, metadata={
         "說明": "外部專家規則 JSON 檔案的路徑。如果提供，將覆蓋預設規則。"
     })
+    expert_reward_weight_trade_profit: float = field(default=1.0, metadata={
+        "調整範圍": "[0.1, 5.0]",
+        "說明": "專家回饋中交易盈虧因子的獎勵權重。"
+    })
+    expert_reward_hold_incentive: float = field(default=0.01, metadata={
+        "調整範圍": "[0.0, 0.1]",
+        "說明": "持有獎勵的值。"
+    })
+    expert_reward_hold_volatility_threshold: float = field(default=0.02, metadata={
+        "調整範圍": "[0.01, 0.05]",
+        "說明": "觸發持有獎勵的波動率閾值 (基於 ATR)。"
+    })
 
     @classmethod
     def from_args(cls, args: argparse.Namespace):
@@ -371,6 +383,9 @@ class Hyperparameters:
             expert_reward_weight_rsi_signal=args.expert_reward_weight_rsi_signal,
             expert_reward_weight_macd_cross_signal=args.expert_reward_weight_macd_cross_signal,
             expert_rules_json_path=args.expert_rules_json_path,
+            expert_reward_weight_trade_profit=args.expert_reward_weight_trade_profit,
+            expert_reward_hold_incentive=args.expert_reward_hold_incentive,
+            expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,
@@ -503,6 +518,12 @@ class Hyperparameters:
             raise ValueError("MACD 交叉信號獎勵權重必須在 0.0 到 1.0 之間。")
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
             raise ValueError(f"專家規則 JSON 檔案 '{self.expert_rules_json_path}' 不存在。")
+        if not (0.1 <= self.expert_reward_weight_trade_profit <= 5.0):
+            raise ValueError("交易盈虧因子獎勵權重必須在 0.1 到 5.0 之間。")
+        if not (0.0 <= self.expert_reward_hold_incentive <= 0.1):
+            raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")
+        if not (0.01 <= self.expert_reward_hold_volatility_threshold <= 0.05):
+            raise ValueError("觸發持有獎勵的波動率閾值必須在 0.01 到 0.05 之間。")
         # 帳戶參數驗證
         if not (10000.0 <= self.initial_balance <= 1000000.0):
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
@@ -596,6 +617,9 @@ if __name__ == "__main__":
             expert_reward_weight_rsi_signal = 0.4
             expert_reward_weight_macd_cross_signal = 0.4
             expert_rules_json_path = None
+            expert_reward_weight_trade_profit = 1.0
+            expert_reward_hold_incentive = 0.01
+            expert_reward_hold_volatility_threshold = 0.02
             look_back_window = 30
             # 新增參數
             margin_ratio = 0.0
