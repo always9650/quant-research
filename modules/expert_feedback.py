@@ -80,42 +80,36 @@ class ExpertFeedback:
         reward = 0.0
         rsi_oversold_threshold = rule.get('oversold_threshold', 30)
         rsi_overbought_threshold = rule.get('overbought_threshold', 70)
-        if 'RSI_14' in current_state: # 假設 RSI 特徵名稱為 RSI_14
-            if current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 1: # RSI 超賣買入 (RSI 已標準化到 [0,1])
+        if 'RSI_20' in current_state: # 使用 RSI_20
+            if current_state['RSI_20'] < rsi_oversold_threshold / 100 and action == 1: # RSI 超賣買入 (RSI 已標準化到 [0,1])
                 reward += rule.get('buy_reward', 0.1)
-            elif current_state['RSI_14'] < rsi_oversold_threshold / 100 and action == 2: # RSI 超賣賣出 (懲罰)
+            elif current_state['RSI_20'] < rsi_oversold_threshold / 100 and action == 2: # RSI 超賣賣出 (懲罰)
                 reward -= rule.get('oversold_sell_penalty', 0.05)
-            elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 2: # RSI 超買賣出
+            elif current_state['RSI_20'] > rsi_overbought_threshold / 100 and action == 2: # RSI 超買賣出
                 reward += rule.get('sell_reward', 0.1)
-            elif current_state['RSI_14'] > rsi_overbought_threshold / 100 and action == 1: # RSI 超買買入 (懲罰)
+            elif current_state['RSI_20'] > rsi_overbought_threshold / 100 and action == 1: # RSI 超買買入 (懲罰)
                 reward -= rule.get('overbought_buy_penalty', 0.05)
         return reward
 
     def _evaluate_macd_cross_signal(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                     previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
         reward = 0.0
-        if 'MACD_Hist' in current_state and previous_state is not None: # 假設 MACD_Hist 是布林帶歸一化後的
-            prev_macd_hist = previous_state.get('MACD_Hist')
+        # 使用 RSI_Momentum_20 替代 MACD_Hist
+        if 'RSI_Momentum_20' in current_state and previous_state is not None and 'RSI_Momentum_20' in previous_state:
+            current_momentum = current_state['RSI_Momentum_20']
+            prev_momentum = previous_state['RSI_Momentum_20']
 
-            if prev_macd_hist is not None:
-                # MACD 金叉 (MACD_Hist 從負值變為正值，或從接近0的負值變為正值)
-                if current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 1: # 假設 0.5 為中線
+            # 動量金叉 (由負轉正)
+            if current_momentum > 0 and prev_momentum <= 0:
+                if action == 1: # 買入
                     reward += rule.get('buy_reward', 0.15)
-                elif current_state['MACD_Hist'] > 0.5 and prev_macd_hist <= 0.5 and action == 2:
+                elif action == 2: # 賣出 (懲罰)
                     reward -= rule.get('buy_cross_sell_penalty', 0.07)
-                # MACD 死叉 (MACD_Hist 從正值變為負值，或從接近0的正值變為負值)
-                elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 2:
+            # 動量死叉 (由正轉負)
+            elif current_momentum < 0 and prev_momentum >= 0:
+                if action == 2: # 賣出
                     reward += rule.get('sell_reward', 0.15)
-                elif current_state['MACD_Hist'] < 0.5 and prev_macd_hist >= 0.5 and action == 1:
-                    reward -= rule.get('sell_cross_buy_penalty', 0.07)
-            elif prev_macd_hist is None: # 如果沒有 previous_state，則簡化為當前狀態判斷
-                if current_state['MACD_Hist'] > 0.5 and action == 1:
-                    reward += rule.get('buy_reward', 0.15)
-                elif current_state['MACD_Hist'] < 0.5 and action == 1:
-                    reward -= rule.get('buy_cross_sell_penalty', 0.07)
-                elif current_state['MACD_Hist'] < 0.5 and action == 2:
-                    reward += rule.get('sell_reward', 0.15)
-                elif current_state['MACD_Hist'] > 0.5 and action == 2:
+                elif action == 1: # 買入 (懲罰)
                     reward -= rule.get('sell_cross_buy_penalty', 0.07)
         return reward
 
@@ -169,12 +163,12 @@ class ExpertFeedback:
         if action == 0:  # 持有
             self.consecutive_holds += 1
             upperbound = self.hyperparameters.expert_reward_hold_upperbound
-            
+
             if self.consecutive_holds <= upperbound:
                 volatility_threshold = self.hyperparameters.expert_reward_hold_volatility_threshold
                 hold_reward = self.hyperparameters.expert_reward_hold_incentive
-                # 假設狀態中有名為 'ATR_14' 的波動率指標
-                if 'ATR_14' in current_state and current_state['ATR_14'] < volatility_threshold:
+                # 使用 BB_Width_20 作為波動率指標
+                if 'BB_Width_20' in current_state and current_state['BB_Width_20'] < volatility_threshold:
                     # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
                     return hold_reward
         else:  # 非持有動作，重置計數器
@@ -332,32 +326,33 @@ if __name__ == "__main__":
     expert_feedback = ExpertFeedback(hyperparameters=hp)
 
     # 模擬市場狀態和帳戶資訊
-    mock_account_1 = {'cash': 10000, 'total_pnl': 50} # 修正為 total_pnl
+    mock_account_1 = {'cash': 10000, 'total_pnl': 50, 'step_pnl_change': 10}
     action_buy = 1
     action_sell = 2
     action_hold = 0
 
+    print("\n--- 技術指標測試 ---")
     # 測試 RSI 超賣買入
-    mock_state_rsi_oversold = pd.Series({'RSI_14': 0.25, 'MACD_Hist': 0.6, 'Close': 100}) # RSI 標準化
+    mock_state_rsi_oversold = pd.Series({'RSI_20': 0.25, 'BB_Width_20': 0.01, 'Close': 100})
     reward_rsi_oversold_buy = expert_feedback.calculate_reward(mock_state_rsi_oversold, action_buy, mock_account_1)
     print(f"在狀態 (RSI 超賣) 執行買入動作的獎勵: {reward_rsi_oversold_buy:.4f}")
 
     # 測試 RSI 超買賣出
-    mock_state_rsi_overbought = pd.Series({'RSI_14': 0.75, 'MACD_Hist': 0.4, 'Close': 105}) # RSI 標準化
+    mock_state_rsi_overbought = pd.Series({'RSI_20': 0.75, 'BB_Width_20': 0.03, 'Close': 105})
     reward_rsi_overbought_sell = expert_feedback.calculate_reward(mock_state_rsi_overbought, action_sell, mock_account_1)
     print(f"在狀態 (RSI 超買) 執行賣出動作的獎勵: {reward_rsi_overbought_sell:.4f}")
 
-    # 測試 MACD 金叉買入
-    mock_prev_state_macd_golden_cross = pd.Series({'RSI_14': 0.5, 'MACD_Hist': 0.4, 'Close': 102})
-    mock_curr_state_macd_golden_cross = pd.Series({'RSI_14': 0.55, 'MACD_Hist': 0.6, 'Close': 103})
-    reward_macd_golden_cross_buy = expert_feedback.calculate_reward(mock_curr_state_macd_golden_cross, action_buy, mock_account_1, previous_state=mock_prev_state_macd_golden_cross)
-    print(f"在狀態 (MACD 金叉) 執行買入動作的獎勵: {reward_macd_golden_cross_buy:.4f}")
+    # 測試動量金叉買入
+    mock_prev_state_mom_golden_cross = pd.Series({'RSI_Momentum_20': -0.1, 'Close': 102})
+    mock_curr_state_mom_golden_cross = pd.Series({'RSI_Momentum_20': 0.1, 'Close': 103})
+    reward_mom_golden_cross_buy = expert_feedback.calculate_reward(mock_curr_state_mom_golden_cross, action_buy, mock_account_1, previous_state=mock_prev_state_mom_golden_cross)
+    print(f"在狀態 (動量金叉) 執行買入動作的獎勵: {reward_mom_golden_cross_buy:.4f}")
 
-    # 測試 MACD 死叉賣出
-    mock_prev_state_macd_death_cross = pd.Series({'RSI_14': 0.6, 'MACD_Hist': 0.6, 'Close': 104})
-    mock_curr_state_macd_death_cross = pd.Series({'RSI_14': 0.55, 'MACD_Hist': 0.4, 'Close': 103})
-    reward_macd_death_cross_sell = expert_feedback.calculate_reward(mock_curr_state_macd_death_cross, action_sell, mock_account_1, previous_state=mock_prev_state_macd_death_cross)
-    print(f"在狀態 (MACD 死叉) 執行賣出動作的獎勵: {reward_macd_death_cross_sell:.4f}")
+    # 測試動量死叉賣出
+    mock_prev_state_mom_death_cross = pd.Series({'RSI_Momentum_20': 0.1, 'Close': 104})
+    mock_curr_state_mom_death_cross = pd.Series({'RSI_Momentum_20': -0.1, 'Close': 103})
+    reward_mom_death_cross_sell = expert_feedback.calculate_reward(mock_curr_state_mom_death_cross, action_sell, mock_account_1, previous_state=mock_prev_state_mom_death_cross)
+    print(f"在狀態 (動量死叉) 執行賣出動作的獎勵: {reward_mom_death_cross_sell:.4f}")
 
     # 測試 RSI 超賣時賣出 (懲罰)
     reward_rsi_oversold_sell_penalty = expert_feedback.calculate_reward(mock_state_rsi_oversold, action_sell, mock_account_1)
@@ -367,13 +362,18 @@ if __name__ == "__main__":
     reward_rsi_overbought_buy_penalty = expert_feedback.calculate_reward(mock_state_rsi_overbought, action_buy, mock_account_1)
     print(f"在狀態 (RSI 超買) 執行買入動作的懲罰: {reward_rsi_overbought_buy_penalty:.4f}")
 
-    # 測試 MACD 金叉時賣出 (懲罰)
-    reward_macd_golden_cross_sell_penalty = expert_feedback.calculate_reward(mock_curr_state_macd_golden_cross, action_sell, mock_account_1, previous_state=mock_prev_state_macd_golden_cross)
-    print(f"在狀態 (MACD 金叉) 執行賣出動作的懲罰: {reward_macd_golden_cross_sell_penalty:.4f}")
+    # 測試動量金叉時賣出 (懲罰)
+    reward_mom_golden_cross_sell_penalty = expert_feedback.calculate_reward(mock_curr_state_mom_golden_cross, action_sell, mock_account_1, previous_state=mock_prev_state_mom_golden_cross)
+    print(f"在狀態 (動量金叉) 執行賣出動作的懲罰: {reward_mom_golden_cross_sell_penalty:.4f}")
 
-    # 測試 MACD 死叉時買入 (懲罰)
-    reward_macd_death_cross_buy_penalty = expert_feedback.calculate_reward(mock_curr_state_macd_death_cross, action_buy, mock_account_1, previous_state=mock_prev_state_macd_death_cross)
-    print(f"在狀態 (MACD 死叉) 執行買入動作的懲罰: {reward_macd_death_cross_buy_penalty:.4f}")
+    # 測試動量死叉時買入 (懲罰)
+    reward_mom_death_cross_buy_penalty = expert_feedback.calculate_reward(mock_curr_state_mom_death_cross, action_buy, mock_account_1, previous_state=mock_prev_state_mom_death_cross)
+    print(f"在狀態 (動量死叉) 執行買入動作的懲罰: {reward_mom_death_cross_buy_penalty:.4f}")
+
+    # 測試低波動持有獎勵
+    mock_state_low_vol = pd.Series({'RSI_20': 0.5, 'BB_Width_20': 0.01, 'Close': 100})
+    reward_hold_incentive = expert_feedback.calculate_reward(mock_state_low_vol, action_hold, mock_account_1)
+    print(f"在狀態 (低波動) 執行持有動作的獎勵: {reward_hold_incentive:.4f}")
 
     mock_account_2 = {'cash': 10050, 'total_pnl': -20}
     mock_account_3 = {'cash': 10020, 'total_pnl': 0}
