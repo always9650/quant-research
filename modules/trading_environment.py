@@ -215,10 +215,11 @@ class TradingEnvironment:
             'step_pnl_change': step_pnl_change 
         }
         reward = 0.0 # 初始化獎勵
+        expert_rewards = {} # 初始化專家獎勵字典
 
         if trade_success:
             # 計算獎勵
-            reward = self.expert_feedback_module.calculate_reward(
+            reward, expert_rewards = self.expert_feedback_module.calculate_reward(
                 current_state=current_state_series,
                 action=action,
                 account_info=account_info_dict,
@@ -252,7 +253,8 @@ class TradingEnvironment:
             "trade_amount": trade_amount,
             "action_type": action_type,
             "total_assets": self.account_module.calculate_portfolio_value(current_state_series['Close']),
-            "valid_actions": self.get_valid_actions()
+            "valid_actions": self.get_valid_actions(),
+            "expert_rewards": expert_rewards
         }
 
         # 記錄交易日誌

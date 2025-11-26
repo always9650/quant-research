@@ -181,9 +181,9 @@ class ExpertFeedback:
                          action: int,
                          account_info: Dict[str, Any],
                          previous_state: Optional[pd.Series] = None,
-                         previous_previous_state: Optional[pd.Series] = None) -> float: # 移除 current_price, open_positions
+                         previous_previous_state: Optional[pd.Series] = None) -> tuple[float, Dict[str, float]]:
         """
-        根據專家規則計算總獎勵。
+        根據專家規則計算總獎勵和每個規則的詳細獎勵。
 
         Args:
             current_state (pd.Series): 當前的市場狀態特徵 (由 dataprocess.py 提供)。
@@ -193,15 +193,30 @@ class ExpertFeedback:
             previous_previous_state (Optional[pd.Series]): 前兩個時間步的市場狀態特徵。
 
         Returns:
-            float: 根據所有專家規則計算出的總獎勵。
+            tuple[float, Dict[str, float]]: 一個元組，包含總獎勵和一個記錄每個規則獎勵的字典。
         """
         total_expert_reward = 0.0
+        rule_rewards = {}
 
         for rule in self.rules:
             rule_reward = self._evaluate_rule(rule, current_state, action, account_info, previous_state, previous_previous_state)
+            rule_type = rule.get('type')
+            
+            # 對於 candlestick_pattern，使用 pattern_type 創建唯一的鍵
+            if rule_type == 'candlestick_pattern':
+                pattern_type = rule.get('pattern_type')
+                rule_name = f"{rule_type}_{pattern_type}"
+            else:
+                rule_name = rule_type
+
+            if rule_name in rule_rewards:
+                rule_rewards[rule_name] += rule_reward
+            else:
+                rule_rewards[rule_name] = rule_reward
+            
             total_expert_reward += rule_reward
 
-        return total_expert_reward
+        return total_expert_reward, rule_rewards
 
     def _get_ohlc(self, state: pd.Series) -> Dict[str, float]:
         return {

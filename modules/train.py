@@ -657,6 +657,15 @@ class Trainer:
 
         self.buffer.clear() # 清空緩衝區
 
+    def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
+        for rule_name, rule_reward in expert_rewards.items():
+            self.recorder.to_tensorboard(
+                tag=f"{label}/expert_rewards/{rule_name}",
+                scalar_value=rule_reward,
+                global_step=step_count,
+                write_type="scalar"
+            )
+
     def train(self):
         """
         執行訓練循環。
@@ -695,6 +704,10 @@ class Trainer:
                     break
                 next_state, reward, done, info = self.env.step(action.item())
                 valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
+
+                if not self.hp.no_log_expert_rewards:
+                    expert_rewards = info.get("expert_rewards", {})
+                    self._log_expert_rewards(expert_rewards, step_count, label='train')
 
                 self.buffer.append((state, action.item(), reward, next_state, done, log_prob.item(), value.item()))
 
@@ -748,6 +761,7 @@ class Trainer:
             episode_rewards = []
             
             with torch.no_grad():
+                step_count = 0
                 while not done:
                     action, _, _ = self._select_action_and_value(state, valid_actions=valid_actions, is_eval=True)
                     if action.numel() == 0: # 如果沒有可用的股票狀態，_select_action_and_value 會返回空張量
@@ -757,8 +771,13 @@ class Trainer:
                     next_state, reward, done, info = self.eval_env.step(action_item)
                     valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
                     
+                    if not self.hp.no_log_expert_rewards:
+                        expert_rewards = info.get("expert_rewards", {})
+                        self._log_expert_rewards(expert_rewards, step_count, label='eval')
+
                     episode_rewards.append(reward)
                     state = next_state
+                    step_count += 1
 
             # 在評估循環結束後，獲取所需的數據
             current_trade_log = self.eval_env.trade_log

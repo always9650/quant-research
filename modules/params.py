@@ -324,6 +324,9 @@ class Hyperparameters:
         "調整範圍": "[1, 60]",
         "說明": "連續持有獎勵的次數上限。"
     })
+    log_expert_rewards: bool = field(default=False, metadata={
+        "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
+    })
 
     @classmethod
     def from_args(cls, args: argparse.Namespace):
@@ -387,6 +390,7 @@ class Hyperparameters:
             expert_reward_hold_incentive=args.expert_reward_hold_incentive,
             expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
             expert_reward_hold_upperbound=args.expert_reward_hold_upperbound,
+            no_log_expert_rewards=args.no_log_expert_rewards,
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,
