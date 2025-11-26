@@ -37,7 +37,7 @@ class Recoder:
             self.csv_writer = csv.writer(self.csv_file)
             print(f"CSV 數據將寫入到: {os.path.abspath(self.csv_path)}")
 
-    def to_tensorboard(self, tag: str, scalar_value: float, global_step: Optional[int] = None, write_type: Literal["scalar", "scalars"] = "scalar", tag_scalar_dict: Optional[dict] = None):
+    def log_scaler(self, tag: str, scalar_value: float, global_step: Optional[int] = None, write_type: Literal["scalar", "scalars"] = "scalar", tag_scalar_dict: Optional[dict] = None):
         """
         記錄數值數據到 TensorBoard。
 
@@ -53,6 +53,18 @@ class Recoder:
                 self.writer.add_scalar(tag, scalar_value, global_step)
             elif write_type == "scalars" and tag_scalar_dict is not None:
                 self.writer.add_scalars(tag, tag_scalar_dict, global_step)
+
+    def log_histogram(self, tag: str, values: Any, global_step: Optional[int] = None):
+        """
+        記錄直方圖數據到 TensorBoard。
+
+        Args:
+            tag (str): 數據的標籤。
+            values (Any): 要記錄的數值序列 (例如 list, np.array)。
+            global_step (int, optional): 全局步數。
+        """
+        if self.enable_tensorboard:
+            self.writer.add_histogram(tag, values, global_step)
 
     def log_text(self, message: str, level: str = "INFO"):
         """
@@ -119,9 +131,9 @@ if __name__ == '__main__':
     for i in range(10):
         loss = 10 / (i + 1)
         reward = i * 0.5
-        recoder.to_tensorboard("Loss/train", loss, global_step=i, write_type="scalar")
-        recoder.to_tensorboard("Reward/episode", reward, global_step=i, write_type="scalar")
-        recoder.to_tensorboard("Metrics/Combined", tag_scalar_dict={'Loss': loss, 'Reward': reward}, global_step=i, write_type="scalars")
+        recoder.log_scaler("Loss/train", loss, global_step=i, write_type="scalar")
+        recoder.log_scaler("Reward/episode", reward, global_step=i, write_type="scalar")
+        recoder.log_scaler("Metrics/Combined", tag_scalar_dict={'Loss': loss, 'Reward': reward}, global_step=i, write_type="scalars")
         recoder.log_text(f"Step {i}: Loss = {loss:.4f}, Reward = {reward:.2f}")
 
         if i == 0:

@@ -390,7 +390,7 @@ class Hyperparameters:
             expert_reward_hold_incentive=args.expert_reward_hold_incentive,
             expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
             expert_reward_hold_upperbound=args.expert_reward_hold_upperbound,
-            no_log_expert_rewards=args.no_log_expert_rewards,
+            log_expert_rewards=args.no_log_expert_rewards,
             # 帳戶參數
             initial_balance=args.initial_balance,
             leverage=args.leverage,

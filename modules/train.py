@@ -431,15 +431,15 @@ class Trainer:
         self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {final_portfolio_value:.2f}")
         
         if self.hp.mode == 'train':
-            self.recorder.to_tensorboard(
+            self.recorder.log_scaler(
                 tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
             )
-            self.recorder.to_tensorboard(
+            self.recorder.log_scaler(
                 tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
             )
             # 記錄當前學習率
             current_lr = self.optimizer.param_groups[0]['lr']
-            self.recorder.to_tensorboard(
+            self.recorder.log_scaler(
                 tag="train/learning_rate", scalar_value=current_lr, global_step=self.current_episode, write_type="scalar"
             )
 
@@ -499,14 +499,14 @@ class Trainer:
         )
         self.recorder.log_text(log_message)
         
-        # Updated to_tensorboard calls
+        # Updated log_scaler calls
         if self.hp.mode == 'train':
-            self.recorder.to_tensorboard(tag=f"{tag}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{tag}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{tag}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{tag}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{tag}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.to_tensorboard(tag=f"{tag}/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
+            self.recorder.log_scaler(tag=f"{tag}/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         elif self.hp.mode == "evaluate":
             # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV
@@ -650,21 +650,21 @@ class Trainer:
 
         # 記錄 PPO 損失到 TensorBoard
         if self.hp.mode == 'train':
-            self.recorder.to_tensorboard(tag="ppo/policy_loss", scalar_value=policy_loss.item(), global_step=self.current_episode, write_type="scalar")
-            self.recorder.to_tensorboard(tag="ppo/value_loss", scalar_value=value_loss.item(), global_step=self.current_episode, write_type="scalar")
-            self.recorder.to_tensorboard(tag="ppo/entropy", scalar_value=entropy.item(), global_step=self.current_episode, write_type="scalar")
-            self.recorder.to_tensorboard(tag="ppo/total_loss", scalar_value=loss.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.log_scaler(tag="ppo/policy_loss", scalar_value=policy_loss.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.log_scaler(tag="ppo/value_loss", scalar_value=value_loss.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.log_scaler(tag="ppo/entropy", scalar_value=entropy.item(), global_step=self.current_episode, write_type="scalar")
+            self.recorder.log_scaler(tag="ppo/total_loss", scalar_value=loss.item(), global_step=self.current_episode, write_type="scalar")
 
         self.buffer.clear() # 清空緩衝區
 
     def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
-        for rule_name, rule_reward in expert_rewards.items():
-            self.recorder.to_tensorboard(
-                tag=f"{label}/expert_rewards/{rule_name}",
-                scalar_value=rule_reward,
-                global_step=step_count,
-                write_type="scalar"
-            )
+        for rule_name, rule_reward_list in expert_rewards.items():
+            if rule_reward_list: # 確保列表不為空
+                self.recorder.log_histogram(
+                    tag=f"{label}/expert_rewards/{rule_name}",
+                    values=np.array(rule_reward_list),
+                    global_step=self.current_episode
+                )
 
     def train(self):
         """
@@ -697,6 +697,7 @@ class Trainer:
             done = False
             total_reward = 0
             step_count = 0
+            accumulated_expert_rewards = {}
 
             while not done:
                 action, log_prob, value = self._select_action_and_value(state, valid_actions=valid_actions)
@@ -705,9 +706,12 @@ class Trainer:
                 next_state, reward, done, info = self.env.step(action.item())
                 valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
 
-                if not self.hp.no_log_expert_rewards:
-                    expert_rewards = info.get("expert_rewards", {})
-                    self._log_expert_rewards(expert_rewards, step_count, label='train')
+                if self.hp.log_expert_rewards:
+                    current_expert_rewards = info.get("expert_rewards", {})
+                    for key, val in current_expert_rewards.items():
+                        if key not in accumulated_expert_rewards:
+                            accumulated_expert_rewards[key] = []
+                        accumulated_expert_rewards[key].append(val)
 
                 self.buffer.append((state, action.item(), reward, next_state, done, log_prob.item(), value.item()))
 
@@ -722,6 +726,9 @@ class Trainer:
                     self._handle_ppo_update_and_scheduler()
                     break
             
+            if self.hp.log_expert_rewards:
+                self._log_expert_rewards(accumulated_expert_rewards, self.current_episode, label='train')
+
             self._calculate_and_log_evaluation_metrics(self.current_episode, None, self.env.trade_log, self.env.portfolio_value_history, self.env.datetime, tag='train')
             self._log_episode_results(total_reward, step_count, info)
             # 記錄其他需要監控的指標
@@ -759,6 +766,7 @@ class Trainer:
             state = self.eval_env.reset()
             valid_actions = self.eval_env.get_valid_actions() # 獲取初始合法動作
             episode_rewards = []
+            accumulated_expert_rewards = {}
             
             with torch.no_grad():
                 step_count = 0
@@ -771,13 +779,19 @@ class Trainer:
                     next_state, reward, done, info = self.eval_env.step(action_item)
                     valid_actions = info.get("valid_actions") # 獲取下一個狀態的合法動作
                     
-                    if not self.hp.no_log_expert_rewards:
-                        expert_rewards = info.get("expert_rewards", {})
-                        self._log_expert_rewards(expert_rewards, step_count, label='eval')
+                    if self.hp.log_expert_rewards:
+                        current_expert_rewards = info.get("expert_rewards", {})
+                        for key, val in current_expert_rewards.items():
+                            if key not in accumulated_expert_rewards:
+                                accumulated_expert_rewards[key] = []
+                            accumulated_expert_rewards[key].append(val)
 
                     episode_rewards.append(reward)
                     state = next_state
                     step_count += 1
+
+            if self.hp.log_expert_rewards:
+                self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
 
             # 在評估循環結束後，獲取所需的數據
             current_trade_log = self.eval_env.trade_log
@@ -788,7 +802,7 @@ class Trainer:
             
             # 記錄評估階段的單集總獎勵
             if self.hp.mode == 'train' and training_episode is not None:
-                self.recorder.to_tensorboard(tag=f"eval/episode_total_reward", scalar_value=sum(episode_rewards), global_step=training_episode, write_type="scalar")
+                self.recorder.log_scaler(tag=f"eval/episode_total_reward", scalar_value=sum(episode_rewards), global_step=training_episode, write_type="scalar")
             
             
         # self.recorder.close()
