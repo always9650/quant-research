@@ -329,7 +329,7 @@ class Trainer:
                 if self.hp.mode == "train":
                     yield data, valid_data
                 elif self.hp.mode == "evaluate":
-                    yield data
+                    yield data, None
             else:
                 data, valid_data = self._prepare_multi_stock_split()
                 if self.hp.mode == "train":
@@ -478,15 +478,18 @@ class Trainer:
         sharpe_ratio = metrics.get('Sharpe Ratio', 0.0) # Keep 'Sharpe Ratio' as is
         total_trades = metrics.get('Total Trades', 0.0) 
         
-        log_prefix = "eval" if training_episode is None else f"train_eval_episode_{training_episode + 1}"
-        if training_episode and eval_episode_num is not None:
-            log_prefix = f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): "
-        elif training_episode >= 0:
-            log_prefix = f"Train Episode {training_episode + 1}"
-        elif eval_episode_num:
-            log_prefix = f"Evaluation Episode {eval_episode_num + 1} ({log_prefix}): "
+        if training_episode is not None:
+            if eval_episode_num is not None:
+                # 訓練過程中的評估
+                log_prefix = f"Evaluation Episode {eval_episode_num + 1} (train_eval_episode_{training_episode + 1}): "
+            else:
+                # 訓練週期的日誌
+                log_prefix = f"Train Episode {training_episode + 1}"
+        elif eval_episode_num is not None:
+            # 獨立評估模式
+            log_prefix = f"Evaluation Episode {eval_episode_num + 1} (eval): "
         else:
-            ValueError("Must be choose one between training_episode or eval_episode_num")
+            raise ValueError("Must provide either training_episode or eval_episode_num")
         # Updated log_text to include total_assets and profit_factor
         log_message = (
             f"{log_prefix} "
@@ -753,13 +756,13 @@ class Trainer:
         self.policy_value_network.eval() # 設置為評估模式
         
         if self.hp.mode == "evaluate":
-            iteratation_data = self._get_data_split(len(self.raw_stocks_data))
+            data_iterator = self._get_data_split(len(self.raw_stocks_data))
         else:
-            iteratation_data = range(1)
+            data_iterator = range(1)
         
-        for episode, valid_data in enumerate(iteratation_data): 
-
+        for episode, valid_data in enumerate(data_iterator): 
             if self.hp.mode == "evaluate":
+                valid_data, _ = valid_data
                 self.eval_env.set_data(valid_data)
                 self.eval_env.broker_module.set_datetime_series(self.eval_env.datetime)
             done = False
