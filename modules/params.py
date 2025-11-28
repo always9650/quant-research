@@ -12,7 +12,8 @@ class Hyperparameters:
     
     # 系統運行模式
     mode: Literal["train", "evaluate"] = field(default="train", metadata={"說明": "系統運行模式：'train' 或 'evaluate'。"})
-
+    evaluate_data: Literal['train', 'validate', 'test'] = field(default="train", metadata={
+        "說明": "Evaluate 階段使用資料範圍：'train', 'validate', 'test'。"})
     # 訓練/評估數據參數
     train_end_date: str = field(default='2022-01-01', metadata={"說明": "訓練數據的結束日期 (格式: YYYY-MM-DD)。"})
     test_start_date: str = field(default='2022-01-01', metadata={"說明": "測試數據的開始日期 (格式: YYYY-MM-DD)。"})
@@ -403,6 +404,7 @@ class Hyperparameters:
             n_step=args.n_step,
             # 新增參數
             mode=args.mode,
+            evaluate_data=args.evaluate_data,
             train_end_date=args.train_end_date,
             test_start_date=args.test_start_date,
             train_valid_split_rate=args.train_valid_split_rate,
