@@ -239,9 +239,6 @@ class Hyperparameters:
         "調整範圍": "[0.0001, 0.01]",
         "說明": "最小交易量，用於避免極小量交易。"
     })
-    action_mask: bool = field(default=False, metadata={
-        "說明": "是否啟用動作遮罩，當啟用時，會根據交易類型限制連續的買賣操作。"
-    })
     verbose: bool = field(default=False, metadata={
         "說明": "是否啟用詳細輸出。"
     })
@@ -256,6 +253,9 @@ class Hyperparameters:
     })
     allow_funding_rate: bool = field(default=False, metadata={
         "說明": "是否考慮金費率。"
+    })
+    allow_short_selling: bool = field(default=False, metadata={
+        "說明": "是否做空。"
     })
     settlement_times: Optional[List[str]] = field(default=None, metadata={
         "說明": "特定結算時間列表，格式為 HH:MM，例如 ['15:00', '23:00']。"
@@ -379,6 +379,7 @@ class Hyperparameters:
             allow_day_trading=args.allow_day_trading,
             allow_overnight_trading=args.allow_overnight_trading,
             allow_funding_rate=args.allow_funding_rate,
+            allow_short_selling=args.allow_short_selling,
             settlement_times=args.settlement_times,
             transformer_dropout_rate=args.transformer_dropout_rate,
             enable_checkpoint=args.enable_checkpoint,

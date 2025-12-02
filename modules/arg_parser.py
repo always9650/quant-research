@@ -147,6 +147,8 @@ def parse_args():
                         help="不允許隔日沖銷交易。")
     parser.add_argument('--allow_funding_rate', type=bool, default=hp.allow_funding_rate,
                         help=hp_metadata["allow_funding_rate"]["說明"] + f" (預設: {hp.allow_funding_rate})")
+    parser.add_argument('--allow_short_selling', type=bool, default=hp.allow_short_selling,
+                        help=hp_metadata["allow_short_selling"]["說明"] + f" (預設: {hp.allow_short_selling})")
     parser.add_argument('--settlement_times', nargs='+', type=str, default=hp.settlement_times,
                         help=hp_metadata["settlement_times"]["說明"] + f" (預設: {hp.settlement_times})")
     parser.add_argument('--margin_ratio', type=float, default=hp.margin_ratio,
