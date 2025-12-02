@@ -190,9 +190,9 @@ class Trainer:
             look_back_window=self.hp.look_back_window,
             slide_window=self.hp.slide_window, # 新增 slide_window
             mode=mode,
-            buy=self.buy, 
-            sell= self.sell,
-            hold=self.hold, 
+            buy=self.Buy, 
+            sell= self.Sell,
+            hold=self.Hold, 
             hp=self.hp,
             data=None # 初始為 None，數據將通過 set_data 更新
         )
