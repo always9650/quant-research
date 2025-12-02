@@ -72,7 +72,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
-        if self.account.current_position == 0 and self.trading_rules.is_trade_allowed('buy', self.datetime_series[self.current_step]):
+        if self.account.current_position == 0:
             trade_amount = self._calculate_long_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開多"):
                 return False, 0.0, self.Hold
@@ -93,7 +93,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
-        if self.account.current_position > 0 and self.trading_rules.is_trade_allowed('sell', self.datetime_series[self.current_step]):
+        if self.account.current_position > 0:
             trade_amount = self.account.current_position
             trade_success = self.account.execute_sell_order(trade_amount, current_price, self.hyperparameters.trading_cost)
             self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功平多 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試平多失敗。")
@@ -106,7 +106,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
-        if self.account.current_position == 0 and self.trading_rules.is_trade_allowed('sell', self.datetime_series[self.current_step]):
+        if self.account.current_position == 0:
             trade_amount = self._calculate_short_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開空"):
                 return False, 0.0, self.Hold
@@ -121,7 +121,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
-        if self.account.current_position < 0 and self.trading_rules.is_trade_allowed('buy', self.datetime_series[self.current_step]):
+        if self.account.current_position < 0:
             trade_amount = abs(self.account.current_position)
             trade_success = self.account.execute_cover_short_order(trade_amount, current_price, self.hyperparameters.trading_cost)
             self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功平空 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試平空失敗。")

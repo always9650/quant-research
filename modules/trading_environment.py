@@ -11,6 +11,10 @@ class TradingEnvironment:
                  trading_rules_module: Any, 
                  expert_feedback_module: Any,
                  total_feature_dim: int, # 從外部傳入 total_feature_dim
+                 buy: int,
+                 sell: int,
+                 hold: int,
+                 hp,
                  initial_balance: float = 100000,
                  has_hour_minute_features: bool = False,
                  has_second_features: bool = False, 
@@ -45,6 +49,10 @@ class TradingEnvironment:
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
         self.mode = mode
+        self.buy = buy 
+        self.sell = sell
+        self.hold = hold
+        self.hp = hp
 
         self.data: Optional[pd.DataFrame] = None
         self.datetime: Optional[pd.Series] = None # 新增 datetime 屬性
@@ -277,19 +285,35 @@ class TradingEnvironment:
 
     def get_valid_actions(self) -> List[int]:
         """
-        根據當前帳戶狀態返回一個包含合法動作的列表。
+        根據當前帳戶狀態和交易類型返回一個包含合法動作的列表。
         動作: 0 (持有), 1 (買入), 2 (賣出)
         """
-        valid_actions = [0]  # "持有" 動作始終是合法的
+        valid_actions = [self.hold]  # "持有" 動作始終是合法的
 
-        if self.account_module.current_position <= 0:
-            valid_actions.append(1)
+        # 根據 complete_trade_type 決定合法動作
+        if self.hp.complete_trade_type == "buy_then_sell":
+            # 只能進行多頭交易 (先買後賣)
+            if self.account_module.current_position == 0:
+                # 沒有持倉，可以買入
+                valid_actions.append(self.buy)
+            elif self.account_module.current_position > 0:
+                # 持有多頭倉位，可以賣出
+                valid_actions.append(self.sell)
+        
+        elif self.hp.complete_trade_type == "buy_sell_or_sell_buy":
+            # 可以進行多頭或空頭交易
+            if self.account_module.current_position == 0:
+                # 沒有持倉，可以買入 (開多) 或賣出 (開空)
+                valid_actions.append(self.buy)
+                valid_actions.append(self.sell)
+            elif self.account_module.current_position > 0:
+                # 持有多頭倉位，可以賣出 (平多)
+                valid_actions.append(self.sell)
+            elif self.account_module.current_position < 0:
+                # 持有空頭倉位，可以買入 (平空)
+                valid_actions.append(self.buy)
 
-        # 檢查是否可以賣出 (有持倉)
-        if self.account_module.current_position >= 0:
-            valid_actions.append(2)
-
-        return valid_actions
+        return list(set(valid_actions))
 
     def render(self, mode: str = 'human'):
         """
