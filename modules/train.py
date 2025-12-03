@@ -275,6 +275,7 @@ class Trainer:
         train_data, valid_data, test_data = self._augment_and_split_single_stock_data(symbol)
 
         return symbol, train_data, valid_data, test_data
+    
     def _prepare_multi_stock_split(self) -> tuple[Any, Any]:
         """
         準備多股票的數據分割，用於訓練或評估。

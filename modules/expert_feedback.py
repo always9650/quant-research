@@ -38,7 +38,8 @@ class ExpertFeedback:
                 {'type': 'candlestick_pattern', 'pattern_type': 'evening_star', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.4, 'penalty_value': 0.2},
                 {'type': 'candlestick_pattern', 'pattern_type': 'inverted_hammer', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.2, 'penalty_value': 0.1},
                 {'type': 'candlestick_pattern', 'pattern_type': 'piercing_pattern', 'reward_on_action': 1, 'penalty_on_action': 2, 'reward_value': 0.3, 'penalty_value': 0.15},
-                {'type': 'candlestick_pattern', 'pattern_type': 'dark_cloud_cover', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15}
+                {'type': 'candlestick_pattern', 'pattern_type': 'dark_cloud_cover', 'reward_on_action': 2, 'penalty_on_action': 1, 'reward_value': 0.3, 'penalty_value': 0.15},
+                {'type': 'complete_trade_incentive', 'reward': self.hyperparameters.expert_reward_complete_trade}
             ]
         }
         self._config_from_hyperparameters()
@@ -50,7 +51,8 @@ class ExpertFeedback:
             'macd_cross_signal': self._evaluate_macd_cross_signal,
             'candlestick_pattern': self._evaluate_candlestick_pattern,
             'trade_profit_factor': self._evaluate_trade_profit_factor,
-            'hold_incentive': self._evaluate_hold_incentive
+            'hold_incentive': self._evaluate_hold_incentive,
+            'complete_trade_incentive': self._evaluate_complete_trade_incentive
         }
 
     def _config_from_hyperparameters(self):
@@ -174,6 +176,15 @@ class ExpertFeedback:
         else:  # 非持有動作，重置計數器
             self.consecutive_holds = 0
             
+        return 0.0
+
+    def _evaluate_complete_trade_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
+                                           previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
+        """
+        當完成一筆完整交易時，給予獎勵以鼓勵交易。
+        """
+        if account_info.get('is_complete_trade') == 1:
+            return rule.get('reward', 0.1)
         return 0.0
 
     def calculate_reward(self,

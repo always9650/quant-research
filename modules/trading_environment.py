@@ -201,6 +201,7 @@ class TradingEnvironment:
 
         # 獲取執行交易前的 total_pnl
         previous_total_pnl = self.account_module.get_current_account_state(current_state_series['Close'])['total_pnl']
+        previous_position = self.account_module.current_position
 
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
@@ -210,17 +211,22 @@ class TradingEnvironment:
         )
         # Get current account state for total_pnl
         current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
+        current_position = self.account_module.current_position
 
         # 計算單步盈虧變化
         current_total_pnl = current_account_state['total_pnl']
         step_pnl_change = current_total_pnl - previous_total_pnl
+
+        # 檢查是否完成一筆完整交易
+        is_complete_trade = self._is_complete_trade(previous_position, current_position)
 
         # Construct account_info dictionary
         account_info_dict = {
             'cash': self.account_module.current_cash,
             'initial_balance': self.account_module.initial_cash,
             'total_pnl': current_total_pnl, 
-            'step_pnl_change': step_pnl_change 
+            'step_pnl_change': step_pnl_change,
+            'is_complete_trade': is_complete_trade
         }
         reward = 0.0 # 初始化獎勵
         expert_rewards = {} # 初始化專家獎勵字典
@@ -282,6 +288,21 @@ class TradingEnvironment:
         self.portfolio_value_history.append(info["total_assets"])
 
         return new_state, reward, self.done, info
+
+    def _is_complete_trade(self, previous_position: float, current_position: float) -> int:
+        """
+        判斷是否完成一筆完整交易 (倉位從非零回到零)。
+
+        Args:
+            previous_position (float): 交易前的倉位。
+            current_position (float): 交易後的倉位。
+
+        Returns:
+            int: 如果完成了一筆完整交易，返回 1，否則返回 0。
+        """
+        if previous_position != 0 and current_position == 0:
+            return 1
+        return 0
 
     def get_valid_actions(self) -> List[int]:
         """
