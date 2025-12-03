@@ -447,7 +447,8 @@ class Trainer:
                                              portfolio_value_history: List[float],
                                              dates: pd.DatetimeIndex,
                                              symbol_name: str = None,
-                                             tag: Optional[str] = 'eval') -> Dict[str, float]:
+                                             tag: Optional[str] = 'eval',
+                                             accumulated_expert_rewards: Optional[Dict[str, List[float]]] = None) -> Dict[str, float]:
         if self.performance_metrics is None:
             raise ValueError("PerformanceMetrics 未初始化。")
             
@@ -519,6 +520,15 @@ class Trainer:
             # 使用 merge 而不是 join，因為 trade_log 可能不是每個日期都有記錄
             merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
             
+            if self.hp.log_expert_rewards and \
+               accumulated_expert_rewards is not None and \
+               self.hp.log_expert_rewards:
+                
+                expert_rewards_df = pd.DataFrame(accumulated_expert_rewards)
+                # Assuming the length matches, otherwise need more sophisticated merging
+                if len(expert_rewards_df) == len(merged_df):
+                    merged_df = pd.concat([merged_df, expert_rewards_df], axis=1)
+
             # 輸出合併後的 DataFrame
             file_name_suffix = f"{symbol_name}_trade_log.csv"
             self.recorder.log_dataframe(merged_df, name=file_name_suffix)
@@ -805,13 +815,14 @@ class Trainer:
             current_dates = self.eval_env.datetime
 
             metrics = self._calculate_and_log_evaluation_metrics(
-                training_episode, 
-                episode, 
-                current_trade_log, 
-                current_portfolio_history, 
+                training_episode,
+                episode,
+                current_trade_log,
+                current_portfolio_history,
                 current_dates,
-                symbol_name=symbol, 
-                tag='eval',)
+                symbol_name=symbol,
+                tag='eval',
+                accumulated_expert_rewards=accumulated_expert_rewards)
 
             # 記錄評估階段的單集總獎勵
             if self.hp.mode == 'train' and training_episode is not None:
