@@ -325,6 +325,11 @@ class Hyperparameters:
         "調整範圍": "[1, 60]",
         "說明": "連續持有獎勵的次數上限。"
     })
+    expert_reward_complete_trade: int = field(default=0.1, metadata={
+        "調整範圍": "[0.01, 1.0]",
+        "說明": "完成整交易獎勵。"
+    })
+
     log_expert_rewards: bool = field(default=False, metadata={
         "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
     })
@@ -392,6 +397,7 @@ class Hyperparameters:
             expert_reward_hold_incentive=args.expert_reward_hold_incentive,
             expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
             expert_reward_hold_upperbound=args.expert_reward_hold_upperbound,
+            expert_reward_complete_trade=args.expert_reward_complete_trade,
             log_expert_rewards=args.no_log_expert_rewards,
             # 帳戶參數
             initial_balance=args.initial_balance,
@@ -533,6 +539,8 @@ class Hyperparameters:
             raise ValueError("觸發持有獎勵的波動率閾值必須在 0.01 到 0.05 之間。")
         if not (1 <= self.expert_reward_hold_upperbound <= 100):
             raise ValueError("連續持有獎勵的次數上限必須在 1 到 100 之間。")
+        if not (0.01 <= self.expert_reward_complete_trade <= 1):
+            raise ValueError("連續持有獎勵的次數上限必須在 0.01 到 1 之間。")
         # 帳戶參數驗證
         if not (10000.0 <= self.initial_balance <= 1000000.0):
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
