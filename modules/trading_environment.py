@@ -3,7 +3,10 @@ import pandas as pd
 import collections
 from typing import Dict, Any, Optional, List
 
-class TradingEnvironment:
+import gymnasium as gym
+from gymnasium import spaces
+
+class TradingEnvironment(gym.Env):
     Date, Open, Higt, Low, Close, other = range(6)
     def __init__(self,
                  account_module: Any,     
@@ -45,7 +48,17 @@ class TradingEnvironment:
         self.slide_window = slide_window 
         self.has_hour_minute_features = has_hour_minute_features
         self.has_second_features = has_second_features
-        self.observation_space = {'shape': (self.slide_window, self.total_feature_dim)} 
+        
+        # 定義 observation_space
+        # 觀測空間是一個 Box，形狀為 (slide_window, total_feature_dim)，數據類型為 float32
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, 
+                                            shape=(self.slide_window, self.total_feature_dim), 
+                                            dtype=np.float32)
+        
+        # 定義 action_space
+        # 動作空間是一個 Discrete，大小為 3 (買入、賣出、持有)
+        self.action_space = spaces.Discrete(3) # 假設動作為 0, 1, 2
+
         self.initial_balance = initial_balance
         self.look_back_window = look_back_window
         self.mode = mode
@@ -94,21 +107,30 @@ class TradingEnvironment:
         for _ in range(self.slide_window):
             self._state_cache.append(dummy_observation)
 
-    def reset(self) -> np.ndarray:
+    def reset(self, seed: Optional[int] = None, options: Optional[dict] = None) -> tuple[np.ndarray, dict]:
         """
         重置交易環境到初始狀態。
 
+        Args:
+            seed (Optional[int]): 隨機種子。
+            options (Optional[dict]): 額外選項。
+
         Returns:
-            np.ndarray: 初始環境狀態。
+            tuple[np.ndarray, dict]: 初始環境狀態和資訊字典。
         """
+        super().reset(seed=seed) # 調用父類的 reset 方法以處理種子
+
         self.current_step = 0
         self.account_module.reset()
-        self.done = False
+        self.done = False # 這裡的 done 應該被 terminated 和 truncated 取代，但暫時保留
         self._initialize_state_cache() # 初始化滑動窗口緩存
         self.trade_log = [] # 重置交易日誌
         self.portfolio_value_history = [] # 重置投資組合價值歷史
-        self.state = self._get_observation()
-        return self.state
+        
+        observation = self._get_observation()
+        info = {} # 可以添加任何重置相關的額外資訊
+
+        return observation, info
 
     def _get_time_features(self, step_idx: int) -> np.ndarray:
         """
@@ -167,7 +189,7 @@ class TradingEnvironment:
         # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shapes
         return np.array(list(self._state_cache))
 
-    def step(self, action: int) -> tuple[np.ndarray, float, bool, Dict[str, Any]]:
+    def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         """
         執行一個時間步的交易動作。
 
@@ -175,14 +197,24 @@ class TradingEnvironment:
             action (int): 代理 (Agent) 選擇的動作。
 
         Returns:
-            tuple[np.ndarray, float, bool, Dict[str, Any]]:
+            tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
                 - np.ndarray: 新的環境狀態。
                 - float: 獎勵。
-                - bool: 是否結束。
+                - bool: terminated (是否達到終端狀態)。
+                - bool: truncated (是否因時間限制或數據用盡而截斷)。
                 - Dict[str, Any]: 額外信息。
         """
-        if self.done:
-            raise RuntimeError("環境已結束，請調用 reset() 重置。")
+        # 在 Gymnasium 中，通常不會在 step 開始時檢查 self.done，
+        # 因為環境應該在 terminated 或 truncated 後自動重置。
+        # 但為了與現有邏輯兼容，暫時保留此檢查。
+        if self.current_step >= len(self.data) or self.account_module.is_bankrupt(self.data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0):
+            # 如果環境已經結束，則不執行任何操作，直接返回當前狀態和結束標誌
+            observation = self._get_observation()
+            reward = 0.0
+            terminated = True
+            truncated = False
+            info = {"message": "Environment already terminated, call reset() to restart."}
+            return observation, reward, terminated, truncated, info
 
         if self.data is None or self.data.empty:
             raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
@@ -250,9 +282,12 @@ class TradingEnvironment:
         # 推進時間步
         self.current_step += 1
 
-        # 判斷是否結束
-        self.done = (self.current_step >= len(self.data)) or \
-                    self.account_module.is_bankrupt(current_state_series['Close'])
+        # 判斷 terminated 和 truncated
+        terminated = self.account_module.is_bankrupt(current_state_series['Close'])
+        truncated = self.current_step >= len(self.data)
+        
+        # 更新 self.done (如果仍有內部邏輯依賴它)
+        self.done = terminated or truncated
 
         # 生成新的狀態
         new_state = self._get_observation()
@@ -287,7 +322,7 @@ class TradingEnvironment:
         # 記錄投資組合價值歷史
         self.portfolio_value_history.append(info["total_assets"])
 
-        return new_state, reward, self.done, info
+        return new_state, reward, terminated, truncated, info
 
     def _is_complete_trade(self, previous_position: float, current_position: float) -> int:
         """
@@ -336,7 +371,7 @@ class TradingEnvironment:
 
         return list(set(valid_actions))
 
-    def render(self, mode: str = 'human'):
+    def render(self):
         """
         渲染環境狀態 (可選)。
         """
