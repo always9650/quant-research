@@ -95,6 +95,8 @@ class TradingEnvironment(gym.Env):
             self.datetime = self.data['Date']
         else:
             raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
+        # 更新 broker_module 的 datetime_series
+        self.broker_module.set_datetime_series(self.datetime)
 
     def _initialize_state_cache(self):
         """
@@ -169,8 +171,8 @@ class TradingEnvironment(gym.Env):
             raise ValueError("processed_data 為空，請先調用 set_data() 方法設置數據並進行預處理。")
 
         if self.current_step >= len(self.data):
-            # 如果數據已經用完，返回一個表示結束的狀態
-            return np.zeros(self.observation_space['shape'])
+            # 如果數據已經用完，返回一個表示結束的狀態（全零）
+            return np.zeros(self.observation_space.shape, dtype=np.float32)
         market_features = self.data.iloc[self.current_step]
         market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
         # 提取市場特徵，確保不包含 Timestamp
@@ -187,7 +189,7 @@ class TradingEnvironment(gym.Env):
         self._state_cache.append(current_step_observation)
 
         # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shapes
-        return np.array(list(self._state_cache))
+        return np.array(list(self._state_cache), dtype=np.float32)
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         """
@@ -204,15 +206,14 @@ class TradingEnvironment(gym.Env):
                 - bool: truncated (是否因時間限制或數據用盡而截斷)。
                 - Dict[str, Any]: 額外信息。
         """
-        # 在 Gymnasium 中，通常不會在 step 開始時檢查 self.done，
-        # 因為環境應該在 terminated 或 truncated 後自動重置。
-        # 但為了與現有邏輯兼容，暫時保留此檢查。
-        if self.current_step >= len(self.data) or self.account_module.is_bankrupt(self.data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0):
+        # 檢查環境是否已經終止或截斷（即 self.done 為 True）
+        if self.done:
             # 如果環境已經結束，則不執行任何操作，直接返回當前狀態和結束標誌
             observation = self._get_observation()
             reward = 0.0
-            terminated = True
-            truncated = False
+            # 保留之前的 terminated 和 truncated 狀態
+            terminated = self.account_module.is_bankrupt(self.data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0) if self.data is not None else False
+            truncated = self.current_step >= len(self.data) if self.data is not None else False
             info = {"message": "Environment already terminated, call reset() to restart."}
             return observation, reward, terminated, truncated, info
 
@@ -370,6 +371,26 @@ class TradingEnvironment(gym.Env):
                 valid_actions.append(self.buy)
 
         return list(set(valid_actions))
+
+    def action_masks(self) -> List[bool]:
+        """
+        返回一個布林列表，表示每個動作是否合法。
+        用於 sb3-contrib 的 ActionMasker 包裝器。
+        """
+        valid_actions = self.get_valid_actions()
+        mask = [False] * self.action_space.n  # 預設所有動作不合法
+        for action in valid_actions:
+            mask[action] = True
+        return mask
+
+    def get_datetime_series(self) -> pd.Series:
+        """
+        返回環境的 datetime 序列。
+        用於更新 broker_module 的 datetime_series。
+        """
+        if self.datetime is None:
+            raise ValueError("datetime 屬性為空，請先調用 set_data() 方法設置數據。")
+        return self.datetime
 
     def render(self):
         """

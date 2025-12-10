@@ -8,6 +8,8 @@ from stable_baselines3.common.policies import ActorCriticPolicy
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 from stable_baselines3.common.distributions import CategoricalDistribution, DiagGaussianDistribution
 from stable_baselines3.common.utils import get_device
+from sb3_contrib.common.maskable.policies import MaskableActorCriticPolicy
+    
 
 class PositionalEncoding(nn.Module):
     """
@@ -164,7 +166,7 @@ class LSTMFeaturesExtractor(BaseFeaturesExtractor):
 
         return last_hidden_state
 
-class CustomActorCriticPolicy(ActorCriticPolicy):
+class CustomActorCriticPolicy(MaskableActorCriticPolicy):
     """
     自定義的 Actor-Critic 策略，使用 Transformer 或 LSTM 作為特徵提取器。
 

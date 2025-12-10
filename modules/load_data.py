@@ -162,10 +162,40 @@ def split_df_by_rate(df: pd.DataFrame, rate: float) -> tuple[pd.DataFrame, pd.Da
 
     return df_train , df_test
 
-def split_train_valid_test_data(df: pd.DataFrame, train_end_date: str, test_start_date: str, train_valid_split_rate: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    df_train_full = split_df_by_date(df, end=train_end_date, column_name="Date")
-    df_test = split_df_by_date(df, start=test_start_date, column_name="Date")
-    df_train, df_valid = split_df_by_rate(df_train_full, train_valid_split_rate)
+def split_train_valid_test_data(df: pd.DataFrame, train_start_date: str, train_end_date: str, test_start_date: str, test_end_date: str, train_valid_split_rate: float, slide_window: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """
+    將數據分割為訓練、驗證和測試集。
+
+    Args:
+        df (pd.DataFrame): 原始數據，必須包含 'Date' 列。
+        train_start_date (str): 訓練數據的開始日期。
+        train_end_date (str): 訓練數據的結束日期（也是驗證數據的結束日期）。
+        test_start_date (str): 測試數據的開始日期。
+        test_end_date (str): 測試數據的結束日期。
+        train_valid_split_rate (float): 訓練數據中訓練部分的比例（剩餘部分為驗證）。
+        slide_window (int): 滑動窗口大小，用於 valid 和 test 數據的前推天數。
+
+    Returns:
+        tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: 訓練、驗證、測試數據。
+    """
+    # 1. 訓練數據的完整範圍（從 train_start_date 到 train_end_date）
+    df_train_full = split_df_by_date(df, start=train_start_date, end=train_end_date, column_name="Date")
+    # 2. 將訓練數據按比例分割為訓練和驗證（內部驗證）
+    train_size = int(len(df_train_full) * train_valid_split_rate)
+    df_train = df_train_full.iloc[:train_size]
+    df_valid_internal = df_train_full.iloc[train_size:]  # 內部驗證，用於調整超參數
+
+    # 3. 計算驗證數據的實際範圍（往前推移 slide_window）
+    #    注意：這裡的驗證數據是用於評估模型在訓練期間的最後一段時間
+    valid_start_date_adjusted = pd.to_datetime(train_end_date) - pd.Timedelta(days=slide_window)
+    valid_start_date_adjusted = max(valid_start_date_adjusted, df['Date'].min())
+    df_valid = split_df_by_date(df, start=valid_start_date_adjusted, end=train_end_date, column_name="Date")
+
+    # 4. 計算測試數據的實際範圍（往前推移 slide_window）
+    test_start_date_adjusted = pd.to_datetime(test_start_date) - pd.Timedelta(days=slide_window)
+    test_start_date_adjusted = max(test_start_date_adjusted, df['Date'].min())
+    df_test = split_df_by_date(df, start=test_start_date_adjusted, end=test_end_date, column_name="Date")
+
     return df_train, df_valid, df_test
 
 def infer_common_freq(dfs):
