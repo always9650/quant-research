@@ -1,0 +1,65 @@
+from typing import Any, Callable
+
+import pandas as pd
+import gymnasium as gym
+from sb3_contrib.common.wrappers import ActionMasker
+from stable_baselines3.common.monitor import Monitor
+
+from modules.account import AccountManager
+from modules.broker import Broker
+from modules.trading_rules import TradingRules
+from modules.trading_environment import TradingEnvironment
+from modules.expert_feedback import ExpertFeedback
+from modules.params import Hyperparameters
+
+
+# 創建環境工廠函數
+def make_env(env_data: Any, 
+             mode: str, 
+             hp: Hyperparameters,
+             total_feature_dim: int,
+             Sell: int = 0,
+             Buy: int = 1, 
+             Hold: int =2,
+             Fail: int = 0,
+             Success: int = 1,
+             ) -> Callable[[], gym.Env]:
+    def _init():
+        env_account_manager = AccountManager(
+            initial_cash=hp.initial_balance,
+            leverage=hp.leverage,
+            margin_ratio=hp.margin_ratio,
+            verbose=hp.verbose
+        )
+        env_trading_rules = TradingRules(hyperparameters=hp)
+        env_broker = Broker(
+            account=env_account_manager,
+            trading_rules=env_trading_rules,
+            hyperparameters=hp,
+            datetime_series=pd.Series([], dtype='datetime64[ns]'),
+            Sell=Sell, Buy=Buy, Hold=Hold, Fail=Fail, Success=Success,
+        )
+        env_expert_feedback = ExpertFeedback(hp)
+        
+        env = TradingEnvironment(
+            account_module=env_account_manager,
+            broker_module=env_broker,
+            trading_rules_module=env_trading_rules,
+            expert_feedback_module=env_expert_feedback,
+            total_feature_dim=total_feature_dim,
+            has_hour_minute_features = hp.has_hour_minute_features,
+            has_second_features = hp.has_second_features,
+            initial_balance=hp.initial_balance,
+            look_back_window=hp.look_back_window,
+            slide_window=hp.slide_window,
+            mode=mode,
+            buy=Buy, 
+            sell=Sell,
+            hold=Hold, 
+            hp=hp,
+            data=env_data # 數據在環境創建時傳入
+        )
+        env = ActionMasker(env, action_mask_fn=lambda env: env.action_masks())
+        # 將環境包裝在 Monitor 中以記錄訓練日誌
+        return Monitor(env, hp.log_dir)
+    return _init
