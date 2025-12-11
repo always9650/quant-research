@@ -24,7 +24,7 @@ class TradingEnvironment(gym.Env):
                  look_back_window: int = 30,
                  slide_window: int = 1, 
                  mode: str = "train",
-                 data: Optional[pd.DataFrame] = None):
+                 datas: Optional[Dict[str, pd.DataFrame]] = None):
         """
         初始化交易環境。
 
@@ -33,12 +33,18 @@ class TradingEnvironment(gym.Env):
             broker_module (Any): broker.py 模組的實例，用於交易執行。
             trading_rules_module (Any): trading_rules.py 模組的實例，用於交易規則檢查。
             expert_feedback_module (Any): expert_feedback.py 模組的實例，用於計算專家獎勵。
-            observation_space (Dict[str, Any]): 定義狀態空間的字典。
+            total_feature_dim (int): 特徵總維度。
+            buy (int): 買入動作的整數表示。
+            sell (int): 賣出動作的整數表示。
+            hold (int): 持有動作的整數表示。
+            hp (Any): 超參數對象。
             initial_balance (float): 初始帳戶餘額。
-            look_back_window (int): 觀察窗口大小，用於特徵計算。
-            slide_window (int): 滑動窗口大小，用於歷史觀察。
+            has_hour_minute_features (bool): 是否包含時/分特徵。
+            has_second_features (bool): 是否包含秒特徵。
+            look_back_window (int): 觀察窗口大小。
+            slide_window (int): 滑動窗口大小。
             mode (str): 環境模式 ("train" 或 "evaluate")。
-            data (Optional[pd.DataFrame]): 原始市場數據，包含 OHLCV 和其他原始特徵。
+            datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
         """
         self.account_module = account_module
         self.broker_module = broker_module
@@ -67,8 +73,10 @@ class TradingEnvironment(gym.Env):
         self.hold = hold
         self.hp = hp
 
-        self.data: Optional[pd.DataFrame] = None
+        self.datas: Optional[Dict[str, pd.DataFrame]] = None
+        self.current_data: Optional[pd.DataFrame] = None
         self.datetime: Optional[pd.Series] = None # 新增 datetime 屬性
+        self._active_key: Optional[str] = None # 用於評估時指定數據
 
         self.current_step = 0
         self.state = None
@@ -77,26 +85,27 @@ class TradingEnvironment(gym.Env):
         self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
         self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
 
-        if data is not None:
-            self.set_data(data)
+        if datas is not None:
+            self.set_datas(datas)
 
-    def set_data(self, data: pd.DataFrame):
+    def set_datas(self, datas: Dict[str, pd.DataFrame]):
         """
-        設置環境的數據
+        設置環境的數據字典。
 
         Args:
-            data (pd.DataFrame): 原始市場數據。
+            datas (Dict[str, pd.DataFrame]): 包含多個數據集的字典。
         """
-        self.data = data.copy()
-        # 確保 datetime 屬性被正確設定
-        if isinstance(self.data.index, pd.DatetimeIndex):
-            self.datetime = self.data.index
-        elif 'Date' in self.data.columns and pd.api.types.is_datetime64_any_dtype(self.data['Date']):
-            self.datetime = self.data['Date']
-        else:
-            raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
-        # 更新 broker_module 的 datetime_series
-        self.broker_module.set_datetime_series(self.datetime)
+        if not datas:
+            raise ValueError("數據字典不能為空。")
+        self.datas = {k: v.copy() for k, v in datas.items()}
+    
+    def set_active_data(self, key: str):
+        """
+        在 reset 前指定下一個要使用的數據鍵。
+        """
+        if self.datas is None or key not in self.datas:
+            raise ValueError(f"指定的鍵 '{key}' 不在數據字典中。")
+        self._active_key = key
 
     def _initialize_state_cache(self):
         """
@@ -112,25 +121,41 @@ class TradingEnvironment(gym.Env):
     def reset(self, seed: Optional[int] = None, options: Optional[dict] = None) -> tuple[np.ndarray, dict]:
         """
         重置交易環境到初始狀態。
-
-        Args:
-            seed (Optional[int]): 隨機種子。
-            options (Optional[dict]): 額外選項。
-
-        Returns:
-            tuple[np.ndarray, dict]: 初始環境狀態和資訊字典。
+        會從數據字典中選擇一個數據集來開始新的 episode。
         """
-        super().reset(seed=seed) # 調用父類的 reset 方法以處理種子
+        super().reset(seed=seed)
 
+        if self.datas is None or not self.datas:
+            raise ValueError("數據字典未設置或為空，無法重置環境。")
+
+        # 選擇數據集
+        if self._active_key:
+            key = self._active_key
+            self._active_key = None # 用完後重置，確保下次 reset 是隨機的
+        else:
+            key = self.np_random.choice(list(self.datas.keys()))
+        
+        self.current_data = self.datas[key]
+        
+        # 更新 datetime 序列
+        if isinstance(self.current_data.index, pd.DatetimeIndex):
+            self.datetime = self.current_data.index
+        elif 'Date' in self.current_data.columns and pd.api.types.is_datetime64_any_dtype(self.current_data['Date']):
+            self.datetime = self.current_data['Date']
+        else:
+            raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
+        self.broker_module.set_datetime_series(self.datetime)
+
+        # 重置環境狀態
         self.current_step = 0
         self.account_module.reset()
-        self.done = False # 這裡的 done 應該被 terminated 和 truncated 取代，但暫時保留
-        self._initialize_state_cache() # 初始化滑動窗口緩存
-        self.trade_log = [] # 重置交易日誌
-        self.portfolio_value_history = [] # 重置投資組合價值歷史
+        self.done = False
+        self._initialize_state_cache()
+        self.trade_log = []
+        self.portfolio_value_history = []
         
         observation = self._get_observation()
-        info = {} # 可以添加任何重置相關的額外資訊
+        info = {"active_data_key": key}
 
         return observation, info
 
@@ -167,13 +192,13 @@ class TradingEnvironment(gym.Env):
         Returns:
             np.ndarray: 當前環境狀態。
         """
-        if self.data is None or self.data.empty:
-            raise ValueError("processed_data 為空，請先調用 set_data() 方法設置數據並進行預處理。")
+        if self.current_data is None or self.current_data.empty:
+            raise ValueError("current_data 為空，請檢查 reset() 是否正確執行。")
 
-        if self.current_step >= len(self.data):
+        if self.current_step >= len(self.current_data):
             # 如果數據已經用完，返回一個表示結束的狀態（全零）
             return np.zeros(self.observation_space.shape, dtype=np.float32)
-        market_features = self.data.iloc[self.current_step]
+        market_features = self.current_data.iloc[self.current_step]
         market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
         # 提取市場特徵，確保不包含 Timestamp
         # 假設 Timestamp 不在 _num_market_features 範圍內，或者在 set_data 時已處理
@@ -212,25 +237,25 @@ class TradingEnvironment(gym.Env):
             observation = self._get_observation()
             reward = 0.0
             # 保留之前的 terminated 和 truncated 狀態
-            terminated = self.account_module.is_bankrupt(self.data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0) if self.data is not None else False
-            truncated = self.current_step >= len(self.data) if self.data is not None else False
+            terminated = self.account_module.is_bankrupt(self.current_data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0) if self.current_data is not None else False
+            truncated = self.current_step >= len(self.current_data) if self.current_data is not None else False
             info = {"message": "Environment already terminated, call reset() to restart."}
             return observation, reward, terminated, truncated, info
 
-        if self.data is None or self.data.empty:
-            raise ValueError("數據為空，請先調用 set_data() 方法設置數據並進行預處理。")
+        if self.current_data is None or self.current_data.empty:
+            raise ValueError("數據為空，請檢查 reset() 是否正確執行。")
 
         # Get current state as pd.Series
-        current_state_series = self.data.iloc[self.current_step]
+        current_state_series = self.current_data.iloc[self.current_step]
 
         # Get previous states as pd.Series if available
         previous_state_series = None
         if self.current_step > 0:
-            previous_state_series = self.data.iloc[self.current_step - 1]
+            previous_state_series = self.current_data.iloc[self.current_step - 1]
 
         previous_previous_state_series = None
         if self.current_step > 1:
-            previous_previous_state_series = self.data.iloc[self.current_step - 2]
+            previous_previous_state_series = self.current_data.iloc[self.current_step - 2]
 
         # 獲取執行交易前的 total_pnl
         previous_total_pnl = self.account_module.get_current_account_state(current_state_series['Close'])['total_pnl']
@@ -285,7 +310,7 @@ class TradingEnvironment(gym.Env):
 
         # 判斷 terminated 和 truncated
         terminated = self.account_module.is_bankrupt(current_state_series['Close'])
-        truncated = self.current_step >= len(self.data)
+        truncated = self.current_step >= len(self.current_data)
         
         # 更新 self.done (如果仍有內部邏輯依賴它)
         self.done = terminated or truncated
@@ -389,7 +414,7 @@ class TradingEnvironment(gym.Env):
         用於更新 broker_module 的 datetime_series。
         """
         if self.datetime is None:
-            raise ValueError("datetime 屬性為空，請先調用 set_data() 方法設置數據。")
+            raise ValueError("datetime 屬性為空，請先調用 reset() 方法來初始化數據。")
         return self.datetime
 
     def render(self):

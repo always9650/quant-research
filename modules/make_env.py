@@ -1,4 +1,4 @@
-from typing import Any, Callable
+from typing import Any, Callable, Dict
 
 import pandas as pd
 import gymnasium as gym
@@ -14,10 +14,11 @@ from modules.params import Hyperparameters
 
 
 # 創建環境工廠函數
-def make_env(env_data: Any, 
+def make_env(datas: Dict[str, pd.DataFrame], 
              mode: str, 
              hp: Hyperparameters,
              total_feature_dim: int,
+             trainer: Any, # Add trainer instance
              Sell: int = 0,
              Buy: int = 1, 
              Hold: int =2,
@@ -57,8 +58,9 @@ def make_env(env_data: Any,
             sell=Sell,
             hold=Hold, 
             hp=hp,
-            data=env_data # 數據在環境創建時傳入
+            datas=datas # 數據在環境創建時傳入
         )
+        env.trainer = trainer # Attach trainer to the environment instance
         env = ActionMasker(env, action_mask_fn=lambda env: env.action_masks())
         # 將環境包裝在 Monitor 中以記錄訓練日誌
         return Monitor(env, hp.log_dir)

@@ -1,19 +1,10 @@
 import torch
-import torch.optim as optim
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, Optional, List, Callable
-import random
-from datetime import time
-from tqdm import tqdm # 導入 tqdm
-import gymnasium as gym
 
-from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv
-from stable_baselines3.common.callbacks import EvalCallback, BaseCallback
-from stable_baselines3.common.monitor import Monitor
 from sb3_contrib import MaskablePPO
-from sb3_contrib.common.wrappers import ActionMasker
 
 from modules.params import Hyperparameters
 from modules.load_data import (DataLoader, 
@@ -23,36 +14,13 @@ from modules.load_data import (DataLoader,
                                padding_by_date)
 from modules.data_augmentation import DataAugmentation
 from modules.dataprocess import DataProcessor
-from modules.account import AccountManager
-from modules.broker import Broker
-from modules.trading_rules import TradingRules
-from modules.trading_environment import TradingEnvironment
+
+from modules.make_env import make_env 
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
 from modules.performance_metrics import PerformanceMetrics
-from modules.expert_feedback import ExpertFeedback
 from modules.recoder import Recoder
+from modules.callback import MultiEnvEvalCallback 
 
-
-class DynamicDataEvalCallback(EvalCallback):
-    """
-    自定義的 EvalCallback，支援在評估前動態更新評估環境的數據。
-    需要傳入 Trainer 實例以訪問數據更新方法。
-    """
-    def __init__(self, trainer, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.trainer = trainer
-
-    def _on_step(self) -> bool:
-        """
-        在每個訓練步驟後調用，如果達到評估頻率，則更新評估環境數據並進行評估。
-        """
-        # 檢查是否達到評估頻率
-        if self.eval_freq > 0 and self.n_calls % self.eval_freq == 0:
-            # 從 Trainer 獲取當前的驗證數據
-            if hasattr(self.trainer, 'current_valid_data') and self.trainer.current_valid_data is not None:
-                # 更新評估環境的數據
-                self.trainer._update_env_data(self.eval_env, self.trainer.current_valid_data)
-        return super()._on_step()
 
 class Trainer:
     # 定義動作常量
@@ -70,22 +38,17 @@ class Trainer:
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.recorder = Recoder(self.hp) # 初始化 recorder
+        self.recorder = Recoder(self.hp)
 
-        # 透過處理一份樣本數據來動態確定 feature_dim
-        # 獲取一份訓練數據樣本
-        _, sample_train_data, _, _= next(self._get_data_split(1))
-        if self.hp.train_single_stock:
-            # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
-            self.feature_dim = sample_train_data.shape[1] - 5
-        else:
-            # 多股票模式，從字典中隨機選一個 DataFrame 計算
-            first_key = next(iter(sample_train_data))
-            self.feature_dim = sample_train_data[first_key].shape[1] - 5
-        
-        # self.recorder.log_text(f"動態計算的 feature_dim 為: {self.feature_dim}") # 移除此行
+        # --- 1. 資料載入與預處理 ---
+        train_datas, valid_datas, test_datas = self._prepare_all_data()
+        self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
 
-
+        # --- 2. 動態計算特徵維度 ---
+        # 從訓練數據中隨機抽取一個樣本來計算維度
+        first_key = next(iter(train_datas))
+        sample_data = train_datas[first_key]
+        self.feature_dim = sample_data.shape[1] - 5 # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
         # 計算 total_feature_dim
         time_feature_dim = 1 # dayofweek
         if self.hp.has_hour_minute_features:
@@ -96,52 +59,24 @@ class Trainer:
         # feature_dim 來自 Dataprocess 產生欄位數量，預設扣除 Date 與 OHCP。
         self.total_feature_dim = self.feature_dim + time_feature_dim 
 
-        # 創建環境工廠函數
-        def make_env(env_data: Any, mode: str) -> Callable[[], gym.Env]:
-            def _init():
-                env_account_manager = AccountManager(
-                    initial_cash=self.hp.initial_balance,
-                    leverage=self.hp.leverage,
-                    margin_ratio=self.hp.margin_ratio,
-                    verbose=self.hp.verbose
-                )
-                env_trading_rules = TradingRules(hyperparameters=self.hp)
-                env_broker = Broker(
-                    account=env_account_manager,
-                    trading_rules=env_trading_rules,
-                    hyperparameters=self.hp,
-                    datetime_series=pd.Series([], dtype='datetime64[ns]'),
-                    Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
-                )
-                env_expert_feedback = ExpertFeedback(self.hp)
-                
-                env = TradingEnvironment(
-                    account_module=env_account_manager,
-                    broker_module=env_broker,
-                    trading_rules_module=env_trading_rules,
-                    expert_feedback_module=env_expert_feedback,
-                    total_feature_dim=self.total_feature_dim,
-                    has_hour_minute_features = self.hp.has_hour_minute_features,
-                    has_second_features = self.hp.has_second_features,
-                    initial_balance=self.hp.initial_balance,
-                    look_back_window=self.hp.look_back_window,
-                    slide_window=self.hp.slide_window,
-                    mode=mode,
-                    buy=self.Buy, 
-                    sell= self.Sell,
-                    hold=self.Hold, 
-                    hp=self.hp,
-                    data=env_data # 數據在環境創建時傳入
-                )
-                env = ActionMasker(env, action_mask_fn=lambda env: env.action_masks())
-                # 將環境包裝在 Monitor 中以記錄訓練日誌
-                return Monitor(env, self.hp.log_dir)
-            return _init
-
-        # 初始化訓練環境和評估環境
-        # 數據將在 _get_data_split 中動態生成並傳入
-        self.env = DummyVecEnv([make_env(None, "train")]) # 初始為 None，數據將在訓練循環中更新
-        self.eval_env = DummyVecEnv([make_env(None, "eval")]) # 初始為 None，數據將在訓練循環中更新
+        # --- 3. 建立訓練和評估環境 ---
+        self.env = DummyVecEnv([make_env(
+            datas=train_datas,
+            mode="train",
+            hp=self.hp,
+            total_feature_dim=self.total_feature_dim,
+            trainer=self, # 傳遞 trainer 實例
+            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+        )])
+        
+        self.eval_env = DummyVecEnv([make_env(
+            datas=valid_datas,
+            mode="eval",
+            hp=self.hp,
+            total_feature_dim=self.total_feature_dim,
+            trainer=self, # 傳遞 trainer 實例
+            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+        )])
 
         # 根據模型類型選擇特徵提取器
         if self.hp.nn_model_type == 'Transformer':
@@ -195,17 +130,15 @@ class Trainer:
         elif self.hp.mode == "evaluate":
             self.recorder.log_text("警告: 評估模式未提供模型路徑。")
 
-        # 初始化自定義的 DynamicDataEvalCallback
-        self.eval_callback = DynamicDataEvalCallback(
-            self,
-            self.eval_env,
-            best_model_save_path=self.hp.model_save_dir,
+        # 初始化新的 MultiEnvEvalCallback
+        self.eval_callback = MultiEnvEvalCallback(
+            eval_env=self.eval_env,
+            train_env=self.env,
+            best_model_save_path=self.hp.model_dir,
             log_path=self.hp.log_dir,
-            eval_freq=self.hp.evaluation_interval * self.hp.rollout_length, # 評估頻率應基於 timesteps
-            n_eval_episodes=self.hp.eval_num_episodes,
+            eval_freq=self.hp.evaluation_interval * self.hp.rollout_length,
             deterministic=True,
             render=False,
-            callback_on_new_best=None, # 自定義保存邏輯
             verbose=1,
         )
         
@@ -216,98 +149,26 @@ class Trainer:
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
 
-    def _get_train_valid_data_for_symbol(self, symbol: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    def _prepare_all_data(self) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
         """
-        為單一股票獲取訓練和驗證數據。
+        一次性載入、處理並分割所有股票數據。
         """
-        df = self.raw_stocks_data[symbol].copy()
+        data_loader = DataLoader(self.hp)
+        data_processor = DataProcessor(self.hp)
+        data_augmentation = DataAugmentation(self.hp)
         
-        if self.hp.use_data_augmentation:
-            df = self.data_augmentation.augment_data(df)
-            self.recorder.log_text(f"已對 {symbol} 數據進行增生。")
+        all_stock_files = data_loader.load_all_stock_data()
+        all_symbols = list(all_stock_files.keys())
         
-        train_df, valid_df, _ = split_train_valid_test_data(
-            df, 
-            self.hp.train_start_date, 
-            self.hp.train_end_date, 
-            self.hp.test_start_date, 
-            self.hp.test_end_date,
-            self.hp.train_valid_split_rate
-        )
-        return train_df, valid_df
-
-    def _get_test_data_for_symbol(self, symbol: str) -> pd.DataFrame:
-        """
-        為單一股票獲取測試數據。
-        """
-        df = self.raw_stocks_data[symbol].copy()
-        _, _, test_df = split_train_valid_test_data(
-            df, 
-            self.hp.train_start_date, 
-            self.hp.train_end_date, 
-            self.hp.test_start_date, 
-            self.hp.test_end_date,
-            self.hp.train_valid_split_rate
-        )
-        return test_df
-
-    def _prepare_single_stock_split(self, iteration_index: int) -> tuple[Any, Any, Any, Any]:
-        """
-        準備單一股票的數據分割，用於訓練或評估。
-
-        Args:
-            iteration_index (int): 當前迭代的索引，用於評估模式下選擇股票。
-
-        Returns:
-            tuple[Any, Any, Any, Any]: 股票代碼、訓練數據、驗證數據和測試數據。
-        """
-        if self.hp.mode == "train":
-            # 在訓練模式下，從所有股票中隨機選擇一個
-            symbol = random.choice(list(self.data_loader.load_all_stock_data().keys()))
-        elif self.hp.mode == "evaluate":
-            # 在評估模式下，按順序選擇股票
-            all_symbols = list(self.data_loader.load_all_stock_data().keys())
-            symbol = all_symbols[iteration_index % len(all_symbols)]
-        else:
-            raise ValueError(f"不支援的模式: {self.hp.mode}")
-
-        df = self.data_loader.load_single_stock_data(symbol)
-        df = self.data_processor.process_data(df)
-
-        # 數據增生只應用於訓練數據
-        train_df, valid_df, test_df = split_train_valid_test_data(
-            df,
-            self.hp.train_start_date,
-            self.hp.train_end_date,
-            self.hp.test_start_date,
-            self.hp.test_end_date,
-            self.hp.train_valid_split_rate,
-            slide_window=self.hp.slide_window
-        )
-
-        if self.hp.use_data_augmentation:
-            train_df = self.data_augmentation.augment_data(train_df)
-            self.recorder.log_text(f"已對 {symbol} 訓練數據進行增生。")
-        
-        self.recorder.log_text(f"{symbol} 數據分割完成。")
-        return symbol, train_df, valid_df, test_df
-    
-    def _prepare_multi_stock_split(self) -> tuple[Any, Any, Any]:
-        """
-        準備多股票的數據分割，用於訓練或評估。
-
-        Returns:
-            tuple[Any, Any, Any]: 訓練數據、驗證數據和測試數據。
-        """
-        all_symbols = self.data_loader.load_all_stock_data().keys()
-        
-        train_data = {}
-        valid_data = {}
-        test_data = {}
+        train_datas, valid_datas, test_datas = {}, {}, {}
 
         for symbol in all_symbols:
-            df = self.data_loader.load_single_stock_data(symbol)
-            df = self.data_processor.process_data(df)
+            df = data_loader.load_single_stock_data(symbol)
+            if df is None or df.empty:
+                self.recorder.log_text(f"警告: 股票 {symbol} 數據為空，已跳過。")
+                continue
+                
+            df = data_processor.process_data(df)
 
             train_df, valid_df, test_df = split_train_valid_test_data(
                 df,
@@ -320,96 +181,17 @@ class Trainer:
             )
 
             if self.hp.use_data_augmentation:
-                train_df = self.data_augmentation.augment_data(train_df)
-                self.recorder.log_text(f"已對 {symbol} 訓練數據進行增生。")
+                train_df = data_augmentation.augment_data(train_df)
             
-            train_data[symbol] = train_df
-            valid_data[symbol] = valid_df
-            test_data[symbol] = test_df
+            if not train_df.empty:
+                train_datas[symbol] = train_df
+            if not valid_df.empty:
+                valid_datas[symbol] = valid_df
+            if not test_df.empty:
+                test_datas[symbol] = test_df
         
-        train_data = padding_by_date(train_data)
-        valid_data = padding_by_date(valid_data)
-        test_data = padding_by_date(test_data)
-        
-        self.recorder.log_text("所有股票數據分割完成。")
-        return train_data, valid_data, test_data
-
-    def _get_data_split(self, iter_n: int) -> Any:
-        """
-        處理數據載入、增生和分割。
-        根據訓練模式和單一/多股票設定，生成訓練/驗證或測試數據。
-
-        Args:
-            iter_n (int): 迭代次數，通常為劇集數或評估股票數。
-
-        Yields:
-            Any: 準備好的數據。在訓練模式下為 (symbol, train_data, valid_data, test_data)，在評估模式下為 (symbol, test_data)。
-        """
-        # 初始化數據載入、處理和增生模組
-        self.data_loader = DataLoader(self.hp)
-        self.data_processor = DataProcessor(self.hp)
-        self.data_augmentation = DataAugmentation(self.hp)
-
-        if self.hp.train_single_stock:
-            for i in range(iter_n):
-                symbol, train_data, valid_data, test_data = self._prepare_single_stock_split(i)
-                yield symbol, train_data, valid_data, test_data
-        else:
-            # 多股票模式下，數據只載入和處理一次
-            train_data, valid_data, test_data = self._prepare_multi_stock_split()
-            if self.hp.mode == "train":
-                yield None, train_data, valid_data, None # 多股票模式下不返回單一 symbol
-            elif self.hp.mode == "evaluate":
-                yield None, None, None, test_data # 多股票評估模式下只返回 test_data
-
-    def _update_env_data(self, env, data):
-        """
-        更新 DummyVecEnv 中所有子環境的數據。
-
-        Args:
-            env (DummyVecEnv): 向量化環境。
-            data (Any): 要設定的數據。
-        """
-        # 檢查數據類型，如果是字典（多股票模式），則不支援
-        if isinstance(data, dict):
-            raise NotImplementedError("多股票模式尚未實作，請設定 train_single_stock=True。")
-        # 使用 env_method 呼叫每個子環境的 set_data 方法
-        env.env_method("set_data", data)
-        # 注意：set_data 方法現在會自動更新 broker_module 的 datetime_series
-
-    def _update_environment_data(self, train_data: Any, valid_data: Any):
-        """
-        更新訓練環境和評估環境的數據。
-
-        Args:
-            train_data (Any): 用於訓練的數據。
-            valid_data (Any): 用於驗證/評估的數據。
-        """
-        if train_data is not None:
-            self._update_env_data(self.env, train_data)
-        if valid_data is not None:
-            self._update_env_data(self.eval_env, valid_data)
-
-    def _log_episode_results(self, total_reward: float, step_count: int, info:Dict[str, Any]):
-        final_portfolio_value = info['total_assets']
-        self.recorder.log_text(f"Episode {self.current_episode + 1}: Total Reward = {total_reward:.2f}, Steps = {step_count}, Final Portfolio Value = {final_portfolio_value:.2f}")
-        
-        if self.hp.mode == 'train':
-            self.recorder.log_scaler(
-                tag="train/total_reward", scalar_value=total_reward, global_step=self.current_episode, write_type="scalar"
-            )
-            self.recorder.log_scaler(
-                tag="train/final_portfolio_value", scalar_value=final_portfolio_value, global_step=self.current_episode, write_type="scalar"
-            )
-            # Stable-Baselines3 會自動處理學習率排程，無需手動記錄
-            # current_lr = self.optimizer.param_groups[0]['lr']
-            # self.recorder.log_scaler(
-            #     tag="train/learning_rate", scalar_value=current_lr, global_step=self.current_episode, write_type="scalar"
-            # )
-
-    def _handle_evaluation_and_model_save(self, episode: int) -> Dict[str, float]:
-        # EvalCallback 會自動處理模型保存和評估，此方法不再需要
-        return {}
+        self.recorder.log_text("所有股票數據已載入和處理完成。")
+        return train_datas, valid_datas, test_datas
 
     def _calculate_and_log_evaluation_metrics(self,
                                              training_episode: Optional[int],
@@ -525,40 +307,22 @@ class Trainer:
             self.evaluate()
             return
 
-        # 初始化數據迭代器
-        data_iterator = self._get_data_split(self.hp.num_episodes)
+        # 在新架構下，數據已在環境中，我們只需調用 learn 一次。
+        # 訓練的總時長現在由 num_episodes * rollout_length 決定。
+        total_timesteps = self.hp.num_episodes * self.hp.rollout_length
+        
+        self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
+        
+        self.model.learn(
+            total_timesteps=total_timesteps,
+            callback=self.eval_callback,  
+            log_interval=1,
+            tb_log_name="PPO_Training",
+            reset_num_timesteps=True,
+            progress_bar=self.hp.enable_tqdm,
+        )
 
-        for episode in range(self.hp.num_episodes):
-            # 獲取當前episode的數據
-            try:
-                symbol, train_data, valid_data, test_data = next(data_iterator)
-            except StopIteration:
-                # 如果迭代器耗盡，則重新創建迭代器
-                data_iterator = self._get_data_split(self.hp.num_episodes - episode)
-                symbol, train_data, valid_data, test_data = next(data_iterator)
-
-            # 設置當前的驗證數據，供 DynamicDataEvalCallback 使用
-            self.current_valid_data = valid_data
-
-            # 更新環境數據
-            self._update_environment_data(train_data, valid_data)
-
-            # 重置訓練環境，因為數據已經更新
-            self.env.reset()
-
-            # 訓練一個rollout，並使用 DynamicDataEvalCallback 進行評估和模型保存
-            self.model.learn(
-                total_timesteps=self.hp.rollout_length,
-                callback=self.eval_callback,  # 使用自定義回調進行評估
-                log_interval=1,
-                tb_log_name=f"PPO_Training_episode_{episode}",
-                reset_num_timesteps=False,  # 我們希望累計時間步數
-                progress_bar=self.hp.enable_tqdm,
-            )
-
-            # 記錄當前 episode 的訓練進度
-            self.recorder.log_text(f"Episode {episode} 訓練完成。")
-
+        self.recorder.log_text("訓練完成。")
         self.recorder.close()
 
     def choose_evaluate_data(self, data):
@@ -574,47 +338,48 @@ class Trainer:
 
     def evaluate(self, training_episode: Optional[int] = None) -> Dict[str, float]:
         """
-        執行評估循環，使用 stable-baselines3 的模型進行預測。
+        執行獨立的評估循環。
         """
-        if self.eval_env is None:
-            raise ValueError("評估環境未初始化。")
+        if self.hp.mode != "evaluate":
+            self.recorder.log_text("僅在評估模式下執行獨立評估。")
+            return {}
 
-        if self.hp.mode == "evaluate":
-            data_iterator = self._get_data_split(len(self.raw_stocks_data))
-        else:
-            data_iterator = range(1)
-        
-        for episode, data in enumerate(data_iterator):
-            symbol = ''
-            if self.hp.mode == "evaluate":
-                symbol, choose_data = self.choose_evaluate_data(data)
-                self._update_env_data(self.eval_env, choose_data)
+        all_symbols = list(self.test_datas.keys())
+        if not all_symbols:
+            self.recorder.log_text("沒有可用的測試數據進行評估。")
+            return {}
             
-            # 重置環境（DummyVecEnv 返回一個數組，形狀為 (num_envs, *obs_shape)）
-            observations = self.eval_env.reset()
+        for episode, symbol in enumerate(all_symbols):
+            # 選擇要評估的數據
+            eval_data_dict = self.choose_evaluate_data(symbol)
+            
+            # 建立一個臨時的評估環境
+            eval_one_env = DummyVecEnv([make_env(
+                datas=eval_data_dict,
+                mode="eval",
+                hp=self.hp,
+                total_feature_dim=self.total_feature_dim,
+                trainer=self, # 傳遞 trainer 實例
+                Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+            )])
+            
+            observations = eval_one_env.reset()
             done = False
             episode_rewards = []
             accumulated_expert_rewards = {}
             
             step_count = 0
             while not done:
-                # 獲取動作遮罩（如果環境支援）
-                action_masks = None
-                
-                action_masks_list = self.eval_env.env_method("action_masks")
-                action_masks = action_masks_list[0]  # 假設只有一個子環境
+                # 獲取動作遮罩
+                action_masks_list = eval_one_env.env_method("action_masks")
+                action_masks = action_masks_list[0]
                 
                 # 使用模型預測動作
-                if action_masks is not None:
-                    # 使用 MaskablePPO 的 predict 方法，傳遞動作遮罩
-                    action, _ = self.model.predict(observations, deterministic=True, action_masks=action_masks)
-                else:
-                    # 使用標準 PPO 的 predict 方法
-                    action, _ = self.model.predict(observations, deterministic=True)
+                action, _ = self.model.predict(observations, deterministic=True, action_masks=action_masks)
                 
-                # 執行動作（DummyVecEnv 期望動作是一個數組，形狀為 (num_envs,)）
-                observations, rewards, terminateds, truncateds, infos = self.eval_env.step(action)
-                done = terminateds[0] or truncateds[0]  # 假設只有一個環境
+                # 執行動作
+                observations, rewards, terminateds, truncateds, infos = eval_one_env.step(action)
+                done = terminateds[0] or truncateds[0]
                 
                 if self.hp.log_expert_rewards:
                     current_expert_rewards = infos[0].get("expert_rewards", {})
@@ -629,27 +394,23 @@ class Trainer:
             if self.hp.log_expert_rewards:
                 self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
 
-            # 在評估循環結束後，獲取所需的數據
-            # 注意：由於我們只有一個環境，我們可以從第一個子環境獲取數據
-            current_trade_log = self.eval_env.env_method("trade_log")[0]
-            current_portfolio_history = self.eval_env.env_method("portfolio_value_history")[0]
-            current_dates = self.eval_env.env_method("datetime")[0]
+            # 獲取評估結果
+            current_trade_log = eval_one_env.env_method("trade_log")[0]
+            current_portfolio_history = eval_one_env.env_method("portfolio_value_history")[0]
+            current_dates = eval_one_env.env_method("datetime")[0]
 
             metrics = self._calculate_and_log_evaluation_metrics(
-                training_episode,
-                episode,
-                current_trade_log,
-                current_portfolio_history,
-                current_dates,
+                training_episode=None, # 獨立評估，無訓練 episode
+                eval_episode_num=episode,
+                trade_log=current_trade_log,
+                portfolio_value_history=current_portfolio_history,
+                dates=current_dates,
                 symbol_name=symbol,
-                tag='eval',
-                accumulated_expert_rewards=accumulated_expert_rewards)
-
-            # 記錄評估階段的單集總獎勵
-            if self.hp.mode == 'train' and training_episode is not None:
-                self.recorder.log_scaler(tag=f"eval/episode_total_reward", scalar_value=sum(episode_rewards), global_step=training_episode, write_type="scalar")
+                tag='evaluate', # 使用不同的標籤
+                accumulated_expert_rewards=accumulated_expert_rewards
+            )
             
-        return metrics # 在評估模式下返回指標
+        return {} # 獨立評估模式下，指標已記錄，不需返回
 
 
 if __name__ == "__main__":

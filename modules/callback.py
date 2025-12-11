@@ -1,22 +1,246 @@
-from stable_baselines3.common.callbacks import EvalCallback
+import os
+import warnings
 
-class DynamicDataEvalCallback(EvalCallback):
+from typing import Any, Dict, List, Optional, Union
+
+import gymnasium as gym
+import numpy as np
+import pandas as pd
+
+from stable_baselines3.common.vec_env import DummyVecEnv
+from stable_baselines3.common.callbacks import BaseCallback, EventCallback
+from stable_baselines3.common.evaluation import evaluate_policy
+from stable_baselines3.common.vec_env import VecEnv
+
+class MultiEnvEvalCallback(EventCallback):
     """
-    自定義的 EvalCallback，支援在評估前動態更新評估環境的數據。
-    需要傳入 Trainer 實例以訪問數據更新方法。
+    Callback for evaluating an agent on multiple environments (train and eval).
+
+    .. warning::
+
+      When using multiple environments, each call to ``env.step()``
+      will effectively correspond to ``n_envs`` steps.
+      To account for that, you can use ``eval_freq = max(eval_freq // n_envs, 1)``
+
+    :param eval_env: The environment used for initialization
+    :param callback_on_new_best: Callback to trigger
+        when there is a new best model according to the ``mean_reward``
+    :param callback_after_eval: Callback to trigger after every evaluation
+    :param n_eval_episodes: The number of episodes to test the agent
+    :param eval_freq: Evaluate the agent every ``eval_freq`` call of the callback.
+    :param log_path: Path to a folder where the evaluations are saved
+    :param best_model_save_path: Path to a folder where the best model
+        according to the main evaluation metric (defined in `_log_metrics`) is saved.
+    :param deterministic: Whether the evaluation should
+        use a stochastic or deterministic policy.
+    :param render: Whether to render the environment during evaluation
+    :param verbose: Verbosity level: 0 for no output, 1 for indicating information about evaluation results
+    :param warn: Passed to ``evaluate_policy`` (warns if ``eval_env`` has not been
+        wrapped with a Monitor wrapper)
     """
-    def __init__(self, trainer, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.trainer = trainer
+
+    def __init__(
+        self,
+        eval_env: Union[gym.Env, VecEnv],
+        train_env: Union[gym.Env, VecEnv],
+        callback_on_new_best: Optional[BaseCallback] = None,
+        callback_after_eval: Optional[BaseCallback] = None,
+        n_eval_episodes: int = 5,
+        eval_freq: int = 10000,
+        log_path: Optional[str] = None,
+        best_model_save_path: Optional[str] = None,
+        deterministic: bool = True,
+        render: bool = False,
+        verbose: int = 1,
+        warn: bool = True,
+    ):
+        super().__init__(callback_after_eval, verbose=verbose)
+
+        self.callback_on_new_best = callback_on_new_best
+        self.n_eval_episodes = n_eval_episodes
+        self.eval_freq = eval_freq
+        self.best_mean_reward = -np.inf
+        self.last_mean_reward = -np.inf
+        self.deterministic = deterministic
+        self.render = render
+        self.warn = warn
+
+        # Convert to VecEnv for consistency
+        if not isinstance(eval_env, VecEnv):
+            eval_env = DummyVecEnv([lambda: eval_env])
+
+        self.eval_env = eval_env
+        self.train_env = train_env # Store train_env as well
+        self.best_model_save_path = best_model_save_path
+        # Logs will be written in ``evaluations.npz``
+        self.log_path = log_path
+        self.evaluations_results = []
+        self.evaluations_timesteps = []
+        self.evaluations_length = []
+        # For computing success rate
+        self._is_success_buffer = []
+        self.evaluations_successes = []
+
+    def _init_callback(self) -> None:
+        # Does not work in some corner cases, where the wrapper is not the same
+        if not isinstance(self.training_env, type(self.eval_env)):
+            warnings.warn("Training and evaluation environments are not of the same type" f"{self.training_env} != {self.eval_env}")
+
+        # Create folders if needed
+        if self.best_model_save_path is not None:
+            os.makedirs(self.best_model_save_path, exist_ok=True)
+        if self.log_path is not None:
+            os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
+
+    def _log_success_callback(self, locals_: Dict[str, Any], globals_: Dict[str, Any]) -> None:
+        """
+        Callback passed to the  ``evaluate_policy`` function
+        in order to log the success rate (when applicable),
+        for instance when using HER.
+
+        :param locals_:
+        :param globals_:
+        """
+        info = locals_["info"]
+
+        if locals_["done"]:
+            maybe_is_success = info.get("is_success")
+            if maybe_is_success is not None:
+                self._is_success_buffer.append(maybe_is_success)
 
     def _on_step(self) -> bool:
         """
-        在每個訓練步驟後調用，如果達到評估頻率，則更新評估環境數據並進行評估。
+        This method will be called by the model after each call to ``env.step()``.
+
+        :return: If the callback returns False, training is aborted early.
         """
-        # 檢查是否達到評估頻率
+        continue_training = True
+
         if self.eval_freq > 0 and self.n_calls % self.eval_freq == 0:
-            # 從 Trainer 獲取當前的驗證數據
-            if hasattr(self.trainer, 'current_valid_data') and self.trainer.current_valid_data is not None:
-                # 更新評估環境的數據
-                self.trainer._update_env_data(self.eval_env, self.trainer.current_valid_data)
-        return super()._on_step()
+            # --- Evaluate on a random episode from the training set ---
+            if self.verbose > 0:
+                print("Evaluating on a random training episode...")
+            self._evaluate_on_env(self.train_env, 'eval_on_train_set', n_episodes=1)
+
+            # --- Evaluate on all episodes from the validation set ---
+            if self.verbose > 0:
+                print("Evaluating on all validation episodes...")
+            self._evaluate_on_env(self.eval_env, 'eval_on_valid_set', n_episodes='all')
+
+            # Trigger callback after every evaluation, if needed
+            if self.callback is not None:
+                continue_training = self.callback.on_step()
+
+        return continue_training
+
+    def _evaluate_on_env(self, env: VecEnv, tag: str, n_episodes: Union[int, str]):
+        """
+        Runs evaluation on a given environment and logs the results.
+        """
+        # Get the keys of the datasets in the environment
+        try:
+            # Access the 'datas' attribute of the underlying environment
+            data_keys = list(env.get_attr("datas")[0].keys())
+        except (AttributeError, IndexError):
+            print(f"Warning: Could not get data keys from env for tag '{tag}'. Assuming single dataset.")
+            data_keys = [None] # No specific keys, run n_episodes randomly
+
+        # Determine the number of episodes and the keys to iterate over
+        if n_episodes == 'all':
+            eval_keys = data_keys
+            num_episodes = len(data_keys)
+        else:
+            # For random evaluation, we don't pre-select keys
+            eval_keys = [None] * n_episodes
+            num_episodes = n_episodes
+        
+        all_metrics = []
+        
+        for key in eval_keys:
+            if key: # If a specific key is given, set the env to use it
+                env.env_method("set_active_data", key)
+
+            # --- Actual evaluation ---
+            # We use a temporary list to store metrics for each episode
+            episode_metrics = []
+            
+            def metric_collection_callback(local_vars):
+                # This callback will be called after each episode in evaluate_policy
+                info = local_vars['info']
+                if local_vars['done']:
+                    # Assuming trainer and performance_metrics are accessible
+                    trainer = self.training_env.get_attr("trainer")[0] 
+                    metrics = trainer.performance_metrics.calculate_metrics(
+                        trade_log=info.get('trade_log', []),
+                        portfolio_value_history=info.get('portfolio_value_history', []),
+                        dates=info.get('datetime', pd.Series(dtype='datetime64[ns]'))
+                    )
+                    episode_metrics.append(metrics)
+
+            evaluate_policy(
+                self.model,
+                env,
+                n_eval_episodes=1, # Evaluate one episode at a time
+                render=self.render,
+                deterministic=self.deterministic,
+                callback=metric_collection_callback, # Custom callback to collect metrics
+                warn=self.warn,
+            )
+            
+            if episode_metrics:
+                all_metrics.extend(episode_metrics)
+
+        if not all_metrics:
+            if self.verbose > 0:
+                print(f"No metrics collected during evaluation for tag '{tag}'.")
+            return
+
+        # --- Log aggregated metrics ---
+        self._log_aggregated_metrics(all_metrics, tag)
+    
+    def _log_aggregated_metrics(self, all_metrics: List[Dict[str, float]], tag: str):
+        """
+        Logs mean and max of collected metrics to tensorboard.
+        """
+        if not all_metrics:
+            return
+
+        # Aggregate metrics from all episodes
+        aggregated_metrics = {}
+        for key in all_metrics[0].keys():
+            if isinstance(all_metrics[0][key], (int, float)):
+                aggregated_metrics[key] = [m[key] for m in all_metrics]
+        
+        if self.verbose > 0:
+            print(f"--- Metrics for {tag} ---")
+
+        # Log mean and max for each metric
+        for key, values in aggregated_metrics.items():
+            mean_val = np.mean(values)
+            max_val = np.max(values)
+            
+            self.logger.record(f"{tag}/{key}_mean", mean_val)
+            self.logger.record(f"{tag}/{key}_max", max_val)
+
+            if self.verbose > 0:
+                print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
+
+        # --- Save best model based on a primary metric (e.g., mean Sharpe Ratio) ---
+        primary_metric_mean = np.mean(aggregated_metrics.get('Sharpe Ratio', [-np.inf]))
+        
+        if self.verbose > 0:
+            print(f"Current mean Sharpe Ratio: {primary_metric_mean:.3f}")
+            print(f"Best mean Sharpe Ratio: {self.best_mean_reward:.3f}")
+
+        if primary_metric_mean > self.best_mean_reward:
+            if self.verbose > 0:
+                print(f"New best model found for tag '{tag}'!")
+            self.best_mean_reward = primary_metric_mean
+            if self.best_model_save_path is not None:
+                save_path = os.path.join(self.best_model_save_path, "best_model")
+                self.model.save(save_path)
+                if self.verbose > 0:
+                    print(f"Saving new best model to {save_path}.zip")
+
+        # Dump logs to tensorboard
+        self.logger.dump(self.num_calls)
