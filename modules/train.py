@@ -273,8 +273,6 @@ class Trainer:
         else:
             raise ValueError(f"不支援的模式: {self.hp.mode}")
 
-        return metrics
-
     def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
         for rule_name, rule_reward_list in expert_rewards.items():
             if rule_reward_list: # 確保列表不為空
@@ -385,18 +383,18 @@ class Trainer:
             current_portfolio_history = eval_one_env.env_method("portfolio_value_history")[0]
             current_dates = eval_one_env.env_method("datetime")[0]
 
-            metrics = self._calculate_and_log_evaluation_metrics(
-                training_episode=None, # 獨立評估，無訓練 episode
+            self._calculate_and_log_evaluation_metrics(
+                training_episode=None, 
                 eval_episode_num=episode,
                 trade_log=current_trade_log,
                 portfolio_value_history=current_portfolio_history,
                 dates=current_dates,
                 symbol_name=symbol,
-                tag='evaluate', # 使用不同的標籤
+                tag='evaluate', 
                 accumulated_expert_rewards=accumulated_expert_rewards
             )
             
-        return {} # 獨立評估模式下，指標已記錄，不需返回
+        return {} 
 
 
 if __name__ == "__main__":
