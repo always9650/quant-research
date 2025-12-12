@@ -40,11 +40,13 @@ class Trainer:
 
         # --- 1. 資料載入與預處理 ---
         train_datas, valid_datas, test_datas = self._prepare_all_data()
+        self.train_datas = train_datas, 
+        self.valid_datas = valid_datas,
         self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
 
         # --- 2. 建立訓練和評估環境 ---
         self.env = DummyVecEnv([make_env(
-            datas=train_datas,
+            datas=self.train_datas,
             mode="train",
             hp=self.hp,
             trainer=self, # 傳遞 trainer 實例
@@ -56,7 +58,7 @@ class Trainer:
         )])
         
         self.eval_env = DummyVecEnv([make_env(
-            datas=valid_datas,
+            datas=self.valid_datas,
             mode="eval",
             hp=self.hp,
             trainer=self, # 傳遞 trainer 實例
@@ -308,14 +310,13 @@ class Trainer:
         self.recorder.log_text("訓練完成。")
         self.recorder.close()
 
-    def choose_evaluate_data(self, data):
-        symbol, train_data, valid_data, test_data = data
+    def choose_evaluate_data(self, ):
         if self.hp.evaluate_data == 'train':
-            return symbol, train_data
+            return self.train_datas
         elif self.hp.evaluate_data == 'validate':
-            return symbol, valid_data
+            return self.valid_datas
         elif self.hp.evaluate_data == 'test':
-            return symbol, test_data
+            return self.test_datas
         else:
             raise ValueError(f"不支援的模式: {self.hp.evaluate_data}")
 
@@ -327,25 +328,27 @@ class Trainer:
             self.recorder.log_text("僅在評估模式下執行獨立評估。")
             return {}
 
-        all_symbols = list(self.test_datas.keys())
-        if not all_symbols:
+        # 選擇要評估的數據
+        eval_data_dict = self.choose_evaluate_data()
+        if not eval_data_dict:
             self.recorder.log_text("沒有可用的測試數據進行評估。")
             return {}
             
-        for episode, symbol in enumerate(all_symbols):
-            # 選擇要評估的數據
-            eval_data_dict = self.choose_evaluate_data(symbol)
+        for episode, symbol in enumerate(eval_data_dict):
             
             # 建立一個臨時的評估環境
             eval_one_env = DummyVecEnv([make_env(
                 datas=eval_data_dict,
                 mode="eval",
                 hp=self.hp,
-                total_feature_dim=self.total_feature_dim,
-                trainer=self, # 傳遞 trainer 實例
-                Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+                trainer=self, 
+                Sell=self.Sell, 
+                Buy=self.Buy, 
+                Hold=self.Hold, 
+                Fail=self.Fail, 
+                Success=self.Success,
             )])
-            
+            eval_one_env.set_active_data(symbol)
             observations = eval_one_env.reset()
             done = False
             episode_rewards = []
