@@ -53,6 +53,7 @@ class MultiEnvEvalCallback(EventCallback):
         render: bool = False,
         verbose: int = 1,
         warn: bool = True,
+        performance_metrics: Any = None,
     ):
         super().__init__(callback_after_eval, verbose=verbose)
 
@@ -68,6 +69,8 @@ class MultiEnvEvalCallback(EventCallback):
         # Convert to VecEnv for consistency
         if not isinstance(eval_env, VecEnv):
             eval_env = DummyVecEnv([lambda: eval_env])
+        
+        self.performance_metrics = performance_metrics if performance_metrics is not None else None
 
         self.eval_env = eval_env
         self.train_env = train_env # Store train_env as well
@@ -148,11 +151,9 @@ class MultiEnvEvalCallback(EventCallback):
         # Determine the number of episodes and the keys to iterate over
         if n_episodes == 'all':
             eval_keys = data_keys
-            num_episodes = len(data_keys)
         else:
             # For random evaluation, we don't pre-select keys
             eval_keys = [None] * n_episodes
-            num_episodes = n_episodes
         
         all_metrics = []
         
@@ -168,9 +169,7 @@ class MultiEnvEvalCallback(EventCallback):
                 # This callback will be called after each episode in evaluate_policy
                 info = local_vars['info']
                 if local_vars['done']:
-                    # Assuming trainer and performance_metrics are accessible
-                    trainer = self.training_env.get_attr("trainer")[0] 
-                    metrics = trainer.performance_metrics.calculate_metrics(
+                    metrics = self.performance_metrics.calculate_metrics(
                         trade_log=info.get('trade_log', []),
                         portfolio_value_history=info.get('portfolio_value_history', []),
                         dates=info.get('datetime', pd.Series(dtype='datetime64[ns]'))

@@ -121,6 +121,12 @@ class Trainer:
         elif self.hp.mode == "evaluate":
             self.recorder.log_text("警告: 評估模式未提供模型路徑。")
 
+        # 在環境創建後初始化 PerformanceMetrics
+        self.performance_metrics = PerformanceMetrics(
+            initial_cash=self.hp.initial_balance,
+            hyperparameters=self.hp,
+            Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
+        )
         # 初始化新的 MultiEnvEvalCallback
         self.eval_callback = MultiEnvEvalCallback(
             eval_env=self.eval_env,
@@ -131,13 +137,7 @@ class Trainer:
             deterministic=True,
             render=False,
             verbose=1,
-        )
-        
-        # 在環境創建後初始化 PerformanceMetrics
-        self.performance_metrics = PerformanceMetrics(
-            initial_cash=self.hp.initial_balance,
-            hyperparameters=self.hp,
-            Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
+            performance_metrics = self.performance_metrics,
         )
 
     def _prepare_all_data(self) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:

@@ -90,6 +90,7 @@ class TradingEnvironment(gym.Env):
         self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
         self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
         self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
+        self._processed_eval_data_cache: Dict[str, pd.DataFrame] = {} # 用於緩存已處理的評估數據
 
         if datas is not None:
             self.set_datas(datas)
@@ -128,7 +129,11 @@ class TradingEnvironment(gym.Env):
             df = self.data_augmentation.augment_data(self.datas[symbol])
             df = self.data_processor.process(df)
         elif self.mode == "eval":
-            df = self.data_processor.process(self.datas[symbol])
+            if symbol in self._processed_eval_data_cache:
+                df = self._processed_eval_data_cache[symbol]
+            else:
+                df = self.data_processor.process(self.datas[symbol])
+                self._processed_eval_data_cache[symbol] = df
         return df, symbol
 
     def _initialize_state_cache(self):
