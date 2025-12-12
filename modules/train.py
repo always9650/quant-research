@@ -12,8 +12,6 @@ from modules.load_data import (DataLoader,
                                split_df_by_rate, 
                                split_train_valid_test_data, # 導入新的分割函數
                                padding_by_date)
-from modules.data_augmentation import DataAugmentation
-from modules.dataprocess import DataProcessor
 
 from modules.make_env import make_env 
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
@@ -44,38 +42,29 @@ class Trainer:
         train_datas, valid_datas, test_datas = self._prepare_all_data()
         self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
 
-        # --- 2. 動態計算特徵維度 ---
-        # 從訓練數據中隨機抽取一個樣本來計算維度
-        first_key = next(iter(train_datas))
-        sample_data = train_datas[first_key]
-        self.feature_dim = sample_data.shape[1] - 5 # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
-        # 計算 total_feature_dim
-        time_feature_dim = 1 # dayofweek
-        if self.hp.has_hour_minute_features:
-            time_feature_dim += 2 # hour, minute
-        if self.hp.has_second_features:
-            time_feature_dim += 1 # second
-        
-        # feature_dim 來自 Dataprocess 產生欄位數量，預設扣除 Date 與 OHCP。
-        self.total_feature_dim = self.feature_dim + time_feature_dim 
-
-        # --- 3. 建立訓練和評估環境 ---
+        # --- 2. 建立訓練和評估環境 ---
         self.env = DummyVecEnv([make_env(
             datas=train_datas,
             mode="train",
             hp=self.hp,
-            total_feature_dim=self.total_feature_dim,
             trainer=self, # 傳遞 trainer 實例
-            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+            Sell=self.Sell, 
+            Buy=self.Buy, 
+            Hold=self.Hold, 
+            Fail=self.Fail, 
+            Success=self.Success,
         )])
         
         self.eval_env = DummyVecEnv([make_env(
             datas=valid_datas,
             mode="eval",
             hp=self.hp,
-            total_feature_dim=self.total_feature_dim,
             trainer=self, # 傳遞 trainer 實例
-            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+            Sell=self.Sell, 
+            Buy=self.Buy, 
+            Hold=self.Hold, 
+            Fail=self.Fail, 
+            Success=self.Success,
         )])
 
         # 根據模型類型選擇特徵提取器
@@ -154,34 +143,28 @@ class Trainer:
         一次性載入、處理並分割所有股票數據。
         """
         data_loader = DataLoader(self.hp)
-        data_processor = DataProcessor(self.hp)
-        data_augmentation = DataAugmentation(self.hp)
         
-        all_stock_files = data_loader.load_all_stock_data()
+        
+        all_stock_files = {symbol: df for df, symbol in data_loader.load_stocks()}
         all_symbols = list(all_stock_files.keys())
         
         train_datas, valid_datas, test_datas = {}, {}, {}
 
         for symbol in all_symbols:
-            df = data_loader.load_single_stock_data(symbol)
+            df = all_stock_files[symbol]
             if df is None or df.empty:
                 self.recorder.log_text(f"警告: 股票 {symbol} 數據為空，已跳過。")
                 continue
-                
-            df = data_processor.process_data(df)
-
-            train_df, valid_df, test_df = split_train_valid_test_data(
-                df,
-                self.hp.train_start_date,
-                self.hp.train_end_date,
-                self.hp.test_start_date,
-                self.hp.test_end_date,
-                self.hp.train_valid_split_rate,
-                slide_window=self.hp.slide_window
-            )
-
-            if self.hp.use_data_augmentation:
-                train_df = data_augmentation.augment_data(train_df)
+            
+            start = pd.to_datetime(start)
+            train_end_date = pd.to_datetime(self.hp.train_end_date)
+            warmup_period = pd.Timedelta(warmup_period = 2 * max(self.window_sizes))
+            valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
+            test_start_date= pd.to_datetime(self.hp.test_start_date) 
+            
+            train_df = split_df_by_date(df, end=train_end_date, column_name="Date")
+            valid_df = split_df_by_date(df, start=valid_start_date, end=test_start_date, column_name="Date")
+            test_df = split_df_by_date(df, start=test_start_date, column_name="Date")
             
             if not train_df.empty:
                 train_datas[symbol] = train_df

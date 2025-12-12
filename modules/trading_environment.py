@@ -24,7 +24,9 @@ class TradingEnvironment(gym.Env):
                  look_back_window: int = 30,
                  slide_window: int = 1, 
                  mode: str = "train",
-                 datas: Optional[Dict[str, pd.DataFrame]] = None):
+                 datas: Optional[Dict[str, pd.DataFrame]] = None,
+                 data_processor: Any = None,
+                 data_augmentation: Any = None):
         """
         初始化交易環境。
 
@@ -45,6 +47,8 @@ class TradingEnvironment(gym.Env):
             slide_window (int): 滑動窗口大小。
             mode (str): 環境模式 ("train" 或 "evaluate")。
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
+            data_processor (Any): DataProcessor 實例。
+            data_augmentation (Any): DataAugmentation 實例。
         """
         self.account_module = account_module
         self.broker_module = broker_module
@@ -72,6 +76,8 @@ class TradingEnvironment(gym.Env):
         self.sell = sell
         self.hold = hold
         self.hp = hp
+        self.data_processor = data_processor
+        self.data_augmentation = data_augmentation
 
         self.datas: Optional[Dict[str, pd.DataFrame]] = None
         self.current_data: Optional[pd.DataFrame] = None
@@ -99,13 +105,31 @@ class TradingEnvironment(gym.Env):
             raise ValueError("數據字典不能為空。")
         self.datas = {k: v.copy() for k, v in datas.items()}
     
-    def set_active_data(self, key: str):
+    def set_active_data(self, symbol: str):
         """
         在 reset 前指定下一個要使用的數據鍵。
         """
-        if self.datas is None or key not in self.datas:
-            raise ValueError(f"指定的鍵 '{key}' 不在數據字典中。")
-        self._active_key = key
+        if self.datas is None or symbol not in self.datas:
+            raise ValueError(f"指定的鍵 '{symbol}' 不在數據字典中。")
+        self._active_key = symbol
+
+    def _select_data(self, ) -> pd.DataFrame:
+        """
+        根據 mode 選擇並處理數據。
+        """
+        # 選擇數據集
+        if self._active_key:
+            symbol = self._active_key
+            self._active_key = None 
+        else:
+            symbol = self.np_random.choice(list(self.datas.keys()))
+
+        if self.mode == "train":
+            df = self.data_augmentation.augment_data(self.datas[symbol])
+            df = self.data_processor.process(df)
+        elif self.mode == "eval":
+            df = self.data_processor.process(self.datas[symbol])
+        return df, symbol
 
     def _initialize_state_cache(self):
         """
@@ -127,15 +151,8 @@ class TradingEnvironment(gym.Env):
 
         if self.datas is None or not self.datas:
             raise ValueError("數據字典未設置或為空，無法重置環境。")
-
-        # 選擇數據集
-        if self._active_key:
-            key = self._active_key
-            self._active_key = None # 用完後重置，確保下次 reset 是隨機的
-        else:
-            key = self.np_random.choice(list(self.datas.keys()))
         
-        self.current_data = self.datas[key]
+        self.current_data, symbol = self._select_data()
         
         # 更新 datetime 序列
         if isinstance(self.current_data.index, pd.DatetimeIndex):
@@ -155,7 +172,7 @@ class TradingEnvironment(gym.Env):
         self.portfolio_value_history = []
         
         observation = self._get_observation()
-        info = {"active_data_key": key}
+        info = {"active_data_symbol": symbol}
 
         return observation, info
 

@@ -7,6 +7,8 @@ from stable_baselines3.common.monitor import Monitor
 
 from modules.account import AccountManager
 from modules.broker import Broker
+from modules.data_augmentation import DataAugmentation
+from modules.dataprocess import DataProcessor
 from modules.trading_rules import TradingRules
 from modules.trading_environment import TradingEnvironment
 from modules.expert_feedback import ExpertFeedback
@@ -17,7 +19,7 @@ from modules.params import Hyperparameters
 def make_env(datas: Dict[str, pd.DataFrame], 
              mode: str, 
              hp: Hyperparameters,
-             total_feature_dim: int,
+            #  total_feature_dim: int,
              trainer: Any, # Add trainer instance
              Sell: int = 0,
              Buy: int = 1, 
@@ -26,6 +28,17 @@ def make_env(datas: Dict[str, pd.DataFrame],
              Success: int = 1,
              ) -> Callable[[], gym.Env]:
     def _init():
+        data_processor = DataProcessor(hp)
+        data_augmentation = DataAugmentation(hp)
+        
+        feature_dim = data_processor.num_columns - 5 # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
+        time_feature_dim = 1 # dayofweek
+        if hp.has_hour_minute_features:
+            time_feature_dim += 2 # hour, minute
+        if hp.has_second_features:
+            time_feature_dim += 1 # second
+        total_feature_dim = feature_dim + time_feature_dim 
+
         env_account_manager = AccountManager(
             initial_cash=hp.initial_balance,
             leverage=hp.leverage,
@@ -58,7 +71,9 @@ def make_env(datas: Dict[str, pd.DataFrame],
             sell=Sell,
             hold=Hold, 
             hp=hp,
-            datas=datas # 數據在環境創建時傳入
+            datas=datas,
+            data_processor=data_processor,
+            data_augmentation=data_augmentation
         )
         env.trainer = trainer # Attach trainer to the environment instance
         env = ActionMasker(env, action_mask_fn=lambda env: env.action_masks())
