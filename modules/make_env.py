@@ -31,7 +31,7 @@ def make_env(datas: Dict[str, pd.DataFrame],
         data_processor = DataProcessor(hp)
         data_augmentation = DataAugmentation(hp)
         
-        feature_dim = data_processor.num_columns - 5 # -5 是因為 'Date', 'Open', 'High', 'Low', 'Close'
+        feature_dim = data_processor.num_columns # num_columns 為 process 生成的欄位，不包含 'Date', 'Open', 'High', 'Low', 'Close'
         time_feature_dim = 1 # dayofweek
         if hp.has_hour_minute_features:
             time_feature_dim += 2 # hour, minute
