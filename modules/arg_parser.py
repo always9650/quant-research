@@ -201,8 +201,8 @@ def parse_args():
                         help=hp_metadata["leverage"]["說明"] + f" (預設: {hp.leverage})")
     parser.add_argument('--model_path', type=str, default=hp.model_path,
                         help="載入的模型路徑。")
-    parser.add_argument('--model_dir', type=str, default='saved_models/best_model_iter_10_reward_0.00.pth',
-                        help="訓練模式儲存最佳模型資料夾。 (預設: saved_models/best_model_iter_10_reward_0.00.pth)")
+    parser.add_argument('--model_dir', type=str, default='./saved_models',
+                        help="訓練模式儲存最佳模型資料夾。 (預設: ./saved_models)")
     parser.add_argument('--checkpoint_dir', type=str, default='saved_models/checkpoints/',
                         help="訓練模式定期儲存模型資料夾。 (預設: saved_models/checkpoints/)")
     parser.add_argument('--checkpoint_interval', type=str, default=50,
