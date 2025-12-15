@@ -31,30 +31,6 @@ class Hyperparameters:
         "調整範圍": "[1e-5, 1e-2]",
         "說明": "神經網路訓練的初始學習率。"
     })
-    lr_decay_step: int = field(default=100, metadata={
-        "調整範圍": "[10, 500]",
-        "說明": "學習率衰減的步長。"
-    })
-    lr_decay_gamma: float = field(default=0.9, metadata={
-        "調整範圍": "[0.8, 0.99]",
-        "說明": "學習率衰減的乘法因子。"
-    })
-    optimizer: Literal["Adam", "SGD"] = field(default="Adam", metadata={
-        "調整範圍": "[Adam, SGD]",
-        "說明": "神經網路訓練使用的優化器。"
-    })
-    batch_size: int = field(default=256, metadata={
-        "調整範圍": "[64, 512]",
-        "說明": "訓練神經網路時每次更新使用的樣本數。"
-    })
-    training_epochs: int = field(default=5, metadata={
-        "調整範圍": "[3, 10]",
-        "說明": "每次自我對弈後，神經網路訓練的迭代次數。"
-    })
-    l2_regularization_coefficient: float = field(default=1e-4, metadata={
-        "調整範圍": "[1e-5, 1e-3]",
-        "說明": "防止神經網路過擬合。"
-    })
     nn_layers: int = field(default=10, metadata={
         "調整範圍": "[5, 20]",
         "說明": "共享骨幹網路（如 ResNet）的殘差塊數量。"
@@ -103,34 +79,42 @@ class Hyperparameters:
         "說明": "LSTM Dropout 層的丟棄機率。"
     })
 
-    # PPO 參數
-    ppo_clip_epsilon: float = field(default=0.2, metadata={
-        "調整範圍": "[0.1, 0.3]",
-        "說明": "PPO 裁剪參數，用於限制策略更新幅度。"
+    # PPO 參數 (stable-baselines3)
+    n_steps: int = field(default=2048, metadata={
+        "調整範圍": "[512, 4096]",
+        "說明": "每次 PPO 更新前收集的步數 (同 rollout_length)。"
     })
-    ppo_gamma: float = field(default=0.99, metadata={
-        "調整範圍": "[0.9, 0.999]",
-        "說明": "PPO 折扣因子，用於計算未來獎勵的現值。"
-    })
-    ppo_gae_lambda: float = field(default=0.95, metadata={
-        "調整範圍": "[0.9, 0.99]",
-        "說明": "PPO 廣義優勢估計 (GAE) 的 lambda 參數。"
-    })
-    ppo_epochs: int = field(default=10, metadata={
-        "調整範圍": "[3, 20]",
-        "說明": "每次收集數據後，PPO 演算法更新策略的次數。"
-    })
-    ppo_mini_batch_size: int = field(default=64, metadata={
+    batch_size: int = field(default=64, metadata={
         "調整範圍": "[32, 256]",
         "說明": "PPO 訓練時使用的 mini-batch 大小。"
     })
-    ppo_value_loss_coef: float = field(default=0.5, metadata={
+    n_epochs: int = field(default=10, metadata={
+        "調整範圍": "[3, 20]",
+        "說明": "每次收集數據後，PPO 演算法更新策略的次數。"
+    })
+    gamma: float = field(default=0.99, metadata={
+        "調整範圍": "[0.9, 0.999]",
+        "說明": "PPO 折扣因子，用於計算未來獎勵的現值。"
+    })
+    gae_lambda: float = field(default=0.95, metadata={
+        "調整範圍": "[0.9, 0.99]",
+        "說明": "PPO 廣義優勢估計 (GAE) 的 lambda 參數。"
+    })
+    clip_range: float = field(default=0.2, metadata={
+        "調整範圍": "[0.1, 0.3]",
+        "說明": "PPO 裁剪參數，用於限制策略更新幅度。"
+    })
+    ent_coef: float = field(default=0.01, metadata={
+        "調整範圍": "[0.0, 0.5]",
+        "說明": "PPO 熵正則化的係數，鼓勵探索。"
+    })
+    vf_coef: float = field(default=0.5, metadata={
         "調整範圍": "[0.1, 1.0]",
         "說明": "PPO 價值損失的係數。"
     })
-    ppo_entropy_coef: float = field(default=0.01, metadata={
-        "調整範圍": "[0.0, 0.5]",
-        "說明": "PPO 熵正則化的係數，鼓勵探索。較高的值會增加策略的隨機性。"
+    max_grad_norm: float = field(default=0.5, metadata={
+        "調整範圍": "[0.1, 1.0]",
+        "說明": "梯度裁剪的最大範數。"
     })
     sampling_temperature: float = field(default=1.0, metadata={
         "調整範圍": "[0.1, 5.0]",
@@ -145,9 +129,9 @@ class Hyperparameters:
         "調整範圍": "[1, 100]",
         "說明": "每隔多少次自我對弈迭代進行一次模型評估和潛在的模型保存。"
     })
-    num_episodes: int = field(default=1000, metadata={
-        "調整範圍": "[100, 10000]",
-        "說明": "訓練的總劇集數。"
+    total_timesteps: int = field(default=100000, metadata={
+        "調整範圍": "[10000, 1000000]",
+        "說明": "訓練的總時間步數。"
     })
 
     # 檢查點與最佳模型保存參數
@@ -168,10 +152,6 @@ class Hyperparameters:
         default="total_assets", 
         metadata={"說明": "用於判斷最佳模型的指標。", "選項": ["total_assets", "sharpe_ratio", "profit_factor"]}
     )
-    rollout_length: int = field(default=2048, metadata={
-        "調整範圍": "[512, 4096]",
-        "說明": "每次 PPO 更新前收集的步數。"
-    })
     save_interval: int = field(default=100, metadata={
         "調整範圍": "[10, 500]",
         "說明": "模型保存的劇集間隔。"
@@ -181,10 +161,6 @@ class Hyperparameters:
     })
     tensorboard_log_dir: str = field(default="runs/train", metadata={
         "說明": "TensorBoard 日誌的目錄。"
-    })
-    max_grad_norm: float = field(default=0.5, metadata={
-        "調整範圍": "[0.1, 1.0]",
-        "說明": "梯度裁剪的最大範數。"
     })
 
     # 交易環境參數
@@ -340,95 +316,17 @@ class Hyperparameters:
         """
         從 argparse.Namespace 物件創建 Hyperparameters 實例。
         """
-        return cls(
-            seed=args.seed,
-            enable_tqdm = args.enable_tqdm,
-            learning_rate=args.learning_rate,
-            optimizer=args.optimizer,
-            batch_size=args.batch_size,
-            training_epochs=args.training_epochs,
-            l2_regularization_coefficient=args.l2_regularization_coefficient,
-            nn_layers=args.nn_layers,
-            nn_hidden_units=args.nn_hidden_units,
-            nn_model_type=args.nn_model_type,
-            transformer_hidden_dim=args.transformer_hidden_dim,
-            transformer_num_heads=args.transformer_num_heads,
-            transformer_num_layers=args.transformer_num_layers,
-            lstm_hidden_size=args.lstm_hidden_size,
-            lstm_num_layers=args.lstm_num_layers,
-            lstm_dropout_rate=args.lstm_dropout_rate,
-            lr_decay_step=args.lr_decay_step,
-            lr_decay_gamma=args.lr_decay_gamma,
-            ppo_clip_epsilon=args.ppo_clip_epsilon,
-            ppo_gamma=args.ppo_gamma,
-            ppo_gae_lambda=args.ppo_gae_lambda,
-            ppo_epochs=args.ppo_epochs,
-            ppo_mini_batch_size=args.ppo_mini_batch_size,
-            ppo_value_loss_coef=args.ppo_value_loss_coef,
-            ppo_entropy_coef=args.ppo_entropy_coef,
-            num_episodes=args.num_episodes,
-            rollout_length=args.rollout_length,
-            save_interval=args.save_interval,
-            log_dir=args.log_dir,
-            tensorboard_log_dir=args.tensorboard_log_dir,
-            max_grad_norm=args.max_grad_norm,
-            experiment_name=args.experiment_name,
-            evaluation_interval=args.evaluation_interval,
-            trading_cost=args.trading_cost,
-            slippage_rate=args.slippage_rate,
-            n_step_features=args.n_step_features,
-            look_back_window=args.look_back_window,
-            complete_trade_type=args.complete_trade_type,
-            num_action_space=args.num_action_space,
-            min_trade_size=args.min_trade_size,
-            verbose=args.verbose, # 新增 verbose
-            crypto_freq=args.crypto_freq, # 新增 crypto_freq
-            allow_day_trading=args.allow_day_trading,
-            allow_overnight_trading=args.allow_overnight_trading,
-            allow_funding_rate=args.allow_funding_rate,
-            allow_short_selling=args.allow_short_selling,
-            settlement_times=args.settlement_times,
-            transformer_dropout_rate=args.transformer_dropout_rate,
-            enable_checkpoint=args.enable_checkpoint,
-            # 專家回饋參數
-            expert_reward_weight_profit_factor=args.expert_reward_weight_profit_factor,
-            expert_reward_weight_rsi_signal=args.expert_reward_weight_rsi_signal,
-            expert_reward_weight_macd_cross_signal=args.expert_reward_weight_macd_cross_signal,
-            expert_rules_json_path=args.expert_rules_json_path,
-            expert_reward_weight_trade_profit=args.expert_reward_weight_trade_profit,
-            expert_reward_hold_incentive=args.expert_reward_hold_incentive,
-            expert_reward_hold_volatility_threshold=args.expert_reward_hold_volatility_threshold,
-            expert_reward_hold_upperbound=args.expert_reward_hold_upperbound,
-            expert_reward_complete_trade=args.expert_reward_complete_trade,
-            log_expert_rewards=args.no_log_expert_rewards,
-            # 帳戶參數
-            initial_balance=args.initial_balance,
-            leverage=args.leverage,
-            metric_for_best_model=args.metric_for_best_model,
-            # 檢查點與最佳模型保存參數
-            model_path=args.model_path,
-            checkpoint_dir=args.checkpoint_dir,
-            checkpoint_interval=args.checkpoint_interval,
-            # Transformer 輸入參數
-            n_step=args.n_step,
-            # 新增參數
-            mode=args.mode,
-            evaluate_data=args.evaluate_data,
-            train_end_date=args.train_end_date,
-            test_start_date=args.test_start_date,
-            train_valid_split_rate=args.train_valid_split_rate,
-            symbols=args.symbols,
-            train_single_stock=args.train_single_stock,
-            margin_ratio=args.margin_ratio,
-            use_data_augmentation=args.use_data_augmentation,
-            annual_risk_free_rate=args.annual_risk_free_rate,
-            window_sizes=args.window_sizes,
-            normalize_method=args.normalize_method,
-            slide_window=args.slide_window, # 新增 slide_window
-            has_hour_minute_features=args.has_hour_minute_features,
-            has_second_features=args.has_second_features,
-            sampling_temperature=args.sampling_temperature, # 新增 sampling_temperature
-        )
+        # 提取 Hyperparameters dataclass 中定義的所有欄位名稱
+        hp_fields = {f.name for f in fields(cls)}
+        
+        # 從 args 中過濾出存在於 Hyperparameters 中的參數
+        kwargs = {k: v for k, v in vars(args).items() if k in hp_fields}
+
+        # no_log_expert_rewards 參數的特殊處理
+        if 'no_log_expert_rewards' in vars(args):
+            kwargs['log_expert_rewards'] = not args.no_log_expert_rewards
+        
+        return cls(**kwargs)
 
     def __post_init__(self):
         """
@@ -442,20 +340,10 @@ class Hyperparameters:
             raise ValueError("股票代碼列表不能為空。")
         if not (1 <= self.evaluation_interval <= 100):
             raise ValueError("評估間隔必須在 1 到 100 之間。")
-        if not (1e-4 <= self.learning_rate <= 1e-2):
-            raise ValueError("學習率必須在 1e-4 到 1e-2 之間。")
-        if not (10 <= self.lr_decay_step <= 500):
-            raise ValueError("學習率衰減步長必須在 10 到 500 之間。")
-        if not (0.8 <= self.lr_decay_gamma <= 0.99):
-            raise ValueError("學習率衰減乘法因子必須在 0.8 到 0.99 之間。")
-        if self.optimizer not in ["Adam", "SGD"]:
-            raise ValueError("優化器必須是 'Adam' 或 'SGD'。")
-        if not (64 <= self.batch_size <= 512):
-            raise ValueError("批次大小必須在 64 到 512 之間。")
-        if not (3 <= self.training_epochs <= 100):
-            raise ValueError("訓練輪次必須在 3 到 100 之間。")
-        if not (1e-5 <= self.l2_regularization_coefficient <= 1e-3):
-            raise ValueError("L2 正則化係數必須在 1e-5 到 1e-3 之間。")
+        if not (1e-5 <= self.learning_rate <= 1e-2):
+            raise ValueError("學習率必須在 1e-5 到 1e-2 之間。")
+        if not (32 <= self.batch_size <= 256):
+            raise ValueError("批次大小必須在 32 到 256 之間。")
         if not (5 <= self.nn_layers <= 20):
             raise ValueError("神經網路層數必須在 5 到 20 之間。")
         if not (128 <= self.nn_hidden_units <= 512):
@@ -478,26 +366,25 @@ class Hyperparameters:
             raise ValueError("LSTM 層數必須在 1 到 4 之間。")
         if not (0.0 <= self.lstm_dropout_rate <= 0.5):
             raise ValueError("LSTM Dropout 率必須在 0.0 到 0.5 之間。")
-        if not (0.1 <= self.ppo_clip_epsilon <= 0.3):
-            raise ValueError("PPO 裁剪參數必須在 0.1 到 0.3 之間。")
-        if not (0.9 <= self.ppo_gamma <= 0.999):
-            raise ValueError("PPO 折扣因子必須在 0.9 到 0.999 之間。")
-        if not (0.9 <= self.ppo_gae_lambda <= 0.99):
-            raise ValueError("PPO GAE lambda 參數必須在 0.9 到 0.99 之間。")
-        if not (3 <= self.ppo_epochs <= 20):
-            raise ValueError("PPO 訓練輪次必須在 3 到 20 之間。")
-        if not (32 <= self.ppo_mini_batch_size <= 256):
-            raise ValueError("PPO mini-batch 大小必須在 32 到 256 之間。")
-        if not (0.1 <= self.ppo_value_loss_coef <= 1.0):
-            raise ValueError("PPO 價值損失係數必須在 0.1 到 1.0 之間。")
-        if not (0.0 <= self.ppo_entropy_coef <= 0.5):
-            raise ValueError("PPO 熵正則化係數必須在 0.0 到 0.5 之間。")
+        # PPO 參數 (stable-baselines3) 驗證
+        if not (512 <= self.n_steps <= 4096):
+            raise ValueError("每次更新前收集的步數 (n_steps) 必須在 512 到 4096 之間。")
+        if not (3 <= self.n_epochs <= 20):
+            raise ValueError("PPO 更新策略的次數 (n_epochs) 必須在 3 到 20 之間。")
+        if not (0.9 <= self.gamma <= 0.999):
+            raise ValueError("折扣因子 (gamma) 必須在 0.9 到 0.999 之間。")
+        if not (0.9 <= self.gae_lambda <= 0.99):
+            raise ValueError("GAE lambda 參數必須在 0.9 到 0.99 之間。")
+        if not (0.1 <= self.clip_range <= 0.3):
+            raise ValueError("裁剪參數 (clip_range) 必須在 0.1 到 0.3 之間。")
+        if not (0.0 <= self.ent_coef <= 0.5):
+            raise ValueError("熵正則化係數 (ent_coef) 必須在 0.0 到 0.5 之間。")
+        if not (0.1 <= self.vf_coef <= 1.0):
+            raise ValueError("價值損失係數 (vf_coef) 必須在 0.1 到 1.0 之間。")
         if not (0.1 <= self.sampling_temperature <= 5.0):
             raise ValueError("採樣溫度 (sampling_temperature) 必須在 0.1 到 5.0 之間。")
-        if not (100 <= self.num_episodes <= 10000):
-            raise ValueError("訓練劇集數必須在 100 到 10000 之間。")
-        if not (512 <= self.rollout_length <= 4096):
-            raise ValueError("Rollout 長度必須在 512 到 4096 之間。")
+        if not (10000 <= self.total_timesteps <= 1000000):
+            raise ValueError("總時間步數 (total_timesteps) 必須在 10000 到 1000000 之間。")
         if not (10 <= self.save_interval <= 500):
             raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
@@ -539,10 +426,10 @@ class Hyperparameters:
             raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")
         if not (0.01 <= self.expert_reward_hold_volatility_threshold <= 0.05):
             raise ValueError("觸發持有獎勵的波動率閾值必須在 0.01 到 0.05 之間。")
-        if not (1 <= self.expert_reward_hold_upperbound <= 100):
-            raise ValueError("連續持有獎勵的次數上限必須在 1 到 100 之間。")
-        if not (0.01 <= self.expert_reward_complete_trade <= 1):
-            raise ValueError("連續持有獎勵的次數上限必須在 0.01 到 1 之間。")
+        if not (1 <= self.expert_reward_hold_upperbound <= 60):
+            raise ValueError("連續持有獎勵的次數上限必須在 1 到 60 之間。")
+        if not (0.01 <= self.expert_reward_complete_trade <= 1.0):
+            raise ValueError("完成交易獎勵必須在 0.01 到 1.0 之間。")
         # 帳戶參數驗證
         if not (10000.0 <= self.initial_balance <= 1000000.0):
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
@@ -569,10 +456,12 @@ if __name__ == "__main__":
         class MockArgs:
             seed = 42
             learning_rate = 0.0002
-            optimizer = "Adam"
-            batch_size = 128
-            training_epochs = 7
-            l2_regularization_coefficient = 1e-4
+            # 移除舊參數
+            # optimizer = "Adam"
+            # training_epochs = 7
+            # l2_regularization_coefficient = 1e-4
+            # lr_decay_step = 100
+            # lr_decay_gamma = 0.9
             nn_layers = 8
             nn_hidden_units = 256
             experiment_name = "test_experiment"
@@ -583,51 +472,44 @@ if __name__ == "__main__":
             complete_trade_type = "buy_then_sell"
             num_action_space = 2
             min_trade_size = 0.0005
-            crypto_freq = "1DAY" # 新增預設值
+            crypto_freq = "1DAY"
             allow_day_trading = False
             allow_overnight_trading = True
             allow_funding_rate = False
-            settlement_times = None # 新增預設值
-            nn_model_type = "Transformer" # 新增預設值
-            transformer_hidden_dim = 256 # 使用 transformer_hidden_dim
-            transformer_num_heads = 8 # 使用 transformer_num_heads
-            transformer_num_layers = 4 # 使用 transformer_num_layers
-            transformer_dim_feedforward = 512 # 新增預設值
-            transformer_dropout_rate = 0.1 # 新增預設值
-            initial_balance = 100000.0 # 新增預設值
-            leverage = 1.0 # 新增預設值
-            # 評估參數
+            settlement_times = None
+            nn_model_type = "Transformer"
+            transformer_hidden_dim = 256
+            transformer_num_heads = 8
+            transformer_num_layers = 4
+            transformer_dim_feedforward = 512
+            transformer_dropout_rate = 0.1
+            initial_balance = 100000.0
+            leverage = 1.0
             test_start_date = "2022-01-01"
-            test_end_date = "2022-12-31"
             metric_for_best_model = "total_assets"
-            eval_interval = 10
-            # 檢查點與最佳模型保存參數
             model_path = "./saved_models"
             checkpoint_dir = "./saved_models/checkpoints"
             checkpoint_interval = 50
-            # 新增 n_step
-            n_step = 7
-            # 新增參數
             mode = "train"
             train_end_date = "2022-01-01"
             train_valid_split_rate = 0.7
             symbols = ['2330.TW']
             train_single_stock = True
-            # PPO 參數
-            ppo_clip_epsilon = 0.2
-            ppo_gamma = 0.99
-            ppo_gae_lambda = 0.95
-            ppo_epochs = 10
-            ppo_mini_batch_size = 64
-            ppo_value_loss_coef = 0.5
-            ppo_entropy_coef = 0.01
+            # PPO 參數 (stable-baselines3)
+            n_steps = 2048
+            batch_size = 64
+            n_epochs = 10
+            gamma = 0.99
+            gae_lambda = 0.95
+            clip_range = 0.2
+            ent_coef = 0.01
+            vf_coef = 0.5
+            max_grad_norm = 0.5
             # 訓練日誌與保存參數
-            num_episodes = 1000
-            rollout_length = 2048
+            total_timesteps = 100000
             save_interval = 100
             log_dir = "logs"
             tensorboard_log_dir = "runs"
-            max_grad_norm = 0.5
             verbose = False
             # 專家回饋參數
             expert_reward_weight_profit_factor = 0.6
@@ -637,55 +519,37 @@ if __name__ == "__main__":
             expert_reward_weight_trade_profit = 1.0
             expert_reward_hold_incentive = 0.01
             expert_reward_hold_volatility_threshold = 0.02
+            expert_reward_hold_upperbound = 15
+            expert_reward_complete_trade = 0.1
+            log_expert_rewards = False
+            no_log_expert_rewards = False
             look_back_window = 30
-            # 新增參數
             margin_ratio = 0.0
             use_data_augmentation = True
             annual_risk_free_rate = 0.005
-            window_sizes = [20, 50, 100] # 新增預設值
-            normalize_method = "zscore" # 新增預設值
-            slide_window = 20 # 新增預設值
-
+            window_sizes = [20, 50, 100]
+            normalize_method = "zscore"
+            slide_window = 20
+            has_hour_minute_features = False
+            has_second_features = False
+            sampling_temperature = 1.0
+            enable_tqdm = False
+            enable_checkpoint = False
+            evaluate_data = "train"
+            model_dir = "./saved_models"
 
         args = MockArgs()
-        params = Hyperparameters.from_args(args)
+        # 將 MockArgs 的屬性設置到一個 argparse.Namespace 對象中
+        ns_args = argparse.Namespace(**vars(args))
+        params = Hyperparameters.from_args(ns_args)
         print("超參數載入成功：")
         print(f"模式: {params.mode}")
         print(f"訓練結束日期: {params.train_end_date}")
         print(f"測試開始日期: {params.test_start_date}")
-        print(f"訓練/驗證分割比例: {params.train_valid_split_rate}")
-        print(f"股票代碼: {params.symbols}")
-        print(f"單股票訓練: {params.train_single_stock}")
-        print(f"學習率: {params.learning_rate}")
-        print(f"交易成本: {params.trading_cost}")
-        print(f"加密貨幣 K 線頻率: {params.crypto_freq}")
-        print(f"允許當日沖銷: {params.allow_day_trading}")
-        print(f"允許隔日沖銷: {params.allow_overnight_trading}")
-        print(f"允許金費率: {params.allow_funding_rate}")
-        print(f"結算時間: {params.settlement_times}")
-        print(f"神經網路模型類型: {params.nn_model_type}")
-        print(f"Transformer 隱藏層維度: {params.transformer_hidden_dim}")
-        print(f"Transformer 注意力頭數: {params.transformer_num_heads}")
-        print(f"Transformer 編碼器層數: {params.transformer_num_layers}")
-        print(f"Transformer 前饋網路維度: {params.transformer_dim_feedforward}")
-        print(f"Transformer Dropout 率: {params.transformer_dropout_rate}")
-        print(f"初始資金: {params.initial_balance}")
-        print(f"槓桿倍數: {params.leverage}")
-        print(f"測試開始日期: {params.test_start_date}")
-        print(f"測試結束日期: {params.test_end_date}")
-        print(f"最佳模型指標: {params.metric_for_best_model}")
-        print(f"評估間隔: {params.eval_interval}")
-        print(f"模型保存路徑: {params.model_path}")
-        print(f"檢查點目錄: {params.checkpoint_dir}")
-        print(f"檢查點保存間隔: {params.checkpoint_interval}")
-        print(f"時間步長 (n_step): {params.n_step}")
-        print(f"保證金比例: {params.margin_ratio}")
-        print(f"使用資料增生: {params.use_data_augmentation}")
-        print(f"年化無風險利率: {params.annual_risk_free_rate}")
-        print(f"窗口大小: {params.window_sizes}")
-        print(f"標準化方法: {params.normalize_method}")
-        print(f"滑動窗口大小: {params.slide_window}") # 新增 slide_window
-        print(f"採樣溫度: {params.sampling_temperature}") # 新增 sampling_temperature
+        print(f"PPO n_steps: {params.n_steps}")
+        print(f"PPO batch_size: {params.batch_size}")
+        print(f"PPO n_epochs: {params.n_epochs}")
+        print(f"總訓練步數: {params.total_timesteps}")
         
     except ValueError as e:
         print(f"參數錯誤: {e}")

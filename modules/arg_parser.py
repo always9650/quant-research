@@ -24,18 +24,6 @@ def parse_args():
     # 神經網路訓練參數
     parser.add_argument('--learning_rate', type=float, default=hp.learning_rate,
                         help=hp_metadata["learning_rate"]["說明"] + f" (預設: {hp.learning_rate})")
-    parser.add_argument('--lr_decay_step', type=int, default=hp.lr_decay_step,
-                        help=hp_metadata["lr_decay_step"]["說明"] + f" (預設: {hp.lr_decay_step})")
-    parser.add_argument('--lr_decay_gamma', type=float, default=hp.lr_decay_gamma,
-                        help=hp_metadata["lr_decay_gamma"]["說明"] + f" (預設: {hp.lr_decay_gamma})")
-    parser.add_argument('--optimizer', type=str, default=hp.optimizer, choices=["Adam", "SGD"],
-                        help=hp_metadata["optimizer"]["說明"] + f" (預設: {hp.optimizer})")
-    parser.add_argument('--batch_size', type=int, default=hp.batch_size,
-                        help=hp_metadata["batch_size"]["說明"] + f" (預設: {hp.batch_size})")
-    parser.add_argument('--training_epochs', type=int, default=hp.training_epochs,
-                        help=hp_metadata["training_epochs"]["說明"] + f" (預設: {hp.training_epochs})")
-    parser.add_argument('--l2_regularization_coefficient', type=float, default=hp.l2_regularization_coefficient,
-                        help=hp_metadata["l2_regularization_coefficient"]["說明"] + f" (預設: {hp.l2_regularization_coefficient})")
     parser.add_argument('--nn_layers', type=int, default=hp.nn_layers,
                         help=hp_metadata["nn_layers"]["說明"] + f" (預設: {hp.nn_layers})")
     parser.add_argument('--nn_hidden_units', type=int, default=hp.nn_hidden_units,
@@ -63,21 +51,25 @@ def parse_args():
     parser.add_argument('--lstm_dropout_rate', type=float, default=hp.lstm_dropout_rate,
                         help=hp_metadata["lstm_dropout_rate"]["說明"] + f" (預設: {hp.lstm_dropout_rate})")
 
-    # PPO 參數
-    parser.add_argument('--ppo_clip_epsilon', type=float, default=hp.ppo_clip_epsilon,
-                        help=hp_metadata["ppo_clip_epsilon"]["說明"] + f" (預設: {hp.ppo_clip_epsilon})")
-    parser.add_argument('--ppo_gamma', type=float, default=hp.ppo_gamma,
-                        help=hp_metadata["ppo_gamma"]["說明"] + f" (預設: {hp.ppo_gamma})")
-    parser.add_argument('--ppo_gae_lambda', type=float, default=hp.ppo_gae_lambda,
-                        help=hp_metadata["ppo_gae_lambda"]["說明"] + f" (預設: {hp.ppo_gae_lambda})")
-    parser.add_argument('--ppo_epochs', type=int, default=hp.ppo_epochs,
-                        help=hp_metadata["ppo_epochs"]["說明"] + f" (預設: {hp.ppo_epochs})")
-    parser.add_argument('--ppo_mini_batch_size', type=int, default=hp.ppo_mini_batch_size,
-                        help=hp_metadata["ppo_mini_batch_size"]["說明"] + f" (預設: {hp.ppo_mini_batch_size})")
-    parser.add_argument('--ppo_value_loss_coef', type=float, default=hp.ppo_value_loss_coef,
-                        help=hp_metadata["ppo_value_loss_coef"]["說明"] + f" (預設: {hp.ppo_value_loss_coef})")
-    parser.add_argument('--ppo_entropy_coef', type=float, default=hp.ppo_entropy_coef,
-                        help=hp_metadata["ppo_entropy_coef"]["說明"] + f" (預設: {hp.ppo_entropy_coef})")
+    # PPO 參數 (stable-baselines3)
+    parser.add_argument('--n_steps', type=int, default=hp.n_steps,
+                        help=hp_metadata["n_steps"]["說明"] + f" (預設: {hp.n_steps})")
+    parser.add_argument('--batch_size', type=int, default=hp.batch_size,
+                        help=hp_metadata["batch_size"]["說明"] + f" (預設: {hp.batch_size})")
+    parser.add_argument('--n_epochs', type=int, default=hp.n_epochs,
+                        help=hp_metadata["n_epochs"]["說明"] + f" (預設: {hp.n_epochs})")
+    parser.add_argument('--gamma', type=float, default=hp.gamma,
+                        help=hp_metadata["gamma"]["說明"] + f" (預設: {hp.gamma})")
+    parser.add_argument('--gae_lambda', type=float, default=hp.gae_lambda,
+                        help=hp_metadata["gae_lambda"]["說明"] + f" (預設: {hp.gae_lambda})")
+    parser.add_argument('--clip_range', type=float, default=hp.clip_range,
+                        help=hp_metadata["clip_range"]["說明"] + f" (預設: {hp.clip_range})")
+    parser.add_argument('--ent_coef', type=float, default=hp.ent_coef,
+                        help=hp_metadata["ent_coef"]["說明"] + f" (預設: {hp.ent_coef})")
+    parser.add_argument('--vf_coef', type=float, default=hp.vf_coef,
+                        help=hp_metadata["vf_coef"]["說明"] + f" (預設: {hp.vf_coef})")
+    parser.add_argument('--max_grad_norm', type=float, default=hp.max_grad_norm,
+                        help=hp_metadata["max_grad_norm"]["說明"] + f" (預設: {hp.max_grad_norm})")
     parser.add_argument('--sampling_temperature', type=float, default=hp.sampling_temperature,
                         help=hp_metadata["sampling_temperature"]["說明"] + f" (預設: {hp.sampling_temperature})")
 
@@ -86,18 +78,14 @@ def parse_args():
                         help=hp_metadata["experiment_name"]["說明"] + f" (預設: {hp.experiment_name})")
     parser.add_argument('--evaluation_interval', type=int, default=hp.evaluation_interval,
                         help=hp_metadata["evaluation_interval"]["說明"] + f" (預設: {hp.evaluation_interval})")
-    parser.add_argument('--num_episodes', type=int, default=hp.num_episodes,
-                        help=hp_metadata["num_episodes"]["說明"] + f" (預設: {hp.num_episodes})")
-    parser.add_argument('--rollout_length', type=int, default=hp.rollout_length,
-                        help=hp_metadata["rollout_length"]["說明"] + f" (預設: {hp.rollout_length})")
+    parser.add_argument('--total_timesteps', type=int, default=hp.total_timesteps,
+                        help=hp_metadata["total_timesteps"]["說明"] + f" (預設: {hp.total_timesteps})")
     parser.add_argument('--save_interval', type=int, default=hp.save_interval,
                         help=hp_metadata["save_interval"]["說明"] + f" (預設: {hp.save_interval})")
     parser.add_argument('--log_dir', type=str, default=hp.log_dir,
                         help=hp_metadata["log_dir"]["說明"] + f" (預設: {hp.log_dir})")
     parser.add_argument('--tensorboard_log_dir', type=str, default=hp.tensorboard_log_dir,
                         help=hp_metadata["tensorboard_log_dir"]["說明"] + f" (預設: {hp.tensorboard_log_dir})")
-    parser.add_argument('--max_grad_norm', type=float, default=hp.max_grad_norm,
-                        help=hp_metadata["max_grad_norm"]["說明"] + f" (預設: {hp.max_grad_norm})")
 
     # 交易環境參數
     parser.add_argument('--trading_cost', type=float, default=hp.trading_cost,
@@ -113,8 +101,8 @@ def parse_args():
                         help=hp_metadata["complete_trade_type"]["說明"] + f" (預設: {hp.complete_trade_type})")
     parser.add_argument('--n_step', type=int, default=hp.n_step,
                         help=hp_metadata["n_step"]["說明"] + f" (預設: {hp.n_step})")
-    parser.add_argument('--num_action_space', nargs='+', type=int, default=hp.num_action_space,
-                        choices=['2', '3'],
+    parser.add_argument('--num_action_space', type=int, default=hp.num_action_space,
+                        choices=[2, 3],
                         help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")
     parser.add_argument('--min_trade_size', type=float, default=hp.min_trade_size,
                         help=hp_metadata["min_trade_size"]["說明"] + f" (預設: {hp.min_trade_size})")
