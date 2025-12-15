@@ -277,7 +277,7 @@ class Trainer:
                 self.recorder.log_histogram(
                     tag=f"{label}/expert_rewards/{rule_name}",
                     values=np.array(rule_reward_list),
-                    global_step=self.current_episode
+                    global_step=step_count
                 )
 
     def train(self):
@@ -289,8 +289,8 @@ class Trainer:
             return
 
         # 在新架構下，數據已在環境中，我們只需調用 learn 一次。
-        # 訓練的總時長現在由 num_episodes * rollout_length 決定。
-        total_timesteps = self.hp.num_episodes * self.hp.rollout_length
+        # 訓練的總時長現在由 hp.total_timesteps 決定。
+        total_timesteps = self.hp.total_timesteps
         
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
         
