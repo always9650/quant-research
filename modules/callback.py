@@ -165,7 +165,7 @@ class MultiEnvEvalCallback(EventCallback):
             # We use a temporary list to store metrics for each episode
             episode_metrics = []
             
-            def metric_collection_callback(local_vars):
+            def metric_collection_callback(local_vars, global_vars):
                 # This callback will be called after each episode in evaluate_policy
                 info = local_vars['info']
                 if local_vars['done']:
@@ -242,4 +242,4 @@ class MultiEnvEvalCallback(EventCallback):
                     print(f"Saving new best model to {save_path}.zip")
 
         # Dump logs to tensorboard
-        self.logger.dump(self.num_calls)
+        self.logger.dump(self.n_calls)
