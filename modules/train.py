@@ -240,10 +240,15 @@ class Trainer:
             self.recorder.log_scaler(tag=f"{tag}/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
         
         elif self.hp.mode == "evaluate":
+            # 如果 portfolio_value_history 為空，則直接返回
+            if not portfolio_value_history:
+                self.recorder.log_text(f"警告: {symbol_name} 的 portfolio_value_history 為空，跳過日誌記錄。")
+                return
+
             # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV
             trade_df = pd.DataFrame(trade_log)
             portfolio_df = pd.DataFrame({
-                'Date': dates,
+                'Date': dates[:len(portfolio_value_history)], # 確保長度一致
                 'Portfolio_Value': portfolio_value_history
             })
             
