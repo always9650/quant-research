@@ -344,7 +344,7 @@ class Trainer:
                 Fail=self.Fail, 
                 Success=self.Success,
             )])
-            eval_one_env.set_active_data(symbol)
+            eval_one_env.env_method("set_active_data", symbol)
             observations = eval_one_env.reset()
             done = False
             episode_rewards = []
@@ -360,8 +360,15 @@ class Trainer:
                 action, _ = self.model.predict(observations, deterministic=True, action_masks=action_masks)
                 
                 # 執行動作
-                observations, rewards, terminateds, truncateds, infos = eval_one_env.step(action)
-                done = terminateds[0] or truncateds[0]
+                # 根據 stable-baselines3 的 DummyVecEnv 實現，step 返回 4 個值
+                observations, rewards, dones, infos = eval_one_env.step(action)
+                
+                # 從回傳值中重新建構 terminated 和 truncated
+                # dones[0] 是 terminated or truncated 的結果
+                # infos[0]["TimeLimit.truncated"] 是 truncated and not terminated
+                truncated = infos[0].get("TimeLimit.truncated", False)
+                terminated = dones[0] and not truncated
+                done = dones[0] # done 是 terminated 或 truncated
                 
                 if self.hp.log_expert_rewards:
                     current_expert_rewards = infos[0].get("expert_rewards", {})
@@ -377,9 +384,9 @@ class Trainer:
                 self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
 
             # 獲取評估結果
-            current_trade_log = eval_one_env.env_method("trade_log")[0]
-            current_portfolio_history = eval_one_env.env_method("portfolio_value_history")[0]
-            current_dates = eval_one_env.env_method("datetime")[0]
+            current_trade_log = eval_one_env.get_attr("trade_log")[0]
+            current_portfolio_history = eval_one_env.get_attr("portfolio_value_history")[0]
+            current_dates = eval_one_env.get_attr("datetime")[0]
 
             self._calculate_and_log_evaluation_metrics(
                 training_episode=None, 
