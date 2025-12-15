@@ -180,6 +180,7 @@ class CustomActorCriticPolicy(MaskableActorCriticPolicy):
     ):
         # 移除 net_arch is None 的檢查，因為它會由 PPO 傳遞
         # 如果沒有在 policy_kwargs 中設定，SB3 會使用預設值
+        # Call the parent constructor BEFORE any custom initialization
         super().__init__(
             observation_space,
             action_space,
@@ -187,77 +188,20 @@ class CustomActorCriticPolicy(MaskableActorCriticPolicy):
             *args,
             **kwargs,
         )
-        # 確保動作空間是離散的，因為我們的網路設計是針對離散動作
-        if isinstance(action_space, gym.spaces.Discrete):
-            self.action_dist = CategoricalDistribution(action_space.n)
-        elif isinstance(action_space, gym.spaces.Box):
-            # 如果是連續動作空間，可以使用 DiagGaussianDistribution
-            self.action_dist = DiagGaussianDistribution(action_space.shape[0])
-        else:
-            raise NotImplementedError("不支持的動作空間類型")
+        # The parent class (MaskableActorCriticPolicy) has already set up
+        # the correct maskable distribution for Discrete spaces.
+        # We only need to handle non-Discrete spaces if necessary.
+        if not isinstance(action_space, gym.spaces.Discrete):
+            if isinstance(action_space, gym.spaces.Box):
+                self.action_dist = DiagGaussianDistribution(action_space.shape[0])
+            else:
+                raise NotImplementedError("不支持的動作空間類型")
 
-    def forward(self, obs: torch.Tensor, deterministic: bool = False) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """
-        前向傳播方法，返回動作、價值和對數機率。
-
-        Args:
-            obs (torch.Tensor): 觀察張量。
-            deterministic (bool): 是否使用確定性動作。
-
-        Returns:
-            Tuple[torch.Tensor, torch.Tensor, torch.Tensor]: 動作、價值和對數機率。
-        """
-        # 提取特徵
-        features = self.extract_features(obs, self.features_extractor)
-        
-        # 獲取策略和價值輸出
-        latent_pi, latent_vf = self.mlp_extractor(features)
-
-        # 創建動作分佈
-        distribution = self._get_action_dist_from_latent(latent_pi)
-        
-        # 採樣動作
-        actions = distribution.get_actions(deterministic=deterministic)
-        
-        # 計算對數機率
-        log_prob = distribution.log_prob(actions)
-        
-        # 計算價值
-        values = self.value_net(latent_vf)
-
-        return actions, values, log_prob
-
-    def _get_action_dist_from_latent(self, latent_pi: torch.Tensor) -> Union[CategoricalDistribution, DiagGaussianDistribution]:
-        """
-        從策略潛在表示中獲取動作分佈。
-        """
-        if isinstance(self.action_space, gym.spaces.Discrete):
-            return self.action_dist.proba_distribution_from_latent(latent_pi)
-        elif isinstance(self.action_space, gym.spaces.Box):
-            return self.action_dist.proba_distribution_from_latent(latent_pi, self.log_std)
-        else:
-            raise NotImplementedError("不支持的動作空間類型")
-
-    def _predict(self, observation: torch.Tensor, deterministic: bool = False) -> torch.Tensor:
-        """
-        預測動作。
-        """
-        actions, _, _ = self.forward(observation, deterministic)
-        return actions
-
-    def evaluate_actions(self, obs: torch.Tensor, actions: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """
-        評估給定動作的價值和對數機率。
-        """
-        features = self.extract_features(obs, self.features_extractor)
-        latent_pi, latent_vf = self.mlp_extractor(features)
-        
-        distribution = self._get_action_dist_from_latent(latent_pi)
-        
-        log_prob = distribution.log_prob(actions)
-        values = self.value_net(latent_vf)
-        
-        return values, log_prob, distribution.entropy()
+    # By inheriting from MaskableActorCriticPolicy, we don't need to override
+    # forward, evaluate_actions, or _predict, as the parent class already
+    # handles the action mask logic correctly. We just need to ensure the
+    # __init__ method is set up to build the network components.
+    pass
 
 # 範例使用
 if __name__ == "__main__":
