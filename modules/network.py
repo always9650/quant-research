@@ -169,74 +169,23 @@ class LSTMFeaturesExtractor(BaseFeaturesExtractor):
 class CustomActorCriticPolicy(MaskableActorCriticPolicy):
     """
     自定義的 Actor-Critic 策略，使用 Transformer 或 LSTM 作為特徵提取器。
-
-    Args:
-        observation_space (gym.spaces.Space): 環境的觀察空間。
-        action_space (gym.spaces.Space): 環境的動作空間。
-        lr_schedule (Callable[[float], float]): 學習率調度函數。
-        net_arch (Optional[List[Union[int, Dict[str, List[int]]]]]): 策略和價值網路的架構。
-        activation_fn (Type[nn.Module]): 激活函數。
-        ortho_init (bool): 是否使用正交初始化。
-        use_sde (bool): 是否使用狀態相關探索。
-        log_std_init (float): 初始對數標準差 (僅用於連續動作空間)。
-        features_extractor_class (Type[BaseFeaturesExtractor]): 特徵提取器類。
-        features_extractor_kwargs (Optional[Dict[str, Any]]): 特徵提取器類的關鍵字參數。
-        share_features_extractor (bool): 策略和價值網路是否共享特徵提取器。
-        normalize_images (bool): 是否將圖像觀察歸一化到 [0, 1]。
-        optimizer_class (Type[torch.optim.Optimizer]): 優化器類。
-        optimizer_kwargs (Optional[Dict[str, Any]]): 優化器類的關鍵字參數。
-        squash_output (bool): 是否將連續動作空間的輸出壓縮到 [-1, 1]。
-        full_std (bool): 是否使用完整的標準差向量 (僅用於連續動作空間)。
-        use_expln (bool): 是否使用 exp(log_std) 而不是 softplus(log_std) (僅用於連續動作空間)。
-        clip_std (float): 裁剪標準差 (僅用於連續動作空間)。
-        device (Union[torch.device, str]): 設備 (cpu, cuda, cuda:0, ...)。
     """
-
     def __init__(
         self,
         observation_space: gym.spaces.Space,
         action_space: gym.spaces.Space,
         lr_schedule,
-        net_arch: Optional[List[Union[int, Dict[str, List[int]]]]] = None,
-        activation_fn: Type[nn.Module] = nn.ReLU,
-        ortho_init: bool = True,
-        use_sde: bool = False,
-        log_std_init: float = 0.0,
-        features_extractor_class: Type[BaseFeaturesExtractor] = TransformerFeaturesExtractor,
-        features_extractor_kwargs: Optional[Dict[str, any]] = None,
-        share_features_extractor: bool = True,
-        normalize_images: bool = False,
-        optimizer_class: Type[torch.optim.Optimizer] = torch.optim.Adam,
-        optimizer_kwargs: Optional[Dict[str, any]] = None,
-        squash_output: bool = False,
-        full_std: bool = True,
-        use_expln: bool = False,
-        clip_std: float = -1,
-        device: Union[torch.device, str] = "auto",
+        *args,
+        **kwargs,
     ):
-        if net_arch is None:
-            net_arch = [dict(pi=[64, 64], vf=[64, 64])]
-
+        # 移除 net_arch is None 的檢查，因為它會由 PPO 傳遞
+        # 如果沒有在 policy_kwargs 中設定，SB3 會使用預設值
         super().__init__(
             observation_space,
             action_space,
             lr_schedule,
-            net_arch,
-            activation_fn,
-            ortho_init,
-            use_sde,
-            log_std_init,
-            features_extractor_class,
-            features_extractor_kwargs,
-            share_features_extractor,
-            normalize_images,
-            optimizer_class,
-            optimizer_kwargs,
-            squash_output,
-            full_std,
-            use_expln,
-            clip_std,
-            device,
+            *args,
+            **kwargs,
         )
         # 確保動作空間是離散的，因為我們的網路設計是針對離散動作
         if isinstance(action_space, gym.spaces.Discrete):

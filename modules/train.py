@@ -89,7 +89,12 @@ class Trainer:
         else:
             raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
 
-        
+        policy_kwargs = {
+            "features_extractor_class": features_extractor_class,
+            "features_extractor_kwargs": features_extractor_kwargs,
+            "net_arch": [dict(pi=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim], vf=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim])] if self.hp.nn_model_type == 'Transformer' else [dict(pi=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size], vf=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size])],
+        }
+
         self.model = MaskablePPO(
             CustomActorCriticPolicy,
             self.env,
@@ -104,11 +109,7 @@ class Trainer:
             vf_coef=self.hp.vf_coef,
             max_grad_norm=self.hp.max_grad_norm,
             tensorboard_log=self.hp.tensorboard_log_dir,
-            policy_kwargs={
-                "features_extractor_class": features_extractor_class,
-                "features_extractor_kwargs": features_extractor_kwargs,
-                "net_arch": [dict(pi=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim], vf=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim])] if self.hp.nn_model_type == 'Transformer' else [dict(pi=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size], vf=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size])],
-            },
+            policy_kwargs=policy_kwargs,
             verbose=1,
             device=self.device,
             seed=self.hp.seed,
