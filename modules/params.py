@@ -1,5 +1,5 @@
 import argparse
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Optional, Literal, List
 import os 
 
@@ -152,6 +152,10 @@ class Hyperparameters:
         default="total_assets", 
         metadata={"說明": "用於判斷最佳模型的指標。", "選項": ["total_assets", "sharpe_ratio", "profit_factor"]}
     )
+    rollout_length: int = field(default=2048, metadata={
+        "調整範圍": "[512, 4096]",
+        "說明": "每次 PPO 更新前收集的步數。"
+    })
     save_interval: int = field(default=100, metadata={
         "調整範圍": "[10, 500]",
         "說明": "模型保存的劇集間隔。"

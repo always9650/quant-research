@@ -95,7 +95,7 @@ class Trainer:
             self.env,
             learning_rate=self.hp.learning_rate,
             n_steps=self.hp.rollout_length,
-            batch_size=self.hp.ppo_mini_batch_size,
+            batch_size=self.hp.batch_size,
             n_epochs=self.hp.ppo_epochs,
             gamma=self.hp.ppo_gamma,
             gae_lambda=self.hp.ppo_gae_lambda,
@@ -428,7 +428,7 @@ if __name__ == "__main__":
             self.ppo_gamma = 0.99
             self.ppo_gae_lambda = 0.95
             self.ppo_epochs = 10
-            self.ppo_mini_batch_size = 64
+            self.batch_size = 64
             self.ppo_value_loss_coef = 0.5
             self.ppo_entropy_coef = 0.01
             self.num_episodes = 1000
