@@ -15,6 +15,9 @@ def parse_args():
     # 建立一個字典來儲存所有欄位的 metadata
     hp_metadata = {f.name: f.metadata for f in fields(Hyperparameters) if f.metadata}
 
+    parser.add_argument('--seed', type=int, default=hp.seed,
+                        help=hp_metadata["seed"]["說明"] + f" (預設: {hp.seed})")
+
     parser.add_argument('--enable_tqdm', action='store_true',
                         help="啟用tqdm。")
 

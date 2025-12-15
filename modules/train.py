@@ -40,8 +40,8 @@ class Trainer:
 
         # --- 1. 資料載入與預處理 ---
         train_datas, valid_datas, test_datas = self._prepare_all_data()
-        self.train_datas = train_datas, 
-        self.valid_datas = valid_datas,
+        self.train_datas = train_datas 
+        self.valid_datas = valid_datas
         self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
 
         # --- 2. 建立訓練和評估環境 ---
@@ -145,9 +145,7 @@ class Trainer:
         一次性載入、處理並分割所有股票數據。
         """
         data_loader = DataLoader(self.hp)
-        
-        
-        all_stock_files = {symbol: df for df, symbol in data_loader.load_stocks()}
+        all_stock_files = {symbol: df for df, symbol in data_loader.load_stocks(self.hp.symbols)}
         all_symbols = list(all_stock_files.keys())
         
         train_datas, valid_datas, test_datas = {}, {}, {}
@@ -158,9 +156,8 @@ class Trainer:
                 self.recorder.log_text(f"警告: 股票 {symbol} 數據為空，已跳過。")
                 continue
             
-            start = pd.to_datetime(start)
             train_end_date = pd.to_datetime(self.hp.train_end_date)
-            warmup_period = pd.Timedelta(warmup_period = 2 * max(self.window_sizes))
+            warmup_period = pd.Timedelta(days=2 * max(self.hp.window_sizes))
             valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
             test_start_date= pd.to_datetime(self.hp.test_start_date) 
             

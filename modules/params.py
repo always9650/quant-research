@@ -12,6 +12,7 @@ class Hyperparameters:
     
     # 系統運行模式
     mode: Literal["train", "evaluate"] = field(default="train", metadata={"說明": "系統運行模式：'train' 或 'evaluate'。"})
+    seed: Optional[int] = field(default=42, metadata={"說明": "設置隨機數種子以確保實驗的可重複性。"})
     evaluate_data: Literal['train', 'validate', 'test'] = field(default="train", metadata={
         "說明": "Evaluate 階段使用資料範圍：'train', 'validate', 'test'。"})
     # 訓練/評估數據參數
@@ -340,6 +341,7 @@ class Hyperparameters:
         從 argparse.Namespace 物件創建 Hyperparameters 實例。
         """
         return cls(
+            seed=args.seed,
             enable_tqdm = args.enable_tqdm,
             learning_rate=args.learning_rate,
             optimizer=args.optimizer,
@@ -565,6 +567,7 @@ if __name__ == "__main__":
     try:
         # 模擬 argparse.Namespace
         class MockArgs:
+            seed = 42
             learning_rate = 0.0002
             optimizer = "Adam"
             batch_size = 128
