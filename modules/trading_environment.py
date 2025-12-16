@@ -138,14 +138,12 @@ class TradingEnvironment(gym.Env):
 
     def _initialize_state_cache(self):
         """
-        初始化 _state_cache，用全零的觀測向量填充。
+        用真實數據初始化 _state_cache，填滿滑動窗口。
         """
-        # 清空現有的緩存
         self._state_cache.clear()
-        # 填充 slide_window 個全零的觀測向量，考慮市場特徵和時間特徵的總和
-        dummy_observation = np.zeros(self.total_feature_dim, dtype=np.float32)
-        for _ in range(self.slide_window):
-            self._state_cache.append(dummy_observation)
+        for i in range(self.slide_window):
+            observation = self._get_observation_at_step(i)
+            self._state_cache.append(observation)
 
     def reset(self, seed: Optional[int] = None, options: Optional[dict] = None) -> tuple[np.ndarray, dict]:
         """
@@ -158,6 +156,9 @@ class TradingEnvironment(gym.Env):
             raise ValueError("數據字典未設置或為空，無法重置環境。")
         
         self.current_data, symbol = self._select_data()
+
+        if len(self.current_data) < self.slide_window:
+            raise ValueError(f"數據長度 ({len(self.current_data)}) 小於滑動窗口 ({self.slide_window})。")
         
         # 更新 datetime 序列
         if isinstance(self.current_data.index, pd.DatetimeIndex):
@@ -169,14 +170,16 @@ class TradingEnvironment(gym.Env):
         self.broker_module.set_datetime_series(self.datetime)
 
         # 重置環境狀態
-        self.current_step = 0
         self.account_module.reset()
         self.done = False
-        self._initialize_state_cache()
         self.trade_log = []
         self.portfolio_value_history = []
+
+        # 用初始數據填充 state_cache 並設置起始點
+        self._initialize_state_cache()
+        self.current_step = self.slide_window
         
-        observation = self._get_observation()
+        observation = np.array(list(self._state_cache), dtype=np.float32)
         info = {"active_data_symbol": symbol}
 
         return observation, info
@@ -207,35 +210,36 @@ class TradingEnvironment(gym.Env):
             time_f.append(current_datetime.second / 59) # 0-59, 歸一化到 [0, 1]
         return np.array(time_f, dtype=np.float32) # 確保返回 float32 類型
 
+    def _get_observation_at_step(self, step_idx: int) -> np.ndarray:
+        """
+        為指定的時間步生成觀測向量，不修改狀態。
+        """
+        market_features = self.current_data.iloc[step_idx]
+        market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
+        market_features = market_features.values.astype(np.float32)
+        
+        time_features = self._get_time_features(step_idx)
+
+        return np.concatenate((market_features, time_features))
+
     def _get_observation(self) -> np.ndarray:
         """
-        根據當前時間步生成環境狀態。
+        根據當前時間步生成並更新滑動窗口狀態。
 
         Returns:
-            np.ndarray: 當前環境狀態。
+            np.ndarray: 當前環境狀態 (滑動窗口)。
         """
         if self.current_data is None or self.current_data.empty:
             raise ValueError("current_data 為空，請檢查 reset() 是否正確執行。")
 
-        if self.current_step >= len(self.current_data):
-            # 如果數據已經用完，返回一個表示結束的狀態（全零）
-            return np.zeros(self.observation_space.shape, dtype=np.float32)
-        market_features = self.current_data.iloc[self.current_step]
-        market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
-        # 提取市場特徵，確保不包含 Timestamp
-        # 假設 Timestamp 不在 _num_market_features 範圍內，或者在 set_data 時已處理
-        market_features = market_features.values.astype(np.float32)
-        
-        # 獲取時間特徵
-        time_features = self._get_time_features(self.current_step)
+        # 如果數據已經用完，保持緩存中的最後狀態
+        if self.current_step < len(self.current_data):
+            # 獲取當前時間步的觀測
+            current_step_observation = self._get_observation_at_step(self.current_step)
+            # 將當前觀測添加到滑動窗口緩存中
+            self._state_cache.append(current_step_observation)
 
-        # 將市場特徵和時間特徵進行拼接
-        current_step_observation = np.concatenate((market_features, time_features))
-
-        # 將當前觀測添加到滑動窗口緩存中
-        self._state_cache.append(current_step_observation)
-
-        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shapes
+        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shape
         return np.array(list(self._state_cache), dtype=np.float32)
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
