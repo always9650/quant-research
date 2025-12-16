@@ -129,8 +129,8 @@ class Hyperparameters:
         "調整範圍": "[1, 100]",
         "說明": "每隔多少次自我對弈迭代進行一次模型評估和潛在的模型保存。"
     })
-    total_timesteps: int = field(default=100000, metadata={
-        "調整範圍": "[10000, 1000000]",
+    total_timesteps: int = field(default=1e6, metadata={
+        "調整範圍": "[1e4, 1e7]",
         "說明": "訓練的總時間步數。"
     })
 
@@ -387,8 +387,8 @@ class Hyperparameters:
             raise ValueError("價值損失係數 (vf_coef) 必須在 0.1 到 1.0 之間。")
         if not (0.1 <= self.sampling_temperature <= 5.0):
             raise ValueError("採樣溫度 (sampling_temperature) 必須在 0.1 到 5.0 之間。")
-        if not (10000 <= self.total_timesteps <= 1000000):
-            raise ValueError("總時間步數 (total_timesteps) 必須在 10000 到 1000000 之間。")
+        if not (1e4 <= self.total_timesteps <= 1e7):
+            raise ValueError("總時間步數 (total_timesteps) 必須在 1e4 到 1e7 之間。")
         if not (10 <= self.save_interval <= 500):
             raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
