@@ -144,9 +144,9 @@ class Hyperparameters:
     checkpoint_dir: str = field(default="./saved_models/checkpoints", metadata={
         "說明": "檢查點保存的目錄。"
     })
-    checkpoint_interval: int = field(default=50, metadata={
-        "調整範圍": "[10, 200]",
-        "說明": "每隔多少個劇集保存一次檢查點。"
+    checkpoint_interval: int = field(default=1e4, metadata={
+        "調整範圍": "[10, 100000]",
+        "說明": "每隔多少個 timesteps 保存一次檢查點。"
     })
     metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor"] = field(
         default="total_assets", 
@@ -393,8 +393,8 @@ class Hyperparameters:
             raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
             raise ValueError("梯度裁剪最大範數必須在 0.1 到 1.0 之間。")
-        if not (10 <= self.checkpoint_interval <= 200):
-            raise ValueError("檢查點保存間隔必須在 10 到 200 之間。")
+        if not (10 <= self.checkpoint_interval <= 100000):
+            raise ValueError("檢查點保存間隔必須在 10 到 100000 之間。")
         if self.metric_for_best_model not in ["total_assets", "sharpe_ratio", "profit_factor"]:
             raise ValueError("用於判斷最佳模型的指標必須是 'total_assets', 'sharpe_ratio' 或 'profit_factor'。")
         if not (0.0001 <= self.trading_cost <= 0.001):

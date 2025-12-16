@@ -17,7 +17,8 @@ from modules.make_env import make_env
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
 from modules.performance_metrics import PerformanceMetrics
 from modules.recoder import Recoder
-from modules.callback import MultiEnvEvalCallback 
+from modules.callback import MultiEnvEvalCallback
+from stable_baselines3.common.callbacks import CheckpointCallback, CallbackList
 
 
 class Trainer:
@@ -139,6 +140,14 @@ class Trainer:
             render=False,
             verbose=1,
             performance_metrics = self.performance_metrics,
+        )
+        # 實例化 CheckpointCallback
+        self.checkpoint_callback = CheckpointCallback(
+            save_freq=self.hp.checkpoint_interval,
+            save_path=self.hp.checkpoint_dir,
+            name_prefix='rl_model',
+            save_replay_buffer=True,
+            save_vecnormalize=True,
         )
 
     def _prepare_all_data(self) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
@@ -299,9 +308,12 @@ class Trainer:
         
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
         
+        # 結合兩個回呼
+        callback = CallbackList([self.eval_callback, self.checkpoint_callback])
+        
         self.model.learn(
             total_timesteps=total_timesteps,
-            callback=self.eval_callback,  
+            callback=callback,
             log_interval=1,
             tb_log_name="PPO_Training",
             reset_num_timesteps=True,
