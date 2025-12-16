@@ -401,9 +401,9 @@ class Trainer:
                 self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
 
             # 獲取評估結果
-            current_trade_log = eval_one_env.get_attr("trade_log")[0]
-            current_portfolio_history = eval_one_env.get_attr("portfolio_value_history")[0]
-            current_dates = eval_one_env.get_attr("datetime")[0]
+            current_trade_log = eval_one_env.get_attr("trade_log")
+            current_portfolio_history = eval_one_env.get_attr("portfolio_value_history")
+            current_dates = eval_one_env.get_attr("datetime")
 
             self._calculate_and_log_evaluation_metrics(
                 training_episode=None, 
