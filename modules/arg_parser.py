@@ -205,7 +205,7 @@ def parse_args():
                         help="訓練模式儲存最佳模型資料夾。 (預設: ./saved_models)")
     parser.add_argument('--checkpoint_dir', type=str, default='saved_models/checkpoints/',
                         help="訓練模式定期儲存模型資料夾。 (預設: saved_models/checkpoints/)")
-    parser.add_argument('--checkpoint_interval', type=str, default=50,
+    parser.add_argument('--checkpoint_interval', type=str, default=hp.checkpoint_interval,
                         help="每隔多少個劇集保存一次檢查點。 (預設: 50)")
     parser.add_argument('--eval_num_episodes', type=int, default=1,
                         help="評估模式下運行的回合數。 (預設: 1)")
