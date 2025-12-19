@@ -167,12 +167,11 @@ class MultiEnvEvalCallback(EventCallback):
             
             def metric_collection_callback(local_vars, global_vars):
                 # This callback will be called after each episode in evaluate_policy
-                info = local_vars['info']
                 if local_vars['done']:
                     metrics = self.performance_metrics.calculate_metrics(
-                        trade_log=info.get('trade_log', []),
-                        portfolio_value_history=info.get('portfolio_value_history', []),
-                        dates=info.get('datetime', pd.Series(dtype='datetime64[ns]'))
+                        trade_log=local_vars['env'].get_attr('trade_log', []),
+                        portfolio_value_history=local_vars['env'].get_attr('portfolio_value_history', []),
+                        dates=local_vars['env'].get_attr('datetime')
                     )
                     episode_metrics.append(metrics)
 
