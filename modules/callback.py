@@ -168,12 +168,20 @@ class MultiEnvEvalCallback(EventCallback):
             def metric_collection_callback(local_vars, global_vars):
                 # This callback will be called after each episode in evaluate_policy
                 if local_vars['done']:
-                    metrics = self.performance_metrics.calculate_metrics(
-                        trade_log=local_vars['env'].get_attr('trade_log', []),
-                        portfolio_value_history=local_vars['env'].get_attr('portfolio_value_history', []),
-                        dates=local_vars['env'].get_attr('datetime')
-                    )
-                    episode_metrics.append(metrics)
+                    # 當 episode 結束時，從 info 字典中獲取最終數據
+                    # VecEnv 會將 info 字典包裝在一個列表中
+                    final_info = local_vars['info'][0]
+                    trade_log = final_info.get('final_trade_log', [])
+                    portfolio_value_history = final_info.get('final_portfolio_value_history', [])
+                    dates = final_info.get('final_dates', None)
+
+                    if trade_log and portfolio_value_history and dates is not None:
+                        metrics = self.performance_metrics.calculate_metrics(
+                            trade_log=trade_log,
+                            portfolio_value_history=portfolio_value_history,
+                            dates=dates
+                        )
+                        episode_metrics.append(metrics)
 
             evaluate_policy(
                 self.model,

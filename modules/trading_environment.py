@@ -374,6 +374,12 @@ class TradingEnvironment(gym.Env):
         # 記錄投資組合價值歷史
         self.portfolio_value_history.append(info["total_assets"])
 
+        # 當 episode 結束時，將最終日誌添加到 info 字典中
+        if terminated or truncated:
+            info["final_trade_log"] = self.trade_log
+            info["final_portfolio_value_history"] = self.portfolio_value_history
+            info["final_dates"] = self.datetime
+
         return new_state, reward, terminated, truncated, info
 
     def _is_complete_trade(self, previous_position: float, current_position: float) -> int:
