@@ -424,7 +424,7 @@ class Hyperparameters:
             raise ValueError("MACD 交叉信號獎勵權重必須在 0.0 到 1.0 之間。")
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
             raise ValueError(f"專家規則 JSON 檔案 '{self.expert_rules_json_path}' 不存在。")
-        if not (0.1 <= self.expert_reward_weight_trade_profit <= 5.0):
+        if not (0 <= self.expert_reward_weight_trade_profit <= 5.0):
             raise ValueError("交易盈虧因子獎勵權重必須在 0.1 到 5.0 之間。")
         if not (0.0 <= self.expert_reward_hold_incentive <= 0.1):
             raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")

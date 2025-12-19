@@ -170,10 +170,10 @@ class MultiEnvEvalCallback(EventCallback):
                 if local_vars['done']:
                     # 當 episode 結束時，從 info 字典中獲取最終數據
                     # VecEnv 會將 info 字典包裝在一個列表中
-                    final_info = local_vars['info'][0]
-                    trade_log = final_info.get('final_trade_log', [])
-                    portfolio_value_history = final_info.get('final_portfolio_value_history', [])
-                    dates = final_info.get('final_dates', None)
+                    info = local_vars['info']
+                    trade_log = info.get('final_trade_log', [])
+                    portfolio_value_history = info.get('final_portfolio_value_history', [])
+                    dates = info.get('final_dates', None)
 
                     if trade_log and portfolio_value_history and dates is not None:
                         metrics = self.performance_metrics.calculate_metrics(
