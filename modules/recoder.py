@@ -25,17 +25,8 @@ class Recoder:
         self.csv_file = None
         self.csv_writer = None
         self.log_dir = os.path.join(hyperparameters.tensorboard_log_dir, f"{timestamp}")
-
-        if self.enable_tensorboard:
-            os.makedirs(self.log_dir, exist_ok=True)
-            self.writer = SummaryWriter(log_dir=self.log_dir)
-            print(f"TensorBoard 日誌將寫入到: {os.path.abspath(self.log_dir)}")
-
-        if self.csv_path:
-            os.makedirs(os.path.dirname(self.csv_path), exist_ok=True)
-            self.csv_file = open(self.csv_path, 'w', newline='')
-            self.csv_writer = csv.writer(self.csv_file)
-            print(f"CSV 數據將寫入到: {os.path.abspath(self.csv_path)}")
+        self.is_exist_tbpath = False
+        self.is_exist_csvpath = False
 
     def log_scaler(self, tag: str, scalar_value: float, global_step: Optional[int] = None, write_type: Literal["scalar", "scalars"] = "scalar", tag_scalar_dict: Optional[dict] = None):
         """
@@ -48,6 +39,12 @@ class Recoder:
             write_type (Literal["scalar", "scalars"]): 寫入類型，'scalar' 記錄單一數值，'scalars' 記錄多個數值。
             tag_scalar_dict (dict, optional): 包含多個標籤和數值的字典 (僅當 write_type='scalars' 時使用)。
         """
+        if self.enable_tensorboard and not self.is_exist_tbpath:
+            os.makedirs(self.log_dir, exist_ok=True)
+            self.is_exist_tbpath = True
+            self.writer = SummaryWriter(log_dir=self.log_dir)
+            print(f"TensorBoard 日誌將寫入到: {os.path.abspath(self.log_dir)}")
+
         if self.enable_tensorboard:
             if write_type == "scalar":
                 self.writer.add_scalar(tag, scalar_value, global_step)
@@ -77,6 +74,13 @@ class Recoder:
         """
         記錄一行數據到 CSV 檔案。
         """
+        if self.csv_path and not self.is_exist_csvpath:
+            os.makedirs(os.path.dirname(self.csv_path), exist_ok=True)
+            self.is_exist_csvpath = True
+            self.csv_file = open(self.csv_path, 'w', newline='')
+            self.csv_writer = csv.writer(self.csv_file)
+            print(f"CSV 數據將寫入到: {os.path.abspath(self.csv_path)}")
+
         if self.csv_writer:
             if header and self.csv_file.tell() == 0:
                 self.csv_writer.writerow(header)
