@@ -80,4 +80,4 @@
 - What seemed to help:
 - What likely hurt:
 - Hypothesis for next run:
-
+  - Command: `python main.py --gamma <float> --gae_lambda <float> --learning_rate <float>`
