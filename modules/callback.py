@@ -54,6 +54,7 @@ class MultiEnvEvalCallback(EventCallback):
         verbose: int = 1,
         warn: bool = True,
         performance_metrics: Any = None,
+        log_expert_rewards: bool = False
     ):
         super().__init__(callback_after_eval, verbose=verbose)
 
@@ -65,6 +66,7 @@ class MultiEnvEvalCallback(EventCallback):
         self.deterministic = deterministic
         self.render = render
         self.warn = warn
+        self.log_expert_rewards = log_expert_rewards
 
         # Convert to VecEnv for consistency
         if not isinstance(eval_env, VecEnv):
@@ -202,7 +204,8 @@ class MultiEnvEvalCallback(EventCallback):
             return
 
         # --- Log aggregated metrics ---
-        self._log_aggregated_metrics(all_metrics, tag)
+        if self.log_expert_rewards:
+            self._log_aggregated_metrics(all_metrics, tag)
     
     def _log_aggregated_metrics(self, all_metrics: List[Dict[str, float]], tag: str):
         """

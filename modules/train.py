@@ -140,6 +140,7 @@ class Trainer:
             render=False,
             verbose=1,
             performance_metrics = self.performance_metrics,
+            log_expert_rewards = self.hp.log_expert_rewards
         )
         # 實例化 CheckpointCallback
         self.checkpoint_callback = CheckpointCallback(
@@ -271,8 +272,7 @@ class Trainer:
             merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
             
             if self.hp.log_expert_rewards and \
-               accumulated_expert_rewards is not None and \
-               self.hp.log_expert_rewards:
+               accumulated_expert_rewards is not None:
                 
                 expert_rewards_df = pd.DataFrame(accumulated_expert_rewards)
                 # Assuming the length matches, otherwise need more sophisticated merging
