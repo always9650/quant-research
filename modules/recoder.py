@@ -60,6 +60,12 @@ class Recoder:
             values (Any): 要記錄的數值序列 (例如 list, np.array)。
             global_step (int, optional): 全局步數。
         """
+        if self.enable_tensorboard and not self.is_exist_tbpath:
+            os.makedirs(self.log_dir, exist_ok=True)
+            self.is_exist_tbpath = True
+            self.writer = SummaryWriter(log_dir=self.log_dir)
+            print(f"TensorBoard 日誌將寫入到: {os.path.abspath(self.log_dir)}")
+
         if self.enable_tensorboard:
             self.writer.add_histogram(tag, values, global_step)
 
@@ -91,10 +97,10 @@ class Recoder:
         """
         關閉所有記錄器。
         """
-        if self.enable_tensorboard:
+        if self.enable_tensorboard and self.is_exist_tbpath:
             self.writer.close()
             print("TensorBoard writer 已關閉。")
-        if self.csv_file:
+        if self.csv_file and self.is_exist_csvpath:
             self.csv_file.close()
             print("CSV 檔案已關閉。")
 
