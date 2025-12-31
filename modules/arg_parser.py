@@ -78,7 +78,7 @@ def parse_args():
                         help=hp_metadata["experiment_name"]["說明"] + f" (預設: {hp.experiment_name})")
     parser.add_argument('--evaluation_interval', type=int, default=hp.evaluation_interval,
                         help=hp_metadata["evaluation_interval"]["說明"] + f" (預設: {hp.evaluation_interval})")
-    parser.add_argument('--total_timesteps', type=int, default=hp.total_timesteps,
+    parser.add_argument('--total_timesteps', type=float, default=hp.total_timesteps,
                         help=hp_metadata["total_timesteps"]["說明"] + f" (預設: {hp.total_timesteps})")
     parser.add_argument('--save_interval', type=int, default=hp.save_interval,
                         help=hp_metadata["save_interval"]["說明"] + f" (預設: {hp.save_interval})")
