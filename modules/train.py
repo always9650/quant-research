@@ -130,26 +130,28 @@ class Trainer:
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
         # 初始化新的 MultiEnvEvalCallback
-        self.eval_callback = MultiEnvEvalCallback(
-            eval_env=self.eval_env,
-            train_env=self.env,
-            best_model_save_path=self.hp.model_dir,
-            log_path=self.hp.log_dir,
-            eval_freq=self.hp.evaluation_interval * self.hp.rollout_length,
-            deterministic=True,
-            render=False,
-            verbose=1,
-            performance_metrics = self.performance_metrics,
-            log_expert_rewards = self.hp.log_expert_rewards
-        )
-        # 實例化 CheckpointCallback
-        self.checkpoint_callback = CheckpointCallback(
-            save_freq=self.hp.checkpoint_interval,
-            save_path=self.hp.checkpoint_dir,
-            name_prefix='rl_model',
-            save_replay_buffer=True,
-            save_vecnormalize=True,
-        )
+        if self.hp.mode == 'train':
+            # 初始化新的 MultiEnvEvalCallback
+            self.eval_callback = MultiEnvEvalCallback(
+                eval_env=self.eval_env,
+                train_env=self.env,
+                best_model_save_path=self.hp.model_dir,
+                log_path=self.hp.log_dir,
+                eval_freq=self.hp.evaluation_interval * self.hp.rollout_length,
+                deterministic=True,
+                render=False,
+                verbose=1,
+                performance_metrics = self.performance_metrics,
+                log_expert_rewards = self.hp.log_expert_rewards
+            )
+            # 實例化 CheckpointCallback
+            self.checkpoint_callback = CheckpointCallback(
+                save_freq=self.hp.checkpoint_interval,
+                save_path=self.hp.checkpoint_dir,
+                name_prefix='rl_model',
+                save_replay_buffer=True,
+                save_vecnormalize=True,
+            )
 
     def _prepare_all_data(self) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
         """
@@ -308,8 +310,12 @@ class Trainer:
         
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
         
-        # 結合兩個回呼
-        callback = CallbackList([self.eval_callback, self.checkpoint_callback])
+        # 根據設定建立回呼列表
+        callbacks = [self.eval_callback]
+        if self.hp.enable_checkpoint:
+            callbacks.append(self.checkpoint_callback)
+        
+        callback = CallbackList(callbacks)
         
         self.model.learn(
             total_timesteps=total_timesteps,
