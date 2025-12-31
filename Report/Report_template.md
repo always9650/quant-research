@@ -17,7 +17,6 @@
 ---
 
 ## 2. Version & Environment
-- Git commit:
 - Git tag:
 - Branch:
 - Framework / Version:
@@ -25,16 +24,25 @@
 
 ---
 
-## 3. Change Summary
-> 與上一輪相比「改了什麼」
+## 3. Params
 
-| Item | Before | After |
-|-----|-------|------|
-| learning_rate | | |
-| n_steps | | |
-| batch_size | | |
-| ent_coef | | |
-| others | | |
+
+| Item                 | value |
+|----------------------|-------|
+| Seed                 |       |
+| learning_rate        |       |
+| n_steps              |       |
+| batch_size           |       |
+| gamma                |       |
+| gae_lambda           |       |
+| clip_range           |       |
+| ent_coef             |       |
+| vf_coef              |       |
+| max_grad_norm        |       |
+| sampling_temperature |       |
+| total_timesteps      |       |
+| rollout_length       |       |
+
 
 ---
 
@@ -50,12 +58,20 @@
 ## 5. Key Metrics (Result)
 > 填最重要的，不追求完整
 
-| Metric | Value |
-|------|------|
-| Mean episode reward | |
-| Reward std | |
-| Explained variance | |
-| Episode length | |
+| Metric                     | Value |
+|----------------------------|-------|
+| Mean episode reward        |       |
+| Reward std                 |       |
+| Explained variance         |       |
+| Episode length             |       |
+| Train/Clip Fraction        |       |
+| Train/Clip Range           |       |
+| Train/Entropy Loss         |       |
+| Train/Explained Variance   |       |
+| Train/Learning Rate        |       |
+| Train/Loss                 |       |
+| Train/Policy Gradient Loss |       |
+| Train/Value loss           |       |
 
 ---
 
@@ -80,4 +96,5 @@
 - What seemed to help:
 - What likely hurt:
 - Hypothesis for next run:
+  > 提供以下格式，以方便執行程式碼
   - Command: `python main.py --gamma <float> --gae_lambda <float> --learning_rate <float>`
