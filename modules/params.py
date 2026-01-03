@@ -28,7 +28,7 @@ class Hyperparameters:
 
     # 神經網路訓練參數
     learning_rate: float = field(default=0.0003, metadata={
-        "調整範圍": "[1e-5, 1e-2]",
+        "調整範圍": "[1e-8, 1e-2]",
         "說明": "神經網路訓練的初始學習率。"
     })
     nn_layers: int = field(default=10, metadata={
@@ -344,8 +344,8 @@ class Hyperparameters:
             raise ValueError("股票代碼列表不能為空。")
         if not (1 <= self.evaluation_interval <= 100):
             raise ValueError("評估間隔必須在 1 到 100 之間。")
-        if not (1e-5 <= self.learning_rate <= 1e-2):
-            raise ValueError("學習率必須在 1e-5 到 1e-2 之間。")
+        if not (1e-8 <= self.learning_rate <= 1e-2):
+            raise ValueError("學習率必須在 1e-8 到 1e-2 之間。")
         if not (32 <= self.batch_size <= 256):
             raise ValueError("批次大小必須在 32 到 256 之間。")
         if not (5 <= self.nn_layers <= 20):
