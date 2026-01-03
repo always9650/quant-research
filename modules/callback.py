@@ -246,7 +246,14 @@ class MultiEnvEvalCallback(EventCallback):
                 print(f"New best model found for tag '{tag}'!")
             self.best_mean_reward = primary_metric_mean
             if self.best_model_save_path is not None:
-                save_path = os.path.join(self.best_model_save_path, "best_model")
+                # From the logger, get the saved name of tensorboard
+                tensorboard_log_dir = self.logger.get_dir()
+                tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
+                
+                # Create a new file name
+                model_filename = f"Best_model_{tensorboard_name}_Sharpe_Ratio_{primary_metric_mean:.3f}"
+                save_path = os.path.join(self.best_model_save_path, model_filename)
+
                 self.model.save(save_path)
                 if self.verbose > 0:
                     print(f"Saving new best model to {save_path}.zip")
