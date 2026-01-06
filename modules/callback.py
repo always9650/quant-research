@@ -54,7 +54,7 @@ class MultiEnvEvalCallback(EventCallback):
         self.callback_on_new_best = callback_on_new_best
         self.n_eval_episodes = n_eval_episodes
         self.hp = hp
-        self.eval_freq = self.hp.evaluation_interval * self.hp.rollout_length,
+        self.eval_freq = self.hp.evaluation_interval * self.hp.rollout_length
         self.best_metric_value = -np.inf
         self.last_mean_reward = -np.inf
         self.deterministic = deterministic
