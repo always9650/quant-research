@@ -70,8 +70,6 @@ def parse_args():
                         help=hp_metadata["vf_coef"]["說明"] + f" (預設: {hp.vf_coef})")
     parser.add_argument('--max_grad_norm', type=float, default=hp.max_grad_norm,
                         help=hp_metadata["max_grad_norm"]["說明"] + f" (預設: {hp.max_grad_norm})")
-    parser.add_argument('--sampling_temperature', type=float, default=hp.sampling_temperature,
-                        help=hp_metadata["sampling_temperature"]["說明"] + f" (預設: {hp.sampling_temperature})")
 
     # 訓練日誌與保存參數
     parser.add_argument('--experiment_name', type=str, default=hp.experiment_name,
@@ -80,8 +78,6 @@ def parse_args():
                         help=hp_metadata["evaluation_interval"]["說明"] + f" (預設: {hp.evaluation_interval})")
     parser.add_argument('--total_timesteps', type=float, default=hp.total_timesteps,
                         help=hp_metadata["total_timesteps"]["說明"] + f" (預設: {hp.total_timesteps})")
-    parser.add_argument('--save_interval', type=int, default=hp.save_interval,
-                        help=hp_metadata["save_interval"]["說明"] + f" (預設: {hp.save_interval})")
     parser.add_argument('--log_dir', type=str, default=hp.log_dir,
                         help=hp_metadata["log_dir"]["說明"] + f" (預設: {hp.log_dir})")
     parser.add_argument('--tensorboard_log_dir', type=str, default=hp.tensorboard_log_dir,
@@ -92,15 +88,9 @@ def parse_args():
                         help=hp_metadata["trading_cost"]["說明"] + f" (預設: {hp.trading_cost})")
     parser.add_argument('--slippage_rate', type=float, default=hp.slippage_rate,
                         help=hp_metadata["slippage_rate"]["說明"] + f" (預設: {hp.slippage_rate})")
-    parser.add_argument('--n_step_features', type=int, default=hp.n_step_features,
-                        help=hp_metadata["n_step_features"]["說明"] + f" (預設: {hp.n_step_features})")
-    parser.add_argument('--look_back_window', type=int, default=hp.look_back_window,
-                        help=hp_metadata["look_back_window"]["說明"] + f" (預設: {hp.look_back_window})")
     parser.add_argument('--complete_trade_type', type=str, default=hp.complete_trade_type,
                         choices=["buy_then_sell", "buy_sell_or_sell_buy"],
                         help=hp_metadata["complete_trade_type"]["說明"] + f" (預設: {hp.complete_trade_type})")
-    parser.add_argument('--n_step', type=int, default=hp.n_step,
-                        help=hp_metadata["n_step"]["說明"] + f" (預設: {hp.n_step})")
     parser.add_argument('--num_action_space', type=int, default=hp.num_action_space,
                         choices=[2, 3],
                         help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")
@@ -230,4 +220,3 @@ if __name__ == "__main__":
     print(f"  window_sizes: {args.window_sizes}")
     print(f"  normalize_method: {args.normalize_method}")
     print(f"  slide_window: {args.slide_window}")
-    print(f"  sampling_temperature: {args.sampling_temperature}")

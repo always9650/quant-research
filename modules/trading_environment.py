@@ -20,8 +20,7 @@ class TradingEnvironment(gym.Env):
                  hp,
                  initial_balance: float = 100000,
                  has_hour_minute_features: bool = False,
-                 has_second_features: bool = False, 
-                 look_back_window: int = 30,
+                 has_second_features: bool = False,
                  slide_window: int = 1, 
                  mode: str = "train",
                  datas: Optional[Dict[str, pd.DataFrame]] = None,
@@ -43,7 +42,6 @@ class TradingEnvironment(gym.Env):
             initial_balance (float): 初始帳戶餘額。
             has_hour_minute_features (bool): 是否包含時/分特徵。
             has_second_features (bool): 是否包含秒特徵。
-            look_back_window (int): 觀察窗口大小。
             slide_window (int): 滑動窗口大小。
             mode (str): 環境模式 ("train" 或 "evaluate")。
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
@@ -70,7 +68,6 @@ class TradingEnvironment(gym.Env):
         self.action_space = spaces.Discrete(3) # 假設動作為 0, 1, 2
 
         self.initial_balance = initial_balance
-        self.look_back_window = look_back_window
         self.mode = mode
         self.buy = buy 
         self.sell = sell
@@ -87,7 +84,7 @@ class TradingEnvironment(gym.Env):
         self.current_step = 0
         self.state = None
         self.done = False
-        self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) # 儲存 n_step 狀態的緩存
+        self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) 
         self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
         self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
         self._processed_eval_data_cache: Dict[str, pd.DataFrame] = {} # 用於緩存已處理的評估數據

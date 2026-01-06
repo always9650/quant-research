@@ -116,11 +116,6 @@ class Hyperparameters:
         "調整範圍": "[0.1, 1.0]",
         "說明": "梯度裁剪的最大範數。"
     })
-    sampling_temperature: float = field(default=1.0, metadata={
-        "調整範圍": "[0.1, 5.0]",
-        "說明": "動作採樣的溫度參數。大於 1.0 會增加探索，小於 1.0 會減少探索。"
-    })
-
     # 訓練日誌與保存參數
     experiment_name: str = field(default="training", metadata={
         "說明": "TensorBoard 日誌和模型保存的實驗名稱。"
@@ -156,10 +151,6 @@ class Hyperparameters:
         "調整範圍": "[512, 4096]",
         "說明": "每次 PPO 更新前收集的步數。"
     })
-    save_interval: int = field(default=100, metadata={
-        "調整範圍": "[10, 500]",
-        "說明": "模型保存的劇集間隔。"
-    })
     log_dir: str = field(default="logs/train", metadata={
         "說明": "訓練日誌的目錄。"
     })
@@ -182,20 +173,8 @@ class Hyperparameters:
         "調整範圍": "[0.0001, 0.0005]",
         "說明": "模擬交易中的滑點百分比。"
     })
-    n_step_features: int = field(default=7, metadata={
-        "調整範圍": "[1, 60]",
-        "說明": "在 get_state 函數中，用於狀態特徵的歷史步數。"
-    })
-    look_back_window: int = field(default=30, metadata={
-        "調整範圍": "[1, 120]",
-        "說明": "回溯窗口大小，用於觀察歷史數據。"
-    })
     complete_trade_type: Literal["buy_then_sell", "buy_sell_or_sell_buy"] = field(default="buy_then_sell", metadata={
         "說明": "完成交易的類型：'buy_then_sell' 表示必須先買後賣，'buy_sell_or_sell_buy' 表示買賣順序不限。"
-    })
-    n_step: int = field(default=7, metadata={
-        "調整範圍": "[1, 60]",
-        "說明": "Transformer 模型輸入的時間步長 (序列長度)。"
     })
     has_hour_minute_features: bool = field(default=False, metadata={
         "說明": "是否包含小時和分鐘特徵。"
@@ -385,12 +364,8 @@ class Hyperparameters:
             raise ValueError("熵正則化係數 (ent_coef) 必須在 0.0 到 0.5 之間。")
         if not (0.1 <= self.vf_coef <= 1.0):
             raise ValueError("價值損失係數 (vf_coef) 必須在 0.1 到 1.0 之間。")
-        if not (0.1 <= self.sampling_temperature <= 5.0):
-            raise ValueError("採樣溫度 (sampling_temperature) 必須在 0.1 到 5.0 之間。")
         if not (1e4 <= self.total_timesteps <= 1e7):
             raise ValueError("總時間步數 (total_timesteps) 必須在 1e4 到 1e7 之間。")
-        if not (10 <= self.save_interval <= 500):
-            raise ValueError("模型保存間隔必須在 10 到 500 之間。")
         if not (0.1 <= self.max_grad_norm <= 1.0):
             raise ValueError("梯度裁剪最大範數必須在 0.1 到 1.0 之間。")
         if not (10 <= self.checkpoint_interval <= 100000):
@@ -401,10 +376,6 @@ class Hyperparameters:
             raise ValueError("交易成本必須在 0.0001 到 0.001 之間。")
         if not (0.0001 <= self.slippage_rate <= 0.0005):
             raise ValueError("滑點率必須在 0.0001 到 0.0005 之間。")
-        if not (1 <= self.n_step_features <= 60):
-            raise ValueError("歷史步數必須在 1 到 60 之間。")
-        if not (1 <= self.look_back_window <= 120):
-            raise ValueError("回溯窗口大小必須在 1 到 120 之間。")
         if self.crypto_freq not in ["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"]:
             raise ValueError("加密貨幣 K 線頻率必須是 '1MIN', '5MIN', '15MIN', '1HOUR', '1DAY' 或 '1WEEK'。")
         if self.settlement_times is not None:
@@ -440,8 +411,6 @@ class Hyperparameters:
         if not (1.0 <= self.leverage <= 100.0):
             raise ValueError("槓桿倍數必須在 1.0 到 100.0 之間。")
         # 新增 n_step 和 feature_dim 的驗證
-        if not (1 <= self.n_step <= 60):
-            raise ValueError("時間步長 (n_step) 必須在 1 到 60 之間。")
         if not (0.0 <= self.margin_ratio <= 1.0):
             raise ValueError("保證金比例 (margin_ratio) 必須在 0.0 到 1.0 之間。")
         if not (self.annual_risk_free_rate >= 0.0):

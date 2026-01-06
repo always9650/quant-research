@@ -39,7 +39,6 @@
 | ent_coef             |       |
 | vf_coef              |       |
 | max_grad_norm        |       |
-| sampling_temperature |       |
 | total_timesteps      |       |
 | rollout_length       |       |
 
