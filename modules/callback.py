@@ -21,17 +21,12 @@ class MultiEnvEvalCallback(EventCallback):
 
       When using multiple environments, each call to ``env.step()``
       will effectively correspond to ``n_envs`` steps.
-      To account for that, you can use ``eval_freq = max(eval_freq // n_envs, 1)``
 
     :param eval_env: The environment used for initialization
     :param callback_on_new_best: Callback to trigger
         when there is a new best model according to the ``mean_reward``
     :param callback_after_eval: Callback to trigger after every evaluation
     :param n_eval_episodes: The number of episodes to test the agent
-    :param eval_freq: Evaluate the agent every ``eval_freq`` call of the callback.
-    :param log_path: Path to a folder where the evaluations are saved
-    :param best_model_save_path: Path to a folder where the best model
-        according to the main evaluation metric (defined in `_log_metrics`) is saved.
     :param deterministic: Whether the evaluation should
         use a stochastic or deterministic policy.
     :param render: Whether to render the environment during evaluation
@@ -44,30 +39,28 @@ class MultiEnvEvalCallback(EventCallback):
         self,
         eval_env: Union[gym.Env, VecEnv],
         train_env: Union[gym.Env, VecEnv],
+        hp: Any = None,
         callback_on_new_best: Optional[BaseCallback] = None,
         callback_after_eval: Optional[BaseCallback] = None,
         n_eval_episodes: int = 5,
-        eval_freq: int = 10000,
-        log_path: Optional[str] = None,
-        best_model_save_path: Optional[str] = None,
         deterministic: bool = True,
         render: bool = False,
         verbose: int = 1,
         warn: bool = True,
         performance_metrics: Any = None,
-        log_expert_rewards: bool = False
     ):
         super().__init__(callback_after_eval, verbose=verbose)
 
         self.callback_on_new_best = callback_on_new_best
         self.n_eval_episodes = n_eval_episodes
-        self.eval_freq = eval_freq
-        self.best_mean_reward = -np.inf
+        self.hp = hp
+        self.eval_freq = self.hp.evaluation_interval * self.hp.rollout_length,
+        self.best_metric_value = -np.inf
         self.last_mean_reward = -np.inf
         self.deterministic = deterministic
         self.render = render
         self.warn = warn
-        self.log_expert_rewards = log_expert_rewards
+        self.log_expert_rewards = self.hp.log_expert_rewards
 
         # Convert to VecEnv for consistency
         if not isinstance(eval_env, VecEnv):
@@ -77,9 +70,9 @@ class MultiEnvEvalCallback(EventCallback):
 
         self.eval_env = eval_env
         self.train_env = train_env # Store train_env as well
-        self.best_model_save_path = best_model_save_path
+        self.best_model_save_path = self.hp.model_dir
         # Logs will be written in ``evaluations.npz``
-        self.log_path = log_path
+        self.log_path = self.hp.log_dir
         self.evaluations_results = []
         self.evaluations_timesteps = []
         self.evaluations_length = []
@@ -238,28 +231,39 @@ class MultiEnvEvalCallback(EventCallback):
             if self.verbose > 0:
                 print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
 
-        # --- Save best model based on a primary metric (e.g., mean Sharpe Ratio) ---
-        primary_metric_mean = np.mean(aggregated_metrics.get('Sharpe Ratio', [-np.inf]))
+        # --- Save best model based on a primary metric ---
+        # Map from Hyperparameters to the keys used in aggregated_metrics
+        metric_mapping = {
+            "sharpe_ratio": "Sharpe Ratio",
+            "total_assets": "Total Assets",
+            "profit_factor": "profit_factor"
+        }
+
+        primary_metric_name_hp = self.hp.metric_for_best_model if self.hp else 'sharpe_ratio'
+        primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
+        
+        primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
         
         # Store the latest metric for the pruning callback
         if 'valid' in tag:
             self.latest_eval_metric = primary_metric_mean
             
         if self.verbose > 0:
-            print(f"Current mean Sharpe Ratio: {primary_metric_mean:.3f}")
-            print(f"Best mean Sharpe Ratio: {self.best_mean_reward:.3f}")
+            print(f"Current mean {primary_metric_key}: {primary_metric_mean:.3f}")
+            print(f"Best mean {primary_metric_key}: {self.best_metric_value:.3f}")
 
-        if primary_metric_mean > self.best_mean_reward:
+        if primary_metric_mean > self.best_metric_value:
             if self.verbose > 0:
                 print(f"New best model found for tag '{tag}'!")
-            self.best_mean_reward = primary_metric_mean
+            self.best_metric_value = primary_metric_mean
             if self.best_model_save_path is not None:
                 # From the logger, get the saved name of tensorboard
                 tensorboard_log_dir = self.logger.get_dir()
                 tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
                 
-                # Create a new file name
-                model_filename = f"Best_model_{tensorboard_name}_Sharpe_Ratio_{primary_metric_mean:.3f}"
+                # Create a new file name, replacing spaces with underscores for the metric key
+                metric_filename_key = primary_metric_key.replace(' ', '_')
+                model_filename = f"Best_model_{tensorboard_name}_{metric_filename_key}_{primary_metric_mean:.3f}"
                 save_path = os.path.join(self.best_model_save_path, model_filename)
 
                 self.model.save(save_path)

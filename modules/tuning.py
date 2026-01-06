@@ -4,7 +4,7 @@ from stable_baselines3.common.callbacks import CallbackList
 
 from modules.train import Trainer
 from modules.params import Hyperparameters
-from modules.callback import MultiEnvEvalCallback, OptunaPruningCallback
+from modules.callback import OptunaPruningCallback
 
 def objective(trial: optuna.Trial, args) -> float:
     """
@@ -60,5 +60,5 @@ def objective(trial: optuna.Trial, args) -> float:
         return -1.0 # 返回一個差的分數
 
     # 7. 從 Callback 獲取最佳分數並返回
-    best_score = eval_callback.best_mean_reward
+    best_score = eval_callback.best_metric_value
     return best_score if best_score > -float('inf') else -1.0

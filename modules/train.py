@@ -136,14 +136,11 @@ class Trainer:
             self.eval_callback = MultiEnvEvalCallback(
                 eval_env=self.eval_env,
                 train_env=self.env,
-                best_model_save_path=self.hp.model_dir,
-                log_path=self.hp.log_dir,
-                eval_freq=self.hp.evaluation_interval * self.hp.rollout_length,
+                hp=self.hp,
                 deterministic=True,
                 render=False,
                 verbose=1,
                 performance_metrics = self.performance_metrics,
-                log_expert_rewards = self.hp.log_expert_rewards
             )
             # 實例化 CheckpointCallback
             self.checkpoint_callback = CheckpointCallback(

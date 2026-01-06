@@ -123,7 +123,7 @@ def main():
                     trainer.train() # 這裡使用標準的 train 方法
                     
                     # 從 trainer 的 callback 中獲取分數
-                    final_score = trainer.callback.best_mean_reward if hasattr(trainer.callback, 'best_mean_reward') else -1.0
+                    final_score = trainer.eval_callback.best_metric_value if hasattr(trainer, "eval_callback") else -1.0
                     seed_scores.append(final_score)
                     print(f"  種子 {seed+1} 的分數: {final_score:.4f}")
 
