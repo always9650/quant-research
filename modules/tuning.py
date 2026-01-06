@@ -49,7 +49,7 @@ def objective(trial: optuna.Trial, args) -> float:
 
     try:
         # 6. 執行訓練
-        trainer.learn(total_timesteps=hp.total_timesteps, callback=callback_list)
+        trainer.model.learn(total_timesteps=hp.total_timesteps, callback=callback_list)
     except optuna.exceptions.TrialPruned as e:
         # 處理剪枝
         print(e)
