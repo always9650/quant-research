@@ -110,7 +110,7 @@ class Trainer:
             ent_coef=self.hp.ent_coef,
             vf_coef=self.hp.vf_coef,
             max_grad_norm=self.hp.max_grad_norm,
-            tensorboard_log=self.hp.log_path, # 使用 hp.log_path 以支援 tuning
+            tensorboard_log=self.hp.tensorboard_log_dir,
             policy_kwargs=policy_kwargs,
             verbose=1,
             device=self.device,

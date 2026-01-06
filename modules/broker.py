@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd 
-from datetime import datetime
-from typing import Dict, Any, Tuple, List, Literal, Optional, Union
+from typing import Tuple, Union
 
 from modules.account import AccountManager
 from modules.trading_rules import TradingRules
