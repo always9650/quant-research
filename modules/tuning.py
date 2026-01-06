@@ -19,10 +19,11 @@ def objective(trial: optuna.Trial, args) -> float:
     """
     # 1. 建議超參數
     suggested_params = {
-        'learning_rate': trial.suggest_float('learning_rate', 1e-5, 1e-3, log=True),
+        'learning_rate': trial.suggest_float('learning_rate', 1e-6, 1e-5, log=True),
         'gamma': trial.suggest_float('gamma', 0.9, 0.9999),
-        'gae_lambda': trial.suggest_float('gae_lambda', 0.9, 1.0),
-        'ent_coef': trial.suggest_float('ent_coef', 0.0, 0.1),
+        'gae_lambda': trial.suggest_float('gae_lambda', 0.9, 0.99),
+        'ent_coef': trial.suggest_float('ent_coef', 0.01, 0.1),
+        'clip_range': trial.suggest_float('clip_range', 0.1, 0.2),
     }
 
     # 2. 建立 Hyperparameters 物件並更新建議的參數
@@ -31,6 +32,7 @@ def objective(trial: optuna.Trial, args) -> float:
     hp.gamma = suggested_params['gamma']
     hp.gae_lambda = suggested_params['gae_lambda']
     hp.ent_coef = suggested_params['ent_coef']
+    hp.clip_range = suggested_params['clip_range']
 
     # 4. 隔離 TensorBoard 日誌
     # 確保 trial_log_path 指向一個唯一的目錄

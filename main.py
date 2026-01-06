@@ -110,6 +110,7 @@ def main():
                 hp.gamma = params['gamma']
                 hp.gae_lambda = params['gae_lambda']
                 hp.ent_coef = params['ent_coef']
+                hp.clip_range = params['clip_range']
                 hp.seed = seed # 設定當前的種子
 
                 # 為這次訓練設定獨立的日誌目錄
