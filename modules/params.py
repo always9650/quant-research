@@ -11,7 +11,7 @@ class Hyperparameters:
     """
     
     # 系統運行模式
-    mode: Literal["train", "evaluate"] = field(default="train", metadata={"說明": "系統運行模式：'train' 或 'evaluate'。"})
+    mode: Literal["train", "evaluate", "tune", "retrain"] = field(default="train", metadata={"說明": "系統運行模式：'train','evaluate', 'tune', 'retrain'。"})
     seed: Optional[int] = field(default=42, metadata={"說明": "設置隨機數種子以確保實驗的可重複性。"})
     evaluate_data: Literal['train', 'validate', 'test'] = field(default="train", metadata={
         "說明": "Evaluate 階段使用資料範圍：'train', 'validate', 'test'。"})
@@ -336,8 +336,8 @@ class Hyperparameters:
         """
         初始化後驗證參數。
         """
-        if self.mode not in ["train", "evaluate"]:
-            raise ValueError("模式必須是 'train' 或 'evaluate'。")
+        if self.mode not in ["train", "evaluate", "tune", "retrain"]:
+            raise ValueError("模式必須是 'train', 'evaluate', 'tune', 'retrain'。")
         if not (0.0 < self.train_valid_split_rate < 1.0):
             raise ValueError("訓練/驗證分割比例必須在 0.0 到 1.0 之間。")
         if not self.symbols:
@@ -455,105 +455,4 @@ class Hyperparameters:
 
 # 範例使用
 if __name__ == "__main__":
-    try:
-        # 模擬 argparse.Namespace
-        class MockArgs:
-            seed = 42
-            learning_rate = 0.0002
-            # 移除舊參數
-            # optimizer = "Adam"
-            # training_epochs = 7
-            # l2_regularization_coefficient = 1e-4
-            # lr_decay_step = 100
-            # lr_decay_gamma = 0.9
-            nn_layers = 8
-            nn_hidden_units = 256
-            experiment_name = "test_experiment"
-            evaluation_interval = 5
-            trading_cost = 0.0003
-            slippage_rate = 0.0001
-            n_step_features = 10
-            complete_trade_type = "buy_then_sell"
-            num_action_space = 2
-            min_trade_size = 0.0005
-            crypto_freq = "1DAY"
-            allow_day_trading = False
-            allow_overnight_trading = True
-            allow_funding_rate = False
-            settlement_times = None
-            nn_model_type = "Transformer"
-            transformer_hidden_dim = 256
-            transformer_num_heads = 8
-            transformer_num_layers = 4
-            transformer_dim_feedforward = 512
-            transformer_dropout_rate = 0.1
-            initial_balance = 100000.0
-            leverage = 1.0
-            test_start_date = "2022-01-01"
-            metric_for_best_model = "total_assets"
-            model_path = "./saved_models"
-            checkpoint_dir = "./saved_models/checkpoints"
-            checkpoint_interval = 50
-            mode = "train"
-            train_end_date = "2022-01-01"
-            train_valid_split_rate = 0.7
-            symbols = ['2330.TW']
-            train_single_stock = True
-            # PPO 參數 (stable-baselines3)
-            n_steps = 2048
-            batch_size = 64
-            n_epochs = 10
-            gamma = 0.99
-            gae_lambda = 0.95
-            clip_range = 0.2
-            ent_coef = 0.01
-            vf_coef = 0.5
-            max_grad_norm = 0.5
-            # 訓練日誌與保存參數
-            total_timesteps = 100000
-            save_interval = 100
-            log_dir = "logs"
-            tensorboard_log_dir = "runs"
-            verbose = False
-            # 專家回饋參數
-            expert_reward_weight_profit_factor = 0.6
-            expert_reward_weight_rsi_signal = 0.4
-            expert_reward_weight_macd_cross_signal = 0.4
-            expert_rules_json_path = None
-            expert_reward_weight_trade_profit = 1.0
-            expert_reward_hold_incentive = 0.01
-            expert_reward_hold_volatility_threshold = 0.02
-            expert_reward_hold_upperbound = 15
-            expert_reward_complete_trade = 0.1
-            log_expert_rewards = False
-            no_log_expert_rewards = False
-            look_back_window = 30
-            margin_ratio = 0.0
-            use_data_augmentation = True
-            annual_risk_free_rate = 0.005
-            window_sizes = [20, 50, 100]
-            normalize_method = "zscore"
-            slide_window = 20
-            has_hour_minute_features = False
-            has_second_features = False
-            sampling_temperature = 1.0
-            enable_tqdm = False
-            enable_checkpoint = False
-            evaluate_data = "train"
-            model_dir = "./saved_models"
-
-        args = MockArgs()
-        # 將 MockArgs 的屬性設置到一個 argparse.Namespace 對象中
-        ns_args = argparse.Namespace(**vars(args))
-        params = Hyperparameters.from_args(ns_args)
-        print("超參數載入成功：")
-        print(f"模式: {params.mode}")
-        print(f"訓練結束日期: {params.train_end_date}")
-        print(f"測試開始日期: {params.test_start_date}")
-        print(f"PPO n_steps: {params.n_steps}")
-        print(f"PPO batch_size: {params.batch_size}")
-        print(f"PPO n_epochs: {params.n_epochs}")
-        print(f"總訓練步數: {params.total_timesteps}")
-        
-    except ValueError as e:
-        print(f"參數錯誤: {e}")
+    pass

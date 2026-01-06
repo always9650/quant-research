@@ -34,8 +34,9 @@ class Trainer:
     NoPosition = 0
     BuyPosition = 1
     
-    def __init__(self, hyperparameters: Hyperparameters):
-        self.hp = hyperparameters
+    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None):
+        self.hp = hp
+        self.args = args
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.recorder = Recoder(self.hp)
 
@@ -109,7 +110,7 @@ class Trainer:
             ent_coef=self.hp.ent_coef,
             vf_coef=self.hp.vf_coef,
             max_grad_norm=self.hp.max_grad_norm,
-            tensorboard_log=self.hp.tensorboard_log_dir,
+            tensorboard_log=self.hp.log_path, # 使用 hp.log_path 以支援 tuning
             policy_kwargs=policy_kwargs,
             verbose=1,
             device=self.device,
@@ -130,7 +131,7 @@ class Trainer:
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
         # 初始化新的 MultiEnvEvalCallback
-        if self.hp.mode == 'train':
+        if self.hp.mode in ["train",  "tune", "retrain"]:
             # 初始化新的 MultiEnvEvalCallback
             self.eval_callback = MultiEnvEvalCallback(
                 eval_env=self.eval_env,
@@ -243,7 +244,7 @@ class Trainer:
         self.recorder.log_text(log_message)
         
         # Updated log_scaler calls
-        if self.hp.mode == 'train':
+        if self.hp.mode in ["train",  "tune", "retrain"]:
             self.recorder.log_scaler(tag=f"{tag}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
             self.recorder.log_scaler(tag=f"{tag}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
             self.recorder.log_scaler(tag=f"{tag}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
@@ -427,57 +428,7 @@ class Trainer:
 
 if __name__ == "__main__":
     # 這裡可以創建一個 Hyperparameters 實例並啟動訓練
-    # 為了簡化，這裡只是一個示例
-    class MockHyperparameters:
-        def __init__(self):
-            self.initial_balance = 100000
-            self.leverage = 1
-            self.symbols = ["AAPL"] 
-            self.train_start_date = "2020-01-01"
-            self.train_end_date = "2021-12-31"
-            self.test_start_date = "2022-01-01"
-            self.test_end_date = "2022-12-31"
-            self.metric_for_best_model = "total_assets"
-            self.eval_interval = 10
-            self.checkpoint_dir = "checkpoints"
-            self.checkpoint_interval = 50
-            self.data_source = "csv"
-            self.use_data_augmentation = False
-            self.num_action_space = 3
-            self.slide_window = 7 
-            self.feature_dim = 66 
-            self.look_back_window = 30
-            self.transformer_hidden_dim = 128
-            self.transformer_num_heads = 4
-            self.transformer_num_layers = 2
-            self.transformer_dim_feedforward = 512
-            self.transformer_dropout_rate = 0.1 
-            self.learning_rate = 1e-4
-            self.lr_decay_step = 100
-            self.lr_decay_gamma = 0.9
-            self.clip_range = 0.2
-            self.gamma = 0.99
-            self.gae_lambda = 0.95
-            self.n_epochs = 10
-            self.batch_size = 64
-            self.vf_coef = 0.5
-            self.ent_coef = 0.01
-            self.num_episodes = 1000
-            self.rollout_length = 2048
-            self.save_interval = 100
-            self.log_dir = "logs/train"
-            self.tensorboard_log_dir = "runs/train"
-            self.max_grad_norm = 0.5
-            self.enable_checkpoint = True
-            self.model_save_dir = "models"
-            self.mode = "train" 
-            self.train_single_stock = True 
-            self.train_valid_split_rate = 0.7
-            self.eval_num_episodes = 1 
-            self.margin_ratio = 0.0 
-            self.verbose = False 
-            self.slide_window = 30 
-
-    hp = MockHyperparameters()
-    trainer = Trainer(hp)
-    trainer.train()
+    pass
+    # hp = MockHyperparameters()
+    # trainer = Trainer(hp)
+    # trainer.train()

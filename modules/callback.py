@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 import gymnasium as gym
 import numpy as np
 import pandas as pd
+import optuna
 
 from stable_baselines3.common.vec_env import DummyVecEnv
 from stable_baselines3.common.callbacks import BaseCallback, EventCallback
@@ -85,6 +86,9 @@ class MultiEnvEvalCallback(EventCallback):
         # For computing success rate
         self._is_success_buffer = []
         self.evaluations_successes = []
+
+        # Add a variable to store the latest evaluation metric
+        self.latest_eval_metric = -np.inf
 
     def _init_callback(self) -> None:
         # Does not work in some corner cases, where the wrapper is not the same
@@ -237,6 +241,10 @@ class MultiEnvEvalCallback(EventCallback):
         # --- Save best model based on a primary metric (e.g., mean Sharpe Ratio) ---
         primary_metric_mean = np.mean(aggregated_metrics.get('Sharpe Ratio', [-np.inf]))
         
+        # Store the latest metric for the pruning callback
+        if 'valid' in tag:
+            self.latest_eval_metric = primary_metric_mean
+            
         if self.verbose > 0:
             print(f"Current mean Sharpe Ratio: {primary_metric_mean:.3f}")
             print(f"Best mean Sharpe Ratio: {self.best_mean_reward:.3f}")
@@ -260,3 +268,40 @@ class MultiEnvEvalCallback(EventCallback):
 
         # Dump logs to tensorboard
         self.logger.dump(self.n_calls)
+
+
+class OptunaPruningCallback(BaseCallback):
+    """
+    Callback for pruning unpromising trials in Optuna.
+
+    :param trial: Optuna trial object
+    :param eval_callback: The evaluation callback instance (MultiEnvEvalCallback)
+        that stores the latest evaluation metric.
+    """
+
+    def __init__(self, trial: "optuna.Trial", eval_callback: MultiEnvEvalCallback, verbose: int = 0):
+        super().__init__(verbose=verbose)
+        self.trial = trial
+        self.eval_callback = eval_callback
+
+    def _on_step(self) -> bool:
+        """
+        This method will be called by the model after each call to ``env.step()``.
+        It is intended to be called after the MultiEnvEvalCallback has run.
+        """
+        # The MultiEnvEvalCallback runs its evaluation logic first and updates its metric.
+        # We retrieve the latest metric from it.
+        latest_metric = self.eval_callback.latest_eval_metric
+
+        # Report the latest metric to Optuna.
+        self.trial.report(latest_metric, self.n_calls)
+
+        # Prune the trial if needed
+        if self.trial.should_prune():
+            message = f"Trial {self.trial.number} pruned at step {self.n_calls} with metric {latest_metric:.4f}."
+            if self.verbose > 0:
+                print(message)
+            # Raising TrialPruned will stop the training process.
+            raise optuna.exceptions.TrialPruned(message)
+
+        return True

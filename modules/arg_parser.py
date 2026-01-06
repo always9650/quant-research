@@ -179,7 +179,7 @@ def parse_args():
                         help="禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。")
 
     # 新增的參數，用於指定訓練或評估模式
-    parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate"],
+    parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate", "tune", "retrain"],
                         help=hp_metadata["mode"]["說明"] + f" (預設: {hp.mode})")
     parser.add_argument('--evaluate_data', type=str, default=hp.evaluate_data, choices=['train', 'validate', 'test'],
                         help=hp_metadata["evaluate_data"]["說明"] + f" (預設: {hp.evaluate_data})")
