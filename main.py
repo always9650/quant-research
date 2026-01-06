@@ -33,7 +33,9 @@ def main():
         trainer.evaluate()
     elif hp.mode == "tune":
         # 建立一個 Pruner 物件
-        pruner = optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=3)
+        pruner = optuna.pruners.MedianPruner(n_startup_trials=15, 
+                                             n_warmup_steps=hp.total_timesteps *0.3, 
+                                             interval_steps=hp.total_timesteps *0.3 *0.1)
         
         # 建立 Study，指定優化方向（最大化夏普比率）和 Pruner
         study = optuna.create_study(
@@ -46,7 +48,7 @@ def main():
         objective_with_args = partial(objective, args=args)
 
         # 執行優化
-        study.optimize(objective_with_args, n_trials=100) # n_trials 為總試驗次數
+        study.optimize(objective_with_args, n_trials=50) # n_trials 為總試驗次數
 
         # --- 儲存最佳結果 ---
         print("超參數優化完成。")

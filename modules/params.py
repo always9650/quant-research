@@ -124,7 +124,7 @@ class Hyperparameters:
         "調整範圍": "[1, 100]",
         "說明": "每隔多少次自我對弈迭代進行一次模型評估和潛在的模型保存。"
     })
-    total_timesteps: float = field(default=1e6, metadata={
+    total_timesteps: float = field(default=3e6, metadata={
         "調整範圍": "[1e4, 1e7]",
         "說明": "訓練的總時間步數。"
     })
