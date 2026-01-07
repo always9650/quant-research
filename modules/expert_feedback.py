@@ -147,14 +147,18 @@ class ExpertFeedback:
     def _evaluate_trade_profit_factor(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                      previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
         reward = 0.0
-        # --- 修改點：使用 step_pnl_change 而非 total_pnl ---
-        if 'step_pnl_change' in account_info:
-            pnl_change = account_info['step_pnl_change']
-            weight = self.hyperparameters.expert_reward_weight_trade_profit
-            if pnl_change > 0:
-                reward += pnl_change * weight
-            else:
-                reward += pnl_change * weight
+        if 'per_unit_pnl' in account_info and 'pnl_denominator' in account_info:
+            per_unit_pnl = account_info['per_unit_pnl']
+            pnl_denominator = account_info['pnl_denominator']
+
+            # 只有在有已實現損益時才計算獎勵
+            if per_unit_pnl != 0 and pnl_denominator > 0:
+                weight = self.hyperparameters.expert_reward_weight_trade_profit
+                # 標準化損益
+                normalized_pnl = per_unit_pnl / pnl_denominator
+                tanh_pnl = np.tanh(normalized_pnl)
+
+                reward += tanh_pnl * weight
         return reward
 
     def _evaluate_hold_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
@@ -183,7 +187,7 @@ class ExpertFeedback:
         """
         當完成一筆完整交易時，給予獎勵以鼓勵交易。
         """
-        if account_info.get('is_complete_trade') == 1:
+        if account_info.get('is_complete_trade'):
             return rule.get('reward', 0.1)
         return 0.0
 

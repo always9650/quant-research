@@ -280,8 +280,8 @@ class TradingEnvironment(gym.Env):
         if self.current_step > 1:
             previous_previous_state_series = self.current_data.iloc[self.current_step - 2]
 
-        # 獲取執行交易前的 total_pnl
-        previous_total_pnl = self.account_module.get_current_account_state(current_state_series['Close'])['total_pnl']
+        # 獲取執行交易前的 realized_pnl 和倉位
+        previous_realized_pnl = self.account_module.realized_pnl
         previous_position = self.account_module.current_position
 
         # 執行交易
@@ -294,20 +294,46 @@ class TradingEnvironment(gym.Env):
         current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
         current_position = self.account_module.current_position
 
-        # 計算單步盈虧變化
-        current_total_pnl = current_account_state['total_pnl']
-        step_pnl_change = current_total_pnl - previous_total_pnl
-
+        # 計算單步已實現盈虧 (Step Realized PnL)
+        current_realized_pnl = self.account_module.realized_pnl
+        step_realized_pnl = current_realized_pnl - previous_realized_pnl
+        
         # 檢查是否完成一筆完整交易
         is_complete_trade = self._is_complete_trade(previous_position, current_position)
+        
+        # 標準化單步已實現盈虧 (per-unit PnL)
+        per_unit_pnl = 0.0
+        if is_complete_trade:
+            per_unit_pnl = step_realized_pnl / abs(previous_position)
+    
+        # 獲取總 PnL
+        current_total_pnl = current_account_state['total_pnl']
+
+        # 計算 pnl 分母
+        pnl_denominator = 1.0  # 預設為 1.0 以防止除以零
+        if self.hp.trade_profit_factor_method == 'open_price':
+            pnl_denominator = current_state_series['Open'] * 0.20
+        elif self.hp.trade_profit_factor_method == 'volatility':
+            window = self.hp.profit_factor_volatility_window
+            start_idx = max(0, self.current_step - window)
+            if start_idx < self.current_step:
+                volatility_data = self.current_data.iloc[start_idx:self.current_step]
+                price_diff = volatility_data['High'] - volatility_data['Low']
+                if not price_diff.empty:
+                    pnl_denominator = price_diff.max()
+        
+        # 避免分母為零
+        if pnl_denominator == 0:
+            pnl_denominator = 1.0
 
         # Construct account_info dictionary
         account_info_dict = {
             'cash': self.account_module.current_cash,
             'initial_balance': self.account_module.initial_cash,
             'total_pnl': current_total_pnl, 
-            'step_pnl_change': step_pnl_change,
-            'is_complete_trade': is_complete_trade
+            'per_unit_pnl': per_unit_pnl, 
+            'is_complete_trade': is_complete_trade,
+            'pnl_denominator': pnl_denominator
         }
         reward = 0.0 # 初始化獎勵
         expert_rewards = {} # 初始化專家獎勵字典
@@ -379,7 +405,7 @@ class TradingEnvironment(gym.Env):
 
         return new_state, reward, terminated, truncated, info
 
-    def _is_complete_trade(self, previous_position: float, current_position: float) -> int:
+    def _is_complete_trade(self, previous_position: float, current_position: float) -> bool:
         """
         判斷是否完成一筆完整交易 (倉位從非零回到零)。
 
@@ -388,11 +414,11 @@ class TradingEnvironment(gym.Env):
             current_position (float): 交易後的倉位。
 
         Returns:
-            int: 如果完成了一筆完整交易，返回 1，否則返回 0。
+            int: 如果完成了一筆完整交易，返回 True，否則返回 False。
         """
         if previous_position != 0 and current_position == 0:
-            return 1
-        return 0
+            return True
+        return False
 
     def get_valid_actions(self) -> List[int]:
         """

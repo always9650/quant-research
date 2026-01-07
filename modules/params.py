@@ -290,6 +290,15 @@ class Hyperparameters:
         "說明": "完成整交易獎勵。"
     })
 
+    trade_profit_factor_method: str = field(
+        default='open_price',
+        metadata={"說明": "計算交易利潤因子獎勵時使用的分母方法。", "選項": ["open_price", "volatility"]}
+    )
+    profit_factor_volatility_window: int = field(
+        default=60,
+        metadata={"說明": "當 trade_profit_factor_method 為 'volatility' 時，用來計算最大價差的滑動窗口天數。"}
+    )
+
     log_expert_rewards: bool = field(default=False, metadata={
         "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
     })
@@ -405,6 +414,11 @@ class Hyperparameters:
             raise ValueError("連續持有獎勵的次數上限必須在 1 到 60 之間。")
         if not (0.01 <= self.expert_reward_complete_trade <= 1.0):
             raise ValueError("完成交易獎勵必須在 0.01 到 1.0 之間。")
+        if self.trade_profit_factor_method not in ["open_price", "volatility"]:
+            raise ValueError("交易利潤因子計算方法 (trade_profit_factor_method) 必須是 'open_price' 或 'volatility'。")
+        if not (1 <= self.profit_factor_volatility_window <= 120): # 假設波動率窗口的合理範圍
+            raise ValueError("利潤因子波動率窗口 (profit_factor_volatility_window) 必須在 1 到 120 之間。")
+
         # 帳戶參數驗證
         if not (10000.0 <= self.initial_balance <= 1000000.0):
             raise ValueError("初始資金必須在 10000.0 到 1000000.0 之間。")
