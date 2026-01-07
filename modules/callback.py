@@ -203,7 +203,7 @@ class MultiEnvEvalCallback(EventCallback):
         # --- Log aggregated metrics ---
         if self.log_expert_rewards:
             self._log_aggregated_metrics(all_metrics, tag)
-    
+
     def _log_aggregated_metrics(self, all_metrics: List[Dict[str, float]], tag: str):
         """
         Logs mean and max of collected metrics to tensorboard.
@@ -211,7 +211,6 @@ class MultiEnvEvalCallback(EventCallback):
         if not all_metrics:
             return
 
-        # Aggregate metrics from all episodes
         aggregated_metrics = {}
         for key in all_metrics[0].keys():
             if isinstance(all_metrics[0][key], (int, float)):
@@ -220,7 +219,6 @@ class MultiEnvEvalCallback(EventCallback):
         if self.verbose > 0:
             print(f"--- Metrics for {tag} ---")
 
-        # Log mean and max for each metric
         for key, values in aggregated_metrics.items():
             mean_val = np.mean(values)
             max_val = np.max(values)
@@ -230,9 +228,16 @@ class MultiEnvEvalCallback(EventCallback):
 
             if self.verbose > 0:
                 print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
+        
+        n_episodes = len(all_metrics)
+        self._save_best_model(aggregated_metrics, tag, n_episodes)
+        
+        self.logger.dump(self.n_calls)
 
-        # --- Save best model based on a primary metric ---
-        # Map from Hyperparameters to the keys used in aggregated_metrics
+    def _save_best_model(self, aggregated_metrics: Dict[str, List[float]], tag: str, n_episodes: int):
+        """
+        Saves the best model based on a primary validation metric.
+        """
         metric_mapping = {
             "sharpe_ratio": "Sharpe Ratio",
             "total_assets": "Total Assets",
@@ -243,35 +248,33 @@ class MultiEnvEvalCallback(EventCallback):
         primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
         
         primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
-        
-        # Store the latest metric for the pruning callback
+
         if 'valid' in tag:
             self.latest_eval_metric = primary_metric_mean
             
-        if self.verbose > 0:
-            print(f"Current mean {primary_metric_key}: {primary_metric_mean:.3f}")
-            print(f"Best mean {primary_metric_key}: {self.best_metric_value:.3f}")
-
-        if primary_metric_mean > self.best_metric_value:
             if self.verbose > 0:
-                print(f"New best model found for tag '{tag}'!")
-            self.best_metric_value = primary_metric_mean
-            if self.best_model_save_path is not None:
-                # From the logger, get the saved name of tensorboard
-                tensorboard_log_dir = self.logger.get_dir()
-                tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
-                
-                # Create a new file name, replacing spaces with underscores for the metric key
-                metric_filename_key = primary_metric_key.replace(' ', '_')
-                model_filename = f"Best_model_{tensorboard_name}_{metric_filename_key}_{primary_metric_mean:.3f}"
-                save_path = os.path.join(self.best_model_save_path, model_filename)
+                print(f"Current mean {primary_metric_key}: {primary_metric_mean:.3f}")
+                print(f"Best mean {primary_metric_key}: {self.best_metric_value:.3f}")
 
-                self.model.save(save_path)
+            if primary_metric_mean > self.best_metric_value:
                 if self.verbose > 0:
-                    print(f"Saving new best model to {save_path}.zip")
+                    print(f"New best model found for tag '{tag}'!")
+                self.best_metric_value = primary_metric_mean
+                
+                if self.best_model_save_path is not None:
+                    tensorboard_log_dir = self.logger.get_dir()
+                    tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
+                    
+                    metric_filename_key = primary_metric_key.replace(' ', '_')
+                    model_filename = (
+                        f"Best_model_{tensorboard_name}_{metric_filename_key}_"
+                        f"{primary_metric_mean:.3f}_episodes_{n_episodes}"
+                    )
+                    save_path = os.path.join(self.best_model_save_path, model_filename)
 
-        # Dump logs to tensorboard
-        self.logger.dump(self.n_calls)
+                    self.model.save(save_path)
+                    if self.verbose > 0:
+                        print(f"Saving new best model to {save_path}.zip")
 
 
 class OptunaPruningCallback(BaseCallback):
