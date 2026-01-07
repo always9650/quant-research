@@ -200,8 +200,7 @@ class Trainer:
             
         metrics = self.performance_metrics.calculate_metrics(
             trade_log=trade_log,
-            portfolio_value_history=portfolio_value_history,
-            dates=dates
+            portfolio_value_history=portfolio_value_history
         )
         
         # Calculate total_assets if portfolio_value_history is not empty

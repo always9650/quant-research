@@ -217,27 +217,25 @@ class PerformanceMetrics:
 
     def calculate_metrics(self,
                           trade_log: List[Dict[str, Any]],
-                          portfolio_value_history: List[float], 
-                          dates: pd.DatetimeIndex,) -> Dict[str, Any]: # 更名 get_all_metrics 為 calculate_metrics
+                          portfolio_value_history: List[float]) -> Dict[str, Any]: 
         """
         計算並返回所有績效指標。
         Args:
             trade_log (List[Dict[str, Any]]): 交易環境記錄的交易日誌。
             portfolio_value_history (List[float]): 每個時間步的投資組合價值歷史。
-            dates (pd.DatetimeIndex): 環境中對應的日期時間索引。
         """
 
         self.trade_log = trade_log
         self.portfolio_value_history = np.array(portfolio_value_history)
-        self.dates = dates
+        self.dates = pd.DatetimeIndex([log['Date'] for log in self.trade_log])
 
-        if len(self.portfolio_value_history) != len(self.dates):
-            min_len = min(len(self.portfolio_value_history), len(self.dates))
-            self.portfolio_value_history = self.portfolio_value_history[:min_len]
-            self.dates = self.dates[:min_len]
-            if len(self.portfolio_value_history) == 0:
-                self.portfolio_value_history = np.array([self.initial_cash])
-                self.dates = pd.DatetimeIndex([self.dates[0]]) if len(self.dates) > 0 else pd.DatetimeIndex([datetime.now()])
+        # if len(self.portfolio_value_history) != len(self.dates):
+        #     min_len = min(len(self.portfolio_value_history), len(self.dates))
+        #     self.portfolio_value_history = self.portfolio_value_history[:min_len]
+        #     self.dates = self.dates[:min_len]
+        #     if len(self.portfolio_value_history) == 0:
+        #         self.portfolio_value_history = np.array([self.initial_cash])
+        #         self.dates = pd.DatetimeIndex([self.dates[0]]) if len(self.dates) > 0 else pd.DatetimeIndex([datetime.now()])
             
         self.daily_returns = self._calculate_daily_returns()
         self.trade_analysis = self._analyze_trades()
@@ -251,6 +249,7 @@ class PerformanceMetrics:
             "Win Rate": self.calculate_win_rate(),
             "Average Holding Time (Days)": self.calculate_average_holding_time(),
             "Total Trades": len(self.trade_analysis),
+            "total_assets": self.portfolio_value_history[-1] if len(self.portfolio_value_history) > 0 else self.initial_cash,
             "Daily returns": self.daily_returns,
             "Trade analysis": self.trade_analysis,
         }
@@ -299,8 +298,7 @@ if __name__ == "__main__":
 
     metrics = calculator.calculate_metrics(
         trade_log=mock_trade_log,
-        portfolio_value_history=mock_portfolio_value_history,
-        dates=mock_dates
+        portfolio_value_history=mock_portfolio_value_history
     )
 
     print("\n--- 模擬交易績效指標結果 ---")
@@ -321,8 +319,7 @@ if __name__ == "__main__":
     )
     single_metrics = single_point_calculator.calculate_metrics(
         trade_log=[], # 沒有交易
-        portfolio_value_history=single_point_history,
-        dates=single_point_dates
+        portfolio_value_history=single_point_history
     )
     print("預期結果：CAGR, Max Drawdown, Sharpe Ratio, Sortino Ratio 應為 0.0 或 inf，Total Trades 為 0")
     for key, value in single_metrics.items():
@@ -344,8 +341,7 @@ if __name__ == "__main__":
     )
     no_trade_metrics = no_trade_calculator.calculate_metrics(
         trade_log=[], # 沒有交易
-        portfolio_value_history=no_trade_history,
-        dates=no_trade_dates
+        portfolio_value_history=no_trade_history
     )
     print("預期結果：Profit/Loss Ratio, Win Rate, Average Holding Time, Total Trades 應為 0.0 或 0")
     for key, value in no_trade_metrics.items():
@@ -353,3 +349,4 @@ if __name__ == "__main__":
             print(f"- {key}: {value:.4f}")
         else:
             print(f"- {key}: {value}")
+            print(f"- {key}: {value:.4f}")

@@ -177,8 +177,7 @@ class MultiEnvEvalCallback(EventCallback):
                     if trade_log and portfolio_value_history and dates is not None:
                         metrics = self.performance_metrics.calculate_metrics(
                             trade_log=trade_log,
-                            portfolio_value_history=portfolio_value_history,
-                            dates=dates
+                            portfolio_value_history=portfolio_value_history
                         )
                         episode_metrics.append(metrics)
 
