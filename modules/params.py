@@ -144,7 +144,7 @@ class Hyperparameters:
         "說明": "每隔多少個 timesteps 保存一次檢查點。"
     })
     metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor"] = field(
-        default="total_assets", 
+        default="sharpe_ratio", 
         metadata={"說明": "用於判斷最佳模型的指標。", "選項": ["total_assets", "sharpe_ratio", "profit_factor"]}
     )
     rollout_length: int = field(default=2048, metadata={

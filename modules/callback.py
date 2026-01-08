@@ -228,18 +228,17 @@ class MultiEnvEvalCallback(EventCallback):
             if self.verbose > 0:
                 print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
         
-        n_episodes = len(all_metrics)
-        self._save_best_model(aggregated_metrics, tag, n_episodes)
+        self._save_best_model(aggregated_metrics, tag)
         
         self.logger.dump(self.n_calls)
 
-    def _save_best_model(self, aggregated_metrics: Dict[str, List[float]], tag: str, n_episodes: int):
+    def _save_best_model(self, aggregated_metrics: Dict[str, List[float]], tag: str):
         """
         Saves the best model based on a primary validation metric.
         """
         metric_mapping = {
             "sharpe_ratio": "Sharpe Ratio",
-            "total_assets": "Total Assets",
+            "total_assets": "total_assets",
             "profit_factor": "profit_factor"
         }
 
@@ -267,7 +266,7 @@ class MultiEnvEvalCallback(EventCallback):
                     metric_filename_key = primary_metric_key.replace(' ', '_')
                     model_filename = (
                         f"Best_model_{tensorboard_name}_{metric_filename_key}_"
-                        f"{primary_metric_mean:.3f}_episodes_{n_episodes}"
+                        f"{primary_metric_mean:.3f}_timesteps_{self.num_timesteps}"
                     )
                     save_path = os.path.join(self.best_model_save_path, model_filename)
 
