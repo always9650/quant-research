@@ -23,7 +23,10 @@ class ExpertFeedback:
             'reward_weights': {
                 'profit_factor': self.hyperparameters.expert_reward_weight_profit_factor,
                 'rsi_signal': self.hyperparameters.expert_reward_weight_rsi_signal,
-                'macd_cross_signal': self.hyperparameters.expert_reward_weight_macd_cross_signal
+                'macd_cross_signal': self.hyperparameters.expert_reward_weight_macd_cross_signal,
+                'candlestick_pattern': self.hyperparameters.expert_reward_weight_candlestick_pattern,
+                'hold_incentive': self.hyperparameters.expert_reward_weight_hold_incentive,
+                'complete_trade': self.hyperparameters.expert_reward_weight_complete_trade
             },
             'rules': [
                 {'type': 'rsi_signal', 'oversold_threshold': 30, 'overbought_threshold': 70, 'buy_reward': 0.1, 'oversold_sell_penalty': 0.05, 'sell_reward': 0.1, 'overbought_buy_penalty': 0.05},
@@ -91,7 +94,7 @@ class ExpertFeedback:
                 reward += rule.get('sell_reward', 0.1)
             elif current_state['RSI_20'] > rsi_overbought_threshold / 100 and action == 1: # RSI 超買買入 (懲罰)
                 reward -= rule.get('overbought_buy_penalty', 0.05)
-        return reward
+        return reward * self.hyperparameters.expert_reward_weight_rsi_signal
 
     def _evaluate_macd_cross_signal(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                     previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
@@ -113,7 +116,7 @@ class ExpertFeedback:
                     reward += rule.get('sell_reward', 0.15)
                 elif action == 1: # 買入 (懲罰)
                     reward -= rule.get('sell_cross_buy_penalty', 0.07)
-        return reward
+        return reward * self.hyperparameters.expert_reward_weight_macd_cross_signal
 
     def _evaluate_candlestick_pattern(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                       previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
@@ -142,7 +145,7 @@ class ExpertFeedback:
                         reward += doji_reward_value
                     elif action == doji_penalty_action:
                         reward -= doji_penalty_value
-        return reward
+        return reward * self.hyperparameters.expert_reward_weight_candlestick_pattern
 
     def _evaluate_trade_profit_factor(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                      previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
@@ -153,19 +156,19 @@ class ExpertFeedback:
 
             # 只有在有已實現損益時才計算獎勵
             if per_unit_pnl != 0 and pnl_denominator > 0:
-                weight = self.hyperparameters.expert_reward_weight_trade_profit
                 # 標準化損益
                 normalized_pnl = per_unit_pnl / pnl_denominator
                 tanh_pnl = np.tanh(normalized_pnl)
 
-                reward += tanh_pnl * weight
-        return reward
+                reward += tanh_pnl
+        return reward * self.hyperparameters.expert_reward_weight_profit_factor
 
     def _evaluate_hold_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                  previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
         """
         在市場趨勢不明朗時，對「持有」動作給予正面獎勵。
         """
+        reward = 0.0
         if action == 0:  # 持有
             self.consecutive_holds += 1
             upperbound = self.hyperparameters.expert_reward_hold_upperbound
@@ -176,20 +179,21 @@ class ExpertFeedback:
                 # 使用 BB_Width_20 作為波動率指標
                 if 'BB_Width_20' in current_state and current_state['BB_Width_20'] < volatility_threshold:
                     # 當波動率低於閾值，代表市場可能處於盤整，持有是合理策略
-                    return hold_reward
+                    reward += hold_reward
         else:  # 非持有動作，重置計數器
             self.consecutive_holds = 0
             
-        return 0.0
+        return reward * self.hyperparameters.expert_reward_weight_hold_incentive
 
     def _evaluate_complete_trade_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                            previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
         """
         當完成一筆完整交易時，給予獎勵以鼓勵交易。
         """
+        reward = 0.0
         if account_info.get('is_complete_trade'):
-            return rule.get('reward', 0.1)
-        return 0.0
+            reward += rule.get('reward', 0.1)
+        return reward * self.hyperparameters.expert_reward_weight_complete_trade
 
     def calculate_reward(self,
                          current_state: pd.Series,

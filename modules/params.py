@@ -254,8 +254,8 @@ class Hyperparameters:
     })
 
     # 專家回饋參數
-    expert_reward_weight_profit_factor: float = field(default=0.6, metadata={
-        "調整範圍": "[0.0, 1.0]",
+    expert_reward_weight_profit_factor: float = field(default=1.0, metadata={
+        "調整範圍": "[0.0, 5.0]",
         "說明": "專家回饋中盈虧因子的獎勵權重。"
     })
     expert_reward_weight_rsi_signal: float = field(default=0.4, metadata={
@@ -266,12 +266,12 @@ class Hyperparameters:
         "調整範圍": "[0.0, 1.0]",
         "說明": "專家回饋中 MACD 交叉信號的獎勵權重。"
     })
+    expert_reward_weight_candlestick_pattern: float = field(default=0.3, metadata={
+        "調整範圍": "[0.0, 1.0]",
+        "說明": "專家回饋中 K 線型態的獎勵權重。"
+    })
     expert_rules_json_path: Optional[str] = field(default=None, metadata={
         "說明": "外部專家規則 JSON 檔案的路徑。如果提供，將覆蓋預設規則。"
-    })
-    expert_reward_weight_trade_profit: float = field(default=1.0, metadata={
-        "調整範圍": "[0.1, 5.0]",
-        "說明": "專家回饋中交易盈虧因子的獎勵權重。"
     })
     expert_reward_hold_incentive: float = field(default=0.01, metadata={
         "調整範圍": "[0.0, 0.1]",
@@ -285,9 +285,17 @@ class Hyperparameters:
         "調整範圍": "[1, 60]",
         "說明": "連續持有獎勵的次數上限。"
     })
-    expert_reward_complete_trade: int = field(default=0.1, metadata={
+    expert_reward_complete_trade: float = field(default=0.1, metadata={
         "調整範圍": "[0.01, 1.0]",
         "說明": "完成整交易獎勵。"
+    })
+    expert_reward_weight_complete_trade: float = field(default=0.2, metadata={
+        "調整範圍": "[0.0, 1.0]",
+        "說明": "專家回饋中完成交易的獎勵權重。"
+    })
+    expert_reward_weight_hold_incentive: float = field(default=0.1, metadata={
+        "調整範圍": "[0.0, 1.0]",
+        "說明": "專家回饋中持有激勵的獎勵權重。"
     })
 
     trade_profit_factor_method: str = field(
@@ -396,16 +404,16 @@ class Hyperparameters:
                 except ValueError:
                     raise ValueError(f"結算時間 '{time_str}' 格式不正確，應為 HH:MM。")
         # 專家回饋參數驗證
-        if not (0.0 <= self.expert_reward_weight_profit_factor <= 1.0):
-            raise ValueError("盈虧因子獎勵權重必須在 0.0 到 1.0 之間。")
+        if not (0.0 <= self.expert_reward_weight_profit_factor <= 5.0):
+            raise ValueError("盈虧因子獎勵權重必須在 0.0 到 5.0 之間。")
         if not (0.0 <= self.expert_reward_weight_rsi_signal <= 1.0):
             raise ValueError("RSI 信號獎勵權重必須在 0.0 到 1.0 之間。")
         if not (0.0 <= self.expert_reward_weight_macd_cross_signal <= 1.0):
             raise ValueError("MACD 交叉信號獎勵權重必須在 0.0 到 1.0 之間。")
+        if not (0.0 <= self.expert_reward_weight_candlestick_pattern <= 1.0):
+            raise ValueError("K 線型態獎勵權重必須在 0.0 到 1.0 之間。")
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
             raise ValueError(f"專家規則 JSON 檔案 '{self.expert_rules_json_path}' 不存在。")
-        if not (0 <= self.expert_reward_weight_trade_profit <= 5.0):
-            raise ValueError("交易盈虧因子獎勵權重必須在 0.1 到 5.0 之間。")
         if not (0.0 <= self.expert_reward_hold_incentive <= 0.1):
             raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")
         if not (0.01 <= self.expert_reward_hold_volatility_threshold <= 0.05):
@@ -414,6 +422,10 @@ class Hyperparameters:
             raise ValueError("連續持有獎勵的次數上限必須在 1 到 60 之間。")
         if not (0.01 <= self.expert_reward_complete_trade <= 1.0):
             raise ValueError("完成交易獎勵必須在 0.01 到 1.0 之間。")
+        if not (0.0 <= self.expert_reward_weight_complete_trade <= 1.0):
+            raise ValueError("完成交易獎勵權重必須在 0.0 到 1.0 之間。")
+        if not (0.0 <= self.expert_reward_weight_hold_incentive <= 1.0):
+            raise ValueError("持有激勵獎勵權重必須在 0.0 到 1.0 之間。")
         if self.trade_profit_factor_method not in ["open_price", "volatility"]:
             raise ValueError("交易利潤因子計算方法 (trade_profit_factor_method) 必須是 'open_price' 或 'volatility'。")
         if not (1 <= self.profit_factor_volatility_window <= 120): # 假設波動率窗口的合理範圍

@@ -151,18 +151,22 @@ def parse_args():
                         help=hp_metadata["expert_reward_weight_rsi_signal"]["說明"] + f" (預設: {hp.expert_reward_weight_rsi_signal})")
     parser.add_argument('--expert_reward_weight_macd_cross_signal', type=float, default=hp.expert_reward_weight_macd_cross_signal,
                         help=hp_metadata["expert_reward_weight_macd_cross_signal"]["說明"] + f" (預設: {hp.expert_reward_weight_macd_cross_signal})")
+    parser.add_argument('--expert_reward_weight_candlestick_pattern', type=float, default=hp.expert_reward_weight_candlestick_pattern,
+                        help=hp_metadata["expert_reward_weight_candlestick_pattern"]["說明"] + f" (預設: {hp.expert_reward_weight_candlestick_pattern})")
     parser.add_argument('--expert_rules_json_path', type=str, default=hp.expert_rules_json_path,
                         help=hp_metadata["expert_rules_json_path"]["說明"] + f" (預設: {hp.expert_rules_json_path})")
-    parser.add_argument('--expert_reward_weight_trade_profit', type=float, default=hp.expert_reward_weight_trade_profit,
-                        help=hp_metadata["expert_reward_weight_trade_profit"]["說明"] + f" (預設: {hp.expert_reward_weight_trade_profit})")
     parser.add_argument('--expert_reward_hold_incentive', type=float, default=hp.expert_reward_hold_incentive,
                         help=hp_metadata["expert_reward_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_hold_incentive})")
     parser.add_argument('--expert_reward_hold_volatility_threshold', type=float, default=hp.expert_reward_hold_volatility_threshold,
                         help=hp_metadata["expert_reward_hold_volatility_threshold"]["說明"] + f" (預設: {hp.expert_reward_hold_volatility_threshold})")
     parser.add_argument('--expert_reward_hold_upperbound', type=int, default=hp.expert_reward_hold_upperbound,
                         help=hp_metadata["expert_reward_hold_upperbound"]["說明"] + f" (預設: {hp.expert_reward_hold_upperbound})")
-    parser.add_argument('--expert_reward_complete_trade', type=int, default=hp.expert_reward_complete_trade,
+    parser.add_argument('--expert_reward_complete_trade', type=float, default=hp.expert_reward_complete_trade,
                         help=hp_metadata["expert_reward_complete_trade"]["說明"] + f" (預設: {hp.expert_reward_complete_trade})")
+    parser.add_argument('--expert_reward_weight_complete_trade', type=float, default=hp.expert_reward_weight_complete_trade,
+                        help=hp_metadata["expert_reward_weight_complete_trade"]["說明"] + f" (預設: {hp.expert_reward_weight_complete_trade})")
+    parser.add_argument('--expert_reward_weight_hold_incentive', type=float, default=hp.expert_reward_weight_hold_incentive,
+                        help=hp_metadata["expert_reward_weight_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_weight_hold_incentive})")
     parser.add_argument('--trade_profit_factor_method', type=str, default=hp.trade_profit_factor_method,
                         choices=hp_metadata["trade_profit_factor_method"]["選項"],
                         help=hp_metadata["trade_profit_factor_method"]["說明"] + f" (預設: {hp.trade_profit_factor_method})")
