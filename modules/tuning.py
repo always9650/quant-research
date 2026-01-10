@@ -1,66 +1,130 @@
 import os
 import optuna
+import torch
+import gc
 from stable_baselines3.common.callbacks import CallbackList
+from stable_baselines3.common.vec_env import DummyVecEnv
+from sb3_contrib import MaskablePPO
 
 from modules.train import Trainer
 from modules.params import Hyperparameters
-from modules.callback import OptunaPruningCallback
+from modules.callback import OptunaPruningCallback, MultiEnvEvalCallback
+from modules.network import (
+    CustomActorCriticPolicy,
+    TransformerFeaturesExtractor,
+    LSTMFeaturesExtractor,
+)
+from modules.performance_metrics import PerformanceMetrics
 
-def objective(trial: optuna.Trial, args) -> float:
+
+def objective(
+    trial: optuna.Trial,
+    hp: Hyperparameters,
+    train_env: DummyVecEnv,
+    eval_env: DummyVecEnv,
+    performance_metrics: PerformanceMetrics,
+    args,
+) -> float:
     """
     Optuna 的 objective 函數，用於執行一次超參數搜索試驗。
-
-    Args:
-        trial (optuna.Trial): Optuna 的 trial 物件，用於建議參數和報告結果。
-        args: 從 main.py 傳入的命令行參數。
-
-    Returns:
-        float: 這次試驗的最終績效指標（例如，夏普比率）。
+    此版本經過重構，以接收預先初始化的環境，避免在每個 trial 中重複創建。
     """
-    # 1. 建議超參數
-    suggested_params = {
-        'learning_rate': trial.suggest_float('learning_rate', 1e-6, 1e-5, log=True),
-        'gamma': trial.suggest_float('gamma', 0.9, 0.9999),
-        'gae_lambda': trial.suggest_float('gae_lambda', 0.9, 0.99),
-        'ent_coef': trial.suggest_float('ent_coef', 0.01, 0.1),
-        'clip_range': trial.suggest_float('clip_range', 0.1, 0.2),
+    # 1. 建議超參數並更新 Hyperparameters 物件
+    hp.learning_rate = trial.suggest_float("learning_rate", 1e-6, 1e-5, log=True)
+    hp.gamma = trial.suggest_float("gamma", 0.9, 0.9999)
+    hp.gae_lambda = trial.suggest_float("gae_lambda", 0.9, 0.99)
+    hp.ent_coef = trial.suggest_float("ent_coef", 0.01, 0.1)
+    hp.clip_range = trial.suggest_float("clip_range", 0.1, 0.2)
+
+    # 2. 隔離 TensorBoard 日誌
+    # 確保 trial_log_path 指向一個唯一的目錄
+    tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, f"trial_{trial.number}")
+
+    # 3. 根據模型類型選擇特徵提取器
+    if hp.nn_model_type == "Transformer":
+        features_extractor_class = TransformerFeaturesExtractor
+        features_extractor_kwargs = {
+            "num_encoder_layers": hp.transformer_num_layers,
+            "d_model": hp.transformer_hidden_dim,
+            "nhead": hp.transformer_num_heads,
+            "dim_feedforward": hp.transformer_dim_feedforward,
+            "dropout_rate": hp.transformer_dropout_rate,
+        }
+        net_arch = [dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)]
+    elif hp.nn_model_type == "LSTM":
+        features_extractor_class = LSTMFeaturesExtractor
+        features_extractor_kwargs = {
+            "hidden_size": hp.lstm_hidden_size,
+            "num_layers": hp.lstm_num_layers,
+            "dropout_rate": hp.lstm_dropout_rate,
+        }
+        net_arch = [dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)]
+    else:
+        raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
+
+    policy_kwargs = {
+        "features_extractor_class": features_extractor_class,
+        "features_extractor_kwargs": features_extractor_kwargs,
+        "net_arch": net_arch,
     }
 
-    # 2. 建立 Hyperparameters 物件並更新建議的參數
-    hp = Hyperparameters.from_args(args)
-    hp.learning_rate = suggested_params['learning_rate']
-    hp.gamma = suggested_params['gamma']
-    hp.gae_lambda = suggested_params['gae_lambda']
-    hp.ent_coef = suggested_params['ent_coef']
-    hp.clip_range = suggested_params['clip_range']
+    # 4. 建立模型
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = MaskablePPO(
+        CustomActorCriticPolicy,
+        train_env,
+        learning_rate=hp.learning_rate,
+        n_steps=hp.rollout_length,
+        batch_size=hp.batch_size,
+        n_epochs=hp.n_epochs,
+        gamma=hp.gamma,
+        gae_lambda=hp.gae_lambda,
+        clip_range=hp.clip_range,
+        ent_coef=hp.ent_coef,
+        vf_coef=hp.vf_coef,
+        max_grad_norm=hp.max_grad_norm,
+        tensorboard_log=None,
+        policy_kwargs=policy_kwargs,
+        verbose=0,  # 在超參數搜索中減少輸出
+        device=device,
+        seed=hp.seed,
+    )
 
-    # 4. 隔離 TensorBoard 日誌
-    # 確保 trial_log_path 指向一個唯一的目錄
-    hp.tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, f"trial_{trial.number}")
-    if hp.model_dir:
-        hp.model_dir = os.path.join(hp.model_dir, f"trial_{trial.number}")
-
-    # 5. 建立 Trainer
-    trainer = Trainer(hp=hp, args=args)
-    
-    # 3. 實例化 Callbacks
-    eval_callback = trainer.eval_callback
-    
+    # 5. 實例化 Callbacks
+    eval_callback = MultiEnvEvalCallback(
+        eval_env=eval_env,
+        train_env=train_env,
+        hp=hp,
+        deterministic=True,
+        render=False,
+        verbose=0, # 在超參數搜索中減少輸出
+        performance_metrics=performance_metrics,
+    )
     pruning_callback = OptunaPruningCallback(trial, eval_callback)
     callback_list = CallbackList([eval_callback, pruning_callback])
 
     try:
         # 6. 執行訓練
-        trainer.model.learn(total_timesteps=hp.total_timesteps, callback=callback_list)
+        model.learn(total_timesteps=hp.total_timesteps / 20, callback=callback_list)
     except optuna.exceptions.TrialPruned as e:
         # 處理剪枝
-        print(e)
-        raise  # 必須重新拋出例外，Optuna 才能正確處理
+        print(f"Trial {trial.number} pruned: {e}")
+        raise
     except Exception as e:
         print(f"An error occurred during training for trial {trial.number}: {e}")
-        # 可以在這裡決定要返回一個懲罰值，還是讓試驗失敗
-        return -1.0 # 返回一個差的分數
+        return -1.0  # 返回一個差的分數
+    finally:
+        # 8. 資源清理
+        # 環境的清理將在 study 結束後進行，此處不再 close()
+        del model
+        del eval_callback
+        del pruning_callback
+        del callback_list
+        gc.collect()
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
 
     # 7. 從 Callback 獲取最佳分數並返回
     best_score = eval_callback.best_metric_value
-    return best_score if best_score > -float('inf') else -1.0
+    # 確保 trial 在剪枝或失敗時不會返回無限小
+    return best_score if best_score > -float("inf") else -1.0

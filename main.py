@@ -32,23 +32,51 @@ def main():
         trainer = Trainer(hp=hp, args=args)
         trainer.evaluate()
     elif hp.mode == "tune":
-        # 建立一個 Pruner 物件
+        # --- 重構後的超參數優化流程 ---
+
+        # 1. 建立 Pruner 物件
         pruner = optuna.pruners.MedianPruner(n_startup_trials=15, 
-                                             n_warmup_steps=hp.total_timesteps *0.3, 
-                                             interval_steps=hp.total_timesteps *0.3 *0.1)
+                                             n_warmup_steps=int(hp.total_timesteps * 0.3), 
+                                             interval_steps=int(hp.total_timesteps * 0.3 * 0.1))
         
-        # 建立 Study，指定優化方向（最大化夏普比率）和 Pruner
+        # 2. 建立 Study
         study = optuna.create_study(
             study_name="rl_quant_ppo_tuning",
             direction="maximize",
             pruner=pruner
         )
         
-        # 使用 functools.partial 將 args 傳遞給 objective 函數
-        objective_with_args = partial(objective, args=args)
+        # 3. 創建一次性的 Trainer 來準備數據和環境
+        # 這是關鍵的性能優化：避免在每個 trial 中重複載入數據
+        print("正在準備數據和環境，此過程僅執行一次...")
+        trainer = Trainer(hp=hp, args=args)
+        print("數據和環境準備完成。")
 
-        # 執行優化
-        study.optimize(objective_with_args, n_trials=50) # n_trials 為總試驗次數
+        try:
+            # 4. 準備 objective 函數的參數
+            # 使用 lambda 函數將預先初始化的物件傳遞給 objective
+            objective_with_args = lambda trial: objective(
+                trial,
+                hp=trainer.hp,  # 確保使用的是 trainer 內的 hp 實例
+                train_env=trainer.env,
+                eval_env=trainer.eval_env,
+                performance_metrics=trainer.performance_metrics,
+                args=args,
+            )
+
+            # 5. 執行優化
+            print("開始超參數優化...")
+            study.optimize(objective_with_args, n_trials=50) # n_trials 為總試驗次數
+        
+        finally:
+            # 6. 清理資源
+            # 無論優化成功與否，都要確保關閉環境
+            print("優化結束，正在關閉環境...")
+            if trainer.env:
+                trainer.env.close()
+            if trainer.eval_env:
+                trainer.eval_env.close()
+            print("環境已關閉。")
 
         # --- 儲存最佳結果 ---
         print("超參數優化完成。")
