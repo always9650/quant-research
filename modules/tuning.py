@@ -35,6 +35,13 @@ def objective(
     hp.gae_lambda = trial.suggest_float("gae_lambda", 0.9, 0.99)
     hp.ent_coef = trial.suggest_float("ent_coef", 0.01, 0.1)
     hp.clip_range = trial.suggest_float("clip_range", 0.1, 0.2)
+    
+    hp.expert_reward_weight_profit_factor = trial.suggest_float("expert_reward_weight_profit_factor", 0.1, 5.0)
+    hp.expert_reward_weight_rsi_signal = trial.suggest_float("expert_reward_weight_rsi_signal", 0.1, 1.0)
+    hp.expert_reward_weight_macd_cross_signal = trial.suggest_float("expert_reward_weight_macd_cross_signal", 0.1, 1.0)
+    hp.expert_reward_weight_candlestick_pattern = trial.suggest_float("expert_reward_weight_candlestick_pattern", 0.1, 1.0)
+    hp.expert_reward_weight_complete_trade = trial.suggest_float("expert_reward_weight_complete_trade", 0.1, 1.0)
+    hp.expert_reward_weight_hold_incentive = trial.suggest_float("expert_reward_weight_hold_incentive", 0.1, 1.0)
 
     # 2. 隔離 TensorBoard 日誌
     # 確保 trial_log_path 指向一個唯一的目錄
