@@ -72,6 +72,7 @@ def main():
             })
             
         tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
+        os.makedirs(tuning_log_dir, exist_ok=True)  # 確保目錄存在
         save_path = os.path.join(tuning_log_dir, 'best_params.json')
         
         with open(save_path, 'w') as f:
@@ -153,6 +154,7 @@ def main():
         # 排序並儲存最終結果
         retrain_results.sort(key=lambda x: x['mean_score'], reverse=True)
         
+        os.makedirs(tuning_log_dir, exist_ok=True)  # 確保目錄存在
         results_save_path = os.path.join(tuning_log_dir, 'retrain_results.json')
         with open(results_save_path, 'w') as f:
             json.dump(retrain_results, f, indent=4)
