@@ -110,9 +110,12 @@ def objective(
     pruning_callback = OptunaPruningCallback(trial, eval_callback)
     callback_list = CallbackList([eval_callback, pruning_callback])
 
+    best_score = -float("inf")  # 初始化 best_score
     try:
         # 6. 執行訓練
         model.learn(total_timesteps=hp.total_timesteps / 20, callback=callback_list)
+        # 訓練成功後，立即獲取分數
+        best_score = eval_callback.best_metric_value
     except optuna.exceptions.TrialPruned as e:
         # 處理剪枝
         print(f"Trial {trial.number} pruned: {e}")
@@ -131,7 +134,6 @@ def objective(
         if torch.backends.mps.is_available():
             torch.mps.empty_cache()
 
-    # 7. 從 Callback 獲取最佳分數並返回
-    best_score = eval_callback.best_metric_value
+    # 7. 返回儲存的分數
     # 確保 trial 在剪枝或失敗時不會返回無限小
     return best_score if best_score > -float("inf") else -1.0
