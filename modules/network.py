@@ -205,11 +205,12 @@ class CustomActorCriticPolicy(MaskableActorCriticPolicy):
 
 # 範例使用
 if __name__ == "__main__":
+    import numpy as np
     # 模擬觀察空間和動作空間
     n_step = 10
     feature_dim = 5
     num_actions = 3
-    observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(n_step, feature_dim), dtype=torch.float32)
+    observation_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(n_step, feature_dim), dtype=np.float32)
     action_space = gym.spaces.Discrete(num_actions)
 
     # 測試 TransformerFeaturesExtractor 和 CustomActorCriticPolicy
@@ -231,7 +232,7 @@ if __name__ == "__main__":
         lr_schedule=lambda _: 1e-3, # 模擬學習率調度
         features_extractor_class=TransformerFeaturesExtractor,
         features_extractor_kwargs=transformer_features_extractor_kwargs,
-        net_arch=[dict(pi=[64, 64], vf=[64, 64])] # 策略和價值網路的 MLP 層
+        net_arch=dict(pi=[64, 64], vf=[64, 64]) # 策略和價值網路的 MLP 層
     )
 
     dummy_obs_transformer = torch.randn(1, n_step, feature_dim)
@@ -272,7 +273,7 @@ if __name__ == "__main__":
         lr_schedule=lambda _: 1e-3, # 模擬學習率調度
         features_extractor_class=LSTMFeaturesExtractor,
         features_extractor_kwargs=lstm_features_extractor_kwargs,
-        net_arch=[dict(pi=[64, 64], vf=[64, 64])] # 策略和價值網路的 MLP 層
+        net_arch=dict(pi=[64, 64], vf=[64, 64]) # 策略和價值網路的 MLP 層
     )
 
     dummy_obs_lstm = torch.randn(1, n_step, feature_dim)
