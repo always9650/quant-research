@@ -223,6 +223,9 @@ class Hyperparameters:
     enable_checkpoint: bool = field(default=False, metadata={
         "說明": "是否啟用訓練過程中的模型檢查點保存和載入功能。"
     })
+    enable_eval_on_train_set: bool = field(default=False, metadata={
+        "說明": "是否在每個評估週期中也在訓練集上運行評估。"
+    })
 
     # 帳戶參數
     initial_balance: float = field(default=10000.0, metadata={

@@ -119,10 +119,11 @@ class MultiEnvEvalCallback(EventCallback):
         continue_training = True
 
         if self.eval_freq > 0 and self.n_calls % self.eval_freq == 0:
-            # --- Evaluate on a random episode from the training set ---
-            if self.verbose > 0:
-                print("Evaluating on a random training episode...")
-            self._evaluate_on_env(self.train_env, 'eval_on_train_set', n_episodes=1)
+            # --- Evaluate on a random episode from the training set if enabled ---
+            if self.hp.enable_eval_on_train_set:
+                if self.verbose > 0:
+                    print("Evaluating on a random training episode...")
+                self._evaluate_on_env(self.train_env, 'eval_on_train_set', n_episodes=1)
 
             # --- Evaluate on all episodes from the validation set ---
             if self.verbose > 0:
