@@ -83,6 +83,10 @@ class MultiEnvEvalCallback(EventCallback):
         # Add a variable to store the latest evaluation metric
         self.latest_eval_metric = -np.inf
 
+        # For early stopping
+        self.best_model_timesteps = 0
+        self.early_stop_timesteps = float('inf')
+
     def _init_callback(self) -> None:
         # Does not work in some corner cases, where the wrapper is not the same
         if not isinstance(self.training_env, type(self.eval_env)):
@@ -116,6 +120,12 @@ class MultiEnvEvalCallback(EventCallback):
 
         :return: If the callback returns False, training is aborted early.
         """
+        # Early stopping check
+        if self.hp.enable_earlystop and self.num_timesteps > self.early_stop_timesteps:
+            if self.verbose > 0:
+                print(f"Early stopping at timestep {self.num_timesteps} as it exceeds the threshold of {self.early_stop_timesteps}.")
+            return False
+
         continue_training = True
 
         if self.eval_freq > 0 and self.n_calls % self.eval_freq == 0:
@@ -260,6 +270,12 @@ class MultiEnvEvalCallback(EventCallback):
                     print(f"New best model found for tag '{tag}'!")
                 self.best_metric_value = primary_metric_mean
                 
+                # Update timesteps for early stopping
+                self.best_model_timesteps = self.num_timesteps
+                self.early_stop_timesteps = int(self.num_timesteps * 1.05)
+                if self.verbose > 0:
+                    print(f"Updating early stop timestep to: {self.early_stop_timesteps}")
+
                 if self.best_model_save_path is not None:
                     tensorboard_log_dir = self.logger.get_dir()
                     tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"

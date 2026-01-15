@@ -227,6 +227,10 @@ class Hyperparameters:
         "說明": "是否在每個評估週期中也在訓練集上運行評估。"
     })
 
+    enable_earlystop: bool = field(default=True, metadata={
+        "說明": "是否啟用 Early Stopping 功能。"
+    })
+
     # 帳戶參數
     initial_balance: float = field(default=10000.0, metadata={
         "調整範圍": "[10000.0, 1000000.0]",

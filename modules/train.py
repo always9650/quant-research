@@ -112,7 +112,7 @@ class Trainer:
             max_grad_norm=self.hp.max_grad_norm,
             tensorboard_log=self.hp.tensorboard_log_dir,
             policy_kwargs=policy_kwargs,
-            verbose=1,
+            verbose=0,
             device=self.device,
             seed=self.hp.seed,
         )

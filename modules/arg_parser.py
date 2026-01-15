@@ -216,6 +216,10 @@ def parse_args():
 
     parser.add_argument('--enable_eval_on_train_set', action='store_true',
                         help="在每個評估週期中，也在訓練集上運行評估。")
+    
+    # Early stopping
+    parser.add_argument('--disable_earlystop', action='store_false', dest=hp.enable_earlystop,
+                        help=hp_metadata["enable_earlystop"]["說明"])
 
     args = parser.parse_args()
 
