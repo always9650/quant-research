@@ -199,7 +199,7 @@ class Hyperparameters:
         "調整範圍": "[0.0001, 0.01]",
         "說明": "最小交易量，用於避免極小量交易。"
     })
-    verbose: int = field(default=1, metadata={
+    verbose: int = field(default=0, metadata={
         "說明": "是否啟用詳細輸出。"
     })
     crypto_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(default="1DAY", metadata={

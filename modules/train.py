@@ -7,12 +7,6 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 from sb3_contrib import MaskablePPO
 
 from modules.params import Hyperparameters
-from modules.load_data import (DataLoader, 
-                               split_df_by_date, 
-                               split_df_by_rate, 
-                               split_train_valid_test_data, # 導入新的分割函數
-                               padding_by_date)
-
 from modules.make_env import make_env 
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
 from modules.performance_metrics import PerformanceMetrics
@@ -34,14 +28,21 @@ class Trainer:
     NoPosition = 0
     BuyPosition = 1
     
-    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None):
+    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[tuple] = None):
         self.hp = hp
         self.args = args
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.recorder = Recoder(self.hp)
 
         # --- 1. 資料載入與預處理 ---
-        train_datas, valid_datas, test_datas = self._prepare_all_data()
+        if data:
+            # 如果外部傳入了資料，直接使用
+            self.recorder.log_text("使用外部傳入的已載入數據。")
+            train_datas, valid_datas, test_datas = data
+        else:
+            self.recorder.log_text("未提供外部數據...")
+            raise ValueError("未提供外部數據")
+
         self.train_datas = train_datas 
         self.valid_datas = valid_datas
         self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
@@ -150,41 +151,6 @@ class Trainer:
                 save_replay_buffer=True,
                 save_vecnormalize=True,
             )
-
-    def _prepare_all_data(self) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
-        """
-        一次性載入、處理並分割所有股票數據。
-        """
-        data_loader = DataLoader(self.hp)
-        all_stock_files = {symbol: df for df, symbol in data_loader.load_stocks(self.hp.symbols)}
-        all_symbols = list(all_stock_files.keys())
-        
-        train_datas, valid_datas, test_datas = {}, {}, {}
-
-        for symbol in all_symbols:
-            df = all_stock_files[symbol]
-            if df is None or df.empty:
-                self.recorder.log_text(f"警告: 股票 {symbol} 數據為空，已跳過。")
-                continue
-            
-            train_end_date = pd.to_datetime(self.hp.train_end_date)
-            warmup_period = pd.Timedelta(days=2 * max(self.hp.window_sizes))
-            valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
-            test_start_date= pd.to_datetime(self.hp.test_start_date) 
-            
-            train_df = split_df_by_date(df, end=train_end_date, column_name="Date")
-            valid_df = split_df_by_date(df, start=valid_start_date, end=test_start_date, column_name="Date")
-            test_df = split_df_by_date(df, start=test_start_date, column_name="Date")
-            
-            if not train_df.empty:
-                train_datas[symbol] = train_df
-            if not valid_df.empty:
-                valid_datas[symbol] = valid_df
-            if not test_df.empty:
-                test_datas[symbol] = test_df
-        
-        self.recorder.log_text("所有股票數據已載入和處理完成。")
-        return train_datas, valid_datas, test_datas
 
     def _calculate_and_log_evaluation_metrics(self,
                                              training_episode: Optional[int],

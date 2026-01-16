@@ -8,6 +8,7 @@ from modules.arg_parser import parse_args
 from modules.params import Hyperparameters
 from modules.train import Trainer
 from modules.tuning import objective
+from modules.load_data import DataLoader
 
 
 def main():
@@ -24,12 +25,15 @@ def main():
     os.makedirs(hp.tensorboard_log_dir, exist_ok=True)
     os.makedirs(hp.model_dir, exist_ok=True)
     os.makedirs(hp.checkpoint_dir, exist_ok=True)
+    
+    data_loader = DataLoader(hp)
+    datas = data_loader.prepare_all_data(hp.symbols)
 
     if hp.mode == "train":
-        trainer = Trainer(hp=hp, args=args)
+        trainer = Trainer(hp=hp, args=args, data=datas)
         trainer.train()
     elif hp.mode == "evaluate":
-        trainer = Trainer(hp=hp, args=args)
+        trainer = Trainer(hp=hp, args=args, data=datas)
         trainer.evaluate()
     elif hp.mode == "tune":
         # --- 重構後的超參數優化流程 ---
@@ -151,7 +155,7 @@ def main():
 
                 # 實例化並執行 Trainer
                 try:
-                    trainer = Trainer(hp=hp, args=args)
+                    trainer = Trainer(hp=hp, args=args, data=datas)
                     trainer.train() # 這裡使用標準的 train 方法
                     
                     # 從 trainer 的 callback 中獲取分數

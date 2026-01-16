@@ -35,6 +35,9 @@ class DataLoader:
         self.USER = os.getenv('psql_user')
         self.PSWORD = os.getenv('psql_psword')
         self.engine = None
+        self.train_end_date = hyperparameters.train_end_date
+        self.window_sizes = hyperparameters.window_sizes
+        self.test_start_date = hyperparameters.test_start_date
         self.crypto_freq = hyperparameters.crypto_freq
         self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
         self.table_name_to_engine_map: Dict[str, str] = {}
@@ -134,6 +137,39 @@ class DataLoader:
             if "Volume" in df.columns:
                 df = df.drop("Volume", axis='columns')
             yield df, symbol
+
+    def prepare_all_data(self, symbols) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
+
+        all_stock_files = {symbol: df for df, symbol in self.load_stocks(symbols)}
+        all_symbols = list(all_stock_files.keys())
+        
+        train_datas, valid_datas, test_datas = {}, {}, {}
+
+        for symbol in all_symbols:
+            df = all_stock_files[symbol]
+            if df is None or df.empty:
+                print(f"警告: 股票 {symbol} 數據為空，已跳過。")
+                continue
+            
+            train_end_date = pd.to_datetime(self.train_end_date)
+            warmup_period = pd.Timedelta(days=2 * max(self.window_sizes))
+            valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
+            test_start_date= pd.to_datetime(self.test_start_date) 
+            
+            train_df = split_df_by_date(df, end=train_end_date, column_name="Date")
+            valid_df = split_df_by_date(df, start=valid_start_date, end=test_start_date, column_name="Date")
+            test_df = split_df_by_date(df, start=test_start_date, column_name="Date")
+            
+            if not train_df.empty:
+                train_datas[symbol] = train_df
+            if not valid_df.empty:
+                valid_datas[symbol] = valid_df
+            if not test_df.empty:
+                test_datas[symbol] = test_df
+        
+        print("所有股票數據已載入和處理完成。")
+        return train_datas, valid_datas, test_datas
+
 
 def split_df_by_date(df: pd.DataFrame, start=None, end=None, column_name='date') -> pd.DataFrame:
     """
