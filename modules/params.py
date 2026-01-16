@@ -217,7 +217,7 @@ class Hyperparameters:
     allow_short_selling: bool = field(default=False, metadata={
         "說明": "是否做空。"
     })
-    settlement_times: Optional[List[str]] = field(default=['00:00', '08:00', '16:00'], metadata={
+    settlement_times: List[str] = field(default_factory=lambda: ['00:00', '08:00', '16:00'], metadata={
         "說明": "特定結算時間列表，格式為 HH:MM，例如 ['15:00', '23:00']。"
     })
     enable_checkpoint: bool = field(default=False, metadata={

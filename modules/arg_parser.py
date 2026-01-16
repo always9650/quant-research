@@ -18,7 +18,7 @@ def parse_args():
     parser.add_argument('--seed', type=int, default=hp.seed,
                         help=hp_metadata["seed"]["說明"] + f" (預設: {hp.seed})")
 
-    parser.add_argument('--enable_tqdm', action='store_true', dest=hp.enable_tqdm,
+    parser.add_argument('--enable_tqdm', action='store_true',
                         help=hp_metadata["enable_tqdm"]["說明"] + f" (預設: {hp.enable_tqdm})")
 
     # 神經網路訓練參數
@@ -108,19 +108,19 @@ def parse_args():
                         help=hp_metadata["normalize_method"]["說明"] + f" (預設: {hp.normalize_method})")
     parser.add_argument('--slide_window', type=int, default=hp.slide_window,
                         help=hp_metadata["slide_window"]["說明"] + f" (預設: {hp.slide_window})")
-    parser.add_argument('--enable_hour_minute_features', action='store_true', dest=hp.enable_hour_minute_features,
+    parser.add_argument('--enable_hour_minute_features', action='store_true',
                         help=hp_metadata["enable_hour_minute_features"]["說明"] + f" (預設: {hp.enable_hour_minute_features})")
-    parser.add_argument('--enable_second_feature', action='store_true', dest=hp.enable_second_feature,
+    parser.add_argument('--enable_second_feature', action='store_true',
                         help=hp_metadata["enable_second_feature"]["說明"] + f" (預設: {hp.enable_second_feature})")
 
     # TradingRules 模式參數
-    parser.add_argument('--allow_day_trading', action='store_true', default=hp.allow_day_trading,
+    parser.add_argument('--allow_day_trading', action='store_true',
                         help=hp_metadata["allow_day_trading"]["說明"] + f" (預設: {hp.allow_day_trading})")
-    parser.add_argument('--disallow_overnight_trading', action='store_false', dest=hp.allow_overnight_trading,
+    parser.add_argument('--disallow_overnight_trading', action='store_false', dest='allow_overnight_trading',
                         help=hp_metadata["allow_overnight_trading"]["說明"] + f" (預設: {hp.allow_overnight_trading})")
-    parser.add_argument('--allow_funding_rate', action="store_true", dest=hp.allow_funding_rate,
+    parser.add_argument('--allow_funding_rate', action="store_true",
                         help=hp_metadata["allow_funding_rate"]["說明"] + f" (預設: {hp.allow_funding_rate})")
-    parser.add_argument('--allow_short_selling', action="store_true", dest=hp.allow_short_selling,
+    parser.add_argument('--allow_short_selling', action="store_true",
                         help=hp_metadata["allow_short_selling"]["說明"] + f" (預設: {hp.allow_short_selling})")
     parser.add_argument('--settlement_times', nargs='+', type=str, default=hp.settlement_times,
                         help=hp_metadata["settlement_times"]["說明"] + f" (預設: {hp.settlement_times})")
@@ -128,8 +128,8 @@ def parse_args():
                         help=hp_metadata["margin_ratio"]["說明"] + f" (預設: {hp.margin_ratio})")
     parser.add_argument('--annual_risk_free_rate', type=float, default=hp.annual_risk_free_rate,
                         help=hp_metadata["annual_risk_free_rate"]["說明"] + f" (預設: {hp.annual_risk_free_rate})")
-    parser.add_argument('--enable_checkpoint', action='store_true', dest=hp.use_data_augmentation,
-                        help=hp_metadata["use_data_augmentation"]["說明"] + f" (預設: {hp.use_data_augmentation})")
+    parser.add_argument('--enable_checkpoint', action='store_true', dest='enable_checkpoint',
+                        help=hp_metadata["enable_checkpoint"]["說明"] + f" (預設: {hp.enable_checkpoint})")
     
     # 專家回饋參數
     parser.add_argument('--expert_reward_weight_profit_factor', type=float, default=hp.expert_reward_weight_profit_factor,
@@ -159,7 +159,7 @@ def parse_args():
                         help=hp_metadata["trade_profit_factor_method"]["說明"] + f" (預設: {hp.trade_profit_factor_method})")
     parser.add_argument('--profit_factor_volatility_window', type=int, default=hp.profit_factor_volatility_window,
                         help=hp_metadata["profit_factor_volatility_window"]["說明"] + f" (預設: {hp.profit_factor_volatility_window})")
-    parser.add_argument('--enable_log_expert_rewards', action='store_true', dest=hp.enable_log_expert_rewards,
+    parser.add_argument('--enable_log_expert_rewards', action='store_true',
                         help=hp_metadata['enable_log_expert_rewards']['說明']  + f" (預設: {hp.enable_log_expert_rewards})")
 
     # 新增的參數，用於指定訓練或評估模式
@@ -175,7 +175,7 @@ def parse_args():
                         help=hp_metadata["train_valid_split_rate"]["說明"] + f" (預設: {hp.train_valid_split_rate})")
     parser.add_argument('--symbols', nargs='+', type=str, default=hp.symbols,
                         help=hp_metadata["symbols"]["說明"] + f" (預設: {hp.symbols})")
-    parser.add_argument('--disable_train_single_stock', action='store_false', dest=hp.train_single_stock,
+    parser.add_argument('--disable_train_single_stock', action='store_false', dest='train_single_stock',
                         help=hp_metadata["train_single_stock"]["說明"] + f" (預設: {hp.train_single_stock})")
     parser.add_argument('--initial_balance', type=float, default=hp.initial_balance,
                         help=hp_metadata["initial_balance"]["說明"] + f" (預設: {hp.initial_balance})")
@@ -197,11 +197,11 @@ def parse_args():
     parser.add_argument('--rollout_length', type=int, default=hp.rollout_length,
                         help=hp_metadata["rollout_length"]["說明"] + f" (預設: {hp.rollout_length})")
 
-    parser.add_argument('--enable_eval_on_train_set', action='store_true', dest=hp.enable_eval_on_train_set,
+    parser.add_argument('--enable_eval_on_train_set', action='store_true',
                         help="在每個評估週期中，也在訓練集上運行評估。" + f" (預設: {hp.enable_eval_on_train_set})")
     
     # Early stopping
-    parser.add_argument('--disable_earlystop', action='store_false', dest=hp.enable_earlystop,
+    parser.add_argument('--disable_earlystop', action='store_false', dest='enable_earlystop',
                         help=hp_metadata["enable_earlystop"]["說明"] + f" (預設: {hp.enable_earlystop})")
 
     args = parser.parse_args()
