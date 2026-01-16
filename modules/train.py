@@ -270,7 +270,7 @@ class Trainer:
             # 使用 merge 而不是 join，因為 trade_log 可能不是每個日期都有記錄
             merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
             
-            if self.hp.log_expert_rewards and \
+            if self.hp.enable_log_expert_rewards and \
                accumulated_expert_rewards is not None:
                 
                 expert_rewards_df = pd.DataFrame(accumulated_expert_rewards)
@@ -390,7 +390,7 @@ class Trainer:
                 terminated = dones[0] and not truncated
                 done = dones[0] # done 是 terminated 或 truncated
                 
-                if self.hp.log_expert_rewards:
+                if self.hp.enable_log_expert_rewards:
                     current_expert_rewards = infos[0].get("expert_rewards", {})
                     for key, val in current_expert_rewards.items():
                         if key not in accumulated_expert_rewards:
@@ -400,7 +400,7 @@ class Trainer:
                 episode_rewards.append(rewards[0])
                 step_count += 1
 
-            if self.hp.log_expert_rewards:
+            if self.hp.enable_log_expert_rewards:
                 self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
 
             # 獲取評估結果

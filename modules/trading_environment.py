@@ -19,8 +19,8 @@ class TradingEnvironment(gym.Env):
                  hold: int,
                  hp,
                  initial_balance: float = 100000,
-                 has_hour_minute_features: bool = False,
-                 has_second_features: bool = False,
+                 enable_hour_minute_features: bool = False,
+                 enable_second_feature: bool = False,
                  slide_window: int = 1, 
                  mode: str = "train",
                  datas: Optional[Dict[str, pd.DataFrame]] = None,
@@ -40,8 +40,8 @@ class TradingEnvironment(gym.Env):
             hold (int): 持有動作的整數表示。
             hp (Any): 超參數對象。
             initial_balance (float): 初始帳戶餘額。
-            has_hour_minute_features (bool): 是否包含時/分特徵。
-            has_second_features (bool): 是否包含秒特徵。
+            enable_hour_minute_features (bool): 是否包含時/分特徵。
+            enable_second_feature (bool): 是否包含秒特徵。
             slide_window (int): 滑動窗口大小。
             mode (str): 環境模式 ("train" 或 "evaluate")。
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
@@ -54,8 +54,8 @@ class TradingEnvironment(gym.Env):
         self.expert_feedback_module = expert_feedback_module
         self.total_feature_dim = total_feature_dim 
         self.slide_window = slide_window 
-        self.has_hour_minute_features = has_hour_minute_features
-        self.has_second_features = has_second_features
+        self.enable_hour_minute_features = enable_hour_minute_features
+        self.enable_second_feature = enable_second_feature
         
         # 定義 observation_space
         # 觀測空間是一個 Box，形狀為 (slide_window, total_feature_dim)，數據類型為 float32
@@ -198,12 +198,12 @@ class TradingEnvironment(gym.Env):
 
         time_f = [current_datetime.weekday() / 6]  # Monday=0, Sunday=6, 歸一化到 [0, 1]
 
-        if self.has_hour_minute_features:
+        if self.enable_hour_minute_features:
             time_f.extend([
                 current_datetime.hour / 23,           # 0-23, 歸一化到 [0, 1]
                 current_datetime.minute / 59          # 0-59, 歸一化到 [0, 1]
             ])
-        if self.has_second_features:
+        if self.enable_second_feature:
             time_f.append(current_datetime.second / 59) # 0-59, 歸一化到 [0, 1]
         return np.array(time_f, dtype=np.float32) # 確保返回 float32 類型
 

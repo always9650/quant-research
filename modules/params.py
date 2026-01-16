@@ -176,10 +176,10 @@ class Hyperparameters:
     complete_trade_type: Literal["buy_then_sell", "buy_sell_or_sell_buy"] = field(default="buy_then_sell", metadata={
         "說明": "完成交易的類型：'buy_then_sell' 表示必須先買後賣，'buy_sell_or_sell_buy' 表示買賣順序不限。"
     })
-    has_hour_minute_features: bool = field(default=False, metadata={
+    enable_hour_minute_features: bool = field(default=False, metadata={
         "說明": "是否包含小時和分鐘特徵。"
     })
-    has_second_features: bool = field(default=False, metadata={
+    enable_second_feature: bool = field(default=False, metadata={
         "說明": "是否包含秒特徵。"
     })
     slide_window: int = field(default=20, metadata={
@@ -199,7 +199,7 @@ class Hyperparameters:
         "調整範圍": "[0.0001, 0.01]",
         "說明": "最小交易量，用於避免極小量交易。"
     })
-    verbose: bool = field(default=False, metadata={
+    verbose: int = field(default=1, metadata={
         "說明": "是否啟用詳細輸出。"
     })
     crypto_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(default="1DAY", metadata={
@@ -217,7 +217,7 @@ class Hyperparameters:
     allow_short_selling: bool = field(default=False, metadata={
         "說明": "是否做空。"
     })
-    settlement_times: Optional[List[str]] = field(default=None, metadata={
+    settlement_times: Optional[List[str]] = field(default=['00:00', '08:00', '16:00'], metadata={
         "說明": "特定結算時間列表，格式為 HH:MM，例如 ['15:00', '23:00']。"
     })
     enable_checkpoint: bool = field(default=False, metadata={
@@ -314,7 +314,7 @@ class Hyperparameters:
         metadata={"說明": "當 trade_profit_factor_method 為 'volatility' 時，用來計算最大價差的滑動窗口天數。"}
     )
 
-    log_expert_rewards: bool = field(default=False, metadata={
+    enable_log_expert_rewards: bool = field(default=False, metadata={
         "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
     })
 
@@ -328,10 +328,6 @@ class Hyperparameters:
         
         # 從 args 中過濾出存在於 Hyperparameters 中的參數
         kwargs = {k: v for k, v in vars(args).items() if k in hp_fields}
-
-        # no_log_expert_rewards 參數的特殊處理
-        if 'no_log_expert_rewards' in vars(args):
-            kwargs['log_expert_rewards'] = not args.no_log_expert_rewards
         
         return cls(**kwargs)
 

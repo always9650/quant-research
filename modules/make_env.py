@@ -33,9 +33,9 @@ def make_env(datas: Dict[str, pd.DataFrame],
         
         feature_dim = data_processor.num_columns # num_columns 為 process 生成的欄位，不包含 'Date', 'Open', 'High', 'Low', 'Close'
         time_feature_dim = 1 # dayofweek
-        if hp.has_hour_minute_features:
+        if hp.enable_hour_minute_features:
             time_feature_dim += 2 # hour, minute
-        if hp.has_second_features:
+        if hp.enable_second_feature:
             time_feature_dim += 1 # second
         total_feature_dim = feature_dim + time_feature_dim 
 
@@ -61,8 +61,8 @@ def make_env(datas: Dict[str, pd.DataFrame],
             trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
             total_feature_dim=total_feature_dim,
-            has_hour_minute_features = hp.has_hour_minute_features,
-            has_second_features = hp.has_second_features,
+            enable_hour_minute_features = hp.enable_hour_minute_features,
+            enable_second_feature = hp.enable_second_feature,
             initial_balance=hp.initial_balance,
             slide_window=hp.slide_window,
             mode=mode,

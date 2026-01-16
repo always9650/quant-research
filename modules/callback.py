@@ -60,7 +60,7 @@ class MultiEnvEvalCallback(EventCallback):
         self.deterministic = deterministic
         self.render = render
         self.warn = warn
-        self.log_expert_rewards = self.hp.log_expert_rewards
+        self.enable_log_expert_rewards = self.hp.enable_log_expert_rewards
 
         # Convert to VecEnv for consistency
         if not isinstance(eval_env, VecEnv):
@@ -211,7 +211,7 @@ class MultiEnvEvalCallback(EventCallback):
             return
 
         # --- Log aggregated metrics ---
-        if self.log_expert_rewards:
+        if self.enable_log_expert_rewards:
             self._log_aggregated_metrics(all_metrics, tag)
 
     def _log_aggregated_metrics(self, all_metrics: List[Dict[str, float]], tag: str):
