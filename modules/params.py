@@ -289,7 +289,7 @@ class Hyperparameters:
         "說明": "觸發持有獎勵的波動率閾值 (基於 ATR)。"
     })
     expert_reward_hold_upperbound: int = field(default=15, metadata={
-        "調整範圍": "[1, 60]",
+        "調整範圍": "[1, 6000]",
         "說明": "連續持有獎勵的次數上限。"
     })
     expert_reward_complete_trade: float = field(default=0.1, metadata={
@@ -314,7 +314,7 @@ class Hyperparameters:
         metadata={"說明": "當 trade_profit_factor_method 為 'volatility' 時，用來計算最大價差的滑動窗口天數。"}
     )
 
-    enable_log_expert_rewards: bool = field(default=False, metadata={
+    enable_log_expert_rewards: bool = field(default=True, metadata={
         "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
     })
 
@@ -421,8 +421,8 @@ class Hyperparameters:
             raise ValueError("持有獎勵的值必須在 0.0 到 0.1 之間。")
         if not (0.01 <= self.expert_reward_hold_volatility_threshold <= 0.05):
             raise ValueError("觸發持有獎勵的波動率閾值必須在 0.01 到 0.05 之間。")
-        if not (1 <= self.expert_reward_hold_upperbound <= 60):
-            raise ValueError("連續持有獎勵的次數上限必須在 1 到 60 之間。")
+        if not (1 <= self.expert_reward_hold_upperbound <= 6000):
+            raise ValueError("連續持有獎勵的次數上限必須在 1 到 6000 之間。")
         if not (0.01 <= self.expert_reward_complete_trade <= 1.0):
             raise ValueError("完成交易獎勵必須在 0.01 到 1.0 之間。")
         if not (0.0 <= self.expert_reward_weight_complete_trade <= 1.0):

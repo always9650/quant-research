@@ -71,7 +71,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
-        if self.account.current_position == 0:
+        if self.account.current_position == 0 and current_price != 0:
             trade_amount = self._calculate_long_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開多"):
                 return False, 0.0, self.Hold
@@ -105,7 +105,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
-        if self.account.current_position == 0:
+        if self.account.current_position == 0 and current_price != 0:
             trade_amount = self._calculate_short_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開空"):
                 return False, 0.0, self.Hold
