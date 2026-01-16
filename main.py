@@ -53,7 +53,7 @@ def main():
         # 3. 創建一次性的 Trainer 來準備數據和環境
         # 這是關鍵的性能優化：避免在每個 trial 中重複載入數據
         print("正在準備數據和環境，此過程僅執行一次...")
-        trainer = Trainer(hp=hp, args=args)
+        trainer = Trainer(hp=hp, args=args, data=datas)
         print("數據和環境準備完成。")
 
         try:

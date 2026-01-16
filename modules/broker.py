@@ -62,16 +62,20 @@ class Broker:
         return True
 
     def _calculate_long_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
+        if pd.isna(current_price) or current_price < 1e-9:
+            return 0.0
         return max(self.hyperparameters.min_trade_size, (self.account.current_cash * 0.9) / current_price)
 
     def _calculate_short_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
+        if pd.isna(current_price) or current_price < 1e-9:
+            return 0.0
         return max(self.hyperparameters.min_trade_size, (self.account.calculate_portfolio_value(current_price) * 0.9) / current_price)
 
     def _execute_open_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Buy
-        if self.account.current_position == 0 and current_price != 0:
+        if self.account.current_position == 0:
             trade_amount = self._calculate_long_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開多"):
                 return False, 0.0, self.Hold
@@ -105,7 +109,7 @@ class Broker:
         trade_success = False
         trade_amount = 0.0
         action_type = self.Sell
-        if self.account.current_position == 0 and current_price != 0:
+        if self.account.current_position == 0:
             trade_amount = self._calculate_short_open_amount(current_price)
             if not self._check_min_trade_size_and_log(trade_amount, "開空"):
                 return False, 0.0, self.Hold
