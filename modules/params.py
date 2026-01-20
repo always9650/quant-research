@@ -199,6 +199,10 @@ class Hyperparameters:
         "調整範圍": "[0.0001, 0.01]",
         "說明": "最小交易量，用於避免極小量交易。"
     })
+    max_trade_volume: int = field(default=1e8, metadata={
+        "調整範圍": "[1, 1.8e9]",
+        "說明": "最大交易量，用於限制計名義價值交易上限。"
+    })
     verbose: int = field(default=0, metadata={
         "說明": "是否啟用詳細輸出。"
     })
@@ -396,6 +400,8 @@ class Hyperparameters:
             raise ValueError("交易成本必須在 0.0001 到 0.001 之間。")
         if not (0.0001 <= self.slippage_rate <= 0.0005):
             raise ValueError("滑點率必須在 0.0001 到 0.0005 之間。")
+        if not (1 <= self.max_trade_volume <= 1.8e9):
+            raise ValueError("名義價值必須在 1 到 1.8e9 之間。")
         if self.crypto_freq not in ["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"]:
             raise ValueError("加密貨幣 K 線頻率必須是 '1MIN', '5MIN', '15MIN', '1HOUR', '1DAY' 或 '1WEEK'。")
         if self.settlement_times is not None:

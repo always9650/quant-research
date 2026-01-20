@@ -96,6 +96,8 @@ def parse_args():
                         help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")
     parser.add_argument('--min_trade_size', type=float, default=hp.min_trade_size,
                         help=hp_metadata["min_trade_size"]["說明"] + f" (預設: {hp.min_trade_size})")
+    parser.add_argument('--max_trade_volume', type=int, default=hp.max_trade_volume,
+                        help=hp_metadata["max_trade_volume"]["說明"] + f" (預設: {hp.max_trade_volume})")
     parser.add_argument('--verbose', type=int, default=hp.verbose,
                         help=hp_metadata["verbose"]["說明"] + f" (預設: {hp.verbose})")
     parser.add_argument('--crypto_freq', type=str, default=hp.crypto_freq,
