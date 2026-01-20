@@ -82,6 +82,7 @@ class Trainer:
                 "dim_feedforward": self.hp.transformer_dim_feedforward,
                 "dropout_rate": self.hp.transformer_dropout_rate,
             }
+            net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
         elif self.hp.nn_model_type == 'LSTM':
             features_extractor_class = LSTMFeaturesExtractor
             features_extractor_kwargs = {
@@ -89,13 +90,14 @@ class Trainer:
                 "num_layers": self.hp.lstm_num_layers,
                 "dropout_rate": self.hp.lstm_dropout_rate,
             }
+            net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
         else:
             raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
-
+        
         policy_kwargs = {
             "features_extractor_class": features_extractor_class,
             "features_extractor_kwargs": features_extractor_kwargs,
-            "net_arch": [dict(pi=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim], vf=[self.hp.transformer_hidden_dim, self.hp.transformer_hidden_dim])] if self.hp.nn_model_type == 'Transformer' else [dict(pi=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size], vf=[self.hp.lstm_hidden_size, self.hp.lstm_hidden_size])],
+            "net_arch": net_arch,
         }
 
         self.model = MaskablePPO(

@@ -57,7 +57,7 @@ def objective(
             "dim_feedforward": hp.transformer_dim_feedforward,
             "dropout_rate": hp.transformer_dropout_rate,
         }
-        net_arch = [dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)]
+        net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
     elif hp.nn_model_type == "LSTM":
         features_extractor_class = LSTMFeaturesExtractor
         features_extractor_kwargs = {
@@ -65,7 +65,7 @@ def objective(
             "num_layers": hp.lstm_num_layers,
             "dropout_rate": hp.lstm_dropout_rate,
         }
-        net_arch = [dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)]
+        net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
     else:
         raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
 
