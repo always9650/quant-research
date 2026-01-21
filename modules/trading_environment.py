@@ -87,7 +87,7 @@ class TradingEnvironment(gym.Env):
         self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) 
         self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
         self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
-        self._processed_eval_data_cache: Dict[str, pd.DataFrame] = {} # 用於緩存已處理的評估數據
+        self._processed_data_cache: Dict[str, pd.DataFrame] = {} # 用於緩存已處理的數據
 
         if datas is not None:
             self.set_datas(datas)
@@ -122,15 +122,18 @@ class TradingEnvironment(gym.Env):
         else:
             symbol = self.np_random.choice(list(self.datas.keys()))
 
-        if self.mode == "train":
+        # 如果在訓練模式下啟用數據增強，則每次都重新增強和處理數據
+        if self.mode == "train" and self.hp.enable_data_augmentation:
             df = self.data_augmentation.augment_data(self.datas[symbol])
             df = self.data_processor.process(df)
-        elif self.mode == "eval":
-            if symbol in self._processed_eval_data_cache:
-                df = self._processed_eval_data_cache[symbol]
+        else:
+            # 對於評估模式，或訓練模式下未啟用數據增強的情況，
+            # 處理一次數據並快取結果以節省時間。
+            if symbol in self._processed_data_cache:
+                df = self._processed_data_cache[symbol]
             else:
                 df = self.data_processor.process(self.datas[symbol])
-                self._processed_eval_data_cache[symbol] = df
+                self._processed_data_cache[symbol] = df
         return df, symbol
 
     def _initialize_state_cache(self):
