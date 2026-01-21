@@ -246,7 +246,7 @@ class Hyperparameters:
     })
 
     # 資料增生參數
-    use_data_augmentation: bool = field(default=True, metadata={
+    enable_data_augmentation: bool = field(default=True, metadata={
         "說明": "是否啟用資料增生。"
     })
     data_augmentation_config: dict = field(default_factory=lambda: {

@@ -13,7 +13,7 @@ class DataAugmentation:
         """
         augmented_df = df.copy()
 
-        if not self.hyperparameters.use_data_augmentation:
+        if not self.hyperparameters.enable_data_augmentation:
             return augmented_df
 
         augmented_df.columns = [col.lower() for col in augmented_df.columns]
