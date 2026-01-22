@@ -86,6 +86,7 @@ class MultiEnvEvalCallback(EventCallback):
         # For early stopping
         self.best_model_timesteps = 0
         self.early_stop_timesteps = float('inf')
+        self.n_warmup_steps = int(self.hp.total_timesteps * 0.3) if self.hp and hasattr(self.hp, 'total_timesteps') else 0
 
     def _init_callback(self) -> None:
         # Does not work in some corner cases, where the wrapper is not the same
@@ -258,6 +259,11 @@ class MultiEnvEvalCallback(EventCallback):
         
         primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
 
+        if self.num_timesteps < self.n_warmup_steps:
+            if self.verbose > 0:
+                print(f"Skipping best model check during warmup period ({self.num_timesteps} < {self.n_warmup_steps} timesteps).")
+            return
+        
         if 'valid' in tag:
             self.latest_eval_metric = primary_metric_mean
             
