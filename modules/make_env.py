@@ -1,4 +1,4 @@
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Optional
 
 import pandas as pd
 import gymnasium as gym
@@ -13,6 +13,7 @@ from modules.trading_rules import TradingRules
 from modules.trading_environment import TradingEnvironment
 from modules.expert_feedback import ExpertFeedback
 from modules.params import Hyperparameters
+from modules.recoder import Recoder
 
 
 # 創建環境工廠函數
@@ -26,6 +27,7 @@ def make_env(datas: Dict[str, pd.DataFrame],
              Hold: int =2,
              Fail: int = 0,
              Success: int = 1,
+             render_mode: Optional[str] = None,
              ) -> Callable[[], gym.Env]:
     def _init():
         data_processor = DataProcessor(hp)
@@ -54,7 +56,7 @@ def make_env(datas: Dict[str, pd.DataFrame],
             Sell=Sell, Buy=Buy, Hold=Hold, Fail=Fail, Success=Success,
         )
         env_expert_feedback = ExpertFeedback(hp)
-        
+        recoder = Recoder(hp)
         env = TradingEnvironment(
             account_module=env_account_manager,
             broker_module=env_broker,
@@ -72,7 +74,9 @@ def make_env(datas: Dict[str, pd.DataFrame],
             hp=hp,
             datas=datas,
             data_processor=data_processor,
-            data_augmentation=data_augmentation
+            data_augmentation=data_augmentation,
+            recoder=recoder,
+            render_mode=render_mode
         )
         env.trainer = trainer # Attach trainer to the environment instance
         env = ActionMasker(env, action_mask_fn=lambda env: env.action_masks())

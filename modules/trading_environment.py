@@ -25,7 +25,9 @@ class TradingEnvironment(gym.Env):
                  mode: str = "train",
                  datas: Optional[Dict[str, pd.DataFrame]] = None,
                  data_processor: Any = None,
-                 data_augmentation: Any = None):
+                 data_augmentation: Any = None,
+                 recoder: Any = None,
+                 render_mode: Optional[str] = None):
         """
         初始化交易環境。
 
@@ -47,7 +49,10 @@ class TradingEnvironment(gym.Env):
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
             data_processor (Any): DataProcessor 實例。
             data_augmentation (Any): DataAugmentation 實例。
+            render_mode (Optional[str]): 渲染模式。
         """
+        super().__init__()
+        self.render_mode = render_mode
         self.account_module = account_module
         self.broker_module = broker_module
         self.trading_rules_module = trading_rules_module
@@ -75,6 +80,7 @@ class TradingEnvironment(gym.Env):
         self.hp = hp
         self.data_processor = data_processor
         self.data_augmentation = data_augmentation
+        self.recoder = recoder
 
         self.datas: Optional[Dict[str, pd.DataFrame]] = None
         self.current_data: Optional[pd.DataFrame] = None
@@ -118,7 +124,7 @@ class TradingEnvironment(gym.Env):
         # 選擇數據集
         if self._active_key:
             symbol = self._active_key
-            self._active_key = None 
+            # self._active_key = None 
         else:
             symbol = self.np_random.choice(list(self.datas.keys()))
 
@@ -402,9 +408,12 @@ class TradingEnvironment(gym.Env):
 
         # 當 episode 結束時，將最終日誌添加到 info 字典中
         if terminated or truncated:
-            info["final_trade_log"] = self.trade_log
-            info["final_portfolio_value_history"] = self.portfolio_value_history
-            info["final_dates"] = self.datetime
+            if self.mode == 'eval':
+                self.save_result()
+            else:
+                info["final_trade_log"] = self.trade_log
+                info["final_portfolio_value_history"] = self.portfolio_value_history
+                info["final_dates"] = self.datetime
 
         return new_state, reward, terminated, truncated, info
 
@@ -475,11 +484,23 @@ class TradingEnvironment(gym.Env):
             raise ValueError("datetime 屬性為空，請先調用 reset() 方法來初始化數據。")
         return self.datetime
 
+    def save_result(self):
+        trade_df = pd.DataFrame(self.trade_log)
+        portfolio_df = pd.DataFrame({
+            'Date': self.datetime[:len(self.portfolio_value_history)],
+            'Portfolio_Value': self.portfolio_value_history
+        })
+
+        if 'Date' in trade_df.columns:
+            trade_df['Date'] = pd.to_datetime(trade_df['Date'])
+            portfolio_df['Date'] = pd.to_datetime(portfolio_df['Date'])
+            merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
+        
+        symbol_name = self._active_key
+        file_name_suffix = f"{symbol_name}.csv"
+        self.recoder.log_dataframe(merged_df, name=file_name_suffix)
+
     def render(self):
-        """
-        渲染環境狀態 (可選)。
-        """
-        # 這裡可以實現視覺化邏輯，例如繪製淨值曲線、交易點位等
         pass
 
     def close(self):

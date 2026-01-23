@@ -7,12 +7,13 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 from sb3_contrib import MaskablePPO
 
 from modules.params import Hyperparameters
-from modules.make_env import make_env 
+from modules.make_env import make_env
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
 from modules.performance_metrics import PerformanceMetrics
 from modules.recoder import Recoder
-from modules.callback import MultiEnvEvalCallback
+from modules.callback import MultiEnvEvalCallback, PerformanceMetricCollector
 from stable_baselines3.common.callbacks import CheckpointCallback, CallbackList
+from stable_baselines3.common.evaluation import evaluate_policy
 
 
 class Trainer:
@@ -134,17 +135,18 @@ class Trainer:
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
         # 初始化新的 MultiEnvEvalCallback
-        if self.hp.mode in ["train",  "tune", "retrain"]:
-            # 初始化新的 MultiEnvEvalCallback
-            self.eval_callback = MultiEnvEvalCallback(
-                eval_env=self.eval_env,
-                train_env=self.env,
-                hp=self.hp,
-                deterministic=True,
-                render=False,
-                verbose=1,
-                performance_metrics = self.performance_metrics,
-            )
+        # 即使在評估模式下，我們也可能需要它來處理日誌
+        self.eval_callback = MultiEnvEvalCallback(
+            eval_env=self.eval_env,
+            train_env=self.env,
+            hp=self.hp,
+            deterministic=True,
+            render=False,
+            verbose=1,
+            performance_metrics=self.performance_metrics,
+        )
+
+        if self.hp.mode in ["train", "tune", "retrain"]:
             # 實例化 CheckpointCallback
             self.checkpoint_callback = CheckpointCallback(
                 save_freq=self.hp.checkpoint_interval,
@@ -153,104 +155,6 @@ class Trainer:
                 save_replay_buffer=True,
                 save_vecnormalize=True,
             )
-
-    def _calculate_and_log_evaluation_metrics(self,
-                                             training_episode: Optional[int],
-                                             eval_episode_num: Optional[int],
-                                             trade_log: List[Dict[str, Any]],
-                                             portfolio_value_history: List[float],
-                                             dates: pd.DatetimeIndex,
-                                             symbol_name: str = None,
-                                             tag: Optional[str] = 'eval',
-                                             accumulated_expert_rewards: Optional[Dict[str, List[float]]] = None) -> Dict[str, float]:
-        if self.performance_metrics is None:
-            raise ValueError("PerformanceMetrics 未初始化。")
-            
-        metrics = self.performance_metrics.calculate_metrics(
-            trade_log=trade_log,
-            portfolio_value_history=portfolio_value_history
-        )
-        
-        # Calculate total_assets if portfolio_value_history is not empty
-        total_assets = portfolio_value_history[-1] if portfolio_value_history else self.hp.initial_balance # Fallback to initial_cash if history is empty
-
-        # Add total_assets to metrics for consistent access, if not already present
-        if 'total_assets' not in metrics:
-            metrics['total_assets'] = total_assets
-        
-        # Use 'profit_factor' from metrics, assuming it's available after performance_metrics.calculate_metrics is updated
-        profit_factor = metrics.get('profit_factor', 0.0) # Use 'profit_factor' key
-        sharpe_ratio = metrics.get('Sharpe Ratio', 0.0) # Keep 'Sharpe Ratio' as is
-        total_trades = metrics.get('Total Trades', 0.0) 
-        
-        if training_episode is not None:
-            if eval_episode_num is not None:
-                # 訓練過程中的評估
-                log_prefix = f"Evaluation Episode {eval_episode_num + 1} (train_eval_episode_{training_episode + 1}): "
-            else:
-                # 訓練週期的日誌
-                log_prefix = f"Train Episode {training_episode + 1}"
-        elif eval_episode_num is not None:
-            # 獨立評估模式
-            log_prefix = f"Evaluation Episode {eval_episode_num + 1} (eval): "
-        else:
-            raise ValueError("Must provide either training_episode or eval_episode_num")
-        # Updated log_text to include total_assets and profit_factor
-        log_message = (
-            f"{log_prefix} "
-            f"CAGR = {metrics.get('CAGR', 0):.4f}, "
-            f"Sharpe Ratio = {sharpe_ratio:.4f}, "
-            f"Max Drawdown = {metrics.get('Max Drawdown', 0):.4f}, "
-            f"Total Assets = {total_assets:.4f}, "
-            f"Profit Factor = {profit_factor:.4f}, "
-            f"Total Trades = {total_trades:.2f}"
-        )
-        self.recorder.log_text(log_message)
-        
-        # Updated log_scaler calls
-        if self.hp.mode in ["train",  "tune", "retrain"]:
-            self.recorder.log_scaler(tag=f"{tag}/CAGR", scalar_value=metrics.get("CAGR", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.log_scaler(tag=f"{tag}/Sharpe_Ratio", scalar_value=sharpe_ratio, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.log_scaler(tag=f"{tag}/Max_Drawdown", scalar_value=metrics.get("Max Drawdown", 0), global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.log_scaler(tag=f"{tag}/Total_Assets", scalar_value=total_assets, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.log_scaler(tag=f"{tag}/Profit_Factor", scalar_value=profit_factor, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-            self.recorder.log_scaler(tag=f"{tag}/Total_Trades", scalar_value=total_trades, global_step=training_episode if training_episode is not None else eval_episode_num, write_type="scalar")
-        
-        elif self.hp.mode == "evaluate":
-            # 如果 portfolio_value_history 為空，則直接返回
-            if not portfolio_value_history:
-                self.recorder.log_text(f"警告: {symbol_name} 的 portfolio_value_history 為空，跳過日誌記錄。")
-                return
-
-            # 合併 trade_log 和 portfolio_value_history 並輸出為 CSV
-            trade_df = pd.DataFrame(trade_log)
-            portfolio_df = pd.DataFrame({
-                'Date': dates[:len(portfolio_value_history)], # 確保長度一致
-                'Portfolio_Value': portfolio_value_history
-            })
-            
-            # 確保日期格式一致以便合併
-            if 'Date' in trade_df.columns:
-                trade_df['Date'] = pd.to_datetime(trade_df['Date'])
-            portfolio_df['Date'] = pd.to_datetime(portfolio_df['Date'])
-
-            # 根據日期合併兩個 DataFrame
-            # 使用 merge 而不是 join，因為 trade_log 可能不是每個日期都有記錄
-            merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
-            
-            if self.hp.enable_log_expert_rewards and \
-               accumulated_expert_rewards is not None:
-                
-                expert_rewards_df = pd.DataFrame(accumulated_expert_rewards)
-                # Assuming the length matches, otherwise need more sophisticated merging
-                if len(expert_rewards_df) == len(merged_df):
-                    merged_df = pd.concat([merged_df, expert_rewards_df], axis=1)
-
-            # 輸出合併後的 DataFrame
-            file_name_suffix = f"{symbol_name}_trade_log.csv"
-            self.recorder.log_dataframe(merged_df, name=file_name_suffix)
-        else:
-            raise ValueError(f"不支援的模式: {self.hp.mode}")
 
     def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
         for rule_name, rule_reward_list in expert_rewards.items():
@@ -304,90 +208,41 @@ class Trainer:
         else:
             raise ValueError(f"不支援的模式: {self.hp.evaluate_data}")
 
-    def evaluate(self, training_episode: Optional[int] = None) -> Dict[str, float]:
+    def evaluate(self,) -> Dict[str, float]:
         """
-        執行獨立的評估循環。
+        執行獨立的評估循環，現在使用 evaluate_policy。
         """
         if self.hp.mode != "evaluate":
             self.recorder.log_text("僅在評估模式下執行獨立評估。")
             return {}
 
-        # 選擇要評估的數據
         eval_data_dict = self.choose_evaluate_data()
         if not eval_data_dict:
             self.recorder.log_text("沒有可用的測試數據進行評估。")
             return {}
-            
+
+        eval_one_env = DummyVecEnv([make_env(
+            datas=eval_data_dict, mode="eval", hp=self.hp, trainer=self,
+            Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
+            render_mode="human",
+        )])
+
+
         for episode, symbol in enumerate(eval_data_dict):
-            
-            # 建立一個臨時的評估環境
-            eval_one_env = DummyVecEnv([make_env(
-                datas=eval_data_dict,
-                mode="eval",
-                hp=self.hp,
-                trainer=self, 
-                Sell=self.Sell, 
-                Buy=self.Buy, 
-                Hold=self.Hold, 
-                Fail=self.Fail, 
-                Success=self.Success,
-            )])
             eval_one_env.env_method("set_active_data", symbol)
-            observations = eval_one_env.reset()
-            done = False
-            episode_rewards = []
-            accumulated_expert_rewards = {}
-            
-            step_count = 0
-            while not done:
-                # 獲取動作遮罩
-                action_masks_list = eval_one_env.env_method("action_masks")
-                action_masks = action_masks_list[0]
-                
-                # 使用模型預測動作
-                action, _ = self.model.predict(observations, deterministic=True, action_masks=action_masks)
-                
-                # 執行動作
-                # 根據 stable-baselines3 的 DummyVecEnv 實現，step 返回 4 個值
-                observations, rewards, dones, infos = eval_one_env.step(action)
-                
-                # 從回傳值中重新建構 terminated 和 truncated
-                # dones[0] 是 terminated or truncated 的結果
-                # infos[0]["TimeLimit.truncated"] 是 truncated and not terminated
-                truncated = infos[0].get("TimeLimit.truncated", False)
-                terminated = dones[0] and not truncated
-                done = dones[0] # done 是 terminated 或 truncated
-                
-                if self.hp.enable_log_expert_rewards:
-                    current_expert_rewards = infos[0].get("expert_rewards", {})
-                    for key, val in current_expert_rewards.items():
-                        if key not in accumulated_expert_rewards:
-                            accumulated_expert_rewards[key] = []
-                        accumulated_expert_rewards[key].append(val)
 
-                episode_rewards.append(rewards[0])
-                step_count += 1
-
-            if self.hp.enable_log_expert_rewards:
-                self._log_expert_rewards(accumulated_expert_rewards, training_episode, label='eval')
-
-            # 獲取評估結果
-            current_trade_log = eval_one_env.get_attr("trade_log")
-            current_portfolio_history = eval_one_env.get_attr("portfolio_value_history")
-            current_dates = eval_one_env.get_attr("datetime")
-
-            self._calculate_and_log_evaluation_metrics(
-                training_episode=None, 
-                eval_episode_num=episode,
-                trade_log=current_trade_log,
-                portfolio_value_history=current_portfolio_history,
-                dates=current_dates,
-                symbol_name=symbol,
-                tag='evaluate', 
-                accumulated_expert_rewards=accumulated_expert_rewards
+            evaluate_policy(
+                self.model,
+                eval_one_env,
+                n_eval_episodes=1,
+                deterministic=True,
+                render=False,
+                warn=False,
             )
-            
-        return {} 
+
+        self.recorder.log_text("評估完成。")
+        self.recorder.close()
+        return {}
 
 
 if __name__ == "__main__":

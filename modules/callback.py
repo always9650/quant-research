@@ -13,26 +13,66 @@ from stable_baselines3.common.callbacks import BaseCallback, EventCallback
 from stable_baselines3.common.evaluation import evaluate_policy
 from stable_baselines3.common.vec_env import VecEnv
 
+class PerformanceMetricCollector(BaseCallback):
+    """
+    一個在 evaluate_policy 期間收集績效指標和專家獎勵的回呼。
+    """
+    def __init__(self, performance_metrics: Any, log_expert_rewards: bool, verbose: int = 0):
+        super().__init__(verbose)
+        self.performance_metrics = performance_metrics
+        self.log_expert_rewards = log_expert_rewards
+        # 用於儲存每個 episode 的結果
+        self.episode_results = []
+        self.accumulated_expert_rewards = {}
+
+    def _on_step(self) -> bool:
+        # VecEnv 會將 info 字典包裝在一個列表中
+        info = self.locals['infos'][0]
+
+        # 在每一步收集專家獎勵
+        if self.log_expert_rewards:
+            current_expert_rewards = info.get("expert_rewards", {})
+            for key, val in current_expert_rewards.items():
+                if key not in self.accumulated_expert_rewards:
+                    self.accumulated_expert_rewards[key] = []
+                self.accumulated_expert_rewards[key].append(val)
+
+        # 在 episode 結束時收集最終指標
+        if self.locals['dones']:
+            trade_log = info.get('final_trade_log', [])
+            portfolio_value_history = info.get('final_portfolio_value_history', [])
+            dates = info.get('final_dates', None)
+
+            if trade_log and portfolio_value_history and dates is not None:
+                # 計算核心指標
+                metrics = self.performance_metrics.calculate_metrics(
+                    trade_log=trade_log,
+                    portfolio_value_history=portfolio_value_history
+                )
+                # 將所有需要的原始數據和計算結果打包在一起
+                result_package = {
+                    "metrics": metrics,
+                    "trade_log": trade_log,
+                    "portfolio_value_history": portfolio_value_history,
+                    "dates": dates,
+                    "expert_rewards": self.accumulated_expert_rewards
+                }
+                self.episode_results.append(result_package)
+        return True
+
+    def get_results(self) -> List[Dict[str, Any]]:
+        """回傳收集到的所有 episode 的結果包。"""
+        return self.episode_results
+
+    def reset(self):
+        """重置內部狀態以便重複使用。"""
+        self.episode_results = []
+        self.accumulated_expert_rewards = {}
+
+
 class MultiEnvEvalCallback(EventCallback):
     """
     Callback for evaluating an agent on multiple environments (train and eval).
-
-    .. warning::
-
-      When using multiple environments, each call to ``env.step()``
-      will effectively correspond to ``n_envs`` steps.
-
-    :param eval_env: The environment used for initialization
-    :param callback_on_new_best: Callback to trigger
-        when there is a new best model according to the ``mean_reward``
-    :param callback_after_eval: Callback to trigger after every evaluation
-    :param n_eval_episodes: The number of episodes to test the agent
-    :param deterministic: Whether the evaluation should
-        use a stochastic or deterministic policy.
-    :param render: Whether to render the environment during evaluation
-    :param verbose: Verbosity level: 0 for no output, 1 for indicating information about evaluation results
-    :param warn: Passed to ``evaluate_policy`` (warns if ``eval_env`` has not been
-        wrapped with a Monitor wrapper)
     """
 
     def __init__(
@@ -71,57 +111,24 @@ class MultiEnvEvalCallback(EventCallback):
         self.eval_env = eval_env
         self.train_env = train_env # Store train_env as well
         self.best_model_save_path = self.hp.model_dir
-        # Logs will be written in ``evaluations.npz``
         self.log_path = self.hp.log_dir
-        self.evaluations_results = []
-        self.evaluations_timesteps = []
-        self.evaluations_length = []
-        # For computing success rate
-        self._is_success_buffer = []
-        self.evaluations_successes = []
-
-        # Add a variable to store the latest evaluation metric
+        
         self.latest_eval_metric = -np.inf
 
-        # For early stopping
         self.best_model_timesteps = 0
         self.early_stop_timesteps = float('inf')
         self.n_warmup_steps = int(self.hp.total_timesteps * 0.3) if self.hp and hasattr(self.hp, 'total_timesteps') else 0
 
     def _init_callback(self) -> None:
-        # Does not work in some corner cases, where the wrapper is not the same
-        if not isinstance(self.training_env, type(self.eval_env)):
+        if self.train_env is not None and not isinstance(self.training_env, type(self.eval_env)):
             warnings.warn("Training and evaluation environments are not of the same type" f"{self.training_env} != {self.eval_env}")
 
-        # Create folders if needed
         if self.best_model_save_path is not None:
             os.makedirs(self.best_model_save_path, exist_ok=True)
         if self.log_path is not None:
             os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
 
-    def _log_success_callback(self, locals_: Dict[str, Any], globals_: Dict[str, Any]) -> None:
-        """
-        Callback passed to the  ``evaluate_policy`` function
-        in order to log the success rate (when applicable),
-        for instance when using HER.
-
-        :param locals_:
-        :param globals_:
-        """
-        info = locals_["info"]
-
-        if locals_["done"]:
-            maybe_is_success = info.get("is_success")
-            if maybe_is_success is not None:
-                self._is_success_buffer.append(maybe_is_success)
-
     def _on_step(self) -> bool:
-        """
-        This method will be called by the model after each call to ``env.step()``.
-
-        :return: If the callback returns False, training is aborted early.
-        """
-        # Early stopping check
         if self.hp.enable_earlystop and self.num_timesteps > self.early_stop_timesteps:
             if self.verbose > 0:
                 print(f"Early stopping at timestep {self.num_timesteps} as it exceeds the threshold of {self.early_stop_timesteps}.")
@@ -130,103 +137,74 @@ class MultiEnvEvalCallback(EventCallback):
         continue_training = True
 
         if self.eval_freq > 0 and self.n_calls % self.eval_freq == 0:
-            # --- Evaluate on a random episode from the training set if enabled ---
             if self.hp.enable_eval_on_train_set:
                 if self.verbose > 0:
                     print("Evaluating on a random training episode...")
                 self._evaluate_on_env(self.train_env, 'eval_on_train_set', n_episodes=1)
 
-            # --- Evaluate on all episodes from the validation set ---
             if self.verbose > 0:
                 print("Evaluating on all validation episodes...")
             self._evaluate_on_env(self.eval_env, 'eval_on_valid_set', n_episodes='all')
 
-            # Trigger callback after every evaluation, if needed
             if self.callback is not None:
                 continue_training = self.callback.on_step()
 
         return continue_training
 
     def _evaluate_on_env(self, env: VecEnv, tag: str, n_episodes: Union[int, str]):
-        """
-        Runs evaluation on a given environment and logs the results.
-        """
-        # Get the keys of the datasets in the environment
         try:
-            # Access the 'datas' attribute of the underlying environment
             data_keys = list(env.get_attr("datas")[0].keys())
         except (AttributeError, IndexError):
-            print(f"Warning: Could not get data keys from env for tag '{tag}'. Assuming single dataset.")
-            data_keys = [None] # No specific keys, run n_episodes randomly
+            data_keys = [None] 
 
-        # Determine the number of episodes and the keys to iterate over
         if n_episodes == 'all':
             eval_keys = data_keys
+            symbol_names = data_keys
         else:
-            # For random evaluation, we don't pre-select keys
             eval_keys = [None] * n_episodes
+            symbol_names = [None] * n_episodes
         
-        all_metrics = []
+        all_results = []
         
+        metric_collector = PerformanceMetricCollector(
+            performance_metrics=self.performance_metrics,
+            log_expert_rewards=self.enable_log_expert_rewards
+        )
+
         for key in eval_keys:
-            if key: # If a specific key is given, set the env to use it
+            if key:
                 env.env_method("set_active_data", key)
-
-            # --- Actual evaluation ---
-            # We use a temporary list to store metrics for each episode
-            episode_metrics = []
             
-            def metric_collection_callback(local_vars, global_vars):
-                # This callback will be called after each episode in evaluate_policy
-                if local_vars['done']:
-                    # 當 episode 結束時，從 info 字典中獲取最終數據
-                    # VecEnv 會將 info 字典包裝在一個列表中
-                    info = local_vars['info']
-                    trade_log = info.get('final_trade_log', [])
-                    portfolio_value_history = info.get('final_portfolio_value_history', [])
-                    dates = info.get('final_dates', None)
-
-                    if trade_log and portfolio_value_history and dates is not None:
-                        metrics = self.performance_metrics.calculate_metrics(
-                            trade_log=trade_log,
-                            portfolio_value_history=portfolio_value_history
-                        )
-                        episode_metrics.append(metrics)
+            metric_collector.reset()
 
             evaluate_policy(
                 self.model,
                 env,
-                n_eval_episodes=1, # Evaluate one episode at a time
+                n_eval_episodes=1,
                 render=self.render,
                 deterministic=self.deterministic,
-                callback=metric_collection_callback, # Custom callback to collect metrics
+                callback=metric_collector,
                 warn=self.warn,
             )
             
-            if episode_metrics:
-                all_metrics.extend(episode_metrics)
+            all_results.extend(metric_collector.get_results())
 
-        if not all_metrics:
+        if all_results:
+            self._process_and_log_results(all_results, tag, symbol_names=symbol_names)
+
+    def _process_and_log_results(self, all_results: List[Dict], tag: str, symbol_names: Optional[List[str]] = None):
+        if not all_results:
             if self.verbose > 0:
-                print(f"No metrics collected during evaluation for tag '{tag}'.")
+                print(f"No results collected during evaluation for tag '{tag}'.")
             return
 
-        # --- Log aggregated metrics ---
-        if self.enable_log_expert_rewards:
-            self._log_aggregated_metrics(all_metrics, tag)
-
-    def _log_aggregated_metrics(self, all_metrics: List[Dict[str, float]], tag: str):
-        """
-        Logs mean and max of collected metrics to tensorboard.
-        """
-        if not all_metrics:
-            return
+        all_metrics = [res["metrics"] for res in all_results]
 
         aggregated_metrics = {}
         for key in all_metrics[0].keys():
             if isinstance(all_metrics[0][key], (int, float)):
                 aggregated_metrics[key] = [m[key] for m in all_metrics]
-        
+
         if self.verbose > 0:
             print(f"--- Metrics for {tag} ---")
 
@@ -234,15 +212,16 @@ class MultiEnvEvalCallback(EventCallback):
             mean_val = np.mean(values)
             max_val = np.max(values)
             
-            self.logger.record(f"{tag}/{key}_mean", mean_val)
-            self.logger.record(f"{tag}/{key}_max", max_val)
+            if self.hp.mode in ["train", "tune", "retrain"]:
+                self.logger.record(f"{tag}/{key}_mean", mean_val)
+                self.logger.record(f"{tag}/{key}_max", max_val)
 
             if self.verbose > 0:
                 print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
         
-        self._save_best_model(aggregated_metrics, tag)
-        
-        self.logger.dump(self.n_calls)
+        if self.hp.mode in ["train", "tune", "retrain"]:
+            self._save_best_model(aggregated_metrics, tag)
+            self.logger.dump(self.n_calls)
 
     def _save_best_model(self, aggregated_metrics: Dict[str, List[float]], tag: str):
         """
@@ -276,7 +255,6 @@ class MultiEnvEvalCallback(EventCallback):
                     print(f"New best model found for tag '{tag}'!")
                 self.best_metric_value = primary_metric_mean
                 
-                # Update timesteps for early stopping
                 self.best_model_timesteps = self.num_timesteps
                 self.early_stop_timesteps = int(self.num_timesteps * 1.05)
                 if self.verbose > 0:
@@ -301,10 +279,6 @@ class MultiEnvEvalCallback(EventCallback):
 class OptunaPruningCallback(BaseCallback):
     """
     Callback for pruning unpromising trials in Optuna.
-
-    :param trial: Optuna trial object
-    :param eval_callback: The evaluation callback instance (MultiEnvEvalCallback)
-        that stores the latest evaluation metric.
     """
 
     def __init__(self, trial: "optuna.Trial", eval_callback: MultiEnvEvalCallback, verbose: int = 0):
@@ -313,23 +287,14 @@ class OptunaPruningCallback(BaseCallback):
         self.eval_callback = eval_callback
 
     def _on_step(self) -> bool:
-        """
-        This method will be called by the model after each call to ``env.step()``.
-        It is intended to be called after the MultiEnvEvalCallback has run.
-        """
-        # The MultiEnvEvalCallback runs its evaluation logic first and updates its metric.
-        # We retrieve the latest metric from it.
         latest_metric = self.eval_callback.latest_eval_metric
 
-        # Report the latest metric to Optuna.
         self.trial.report(latest_metric, self.n_calls)
 
-        # Prune the trial if needed
         if self.trial.should_prune():
             message = f"Trial {self.trial.number} pruned at step {self.n_calls} with metric {latest_metric:.4f}."
             if self.verbose > 0:
                 print(message)
-            # Raising TrialPruned will stop the training process.
             raise optuna.exceptions.TrialPruned(message)
 
         return True
