@@ -64,13 +64,13 @@ class Broker:
     def _calculate_long_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
         if pd.isna(current_price) or current_price < 1e-9:
             return 0.0
-        amount = max(self.account.current_cash * 0.9, self.hyperparameters.max_trade_volume) / current_price
+        amount = min(self.account.current_cash * 0.9 / current_price, self.hyperparameters.max_trade_volume)
         return max(self.hyperparameters.min_trade_size, amount)
 
     def _calculate_short_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
         if pd.isna(current_price) or current_price < 1e-9:
             return 0.0
-        amount = max(self.account.calculate_portfolio_value(current_price) * 0.9, self.hyperparameters.max_trade_volume) / current_price
+        amount = min(self.account.calculate_portfolio_value(current_price) * 0.9 / current_price, self.hyperparameters.max_trade_volume) 
         return max(self.hyperparameters.min_trade_size, amount)
 
     def _execute_open_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
