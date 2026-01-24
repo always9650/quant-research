@@ -497,7 +497,7 @@ class TradingEnvironment(gym.Env):
             merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
         
         symbol_name = self._active_key
-        file_name_suffix = f"{symbol_name}.csv"
+        file_name_suffix = f"{symbol_name}"
         self.recoder.log_dataframe(merged_df, name=file_name_suffix)
 
     def render(self):
