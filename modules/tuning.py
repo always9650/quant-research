@@ -6,9 +6,14 @@ from stable_baselines3.common.callbacks import CallbackList
 from stable_baselines3.common.vec_env import DummyVecEnv
 from sb3_contrib import MaskablePPO
 
-from modules.train import Trainer
 from modules.params import Hyperparameters
-from modules.callback import OptunaPruningCallback, MultiEnvEvalCallback
+from modules.callback import (
+    MaskableEvalCallback, 
+    LogResultsCallback, 
+    SaveBestModelCallback, 
+    EarlyStoppingCallback,
+    OptunaPruningCallback
+)
 from modules.network import (
     CustomActorCriticPolicy,
     TransformerFeaturesExtractor,
@@ -98,24 +103,31 @@ def objective(
     )
 
     # 5. 實例化 Callbacks
-    eval_callback = MultiEnvEvalCallback(
-        eval_env=eval_env,
-        train_env=train_env,
-        hp=hp,
-        deterministic=True,
-        render=False,
-        verbose=0, # 在超參數搜索中減少輸出
-        performance_metrics=performance_metrics,
-    )
-    pruning_callback = OptunaPruningCallback(trial, eval_callback)
-    callback_list = CallbackList([eval_callback, pruning_callback])
+    save_best_model_callback = SaveBestModelCallback(hp=hp, verbose=0)
+    
+    callbacks = [
+        EarlyStoppingCallback(hp=hp, verbose=0),
+        MaskableEvalCallback(
+            eval_env=eval_env,
+            train_env=train_env,
+            hp=hp,
+            performance_metrics=performance_metrics,
+            deterministic=True,
+            render=False,
+            verbose=0,
+        ),
+        LogResultsCallback(hp=hp, verbose=0),
+        save_best_model_callback, # 使用已建立的實例
+        OptunaPruningCallback(trial=trial, verbose=0),
+    ]
+    callback_list = CallbackList(callbacks)
 
     best_score = -float("inf")  # 初始化 best_score
     try:
         # 6. 執行訓練
         model.learn(total_timesteps=hp.total_timesteps / 20, callback=callback_list)
-        # 訓練成功後，立即獲取分數
-        best_score = eval_callback.best_metric_value
+        # 訓練成功後，從正確的回呼中獲取分數
+        best_score = save_best_model_callback.best_metric_value
     except optuna.exceptions.TrialPruned as e:
         # 處理剪枝
         print(f"Trial {trial.number} pruned: {e}")
@@ -127,8 +139,6 @@ def objective(
         # 8. 資源清理
         # 環境的清理將在 study 結束後進行，此處不再 close()
         del model
-        del eval_callback
-        del pruning_callback
         del callback_list
         gc.collect()
         if torch.backends.mps.is_available():

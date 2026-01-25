@@ -11,9 +11,16 @@ from modules.make_env import make_env
 from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
 from modules.performance_metrics import PerformanceMetrics
 from modules.recoder import Recoder
-from modules.callback import MultiEnvEvalCallback, PerformanceMetricCollector
+from modules.callback import (
+    MaskableEvalCallback, 
+    LogResultsCallback, 
+    SaveBestModelCallback, 
+    EarlyStoppingCallback,
+    OptunaPruningCallback,
+    PerformanceMetricCollector,
+)
 from stable_baselines3.common.callbacks import CheckpointCallback, CallbackList
-from stable_baselines3.common.evaluation import evaluate_policy
+from sb3_contrib.common.maskable.evaluation import evaluate_policy
 
 
 class Trainer:
@@ -134,27 +141,6 @@ class Trainer:
             hyperparameters=self.hp,
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
-        # 初始化新的 MultiEnvEvalCallback
-        # 即使在評估模式下，我們也可能需要它來處理日誌
-        self.eval_callback = MultiEnvEvalCallback(
-            eval_env=self.eval_env,
-            train_env=self.env,
-            hp=self.hp,
-            deterministic=True,
-            render=False,
-            verbose=1,
-            performance_metrics=self.performance_metrics,
-        )
-
-        if self.hp.mode in ["train", "tune", "retrain"]:
-            # 實例化 CheckpointCallback
-            self.checkpoint_callback = CheckpointCallback(
-                save_freq=self.hp.checkpoint_interval,
-                save_path=self.hp.checkpoint_dir,
-                name_prefix='rl_model',
-                save_replay_buffer=True,
-                save_vecnormalize=True,
-            )
 
     def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
         for rule_name, rule_reward_list in expert_rewards.items():
@@ -179,11 +165,35 @@ class Trainer:
         
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
         
-        # 根據設定建立回呼列表
-        callbacks = [self.eval_callback]
+        # 根據我們的模組化設計組合 Callbacks
+        callbacks = [
+            EarlyStoppingCallback(hp=self.hp, verbose=1),
+            MaskableEvalCallback(
+                eval_env=self.eval_env,
+                train_env=self.env,
+                hp=self.hp,
+                performance_metrics=self.performance_metrics,
+                deterministic=True,
+                render=False,
+                verbose=1,
+            ),
+            LogResultsCallback(hp=self.hp, verbose=1),
+            SaveBestModelCallback(hp=self.hp, verbose=1),
+        ]
+
         if self.hp.enable_checkpoint:
-            callbacks.append(self.checkpoint_callback)
-        
+            callbacks.append(CheckpointCallback(
+                save_freq=self.hp.checkpoint_interval,
+                save_path=self.hp.checkpoint_dir,
+                name_prefix='rl_model',
+                save_replay_buffer=True,
+                save_vecnormalize=True,
+            ))
+
+        # 如果在超參數調整模式，加入 Optuna 剪枝回呼
+        if self.hp.mode == "tune" and self.args and 'trial' in self.args:
+            callbacks.append(OptunaPruningCallback(trial=self.args['trial'], verbose=1))
+            
         callback = CallbackList(callbacks)
         
         self.model.learn(
@@ -238,6 +248,7 @@ class Trainer:
                 deterministic=True,
                 render=False,
                 warn=False,
+                use_masking=True,
             )
 
         self.recorder.log_text("評估完成。")
