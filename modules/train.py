@@ -17,7 +17,6 @@ from modules.callback import (
     SaveBestModelCallback, 
     EarlyStoppingCallback,
     OptunaPruningCallback,
-    PerformanceMetricCollector,
 )
 from stable_baselines3.common.callbacks import CheckpointCallback, CallbackList
 from sb3_contrib.common.maskable.evaluation import evaluate_policy

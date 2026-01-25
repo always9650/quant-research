@@ -408,7 +408,7 @@ class TradingEnvironment(gym.Env):
 
         # 當 episode 結束時，將最終日誌添加到 info 字典中
         if terminated or truncated:
-            if self.mode == 'eval':
+            if self.hp.mode == 'evaluate':
                 self.save_result()
             else:
                 info["final_trade_log"] = self.trade_log

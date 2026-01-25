@@ -20,6 +20,14 @@ class PerformanceMetricCollector(BaseCallback):
         self.episode_results = []
         self.accumulated_expert_rewards = {}
 
+    def on_eval_step(self, locals_: Dict[str, Any], globals_: Dict[str, Any]) -> None:
+        """
+        This method will be called by the eval_callback function
+        """
+        self.locals = locals_
+        self.globals = globals_
+        self._on_step()
+
     def _on_step(self) -> bool:
         info = self.locals['infos'][0]
         if self.log_expert_rewards:
@@ -130,6 +138,9 @@ class MaskableEvalCallback(EventCallback):
             log_expert_rewards=self.enable_log_expert_rewards
         )
 
+        def eval_callback(locals_: Dict[str, Any], globals_: Dict[str, Any]) -> None:
+            metric_collector.on_eval_step(locals_, globals_)
+
         for key in eval_keys:
             if key:
                 env.env_method("set_active_data", key)
@@ -142,7 +153,7 @@ class MaskableEvalCallback(EventCallback):
                 n_eval_episodes=1,
                 render=self.render,
                 deterministic=self.deterministic,
-                callback=metric_collector,
+                callback=eval_callback,
                 warn=self.warn,
                 use_masking=self.use_masking,
             )
