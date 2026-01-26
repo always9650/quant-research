@@ -272,32 +272,35 @@ class EarlyStoppingCallback(BaseCallback):
     """
     A callback to stop training early if the model performance does not improve.
     """
-    def __init__(self, hp: Any, warmup_rate: float =0.3, verbose: int = 0):
+    def __init__(self, hp: Any, warmup_rate: float = 0.3, interval_steps: int = 0, verbose: int = 0):
         super().__init__(verbose)
         self.hp = hp
         self.early_stop_timesteps = float('inf')
         self.warmup_rate = warmup_rate
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
 
     def _on_step(self) -> bool:
         if not self.hp.enable_earlystop:
             return True
-        
-        if self.num_timesteps < self.hp.total_timesteps * self.warmup_rate:
-            return True
 
-        # Update threshold from SaveBestModelCallback if available
-        if 'early_stop_timesteps' in self.locals:
-            new_threshold = self.locals['early_stop_timesteps']
-            if new_threshold != self.early_stop_timesteps:
-                 self.early_stop_timesteps = new_threshold
-                 if self.verbose > 0:
-                    print(f"Updating early stop timestep to: {self.early_stop_timesteps}")
+        # Check only at interval steps
+        if self.num_timesteps > 0 and self.num_timesteps % self.interval_steps == 0:
+            if self.num_timesteps < self.hp.total_timesteps * self.warmup_rate:
+                return True
 
-        if self.num_timesteps > self.early_stop_timesteps:
-            if self.verbose > 0:
-                print(f"Early stopping at timestep {self.num_timesteps} as it exceeds the threshold of {self.early_stop_timesteps}.")
-            return False
-            
+            # Update threshold from SaveBestModelCallback if available
+            if 'early_stop_timesteps' in self.locals:
+                new_threshold = self.locals['early_stop_timesteps']
+                if new_threshold != self.early_stop_timesteps:
+                    self.early_stop_timesteps = new_threshold
+                    if self.verbose > 0:
+                        print(f"Updating early stop timestep to: {self.early_stop_timesteps}")
+
+            if self.num_timesteps > self.early_stop_timesteps:
+                if self.verbose > 0:
+                    print(f"Early stopping at timestep {self.num_timesteps} as it exceeds the threshold of {self.early_stop_timesteps}.")
+                return False
+
         return True
 
 class OptunaPruningCallback(BaseCallback):
