@@ -239,11 +239,6 @@ class SaveBestModelCallback(BaseCallback):
 
         # Check only at interval steps
         if self.num_timesteps > 0 and self.num_timesteps % self.interval_steps == 0:
-
-            if self.num_timesteps < self.n_warmup_steps:
-                if self.verbose > 0:
-                    print(f"Skipping best model check during warmup period ({self.num_timesteps} < {self.n_warmup_steps} timesteps).")
-                return True
                 
             metric_mapping = {"sharpe_ratio": "Sharpe Ratio", "total_assets": "total_assets", "profit_factor": "profit_factor"}
             primary_metric_name_hp = self.hp.metric_for_best_model
