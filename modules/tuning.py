@@ -34,6 +34,7 @@ def objective(
     Optuna 的 objective 函數，用於執行一次超參數搜索試驗。
     此版本經過重構，以接收預先初始化的環境，避免在每個 trial 中重複創建。
     """
+    print(f"Current trial number: {trial.number}")
     # 1. 建議超參數並更新 Hyperparameters 物件
     hp.learning_rate = trial.suggest_float("learning_rate", 1e-6, 1e-5, log=True)
     hp.gamma = trial.suggest_float("gamma", 0.9, 0.9999)
