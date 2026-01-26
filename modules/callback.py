@@ -168,7 +168,6 @@ class MaskableEvalCallback(EventCallback):
                     aggregated_metrics[metric_key] = [m[metric_key] for m in all_metrics]
             
             # Pass results to other callbacks via self.locals
-            self.locals[f'eval_results_{tag}'] = all_results
             self.locals[f'aggregated_metrics_{tag}'] = aggregated_metrics
             self.locals[f'symbol_names_{tag}'] = symbol_names
 
