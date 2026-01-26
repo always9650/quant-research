@@ -175,51 +175,56 @@ class LogResultsCallback(BaseCallback):
     """
     A callback to log the evaluation results.
     """
-    def __init__(self, hp: Any, verbose: int = 0):
+    def __init__(self, hp: Any, interval_steps: int = 0, verbose: int = 0):
         super().__init__(verbose)
         self.hp = hp
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
 
     def _on_step(self) -> bool:
         if self.hp.mode not in ["train", "tune", "retrain"]:
             return True
 
-        for tag in ['eval_on_train_set', 'eval_on_valid_set']:
-            
-            aggregated_metrics = self.locals.get(f'aggregated_metrics_{tag}')
-            if aggregated_metrics:
-                if self.verbose > 0:
-                    print(f"--- Metrics for {tag} ---")
+        # Check only at interval steps
+        if self.num_timesteps > 0 and self.num_timesteps % self.interval_steps == 0:
+
+            for tag in ['eval_on_train_set', 'eval_on_valid_set']:
                 
-                for key, values in aggregated_metrics.items():
-                    mean_val = np.mean(values)
-                    max_val = np.max(values)
-                    self.logger.record(f"{tag}/{key}_mean", mean_val)
-                    self.logger.record(f"{tag}/{key}_max", max_val)
+                aggregated_metrics = self.locals.get(f'aggregated_metrics_{tag}')
+                if aggregated_metrics:
                     if self.verbose > 0:
-                        print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
+                        print(f"--- Metrics for {tag} ---")
+                    
+                    for key, values in aggregated_metrics.items():
+                        mean_val = np.mean(values)
+                        max_val = np.max(values)
+                        self.logger.record(f"{tag}/{key}_mean", mean_val)
+                        self.logger.record(f"{tag}/{key}_max", max_val)
+                        if self.verbose > 0:
+                            print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
 
-                # Store the primary metric for other callbacks
-                if 'valid' in tag:
-                    metric_mapping = {"sharpe_ratio": "Sharpe Ratio", "total_assets": "total_assets", "profit_factor": "profit_factor"}
-                    primary_metric_name_hp = self.hp.metric_for_best_model
-                    primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
-                    primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
-                    self.locals['latest_eval_metric'] = primary_metric_mean
+                    # Store the primary metric for other callbacks
+                    if 'valid' in tag:
+                        metric_mapping = {"sharpe_ratio": "Sharpe Ratio", "total_assets": "total_assets", "profit_factor": "profit_factor"}
+                        primary_metric_name_hp = self.hp.metric_for_best_model
+                        primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
+                        primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
+                        self.locals['latest_eval_metric'] = primary_metric_mean
 
-        self.logger.dump(self.num_timesteps)
+            self.logger.dump(self.num_timesteps)
         return True
 
 class SaveBestModelCallback(BaseCallback):
     """
     A callback to save the best model based on a validation metric.
     """
-    def __init__(self, hp: Any, verbose: int = 0):
+    def __init__(self, hp: Any, interval_steps: int = 0, verbose: int = 0):
         super().__init__(verbose)
         self.hp = hp
         self.best_metric_value = -np.inf
         self.best_model_save_path = self.hp.model_dir
         self.n_warmup_steps = int(self.hp.total_timesteps * 0.3)
         self.best_model_timesteps = 0
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
 
     def _init_callback(self) -> None:
         if self.best_model_save_path is not None:
@@ -232,40 +237,43 @@ class SaveBestModelCallback(BaseCallback):
         if not aggregated_metrics:
             return True
 
-        if self.num_timesteps < self.n_warmup_steps:
-            if self.verbose > 0:
-                print(f"Skipping best model check during warmup period ({self.num_timesteps} < {self.n_warmup_steps} timesteps).")
-            return True
+        # Check only at interval steps
+        if self.num_timesteps > 0 and self.num_timesteps % self.interval_steps == 0:
+
+            if self.num_timesteps < self.n_warmup_steps:
+                if self.verbose > 0:
+                    print(f"Skipping best model check during warmup period ({self.num_timesteps} < {self.n_warmup_steps} timesteps).")
+                return True
+                
+            metric_mapping = {"sharpe_ratio": "Sharpe Ratio", "total_assets": "total_assets", "profit_factor": "profit_factor"}
+            primary_metric_name_hp = self.hp.metric_for_best_model
+            primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
             
-        metric_mapping = {"sharpe_ratio": "Sharpe Ratio", "total_assets": "total_assets", "profit_factor": "profit_factor"}
-        primary_metric_name_hp = self.hp.metric_for_best_model
-        primary_metric_key = metric_mapping.get(primary_metric_name_hp, 'Sharpe Ratio')
-        
-        primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
-        
-        if self.verbose > 0:
-            print(f"Current mean {primary_metric_key}: {primary_metric_mean:.3f}")
-            print(f"Best mean {primary_metric_key}: {self.best_metric_value:.3f}")
-
-        if primary_metric_mean > self.best_metric_value:
-            if self.verbose > 0:
-                print("New best model found!")
-            self.best_metric_value = primary_metric_mean
-            self.best_model_timesteps = self.num_timesteps
+            primary_metric_mean = np.mean(aggregated_metrics.get(primary_metric_key, [-np.inf]))
             
-            # Pass early stop timestep to EarlyStoppingCallback
-            self.locals['early_stop_timesteps'] = int(self.num_timesteps * 1.05)
-
-            tensorboard_log_dir = self.logger.get_dir()
-            tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
-            metric_filename_key = primary_metric_key.replace(' ', '_')
-            model_filename = f"Best_model_{tensorboard_name}_{metric_filename_key}_{primary_metric_mean:.3f}_timesteps_{self.num_timesteps}"
-            save_path = os.path.join(self.best_model_save_path, model_filename)
-
-            self.model.save(save_path)
             if self.verbose > 0:
-                print(f"Saving new best model to {save_path}.zip")
-        
+                print(f"Current mean {primary_metric_key}: {primary_metric_mean:.3f}")
+                print(f"Best mean {primary_metric_key}: {self.best_metric_value:.3f}")
+
+            if primary_metric_mean > self.best_metric_value:
+                if self.verbose > 0:
+                    print("New best model found!")
+                self.best_metric_value = primary_metric_mean
+                self.best_model_timesteps = self.num_timesteps
+                
+                # Pass early stop timestep to EarlyStoppingCallback
+                self.locals['early_stop_timesteps'] = int(self.num_timesteps * 1.05)
+
+                tensorboard_log_dir = self.logger.get_dir()
+                tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
+                metric_filename_key = primary_metric_key.replace(' ', '_')
+                model_filename = f"Best_model_{tensorboard_name}_{metric_filename_key}_{primary_metric_mean:.3f}_timesteps_{self.num_timesteps}"
+                save_path = os.path.join(self.best_model_save_path, model_filename)
+
+                self.model.save(save_path)
+                if self.verbose > 0:
+                    print(f"Saving new best model to {save_path}.zip")
+            
         return True
 
 class EarlyStoppingCallback(BaseCallback):
