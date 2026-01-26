@@ -70,7 +70,7 @@ def main():
 
             # 5. 執行優化
             print("開始超參數優化...")
-            study.optimize(objective_with_args, n_trials=100) # n_trials 為總試驗次數
+            study.optimize(objective_with_args, n_trials=50) # n_trials 為總試驗次數
         
         finally:
             # 6. 清理資源
