@@ -282,7 +282,7 @@ class EarlyStoppingCallback(BaseCallback):
         if not self.hp.enable_earlystop:
             return True
         
-        if self.num_timesteps > self.hp.total_timesteps * self.warmup_rate:
+        if self.num_timesteps < self.hp.total_timesteps * self.warmup_rate:
             return True
 
         # Update threshold from SaveBestModelCallback if available
