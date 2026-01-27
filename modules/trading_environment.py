@@ -410,10 +410,10 @@ class TradingEnvironment(gym.Env):
         if terminated or truncated:
             if self.hp.mode == 'evaluate':
                 self.save_result()
-            else:
-                info["final_trade_log"] = self.trade_log
-                info["final_portfolio_value_history"] = self.portfolio_value_history
-                info["final_dates"] = self.datetime
+            
+            info["final_trade_log"] = self.trade_log
+            info["final_portfolio_value_history"] = self.portfolio_value_history
+            info["final_dates"] = self.datetime
 
         return new_state, reward, terminated, truncated, info
 
