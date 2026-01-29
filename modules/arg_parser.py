@@ -171,6 +171,8 @@ def parse_args():
     # 新增的參數，用於指定訓練或評估模式
     parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate", "tune", "retrain"],
                         help=hp_metadata["mode"]["說明"] + f" (預設: {hp.mode})")
+    parser.add_argument('--data_from', type=str, default=hp.data_from, choices=['SQL','npy'],
+                        help=hp_metadata["data_from"]["說明"] + f" (預設: {hp.data_from})")    
     parser.add_argument('--evaluate_data', type=str, default=hp.evaluate_data, choices=['train', 'validate', 'test'],
                         help=hp_metadata["evaluate_data"]["說明"] + f" (預設: {hp.evaluate_data})")
     parser.add_argument('--train_end_date', type=str, default=hp.train_end_date,

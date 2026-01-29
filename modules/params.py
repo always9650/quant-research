@@ -20,6 +20,8 @@ class Hyperparameters:
     test_start_date: str = field(default='2022-01-01', metadata={"說明": "測試數據的開始日期 (格式: YYYY-MM-DD)。"})
     train_valid_split_rate: float = field(default=0.7, metadata={"說明": "訓練數據中用於訓練和驗證的分割比例。"})
     symbols: List[str] = field(default_factory=lambda: ['2330.TW'], metadata={"說明": "要載入的股票代碼列表。"})
+    data_from: Literal['SQL','npy'] = field(default="SQL", metadata={"說明": "資料載入渠道：'SQL','npy'。"})
+    datapath: str = field(default="Datas/", metadata={"說明": "資料檔案路徑。"})
     train_single_stock: bool = field(default=True, metadata={"說明": "是否單股票訓練/評估模式。"})
 
     enable_tqdm: bool = field(default=False, metadata={

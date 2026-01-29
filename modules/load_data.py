@@ -39,9 +39,21 @@ class DataLoader:
         self.window_sizes = hyperparameters.window_sizes
         self.test_start_date = hyperparameters.test_start_date
         self.crypto_freq = hyperparameters.crypto_freq
-        self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
-        self.table_name_to_engine_map: Dict[str, str] = {}
-        self._initialize_table_names()
+        self.data_from = hyperparameters.data_from
+        self.datapath = hyperparameters.datapath
+        self.npy_columns = []
+        
+        if self.data_from == 'npy':
+            try:
+                with open(os.path.join(self.datapath, 'processed_columns.txt'), 'r') as f:
+                    self.npy_columns = [line.strip() for line in f.readlines()]
+            except FileNotFoundError:
+                print(f"警告: 'processed_columns.txt' not found in {self.datapath}. npy loading might fail.")
+
+        if self.data_from == 'SQL':
+            self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
+            self.table_name_to_engine_map: Dict[str, str] = {}
+            self._initialize_table_names()
 
     def _connect_db(self, dataset: str) -> Engine:
         """
@@ -117,25 +129,66 @@ class DataLoader:
         df = pd.read_sql(query, engine)
         return df
 
+    def _load_from_npy(self, symbol: str) -> Optional[pd.DataFrame]:
+        """從 .npy 檔案載入數據。"""
+        symbol_lower = symbol.lower()
+        try:
+            for filename in os.listdir(self.datapath):
+                is_symbol = symbol_lower in filename.lower()
+                is_freq = self.crypto_freq.lower() in filename.lower()
+                is_extension = filename.endswith('.npy')
+                if is_symbol and is_freq and is_extension:
+                    file_path = os.path.join(self.datapath, filename)
+                    data = np.load(file_path)
+                    
+                    if not self.npy_columns:
+                        raise ValueError("NPY欄位名稱未載入，請檢查 'processed_columns.txt'。")
+
+                    df = pd.DataFrame(data, columns=self.npy_columns)
+                    
+                    # 將Unix時間戳（秒）轉換為datetime
+                    if 'Date' in df.columns:
+                        df['Date'] = pd.to_datetime(df['Date'], unit='s')
+                    
+                    return df
+            print(f"警告: 在 '{self.datapath}' 中找不到 '{symbol}' 的 .npy 檔案。")
+            return None
+        except Exception as e:
+            print(f"錯誤: 讀取 '{symbol}' 的 .npy 檔案時發生錯誤: {e}")
+            return None
+
     def load_stocks(self, symbols: list):
         for symbol in symbols:
-            symbol = symbol.lower()
-            engine = self._get_engine(symbol)
-
-            if symbol.endswith("usdt"):
-                df = self.get_crypto_n_kline(engine, symbol, self.crypto_freq)
-            elif os.path.exists(symbol):
-                df = pd.read_csv(symbol)
-            else:
-                df = self.get_stock_OHLC(engine, symbol)
+            df = None
+            if self.data_from == 'npy':
+                df = self._load_from_npy(symbol)
             
+            elif self.data_from == 'SQL':
+                symbol_lower = symbol.lower()
+                engine = self._get_engine(symbol_lower)
+
+                if symbol_lower.endswith("usdt"):
+                    df = self.get_crypto_n_kline(engine, symbol_lower, self.crypto_freq)
+                elif os.path.exists(symbol_lower): # 保持對 csv 的兼容
+                    df = pd.read_csv(symbol_lower)
+                else:
+                    df = self.get_stock_OHLC(engine, symbol_lower)
+            
+            if df is None:
+                continue
+
             if 'ts' in df.columns:
                 df.rename(columns={'ts': 'Date'}, inplace=True)
             elif "open_time" in df.columns:
                 df.rename(columns={'open_time': 'Date', 'Hight': 'High', 'Base asset volume':"Volume"}, inplace=True)
-            df['Date'] = df['Date'].apply(parse_date)
-            if "Volume" in df.columns:
-                df = df.drop("Volume", axis='columns')
+            
+            # 如果是從SQL來的，Date欄位需要特別處理
+            if self.data_from == 'SQL':
+                df['Date'] = df['Date'].apply(parse_date)
+
+            if "Volume" in df.columns and "Volume" in self.npy_columns: # 確保只有在真的需要時才刪除
+                if 'Volume' not in ['Open', 'High', 'Low', 'Close']: # 額外保護
+                    df = df.drop("Volume", axis='columns')
             yield df, symbol
 
     def prepare_all_data(self, symbols) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
