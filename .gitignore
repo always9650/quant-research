@@ -5,15 +5,21 @@
 .clinerules/
 .vscode/
 */__pycache__/
-runs/
-tools/
+
+# File
 Demo.py
 *.csv
 *.txt
 *.png
-nohup.out
+*.npy
+*.out
+
+# Directory
 Result/
-saved_models/
-Doc/
 /Report/TrainingReport/
-logs/
+Doc/
+tools/
+
+saved_models*/
+logs*/
+runs*/
