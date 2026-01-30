@@ -247,6 +247,11 @@ class Hyperparameters:
         "說明": "交易帳戶的槓桿倍數。"
     })
 
+    # 資料處理
+    enable_data_process: bool = field(default=True, metadata={
+        "說明": "是否啟用資料處理。"
+    })
+
     # 資料增生參數
     enable_data_augmentation: bool = field(default=True, metadata={
         "說明": "是否啟用資料增生。"

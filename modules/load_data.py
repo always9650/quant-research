@@ -139,8 +139,7 @@ class DataLoader:
                 is_extension = filename.endswith('.npy')
                 if is_symbol and is_freq and is_extension:
                     file_path = os.path.join(self.datapath, filename)
-                    data = np.load(file_path)
-                    
+                    data = np.load(file_path, allow_pickle=True)
                     if not self.npy_columns:
                         raise ValueError("NPY欄位名稱未載入，請檢查 'processed_columns.txt'。")
 

@@ -132,6 +132,9 @@ class TradingEnvironment(gym.Env):
         if self.mode == "train" and self.hp.enable_data_augmentation:
             df = self.data_augmentation.augment_data(self.datas[symbol])
             df = self.data_processor.process(df)
+        elif not self.hp.enable_data_process:
+            df = self.datas[symbol]
+            df.reset_index(drop=True, inplace=True)
         else:
             # 對於評估模式，或訓練模式下未啟用數據增強的情況，
             # 處理一次數據並快取結果以節省時間。

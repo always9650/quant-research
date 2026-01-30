@@ -20,7 +20,9 @@ def parse_args():
 
     parser.add_argument('--enable_tqdm', action='store_true',
                         help=hp_metadata["enable_tqdm"]["說明"] + f" (預設: {hp.enable_tqdm})")
-    
+    # 資料處理
+    parser.add_argument('--disable_data_process', action='store_false', dest="enable_data_process",
+                        help=hp_metadata['enable_data_process']['說明']  + f" (預設: {hp.enable_data_process})")
     # 資料增生參數
     parser.add_argument('--disable_data_augmentation', action='store_false', dest="enable_data_augmentation",
                         help=hp_metadata['enable_data_augmentation']['說明']  + f" (預設: {hp.enable_data_augmentation})")
