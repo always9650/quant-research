@@ -1,0 +1,15 @@
+fit_model:
+  - Design_for: "Tw_Daily"
+    drop_column: []
+
+  - Design_for: "BTCUSDT"
+    drop_column:
+      [
+        "BB_Width_100",
+        "BB_Width_50",
+        "BB_Width_20",
+        "Autocorr_State_100",
+        "Autocorr_State_50",
+        "Autocorr_State_20",
+        "Autocorr_20_Stability",
+      ]

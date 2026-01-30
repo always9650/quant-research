@@ -179,6 +179,8 @@ def parse_args():
                         help=hp_metadata["evaluate_data"]["說明"] + f" (預設: {hp.evaluate_data})")
     parser.add_argument('--train_end_date', type=str, default=hp.train_end_date,
                         help=hp_metadata["train_end_date"]["說明"] + f" (預設: {hp.train_end_date})")
+    parser.add_argument('--fit_model', type=str, default=hp.fit_model, choices=["Tw_Daily", "BTCUSDT"],
+                        help=hp_metadata["fit_model"]["說明"] + f" (預設: {hp.fit_model})")
     parser.add_argument('--test_start_date', type=str, default=hp.test_start_date,
                         help=hp_metadata["test_start_date"]["說明"] + f" (預設: {hp.test_start_date})")
     parser.add_argument('--train_valid_split_rate', type=float, default=hp.train_valid_split_rate,

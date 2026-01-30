@@ -27,6 +27,7 @@ class TradingEnvironment(gym.Env):
                  data_processor: Any = None,
                  data_augmentation: Any = None,
                  recoder: Any = None,
+                 drop_column: Optional[List[str]] = None,
                  render_mode: Optional[str] = None):
         """
         初始化交易環境。
@@ -49,6 +50,7 @@ class TradingEnvironment(gym.Env):
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
             data_processor (Any): DataProcessor 實例。
             data_augmentation (Any): DataAugmentation 實例。
+            drop_column (Optional[List[str]]): 要移除的特徵欄位列表。
             render_mode (Optional[str]): 渲染模式。
         """
         super().__init__()
@@ -81,6 +83,7 @@ class TradingEnvironment(gym.Env):
         self.data_processor = data_processor
         self.data_augmentation = data_augmentation
         self.recoder = recoder
+        self.drop_column = drop_column if drop_column is not None else []
 
         self.datas: Optional[Dict[str, pd.DataFrame]] = None
         self.current_data: Optional[pd.DataFrame] = None
@@ -143,6 +146,13 @@ class TradingEnvironment(gym.Env):
             else:
                 df = self.data_processor.process(self.datas[symbol])
                 self._processed_data_cache[symbol] = df
+        
+        # 移除指定的特徵欄位
+        if self.drop_column:
+            # 確保要移除的欄位存在於 DataFrame 中
+            cols_to_drop = [col for col in self.drop_column if col in df.columns]
+            df = df.drop(columns=cols_to_drop)
+            
         return df, symbol
 
     def _initialize_state_cache(self):

@@ -15,6 +15,7 @@ class Hyperparameters:
     seed: Optional[int] = field(default=42, metadata={"說明": "設置隨機數種子以確保實驗的可重複性。"})
     evaluate_data: Literal['train', 'validate', 'test'] = field(default="test", metadata={
         "說明": "Evaluate 階段使用資料範圍：'train', 'validate', 'test'。"})
+    fit_model: Literal["Tw_Daily", "BTCUSDT" ] = field(default="Tw_Daily", metadata={"說明": "載入額外模型參數： Tw_Daily, BTCUSDT。"})
     # 訓練/評估數據參數
     train_end_date: str = field(default='2022-01-01', metadata={"說明": "訓練數據的結束日期 (格式: YYYY-MM-DD)。"})
     test_start_date: str = field(default='2022-01-01', metadata={"說明": "測試數據的開始日期 (格式: YYYY-MM-DD)。"})

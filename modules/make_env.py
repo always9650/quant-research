@@ -1,3 +1,4 @@
+import yaml
 from typing import Any, Callable, Dict, Optional
 
 import pandas as pd
@@ -33,13 +34,24 @@ def make_env(datas: Dict[str, pd.DataFrame],
         data_processor = DataProcessor(hp)
         data_augmentation = DataAugmentation(hp)
         
+        # 載入模型設定檔
+        with open('modules/Fit_Model.yaml', 'r') as f:
+            fit_model_config = yaml.safe_load(f)
+            
+        # 根據 hp.fit_model 找到對應的設定
+        config = next((item for item in fit_model_config['fit_model'] if item['Design_for'] == hp.fit_model), None)
+        if config is None:
+            raise ValueError(f"Fit_Model.yaml 中找不到 {hp.fit_model} 的設定")
+            
+        drop_column = config.get('drop_column', [])
+
         feature_dim = data_processor.num_columns # num_columns 為 process 生成的欄位，不包含 'Date', 'Open', 'High', 'Low', 'Close'
         time_feature_dim = 1 # dayofweek
         if hp.enable_hour_minute_features:
             time_feature_dim += 2 # hour, minute
         if hp.enable_second_feature:
             time_feature_dim += 1 # second
-        total_feature_dim = feature_dim + time_feature_dim 
+        total_feature_dim = feature_dim + time_feature_dim - len(drop_column)
 
         env_account_manager = AccountManager(
             initial_cash=hp.initial_balance,
@@ -76,6 +88,7 @@ def make_env(datas: Dict[str, pd.DataFrame],
             data_processor=data_processor,
             data_augmentation=data_augmentation,
             recoder=recoder,
+            drop_column=drop_column,
             render_mode=render_mode
         )
         env.trainer = trainer # Attach trainer to the environment instance
