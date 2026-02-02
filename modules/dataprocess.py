@@ -34,6 +34,8 @@ class DataProcessor:
         self.hyperparameters = hyperparameters
         self.window_sizes = hyperparameters.window_sizes
         self.normalize_method = hyperparameters.normalize_method
+        self.enable_hour_minute_features = hyperparameters.enable_hour_minute_features
+        self.enable_second_feature = hyperparameters.enable_second_feature
         self.feature_columns = []
         self.feature_definitions = {}
         self._define_features()
@@ -146,6 +148,22 @@ class DataProcessor:
         self.feature_definitions['OC_Gap_x_Hurst'] = {'func': lambda df, **p: df['OC_Gap'] * self._calc_hurst_state(df), 'params': {}, 'inputs': ['OC_Gap', 'Close']}
         
         # Volume features will be added dynamically in the process method.
+        
+        # --- 時間特徵 ---
+        self.feature_definitions['weekday'] = {
+            'func': lambda df, **p: df['Date'].dt.weekday / 6.0, 'params': {}, 'inputs': ['Date']
+        }
+        if self.enable_hour_minute_features:
+            self.feature_definitions['hour'] = {
+                'func': lambda df, **p: df['Date'].dt.hour / 23.0, 'params': {}, 'inputs': ['Date']
+            }
+            self.feature_definitions['minute'] = {
+                'func': lambda df, **p: df['Date'].dt.minute / 59.0, 'params': {}, 'inputs': ['Date']
+            }
+        if self.enable_second_feature:
+            self.feature_definitions['second'] = {
+                'func': lambda df, **p: df['Date'].dt.second / 59.0, 'params': {}, 'inputs': ['Date']
+            }
 
         self.num_columns = len(self.feature_definitions)
 

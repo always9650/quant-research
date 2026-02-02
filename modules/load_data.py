@@ -185,7 +185,7 @@ class DataLoader:
             if self.data_from == 'SQL':
                 df['Date'] = df['Date'].apply(parse_date)
 
-            if "Volume" in df.columns and "Volume" in self.npy_columns: # 確保只有在真的需要時才刪除
+            if "Volume" in df.columns:
                 if 'Volume' not in ['Open', 'High', 'Low', 'Close']: # 額外保護
                     df = df.drop("Volume", axis='columns')
             yield df, symbol

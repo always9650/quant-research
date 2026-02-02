@@ -19,8 +19,6 @@ class TradingEnvironment(gym.Env):
                  hold: int,
                  hp,
                  initial_balance: float = 100000,
-                 enable_hour_minute_features: bool = False,
-                 enable_second_feature: bool = False,
                  slide_window: int = 1, 
                  mode: str = "train",
                  datas: Optional[Dict[str, pd.DataFrame]] = None,
@@ -61,8 +59,6 @@ class TradingEnvironment(gym.Env):
         self.expert_feedback_module = expert_feedback_module
         self.total_feature_dim = total_feature_dim 
         self.slide_window = slide_window 
-        self.enable_hour_minute_features = enable_hour_minute_features
-        self.enable_second_feature = enable_second_feature
         
         # 定義 observation_space
         # 觀測空間是一個 Box，形狀為 (slide_window, total_feature_dim)，數據類型為 float32
@@ -203,43 +199,21 @@ class TradingEnvironment(gym.Env):
 
         return observation, info
 
-    def _get_time_features(self, step_idx: int) -> np.ndarray:
-        """
-        根據當前時間步獲取時間特徵。
-
-        Args:
-            step_idx (int): 當前時間步的索引。
-
-        Returns:
-            np.ndarray: 包含時間特徵的 NumPy 陣列。
-        """
-        if self.datetime is None:
-            raise ValueError("datetime 屬性為空，請先調用 set_data() 方法設置數據。")
-
-        current_datetime = self.datetime.iloc[step_idx] # 使用 .iloc 確保正確索引
-
-        time_f = [current_datetime.weekday() / 6]  # Monday=0, Sunday=6, 歸一化到 [0, 1]
-
-        if self.enable_hour_minute_features:
-            time_f.extend([
-                current_datetime.hour / 23,           # 0-23, 歸一化到 [0, 1]
-                current_datetime.minute / 59          # 0-59, 歸一化到 [0, 1]
-            ])
-        if self.enable_second_feature:
-            time_f.append(current_datetime.second / 59) # 0-59, 歸一化到 [0, 1]
-        return np.array(time_f, dtype=np.float32) # 確保返回 float32 類型
-
     def _get_observation_at_step(self, step_idx: int) -> np.ndarray:
         """
         為指定的時間步生成觀測向量，不修改狀態。
+        數據已經在 DataProcessor 中處理完畢。
         """
-        market_features = self.current_data.iloc[step_idx]
-        market_features = market_features.drop(['Date', 'Open', 'High', 'Low', 'Close'])
-        market_features = market_features.values.astype(np.float32)
+        # 獲取該時間步的所有數據
+        features = self.current_data.iloc[step_idx]
         
-        time_features = self._get_time_features(step_idx)
-
-        return np.concatenate((market_features, time_features))
+        # 移除基礎價格欄位和日期欄位，剩下的就是特徵
+        cols_to_drop = ['Date', 'Open', 'High', 'Low', 'Close']
+        
+        # 確保只 drop 存在的欄位
+        features = features.drop(labels=[col for col in cols_to_drop if col in features.index])
+        
+        return features.values.astype(np.float32)
 
     def _get_observation(self) -> np.ndarray:
         """
