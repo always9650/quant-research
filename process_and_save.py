@@ -39,17 +39,6 @@ def main():
         # 使用 DataProcessor 處理數據
         processed_df = data_processor.process(df)
 
-        # 確保 'Date' 欄位是 datetime 類型
-        processed_df['Date'] = pd.to_datetime(processed_df['Date'])
-
-        # 根據超參數添加時間特徵
-        if hp.enable_hour_minute_features:
-            processed_df['hour'] = processed_df['Date'].dt.hour / 23.0
-            processed_df['minute'] = processed_df['Date'].dt.minute / 59.0
-        
-        if hp.enable_second_feature:
-            processed_df['second'] = processed_df['Date'].dt.second / 59.0
-
         # 將 'Date' 轉換為 Unix 時間戳 (整數)
         processed_df['Date'] = (processed_df['Date'].astype(np.int64) // 10**9)
 
