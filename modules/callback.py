@@ -84,7 +84,7 @@ class MaskableEvalCallback(EventCallback):
         super().__init__(None, verbose=verbose)
         self.n_eval_episodes = n_eval_episodes
         self.hp = hp
-        self.eval_freq = self.hp.evaluation_interval * self.hp.rollout_length
+        self.eval_freq = self.hp.evaluation_interval * self.hp.n_steps
         self.deterministic = deterministic
         self.render = render
         self.warn = warn
@@ -178,7 +178,7 @@ class LogResultsCallback(BaseCallback):
     def __init__(self, hp: Any, interval_steps: int = 0, verbose: int = 0):
         super().__init__(verbose)
         self.hp = hp
-        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.n_steps
 
     def _on_step(self) -> bool:
         if self.hp.mode not in ["train", "tune", "retrain"]:
@@ -224,7 +224,7 @@ class SaveBestModelCallback(BaseCallback):
         self.best_model_save_path = self.hp.model_dir
         self.n_warmup_steps = int(self.hp.total_timesteps * 0.3)
         self.best_model_timesteps = 0
-        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.n_steps
 
     def _init_callback(self) -> None:
         if self.best_model_save_path is not None:
@@ -280,7 +280,7 @@ class EarlyStoppingCallback(BaseCallback):
         self.hp = hp
         self.early_stop_timesteps = float('inf')
         self.warmup_rate = warmup_rate
-        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.rollout_length
+        self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.n_steps
 
     def _on_step(self) -> bool:
         if not self.hp.enable_earlystop:

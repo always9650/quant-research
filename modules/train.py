@@ -111,7 +111,7 @@ class Trainer:
             CustomActorCriticPolicy,
             self.env,
             learning_rate=self.hp.learning_rate,
-            n_steps=self.hp.rollout_length,
+            n_steps=self.hp.n_steps,
             batch_size=self.hp.batch_size,
             n_epochs=self.hp.n_epochs,
             gamma=self.hp.gamma,

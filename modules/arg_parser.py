@@ -206,8 +206,6 @@ def parse_args():
     parser.add_argument('--metric_for_best_model', type=str, default=hp.metric_for_best_model,
                         choices=hp_metadata["metric_for_best_model"]["選項"],
                         help=hp_metadata["metric_for_best_model"]["說明"] + f" (預設: {hp.metric_for_best_model})")
-    parser.add_argument('--rollout_length', type=int, default=hp.rollout_length,
-                        help=hp_metadata["rollout_length"]["說明"] + f" (預設: {hp.rollout_length})")
 
     parser.add_argument('--enable_eval_on_train_set', action='store_true',
                         help="在每個評估週期中，也在訓練集上運行評估。" + f" (預設: {hp.enable_eval_on_train_set})")
