@@ -142,7 +142,7 @@ class AccountManager:
 
     def execute_sell_order(self, amount: float, price: float, trading_cost_rate: float = 0.0) -> bool:
         """
-        執行賣出操作。
+        執行賣出操作（平多倉）。
         """
         if amount <= 0 or price <= 0:
             if self.verbose:
@@ -150,20 +150,37 @@ class AccountManager:
             return False
 
         if self.current_position >= amount:
-            total_revenue = amount * price
-            revenue_after_fees = total_revenue * (1 - trading_cost_rate)
-            self.current_cash += revenue_after_fees
-            self.realized_pnl += (price - self._get_average_buy_price()) * amount # 假設有平均買入價格
-            # 根據賣出數量調整平均買入成本
-            if self._total_buy_amount > 0:
-                self._total_buy_cost -= self._get_average_buy_price() * amount
-                self._total_buy_amount -= amount
-                if self._total_buy_amount < 1e-9: # 避免浮點數誤差導致負數或極小值
-                    self._total_buy_amount = 0.0
-                    self._total_buy_cost = 0.0
+            # 1. 計算賣出資產的原始成本
+            avg_buy_price = self._get_average_buy_price()
+            if avg_buy_price == 0:
+                if self.verbose:
+                    print("錯誤：找不到平均買入價格，無法計算損益。")
+                return False
+            cost_of_assets_sold = avg_buy_price * amount
+
+            # 2. 計算這部分資產的初始保證金
+            initial_margin_for_sold_assets = cost_of_assets_sold / self.leverage
+
+            # 3. 計算已實現損益 (Realized PnL)
+            revenue = amount * price
+            pnl = revenue - cost_of_assets_sold
+            self.realized_pnl += pnl
+
+            # 4. 計算總的現金變動 (返還的保證金 + 已實現損益 - 交易費用)
+            sell_fee = revenue * trading_cost_rate
+            net_cash_change = initial_margin_for_sold_assets + pnl - sell_fee
+            self.current_cash += net_cash_change
+            
+            # 5. 更新持倉和平均成本
             self.current_position -= amount
+            self._total_buy_cost -= cost_of_assets_sold
+            self._total_buy_amount -= amount
+            if self._total_buy_amount < 1e-9:
+                self._total_buy_amount = 0.0
+                self._total_buy_cost = 0.0
+
             if self.verbose:
-                print(f"成功賣出 {amount} 單位 {price}，總收益 (扣除費用): {revenue_after_fees:.2f}")
+                print(f"成功平倉 {amount} 單位 {price}，實現損益: {pnl:.2f}，現金變動: {net_cash_change:.2f}")
             return True
         else:
             if self.verbose:
@@ -172,7 +189,7 @@ class AccountManager:
 
     def execute_short_sell_order(self, amount: float, price: float, trading_cost_rate: float = 0.0) -> bool:
         """
-        執行做空操作。
+        執行做空操作（開空倉）。
         """
         if amount <= 0 or price <= 0:
             if self.verbose:
@@ -180,32 +197,35 @@ class AccountManager:
             return False
 
         total_revenue = amount * price
-        revenue_after_fees = total_revenue * (1 - trading_cost_rate)
+        margin_required = total_revenue / self.leverage
+        fee = total_revenue * trading_cost_rate
+        total_cash_deduction = margin_required + fee
 
-        effective_revenue = total_revenue / self.leverage
-        revenue_after_fees_and_leverage = effective_revenue * (1 - trading_cost_rate)
-
-        if self.margin_ratio > 0:
-            future_position = self.current_position - amount
-            required_margin = abs(future_position * price) * self.margin_ratio
-            available_margin = self.current_cash + revenue_after_fees_and_leverage
-
-            if available_margin < required_margin:
-                if self.verbose:
-                    print(f"保證金不足，無法做空 {amount} 單位。所需保證金: {required_margin:.2f}，可用保證金: {available_margin:.2f}")
-                return False
-
-        self.current_cash += revenue_after_fees_and_leverage
-        self.current_position -= amount
-        self._total_short_amount += amount # 新增
-        self._total_short_revenue += total_revenue # 新增
-        if self.verbose:
-            print(f"成功做空 {amount} 單位 {price}，總收益 (扣除費用): {revenue_after_fees_and_leverage:.2f}")
-        return True
+        if self.current_cash >= total_cash_deduction:
+            if self.margin_ratio > 0:
+                future_position = self.current_position - amount
+                required_margin_for_position = abs(future_position * price) * self.margin_ratio
+                available_margin = self.current_cash - total_cash_deduction
+                if available_margin < required_margin_for_position:
+                    if self.verbose:
+                        print(f"保證金不足，無法做空 {amount} 單位。所需保證金: {required_margin_for_position:.2f}，可用保證金: {available_margin:.2f}")
+                    return False
+            
+            self.current_cash -= total_cash_deduction
+            self.current_position -= amount
+            self._total_short_amount += amount
+            self._total_short_revenue += total_revenue
+            if self.verbose:
+                print(f"成功開空倉 {amount} 單位 {price}，支付保證金及費用: {total_cash_deduction:.2f}")
+            return True
+        else:
+            if self.verbose:
+                print(f"資金不足，無法做空 {amount} 單位。所需資金: {total_cash_deduction:.2f}，可用資金: {self.current_cash:.2f}")
+            return False
 
     def execute_cover_short_order(self, amount: float, price: float, trading_cost_rate: float = 0.0) -> bool:
         """
-        執行回補空頭操作。
+        執行回補空頭操作（平空倉）。
         """
         if amount <= 0 or price <= 0:
             if self.verbose:
@@ -213,28 +233,38 @@ class AccountManager:
             return False
 
         if self.current_position < 0 and abs(self.current_position) >= amount:
-            total_cost = amount * price
-            cost_with_fees = total_cost * (1 + trading_cost_rate)
-            
-            if self.current_cash >= cost_with_fees:
-                self.current_cash -= cost_with_fees
-                self.realized_pnl += (self._get_average_short_price() - price) * amount # 假設有平均做空價格
-                # 根據回補數量調整平均做空收益
-                if self._total_short_amount > 0:
-                    self._total_short_revenue -= self._get_average_short_price() * amount
-                    self._total_short_amount -= amount
-                    if self._total_short_amount < 1e-9: # 避免浮點數誤差導致負數或極小值
-                        self._total_short_amount = 0.0
-                        self._total_short_revenue = 0.0
-                self.current_position += amount
+            # 1. 計算原始賣出收入
+            avg_short_price = self._get_average_short_price()
+            if avg_short_price == 0:
                 if self.verbose:
-                    print(f"成功回補空頭 {amount} 單位 {price}，總成本 (含費用): {cost_with_fees:.2f}")
-                return True
-            else:
-                if self.verbose:
-                    print(f"資金不足，無法回補空頭 {amount} 單位。所需資金: {cost_with_fees:.2f}，可用資金: {self.current_cash:.2f}")
+                    print("錯誤：找不到平均做空價格，無法計算損益。")
                 return False
-        
+            original_revenue = avg_short_price * amount
+
+            # 2. 計算初始保證金
+            initial_margin_for_covered_short = original_revenue / self.leverage
+
+            # 3. 計算已實現損益 (Realized PnL)
+            cover_cost = amount * price
+            pnl = original_revenue - cover_cost
+            self.realized_pnl += pnl
+
+            # 4. 計算總的現金變動 (返還的保證金 + 已實現損益 - 交易費用)
+            cover_fee = cover_cost * trading_cost_rate
+            net_cash_change = initial_margin_for_covered_short + pnl - cover_fee
+            self.current_cash += net_cash_change
+
+            # 5. 更新持倉和平均成本
+            self.current_position += amount
+            self._total_short_revenue -= original_revenue
+            self._total_short_amount -= amount
+            if self._total_short_amount < 1e-9:
+                self._total_short_amount = 0.0
+                self._total_short_revenue = 0.0
+
+            if self.verbose:
+                print(f"成功平空倉 {amount} 單位 {price}，實現損益: {pnl:.2f}，現金變動: {net_cash_change:.2f}")
+            return True
         else:
             if self.verbose:
                 print(f"空頭持倉不足，無法回補 {amount} 單位。當前空頭持倉: {self.current_position:.2f}")
