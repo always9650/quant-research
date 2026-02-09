@@ -379,43 +379,43 @@ class DataProcessor:
         標準化特徵
         """
         price_cols = ['Open', 'High', 'Low', 'Close']
-        date_col = None
-        if 'Date' in df.columns:
-            date_col = df['Date'].copy()
+        normalized_cols = {}
         
-        df_normalized = pd.DataFrame(index=df.index)
-        
+        # 先複製價格欄位
         for col in price_cols:
-            df_normalized[col] = df[col]
-        
+            if col in df.columns:
+                normalized_cols[col] = df[col]
+
         for col in df.columns:
             if col in price_cols or col == 'Date':
                 continue
-                
-            if 'RSI_' in col or 'BB_Position_' in col or 'BB_Width_' in col: # 這些特徵已經在 [0,1] 範圍內
-                df_normalized[col] = df[col]
+            
+            if 'RSI_' in col or 'BB_Position_' in col or 'BB_Width_' in col:
+                normalized_cols[col] = df[col]
                 continue
-                
+
             if self.normalize_method == 'zscore':
                 mean = df[col].rolling(window=max(self.window_sizes)).mean()
                 std = df[col].rolling(window=max(self.window_sizes)).std()
-                df_normalized[col] = (df[col] - mean) / (std + 1e-8)
+                normalized_series = (df[col] - mean) / (std + 1e-8)
             elif self.normalize_method == 'minmax':
                 min_val = df[col].rolling(window=max(self.window_sizes)).min()
                 max_val = df[col].rolling(window=max(self.window_sizes)).max()
-                df_normalized[col] = (df[col] - min_val) / (max_val - min_val + 1e-8)
+                normalized_series = (df[col] - min_val) / (max_val - min_val + 1e-8)
             elif self.normalize_method == 'tanh':
                 mean = df[col].rolling(window=max(self.window_sizes)).mean()
                 std = df[col].rolling(window=max(self.window_sizes)).std()
-                df_normalized[col] = np.tanh((df[col] - mean) / (std + 1e-8))
-        
-        for col in df_normalized.columns:
-            if col not in price_cols and col != 'Date':
-                df_normalized[col] = np.clip(df_normalized[col], -3, 3)
-        
-        if date_col is not None:
-            df_normalized['Date'] = date_col
-        
+                normalized_series = np.tanh((df[col] - mean) / (std + 1e-8))
+            else:
+                normalized_series = df[col]
+
+            normalized_cols[col] = np.clip(normalized_series, -3, 3)
+            
+        df_normalized = pd.concat(normalized_cols, axis=1)
+
+        if 'Date' in df.columns:
+            df_normalized['Date'] = df['Date']
+
         return df_normalized
     
     def get_feature_columns(self) -> List[str]:
