@@ -44,7 +44,7 @@ class TradingEnvironment(gym.Env):
             enable_hour_minute_features (bool): 是否包含時/分特徵。
             enable_second_feature (bool): 是否包含秒特徵。
             slide_window (int): 滑動窗口大小。
-            mode (str): 環境模式 ("train" 或 "evaluate")。
+            mode (str): 環境模式 ("train", "valid" 或 "evaluate")。
             datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
             data_processor (Any): DataProcessor 實例。
             data_augmentation (Any): DataAugmentation 實例。
@@ -495,3 +495,45 @@ class TradingEnvironment(gym.Env):
         關閉環境 (如果需要釋放資源)。
         """
         pass
+
+class USDT_Env(TradingEnvironment):
+    def _select_data(self, ) -> pd.DataFrame:
+        """
+        根據 mode 選擇並處理數據。
+        """
+        # 選擇數據集
+        if self._active_key:
+            symbol = self._active_key
+            # self._active_key = None 
+        else:
+            symbol = self.np_random.choice(list(self.datas.keys()))
+        
+        df = self.datas[symbol]
+        df.reset_index(drop=True, inplace=True)
+
+        if self.mode == "valid":
+            total_length = df.shape[0]
+            segment_length = total_length // 12
+
+            # 確保數據片段的長度至少是 slide_window 的大小
+            if segment_length < self.slide_window:
+                raise ValueError(
+                    f"計算出的數據片段長度 ({segment_length}) 小於滑動窗口大小 ({self.slide_window})。"
+                    "請考慮使用更長的數據集或減小滑動窗口。"
+                )
+
+            # 確保 end_point 不會超過 df 的總長度
+            max_start_point = total_length - segment_length
+            start_point = self.np_random.randint(0, max_start_point + 1)
+            end_point = start_point + segment_length
+            
+            # 根據計算出的起點和終點來切割 DataFrame
+            df = df.iloc[start_point:end_point].reset_index(drop=True)
+
+        # 移除指定的特徵欄位
+        if self.drop_column:
+            # 確保要移除的欄位存在於 DataFrame 中
+            cols_to_drop = [col for col in self.drop_column if col in df.columns]
+            df = df.drop(columns=cols_to_drop)
+            
+        return df, symbol
