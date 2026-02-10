@@ -1,4 +1,5 @@
 import torch
+import yaml
 from typing import Optional
 
 from stable_baselines3.common.vec_env import DummyVecEnv 
@@ -40,6 +41,15 @@ class evaluate:
         else:
             self.recorder.log_text("未提供外部數據...")
             raise ValueError("未提供外部數據")
+        
+        # 載入模型設定檔
+        with open('modules/Fit_Model.yaml', 'r') as f:
+            fit_model_config = yaml.safe_load(f)
+            
+        # 根據 hp.fit_model 找到對應的設定
+        config = next((item for item in fit_model_config['fit_model'] if item['Design_for'] == hp.fit_model), None)
+        if config is None:
+            raise ValueError(f"Fit_Model.yaml 中找不到 {hp.fit_model} 的設定")
 
         self.train_datas = train_datas 
         self.valid_datas = valid_datas
@@ -55,7 +65,7 @@ class evaluate:
             return {}
 
         self.env = DummyVecEnv([make_env(
-            datas=self.eval_data_dict, mode="eval", hp=self.hp, trainer=self,
+            datas=self.eval_data_dict, mode="eval", config=config, hp=self.hp, trainer=self,
             Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
             render_mode="human",
         )])

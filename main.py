@@ -1,4 +1,4 @@
-
+import yaml
 import os
 import json
 import optuna
@@ -29,11 +29,20 @@ def main():
     data_loader = DataLoader(hp)
     datas = data_loader.prepare_all_data(hp.symbols)
 
+    # 載入模型設定檔
+    with open('modules/Fit_Model.yaml', 'r') as f:
+        fit_model_config = yaml.safe_load(f)
+        
+    # 根據 hp.fit_model 找到對應的設定
+    config = next((item for item in fit_model_config['fit_model'] if item['Design_for'] == hp.fit_model), None)
+    if config is None:
+        raise ValueError(f"Fit_Model.yaml 中找不到 {hp.fit_model} 的設定")
+
     if hp.mode == "train":
-        trainer = Trainer(hp=hp, args=args, data=datas)
+        trainer = Trainer(hp=hp, args=args, data=datas, config=config)
         trainer.train()
     elif hp.mode == "evaluate":
-        trainer = Trainer(hp=hp, args=args, data=datas)
+        trainer = Trainer(hp=hp, args=args, data=datas, config=config)
         trainer.evaluate()
     elif hp.mode == "tune":
         # --- 重構後的超參數優化流程 ---
@@ -155,7 +164,7 @@ def main():
 
                 # 實例化並執行 Trainer
                 try:
-                    trainer = Trainer(hp=hp, args=args, data=datas)
+                    trainer = Trainer(hp=hp, args=args, data=datas, config=config)
                     trainer.train() # 這裡使用標準的 train 方法
                     
                     # 從 trainer 的 callback 中獲取分數

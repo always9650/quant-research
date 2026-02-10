@@ -35,11 +35,12 @@ class Trainer:
     NoPosition = 0
     BuyPosition = 1
     
-    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[tuple] = None):
+    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[tuple] = None, config=None):
         self.hp = hp
         self.args = args
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.recorder = Recoder(self.hp)
+        self.config = config
 
         # --- 1. 資料載入與預處理 ---
         if data:
@@ -60,6 +61,7 @@ class Trainer:
             mode="train",
             hp=self.hp,
             trainer=self, # 傳遞 trainer 實例
+            config=self.config,
             Sell=self.Sell, 
             Buy=self.Buy, 
             Hold=self.Hold, 
@@ -69,9 +71,10 @@ class Trainer:
         
         self.eval_env = DummyVecEnv([make_env(
             datas=self.valid_datas,
-            mode="eval",
+            mode="valid",
             hp=self.hp,
             trainer=self, # 傳遞 trainer 實例
+            config=self.config,
             Sell=self.Sell, 
             Buy=self.Buy, 
             Hold=self.Hold, 
@@ -161,7 +164,8 @@ class Trainer:
         # 在新架構下，數據已在環境中，我們只需調用 learn 一次。
         # 訓練的總時長現在由 hp.total_timesteps 決定。
         total_timesteps = self.hp.total_timesteps
-        
+        n_eval_episodes = 2 if self.hp.fit_model.endswith("USDT") else 1  
+
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
         
         # 根據我們的模組化設計組合 Callbacks
@@ -170,6 +174,7 @@ class Trainer:
             MaskableEvalCallback(
                 eval_env=self.eval_env,
                 train_env=self.env,
+                n_eval_episodes=n_eval_episodes,
                 hp=self.hp,
                 performance_metrics=self.performance_metrics,
                 deterministic=True,
@@ -235,7 +240,6 @@ class Trainer:
             Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
             render_mode="human",
         )])
-
 
         for episode, symbol in enumerate(eval_data_dict):
             eval_one_env.env_method("set_active_data", symbol)

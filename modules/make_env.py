@@ -1,4 +1,3 @@
-import yaml
 from typing import Any, Callable, Dict, Optional
 
 import pandas as pd
@@ -11,7 +10,7 @@ from modules.broker import Broker
 from modules.data_augmentation import DataAugmentation
 from modules.dataprocess import DataProcessor
 from modules.trading_rules import TradingRules
-from modules.trading_environment import TradingEnvironment
+from modules.trading_environment import TradingEnvironment, USDT_Env
 from modules.expert_feedback import ExpertFeedback
 from modules.params import Hyperparameters
 from modules.recoder import Recoder
@@ -23,6 +22,7 @@ def make_env(datas: Dict[str, pd.DataFrame],
              hp: Hyperparameters,
             #  total_feature_dim: int,
              trainer: Any, # Add trainer instance
+             config = None,
              Sell: int = 0,
              Buy: int = 1, 
              Hold: int =2,
@@ -33,15 +33,6 @@ def make_env(datas: Dict[str, pd.DataFrame],
     def _init():
         data_processor = DataProcessor(hp)
         data_augmentation = DataAugmentation(hp)
-        
-        # 載入模型設定檔
-        with open('modules/Fit_Model.yaml', 'r') as f:
-            fit_model_config = yaml.safe_load(f)
-            
-        # 根據 hp.fit_model 找到對應的設定
-        config = next((item for item in fit_model_config['fit_model'] if item['Design_for'] == hp.fit_model), None)
-        if config is None:
-            raise ValueError(f"Fit_Model.yaml 中找不到 {hp.fit_model} 的設定")
             
         drop_column = config.get('drop_column', [])
 
@@ -63,7 +54,8 @@ def make_env(datas: Dict[str, pd.DataFrame],
         )
         env_expert_feedback = ExpertFeedback(hp)
         recoder = Recoder(hp)
-        env = TradingEnvironment(
+        Environment = USDT_Env if hp.fit_model.endswith("USDT") else TradingEnvironment  
+        env = Environment(
             account_module=env_account_manager,
             broker_module=env_broker,
             trading_rules_module=env_trading_rules,

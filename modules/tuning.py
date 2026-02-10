@@ -104,13 +104,15 @@ def objective(
 
     # 5. 實例化 Callbacks
     save_best_model_callback = SaveBestModelCallback(hp=hp, verbose=0)
-    
+    n_eval_episodes = 2 if hp.fit_model.endswith("USDT") else 1  
+
     callbacks = [
         EarlyStoppingCallback(hp=hp, verbose=0),
         MaskableEvalCallback(
             eval_env=eval_env,
             train_env=train_env,
             hp=hp,
+            n_eval_episodes=n_eval_episodes,
             performance_metrics=performance_metrics,
             deterministic=True,
             render=False,

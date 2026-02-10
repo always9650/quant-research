@@ -74,7 +74,7 @@ class MaskableEvalCallback(EventCallback):
         train_env: Union[gym.Env, VecEnv],
         hp: Any,
         performance_metrics: Any,
-        n_eval_episodes: int = 5,
+        n_eval_episodes: int = 1,
         deterministic: bool = True,
         render: bool = False,
         verbose: int = 0,
@@ -150,7 +150,7 @@ class MaskableEvalCallback(EventCallback):
             evaluate_policy(
                 self.model,
                 env,
-                n_eval_episodes=1,
+                n_eval_episodes=self.n_eval_episodes,
                 render=self.render,
                 deterministic=self.deterministic,
                 callback=eval_callback,

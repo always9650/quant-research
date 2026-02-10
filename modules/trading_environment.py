@@ -524,7 +524,7 @@ class USDT_Env(TradingEnvironment):
 
             # 確保 end_point 不會超過 df 的總長度
             max_start_point = total_length - segment_length
-            start_point = self.np_random.randint(0, max_start_point + 1)
+            start_point = np.random.randint(0, max_start_point + 1)
             end_point = start_point + segment_length
             
             # 根據計算出的起點和終點來切割 DataFrame
