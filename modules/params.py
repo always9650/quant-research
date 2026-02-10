@@ -84,11 +84,11 @@ class Hyperparameters:
 
     # PPO 參數 (stable-baselines3)
     n_steps: int = field(default=2048, metadata={
-        "調整範圍": "[512, 4096]",
+        "調整範圍": "[512, 16384]",
         "說明": "每次 PPO 更新前收集的步數 (同 rollout_length)。"
     })
     batch_size: int = field(default=64, metadata={
-        "調整範圍": "[32, 256]",
+        "調整範圍": "[32, 1024]",
         "說明": "PPO 訓練時使用的 mini-batch 大小。"
     })
     n_epochs: int = field(default=10, metadata={
@@ -353,8 +353,8 @@ class Hyperparameters:
             raise ValueError("評估間隔必須在 1 到 100 之間。")
         if not (1e-8 <= self.learning_rate <= 1e-2):
             raise ValueError("學習率必須在 1e-8 到 1e-2 之間。")
-        if not (32 <= self.batch_size <= 256):
-            raise ValueError("批次大小必須在 32 到 256 之間。")
+        if not (32 <= self.batch_size <= 1024):
+            raise ValueError("批次大小必須在 32 到 1024 之間。")
         if not (5 <= self.nn_layers <= 20):
             raise ValueError("神經網路層數必須在 5 到 20 之間。")
         if not (128 <= self.nn_hidden_units <= 512):
@@ -378,8 +378,8 @@ class Hyperparameters:
         if not (0.0 <= self.lstm_dropout_rate <= 0.5):
             raise ValueError("LSTM Dropout 率必須在 0.0 到 0.5 之間。")
         # PPO 參數 (stable-baselines3) 驗證
-        if not (512 <= self.n_steps <= 4096):
-            raise ValueError("每次更新前收集的步數 (n_steps) 必須在 512 到 4096 之間。")
+        if not (512 <= self.n_steps <= 16384):
+            raise ValueError("每次更新前收集的步數 (n_steps) 必須在 512 到 16384 之間。")
         if not (3 <= self.n_epochs <= 20):
             raise ValueError("PPO 更新策略的次數 (n_epochs) 必須在 3 到 20 之間。")
         if not (0.9 <= self.gamma <= 0.999):
