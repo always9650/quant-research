@@ -473,8 +473,15 @@ class TradingEnvironment(gym.Env):
 
     def save_result(self):
         trade_df = pd.DataFrame(self.trade_log)
+        
+        # Correctly slice the datetime series to match the length of portfolio_value_history
+        # The history starts from self.slide_window, so the dates should too.
+        start_index = self.slide_window
+        end_index = self.slide_window + len(self.portfolio_value_history)
+        dates_for_portfolio = self.datetime[start_index:end_index]
+
         portfolio_df = pd.DataFrame({
-            'Date': self.datetime[:len(self.portfolio_value_history)],
+            'Date': dates_for_portfolio,
             'Portfolio_Value': self.portfolio_value_history
         })
 
