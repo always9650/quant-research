@@ -322,7 +322,7 @@ class Hyperparameters:
         metadata={"說明": "當 trade_profit_factor_method 為 'volatility' 時，用來計算最大價差的滑動窗口天數。"}
     )
 
-    enable_log_expert_rewards: bool = field(default=True, metadata={
+    enable_log_expert_rewards: bool = field(default=False, metadata={
         "說明": "禁用在 TensorBoard 中記錄每個專家規則的詳細獎勵。"
     })
 

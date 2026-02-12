@@ -390,6 +390,10 @@ class TradingEnvironment(gym.Env):
             "current_position": current_account_state['position'],
             "current_price": current_state_series['Close']
         })
+
+        if self.hp.enable_log_expert_rewards:
+            self.trade_log.append({**expert_rewards})
+        
         # 記錄投資組合價值歷史
         self.portfolio_value_history.append(info["total_assets"])
 
