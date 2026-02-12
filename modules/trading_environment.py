@@ -377,8 +377,7 @@ class TradingEnvironment(gym.Env):
             "expert_rewards": expert_rewards
         }
 
-        # 記錄交易日誌
-        self.trade_log.append({
+        step_trade_log = {
             "step": self.current_step,
             "Date": current_state_series['Date'],
             "predict_action": action,
@@ -389,10 +388,12 @@ class TradingEnvironment(gym.Env):
             "current_cash": current_account_state['cash'],
             "current_position": current_account_state['position'],
             "current_price": current_state_series['Close']
-        })
-
+        }
         if self.hp.enable_log_expert_rewards:
-            self.trade_log.append({**expert_rewards})
+            step_trade_log.update({**expert_rewards})
+
+        # 記錄交易日誌
+        self.trade_log.append(step_trade_log)
         
         # 記錄投資組合價值歷史
         self.portfolio_value_history.append(info["total_assets"])
