@@ -223,6 +223,20 @@ class AccountManager:
                 print(f"資金不足，無法做空 {amount} 單位。所需資金: {total_cash_deduction:.2f}，可用資金: {self.current_cash:.2f}")
             return False
 
+    def _calculate_unrealized_pnl(self, current_price: float) -> float:
+        """
+        計算當前持倉的未實現損益。
+        """
+        if self.current_position > 0:
+            avg_buy_price = self._get_average_buy_price()
+            if avg_buy_price > 0:
+                return (current_price - avg_buy_price) * self.current_position
+        elif self.current_position < 0:
+            avg_short_price = self._get_average_short_price()
+            if avg_short_price > 0:
+                return (avg_short_price - current_price) * abs(self.current_position)
+        return 0.0
+
     def execute_cover_short_order(self, amount: float, price: float, trading_cost_rate: float = 0.0) -> bool:
         """
         執行回補空頭操作（平空倉）。
@@ -272,19 +286,21 @@ class AccountManager:
 
     def calculate_portfolio_value(self, current_price: float) -> float:
         """
-        計算當前投資組合的總價值。
+        計算當前投資組合的總價值（即淨值 Equity）。
+        對於槓桿交易，淨值 = 初始現金 + 已實現損益 + 未實現損益。
         """
         if current_price < 0:
             raise ValueError("當前價格不能為負值。")
         
-        return self.current_cash + (self.current_position * current_price)
+        unrealized_pnl = self._calculate_unrealized_pnl(current_price)
+        return self.initial_cash + self.realized_pnl + unrealized_pnl
 
     def get_current_account_state(self, current_price: float) -> dict:
         """
         獲取當前帳戶狀態。
         """
+        unrealized_pnl = self._calculate_unrealized_pnl(current_price)
         current_portfolio_value = self.calculate_portfolio_value(current_price)
-        unrealized_pnl = (self.current_position * current_price) - (self.initial_portfolio_value - self.current_cash) # 簡化計算
         
         return {
             "cash": self.current_cash,
