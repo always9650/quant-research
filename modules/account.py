@@ -24,6 +24,10 @@ class AccountManager:
     _total_short_amount: float = 0.0
     _total_short_revenue: float = 0.0
 
+    # 新增快取屬性以儲存計算好的平均價格
+    _average_buy_price: float = 0.0
+    _average_short_price: float = 0.0
+
     def __post_init__(self):
         if self.initial_cash < 0:
             raise ValueError("初始現金不能為負值。")
@@ -37,6 +41,8 @@ class AccountManager:
         self._total_buy_cost = 0.0
         self._total_short_amount = 0.0
         self._total_short_revenue = 0.0
+        self._average_buy_price = 0.0  # 初始化快取
+        self._average_short_price = 0.0  # 初始化快取
 
     def reset(self):
         """
@@ -49,6 +55,8 @@ class AccountManager:
         self._total_buy_cost = 0.0
         self._total_short_amount = 0.0
         self._total_short_revenue = 0.0
+        self._average_buy_price = 0.0  # 重置快取
+        self._average_short_price = 0.0  # 重置快取
         if self.verbose:
             print("帳戶已重置。")
 
@@ -132,6 +140,7 @@ class AccountManager:
             self.current_position += amount
             self._total_buy_amount += amount # 新增
             self._total_buy_cost += total_cost # 新增
+            self._update_average_buy_price()  # 更新快取
             if self.verbose:
                 print(f"成功買入 {amount} 單位 {price}，總成本 (含費用): {cost_with_fees_and_leverage:.2f}")
             return True
@@ -178,6 +187,7 @@ class AccountManager:
             if self._total_buy_amount < 1e-9:
                 self._total_buy_amount = 0.0
                 self._total_buy_cost = 0.0
+            self._update_average_buy_price()  # 更新快取
 
             if self.verbose:
                 print(f"成功平倉 {amount} 單位 {price}，實現損益: {pnl:.2f}，現金變動: {net_cash_change:.2f}")
@@ -215,6 +225,7 @@ class AccountManager:
             self.current_position -= amount
             self._total_short_amount += amount
             self._total_short_revenue += total_revenue
+            self._update_average_short_price()  # 更新快取
             if self.verbose:
                 print(f"成功開空倉 {amount} 單位 {price}，支付保證金及費用: {total_cash_deduction:.2f}")
             return True
@@ -275,6 +286,7 @@ class AccountManager:
             if self._total_short_amount < 1e-9:
                 self._total_short_amount = 0.0
                 self._total_short_revenue = 0.0
+            self._update_average_short_price()  # 更新快取
 
             if self.verbose:
                 print(f"成功平空倉 {amount} 單位 {price}，實現損益: {pnl:.2f}，現金變動: {net_cash_change:.2f}")
@@ -317,19 +329,33 @@ class AccountManager:
 
     def _get_average_buy_price(self) -> float:
         """
-        獲取平均買入價格。
+        從快取獲取平均買入價格。
         """
-        if self._total_buy_amount > 0:
-            return self._total_buy_cost / self._total_buy_amount
-        return 0.0
+        return self._average_buy_price
 
     def _get_average_short_price(self) -> float:
         """
-        獲取平均做空價格。
+        從快取獲取平均做空價格。
+        """
+        return self._average_short_price
+
+    def _update_average_buy_price(self):
+        """
+        計算並更新平均買入價格的快取。
+        """
+        if self._total_buy_amount > 0:
+            self._average_buy_price = self._total_buy_cost / self._total_buy_amount
+        else:
+            self._average_buy_price = 0.0
+
+    def _update_average_short_price(self):
+        """
+        計算並更新平均做空價格的快取。
         """
         if self._total_short_amount > 0:
-            return self._total_short_revenue / self._total_short_amount
-        return 0.0
+            self._average_short_price = self._total_short_revenue / self._total_short_amount
+        else:
+            self._average_short_price = 0.0
 
 # 範例使用
 if __name__ == "__main__":
