@@ -64,13 +64,22 @@ class Broker:
     def _calculate_long_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
         if pd.isna(current_price) or current_price < 1e-9:
             return 0.0
-        amount = min(self.account.current_cash * 0.9 / current_price, self.hyperparameters.max_trade_volume)
+        # 修正邏輯：將槓桿納入計算，確保開倉決策考慮到最大購買力
+        # position_ratio 現在代表使用多少比例的最大購買力 (淨值 * 槓桿)
+        portfolio_value = self.account.calculate_portfolio_value(current_price)
+        max_notional_value = portfolio_value * self.hyperparameters.leverage
+        target_notional_value = max_notional_value * self.hyperparameters.position_ratio
+        amount = min(target_notional_value / current_price, self.hyperparameters.max_trade_volume)
         return max(self.hyperparameters.min_trade_size, amount)
 
     def _calculate_short_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
         if pd.isna(current_price) or current_price < 1e-9:
             return 0.0
-        amount = min(self.account.calculate_portfolio_value(current_price) * 0.9 / current_price, self.hyperparameters.max_trade_volume) 
+        # 修正邏輯：將槓桿納入計算，確保開倉決策考慮到最大購買力
+        portfolio_value = self.account.calculate_portfolio_value(current_price)
+        max_notional_value = portfolio_value * self.hyperparameters.leverage
+        target_notional_value = max_notional_value * self.hyperparameters.position_ratio
+        amount = min(target_notional_value / current_price, self.hyperparameters.max_trade_volume)
         return max(self.hyperparameters.min_trade_size, amount)
 
     def _execute_open_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
