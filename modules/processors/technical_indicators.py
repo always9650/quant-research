@@ -36,43 +36,42 @@ class TechnicalIndicators(BaseFeatureGroup):
         
         return df
 
-    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
-        definitions = {}
-        # Basic indicators
-        for window in hp.window_sizes:
-            definitions[f'BB_Width_{window}'] = {'source': 'BB', 'window': window}
-            definitions[f'BB_Position_{window}'] = {'source': 'BB_Pos', 'window': window}
-            definitions[f'RSI_{window}'] = {'source': 'RSI', 'window': window}
+    def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        """
+        Dynamically defines the feature list based on hyperparameters,
+        mimicking the logic from the legacy DataProcessor.
+        """
+        definitions = []
 
-        # Momentum features based on a fixed window
+        # Basic indicators based on window_sizes
+        for window in hp.window_sizes:
+            definitions.append(f'BB_Width_{window}')
+            definitions.append(f'BB_Position_{window}')
+            definitions.append(f'RSI_{window}')
+
+        # Momentum features that depend on window size 20 being present
         if 20 in hp.window_sizes:
-            # RSI_Momentum_20 = RSI_20.diff() -> needs RSI_20, which has window 20. diff() adds 1.
-            definitions['RSI_Momentum_20'] = {'source': 'RSI', 'window': 20 + 1}
-            # Momentum_Acceleration = RSI_Momentum_20.diff() -> needs one more step
-            definitions['Momentum_Acceleration'] = {'source': 'RSI', 'window': 20 + 2}
+            # The legacy processor might add RSI_20 even if it's already in the list
+            # from the loop above. Using a set and converting back to a list handles this.
+            # However, for 1-to-1 replication of feature order, we can check.
+            if f'RSI_20' not in definitions:
+                 definitions.append(f'RSI_20')
+            definitions.append('RSI_Momentum_20')
+            definitions.append('Momentum_Acceleration')
 
         # Interaction features
-        for window in hp.window_sizes:
-            if 20 in hp.window_sizes:
-                # Depends on BB_Position_window (window) and RSI_Momentum_20 (21)
-                required_window = max(window, 20 + 1)
-                definitions[f'BB_Position_Momentum_{window}'] = {'source': 'Interaction', 'window': required_window}
+        if 20 in hp.window_sizes:
+            for window in hp.window_sizes:
+                definitions.append(f'BB_Position_Momentum_{window}')
 
         # Volatility Ratio
         if 20 in hp.window_sizes and 100 in hp.window_sizes:
-            # Depends on STD_20 and STD_100, and a rolling rank of 252
-            required_window = max(100, 252) # 100 for STD_100, 252 for the rank
-            definitions['Volatility_Ratio'] = {'source': 'Volatility', 'window': required_window}
-        
-        # General Momentum
-        # pct_change(10).rolling(252) -> needs 10 + 252 -1 = 261
-        definitions['Momentum'] = {'source': 'Momentum', 'window': 10 + 252 - 1}
+            definitions.append('Volatility_Ratio')
 
-        # Regime-based Momentum
-        # Depends on Momentum (261) and a 200-period SMA
-        required_window = max(10 + 252 - 1, 200)
-        definitions['Momentum_Bull_Regime'] = {'source': 'Momentum', 'window': required_window}
-        definitions['Momentum_Bear_Regime'] = {'source': 'Momentum', 'window': required_window}
+        # General Momentum and its regime-based variations
+        definitions.append('Momentum')
+        definitions.append('Momentum_Bull_Regime')
+        definitions.append('Momentum_Bear_Regime')
 
         return definitions
 

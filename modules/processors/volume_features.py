@@ -17,18 +17,16 @@ class VolumeFeatures(BaseFeatureGroup):
             
         return df
 
-    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
-        definitions = {}
-        
-        bollinger_window = 20
-        definitions['Volatility'] = {'source': 'Volatility', 'window': 20}
-        definitions['Volume_Change'] = {'source': 'pct_change', 'window': 1}
+    def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        """
+        Dynamically defines the feature list based on hyperparameters,
+        mimicking the logic from the legacy DataProcessor.
+        """
+        definitions = ['Volatility', 'Volume_Change']
 
         for window in hp.window_sizes:
-            # _calc_vwap_distance uses a rolling sum (window) and then _bollinger_normalize (20)
-            definitions[f'VWAP_Distance_{window}'] = {'source': 'VWAP', 'window': window + bollinger_window - 1}
-            # _calc_volume_position uses a rolling max (window) and then _bollinger_normalize (20)
-            definitions[f'Volume_Position_{window}'] = {'source': 'Volume', 'window': window + bollinger_window - 1}
+            definitions.append(f'VWAP_Distance_{window}')
+            definitions.append(f'Volume_Position_{window}')
 
         return definitions
 

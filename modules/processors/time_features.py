@@ -14,13 +14,14 @@ class TimeFeatures(BaseFeatureGroup):
                 df['second'] = df['Date'].dt.second / 59.0
         return df
 
-    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
-        definitions = {
-            'weekday': {'source': 'time', 'window': 1}
-        }
+    def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        """
+        Dynamically defines the feature list based on hyperparameters,
+        mimicking the logic from the legacy DataProcessor.
+        """
+        definitions = ['weekday']
         if hp.enable_hour_minute_features:
-            definitions['hour'] = {'source': 'time', 'window': 1}
-            definitions['minute'] = {'source': 'time', 'window': 1}
+            definitions.extend(['hour', 'minute'])
         if hp.enable_second_feature:
-            definitions['second'] = {'source': 'time', 'window': 1}
+            definitions.append('second')
         return definitions

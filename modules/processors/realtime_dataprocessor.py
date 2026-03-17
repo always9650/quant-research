@@ -2,8 +2,6 @@ import pandas as pd
 import numpy as np
 from typing import List
 
-# Import the legacy processor to be used as a reference for feature columns
-from modules.dataprocess import DataProcessor as LegacyDataProcessor
 from modules.base_processor import DataProcessorBase, Hyperparameters, BaseFeatureGroup
 from modules.processors.technical_indicators import TechnicalIndicators
 from modules.processors.price_features import PriceFeatures
@@ -28,15 +26,18 @@ class RealTimeDataProcessor(DataProcessorBase):
         self.feature_columns = []
         self._set_warmup_period()
 
-    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
+    def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
         """
-        Aggregates feature definitions from all feature groups.
-        This method fulfills the abstract requirement from the base class.
+        Defines the interaction features that this processor is responsible for.
         """
-        all_feature_definitions = {}
-        for group in self.feature_groups:
-            all_feature_definitions.update(group.get_feature_definitions(hp))
-        return all_feature_definitions
+        # The base features ('Momentum', 'Hurst_100', etc.) are assumed to be
+        # defined and calculated by the child feature groups. This processor
+        # only defines the interaction features it creates itself.
+        return [
+            'Momentum_x_Hurst',
+            'HL_Gap_x_Hurst',
+            'OC_Gap_x_Hurst'
+        ]
 
     def _set_warmup_period(self):
         """
@@ -97,17 +98,29 @@ class RealTimeDataProcessor(DataProcessorBase):
                 cols.remove('Date')
             df_processed = df_processed[['Date'] + cols]
         
-        # This part is complex to replicate without a full feature definition map
-        # To ensure 1-to-1 compatibility, get the exact feature list from the legacy processor
-        legacy_ref = LegacyDataProcessor(hyperparameters=self.hp)
-        # The process call on legacy_ref is just to populate its feature_columns
-        # We pass a small dummy dataframe to avoid unnecessary computation
-        dummy_df_for_features = df.head(2).copy()
-        if 'Volume' not in dummy_df_for_features:
-            dummy_df_for_features['Volume'] = 0
-        legacy_ref.process(dummy_df_for_features)
+        # Aggregate feature definitions in the exact order of the legacy processor
+        all_feature_names = []
+
+        # 1. Technical, Price, Statistical features
+        for group_class in [TechnicalIndicators, PriceFeatures, StatisticalFeatures]:
+            group_instance = next((g for g in self.feature_groups if isinstance(g, group_class)), None)
+            if group_instance:
+                all_feature_names.extend(group_instance.get_feature_definitions(self.hp))
         
-        self.feature_columns = legacy_ref.get_feature_columns()
+        # 2. Interaction features
+        all_feature_names.extend(self.get_feature_definitions(self.hp))
+
+        # 3. Volume features (if applicable)
+        if 'Volume' in df_processed.columns:
+            all_feature_names.extend(VolumeFeatures().get_feature_definitions(self.hp))
+
+        # 4. Time features
+        time_group_instance = next((g for g in self.feature_groups if isinstance(g, TimeFeatures)), None)
+        if time_group_instance:
+            all_feature_names.extend(time_group_instance.get_feature_definitions(self.hp))
+
+        # Remove duplicates while preserving the order of first appearance
+        self.feature_columns = list(dict.fromkeys(all_feature_names))
 
         # Filter the dataframe to match the legacy output exactly
         final_cols_to_keep = ['Date', 'Open', 'High', 'Low', 'Close']

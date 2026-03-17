@@ -43,23 +43,27 @@ class StatisticalFeatures(BaseFeatureGroup):
         
         return df
 
-    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
-        definitions = {}
-        long_term_window = 250
+    def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        """
+        Dynamically defines the feature list based on hyperparameters,
+        mimicking the logic from the legacy DataProcessor.
+        """
+        definitions = []
 
+        # Statistical features based on window_sizes
         for window in hp.window_sizes:
-            # Skew_State and Kurt_State depend on a rolling apply (window) and a rolling quantile (long_term_window)
-            required_window = window + long_term_window - 1
-            definitions[f'Skew_State_{window}'] = {'source': 'Skew', 'window': required_window}
-            definitions[f'Kurt_State_{window}'] = {'source': 'Kurt', 'window': required_window}
-            definitions[f'Autocorr_State_{window}'] = {'source': 'Autocorr', 'window': window}
-        
+            definitions.append(f'Skew_State_{window}')
+            definitions.append(f'Kurt_State_{window}')
+            definitions.append(f'Autocorr_State_{window}')
+
+        # Features that depend on window size 20 being present
         if 20 in hp.window_sizes:
-            # Autocorr_20_Stability is two diffs on Autocorr_State_20
-            definitions['Autocorr_20_Stability'] = {'source': 'Autocorr', 'window': 20 + 2}
-            
-        # Hurst exponent is a rolling apply with a fixed window
-        definitions['Hurst_100'] = {'source': 'Hurst', 'window': 100}
+            if f'Autocorr_State_20' not in definitions:
+                definitions.append(f'Autocorr_State_20')
+            definitions.append('Autocorr_20_Stability')
+
+        # Fixed statistical features
+        definitions.append('Hurst_100')
         
         return definitions
 
