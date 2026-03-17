@@ -5,15 +5,9 @@ from modules.base_processor import BaseFeatureGroup, Hyperparameters
 class TechnicalIndicators(BaseFeatureGroup):
     def compute(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.DataFrame:
         
-        # --- 預計算共用指標 ---
-        # 這些是在 ex_dataprocess 中預先計算的，這裡也需要
-        for window in hp.window_sizes:
-            df[f'SMA_{window}'] = df['Close'].rolling(window=window).mean()
-            df[f'STD_{window}'] = df['Close'].rolling(window=window).std()
-            df[f'BB_Upper_{window}'] = df[f'SMA_{window}'] + 2 * df[f'STD_{window}']
-            df[f'BB_Lower_{window}'] = df[f'SMA_{window}'] - 2 * df[f'STD_{window}']
-
         # --- 技術指標 ---
+        # Note: All shared indicators like SMA, STD, BBands are expected to be pre-computed
+        # by the main orchestrator (RealTimeDataProcessor).
         for window in hp.window_sizes:
             df[f'BB_Width_{window}'] = self._calc_bb_width(df, window=window)
             df[f'BB_Position_{window}'] = self._calc_bb_position(df, window=window)
@@ -28,7 +22,8 @@ class TechnicalIndicators(BaseFeatureGroup):
         
         for window in hp.window_sizes:
             if 20 in hp.window_sizes and 'RSI_Momentum_20' in df.columns:
-                 df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_{window}'] * df['RSI_Momentum_20']
+                # 指定 BB_Position_100 是前代模型限制。
+                df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_100'] * df['RSI_Momentum_20']
 
         if 20 in hp.window_sizes and 100 in hp.window_sizes:
             df['Volatility_Ratio'] = self._calc_volatility_ratio(df)
@@ -41,25 +36,53 @@ class TechnicalIndicators(BaseFeatureGroup):
         
         return df
 
-    def _calc_bb_width(self, df: pd.DataFrame, window: int) -> pd.Series:
-        # 確保依賴的 NATR 存在 (通常在主 processor 中預計算)
-        if 'NATR_14_long_term_mean' not in df.columns:
-            # 臨時計算，理想情況下由主 processor 提供
-            high_low = df['High'] - df['Low']
-            high_close = np.abs(df['High'] - df['Close'].shift())
-            low_close = np.abs(df['Low'] - df['Close'].shift())
-            ranges = pd.concat([high_low, high_close, low_close], axis=1)
-            true_range = np.max(ranges, axis=1)
-            df['ATR_14'] = true_range.rolling(window=14).mean()
-            df['NATR_14'] = (df['ATR_14'] / df['Close']).replace([np.inf, -np.inf], np.nan).ffill()
-            df['NATR_14_long_term_mean'] = df['NATR_14'].rolling(window=100, min_periods=1).mean().replace(0, 1e-9)
+    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
+        definitions = {}
+        # Basic indicators
+        for window in hp.window_sizes:
+            definitions[f'BB_Width_{window}'] = {'source': 'BB', 'window': window}
+            definitions[f'BB_Position_{window}'] = {'source': 'BB_Pos', 'window': window}
+            definitions[f'RSI_{window}'] = {'source': 'RSI', 'window': window}
 
+        # Momentum features based on a fixed window
+        if 20 in hp.window_sizes:
+            # RSI_Momentum_20 = RSI_20.diff() -> needs RSI_20, which has window 20. diff() adds 1.
+            definitions['RSI_Momentum_20'] = {'source': 'RSI', 'window': 20 + 1}
+            # Momentum_Acceleration = RSI_Momentum_20.diff() -> needs one more step
+            definitions['Momentum_Acceleration'] = {'source': 'RSI', 'window': 20 + 2}
+
+        # Interaction features
+        for window in hp.window_sizes:
+            if 20 in hp.window_sizes:
+                # Depends on BB_Position_window (window) and RSI_Momentum_20 (21)
+                required_window = max(window, 20 + 1)
+                definitions[f'BB_Position_Momentum_{window}'] = {'source': 'Interaction', 'window': required_window}
+
+        # Volatility Ratio
+        if 20 in hp.window_sizes and 100 in hp.window_sizes:
+            # Depends on STD_20 and STD_100, and a rolling rank of 252
+            required_window = max(100, 252) # 100 for STD_100, 252 for the rank
+            definitions['Volatility_Ratio'] = {'source': 'Volatility', 'window': required_window}
+        
+        # General Momentum
+        # pct_change(10).rolling(252) -> needs 10 + 252 -1 = 261
+        definitions['Momentum'] = {'source': 'Momentum', 'window': 10 + 252 - 1}
+
+        # Regime-based Momentum
+        # Depends on Momentum (261) and a 200-period SMA
+        required_window = max(10 + 252 - 1, 200)
+        definitions['Momentum_Bull_Regime'] = {'source': 'Momentum', 'window': required_window}
+        definitions['Momentum_Bear_Regime'] = {'source': 'Momentum', 'window': required_window}
+
+        return definitions
+
+    def _calc_bb_width(self, df: pd.DataFrame, window: int) -> pd.Series:
+        # Assumes NATR_14_long_term_mean, BB_Upper, BB_Lower, and SMA are pre-computed.
         bb_width_raw = (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}']) / df[f'SMA_{window}'].replace(0, 1e-9)
         return bb_width_raw / df['NATR_14_long_term_mean']
 
     def _calc_bb_position(self, df: pd.DataFrame, window: int) -> pd.Series:
-        bb_width = (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}']).replace(0, 1e-9)
-        bb_pos = (df['Close'] - df[f'BB_Lower_{window}']) / bb_width
+        bb_pos = (df['Close'] - df[f'BB_Lower_{window}']) / (df[f'BB_Upper_{window}'] - df[f'BB_Lower_{window}'])
         return bb_pos.rolling(window=window).rank(pct=True)
 
     def _calc_rsi(self, df: pd.DataFrame, window: int) -> pd.Series:
@@ -71,11 +94,6 @@ class TechnicalIndicators(BaseFeatureGroup):
         return rsi / 100  # 與 ex_dataprocess.py 保持一致
 
     def _calc_volatility_ratio(self, df: pd.DataFrame) -> pd.Series:
-        # 確保 STD_20 和 STD_100 已計算
-        if 'STD_20' not in df.columns:
-            df['STD_20'] = df['Close'].rolling(window=20).std()
-        if 'STD_100' not in df.columns:
-            df['STD_100'] = df['Close'].rolling(window=100).std()
-            
+        # Assumes STD_20 and STD_100 are pre-computed.
         vol_ratio = df['STD_20'] / df['STD_100'].replace(0, 1e-9)
         return vol_ratio.rolling(window=252, min_periods=1).rank(pct=True)

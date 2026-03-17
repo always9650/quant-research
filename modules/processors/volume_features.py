@@ -17,6 +17,21 @@ class VolumeFeatures(BaseFeatureGroup):
             
         return df
 
+    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
+        definitions = {}
+        
+        bollinger_window = 20
+        definitions['Volatility'] = {'source': 'Volatility', 'window': 20}
+        definitions['Volume_Change'] = {'source': 'pct_change', 'window': 1}
+
+        for window in hp.window_sizes:
+            # _calc_vwap_distance uses a rolling sum (window) and then _bollinger_normalize (20)
+            definitions[f'VWAP_Distance_{window}'] = {'source': 'VWAP', 'window': window + bollinger_window - 1}
+            # _calc_volume_position uses a rolling max (window) and then _bollinger_normalize (20)
+            definitions[f'Volume_Position_{window}'] = {'source': 'Volume', 'window': window + bollinger_window - 1}
+
+        return definitions
+
     def _bollinger_normalize(self, series: pd.Series, window: int = 20, k: float = 2.0) -> pd.Series:
         mid = series.rolling(window).mean()
         std = series.rolling(window).std()

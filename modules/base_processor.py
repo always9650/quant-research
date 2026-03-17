@@ -29,6 +29,14 @@ class BaseFeatureGroup(ABC):
         """
         pass
 
+    @abstractmethod
+    def get_feature_definitions(self, hp: Hyperparameters) -> Dict[str, Any]:
+        """
+        Returns a dictionary of feature definitions for this group.
+        The dictionary should map feature names to their properties, like window size.
+        """
+        pass
+
 class DataProcessorBase(BaseFeatureGroup, ABC):
     """
     Abstract base class for all data processors, integrating feature computation.

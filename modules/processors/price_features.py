@@ -28,6 +28,37 @@ class PriceFeatures(BaseFeatureGroup):
         
         return df
 
+    def get_feature_definitions(self, hp: Hyperparameters) -> dict:
+        definitions = {}
+        
+        # Returns features
+        for window in [1, 5, 10, 20]:
+            definitions[f'Return_{window}'] = {'source': 'pct_change', 'window': window}
+
+        # Price position features
+        for window in hp.window_sizes:
+            for col in ['Open', 'Low', 'Close']:
+                # _calc_pos_vh uses a rolling max and then a rolling rank, both with the same window
+                # The total window is window + window - 1
+                definitions[f'{col}_Position_vH{window}'] = {'source': 'Position', 'window': window + window - 1}
+            # _calc_low_pos has the same logic
+            definitions[f'Low_Position_{window}'] = {'source': 'Position', 'window': window + window - 1}
+            # _calc_ma_distance depends on SMA_window and a diff() and then _bollinger_normalize(20)
+            # Total window is window for SMA + 1 for diff + 20 for bollinger -1 = window + 20
+            definitions[f'MA_Distance_{window}'] = {'source': 'MA', 'window': window + 20}
+
+        # Gap and Shadow features with a fixed window of 50
+        fixed_window_50 = 50
+        definitions['HL_Gap'] = {'source': 'Gap', 'window': fixed_window_50}
+        definitions['OC_Gap'] = {'source': 'Gap', 'window': fixed_window_50}
+        definitions['Upper_Shadow'] = {'source': 'Shadow', 'window': fixed_window_50}
+        definitions['Lower_Shadow'] = {'source': 'Shadow', 'window': fixed_window_50}
+        definitions['Body'] = {'source': 'Body', 'window': fixed_window_50}
+        # Gap_Volatility is a rolling std with window 50
+        definitions['Gap_Volatility'] = {'source': 'Volatility', 'window': fixed_window_50}
+        
+        return definitions
+
     def _calc_pos_vh(self, df: pd.DataFrame, window: int, col: str) -> pd.Series:
         high_max = df['High'].rolling(window=window).max()
         pos_vh = df[col] / high_max.replace(0, 1e-9)
