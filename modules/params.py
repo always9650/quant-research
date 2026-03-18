@@ -244,7 +244,7 @@ class Hyperparameters:
         "說明": "交易帳戶的槓桿倍數。"
     })
 
-    position_ratio: float = field(default=0.9, metadata={
+    position_ratio: float = field(default=0.85, metadata={
         "調整範圍": "[0.1, 1.0]",
         "說明": "開倉時使用的倉位比例，代表開倉名義價值佔總資產的比例。"
     })
