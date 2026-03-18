@@ -25,6 +25,27 @@ class RealTimeDataProcessor(DataProcessorBase):
         ]
         self.feature_columns = []
         self._set_warmup_period()
+        self._calculate_num_columns()
+
+    def _calculate_num_columns(self):
+        """
+        Calculates the number of features to be generated, mimicking the legacy
+        DataProcessor's behavior by pre-calculating the number of columns
+        before processing. This is crucial for environment initialization.
+        """
+        all_feature_names = []
+        # Gather feature names from each group
+        for group in self.feature_groups:
+            all_feature_names.extend(group.get_feature_definitions(self.hp))
+        
+        # Add interaction features defined in this processor
+        all_feature_names.extend(self.get_feature_definitions(self.hp))
+        
+        # The legacy processor's `num_columns` did not account for volume
+        # features dynamically. We replicate that here for consistency.
+        
+        # Remove duplicates and set the count
+        self.num_columns = len(list(dict.fromkeys(all_feature_names)))
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
         """
