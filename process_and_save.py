@@ -4,7 +4,7 @@ import pandas as pd
 from modules.arg_parser import parse_args
 from modules.params import Hyperparameters
 from modules.load_data import DataLoader
-from modules.dataprocess import DataProcessor
+from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
 
 def main():
     """
@@ -18,8 +18,7 @@ def main():
 
     # 3. 初始化數據載入器和處理器
     data_loader = DataLoader(hyperparameters=hp)
-    data_processor = DataProcessor(hyperparameters=hp)
-
+    data_processor = DataProcessor(hp=hp)
     # 4. 創建保存目錄
     output_dir = "Datas"
     if not os.path.exists(output_dir):

@@ -8,7 +8,7 @@ from stable_baselines3.common.monitor import Monitor
 from modules.account import AccountManager
 from modules.broker import Broker
 from modules.data_augmentation import DataAugmentation
-from modules.dataprocess import DataProcessor
+from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
 from modules.trading_rules import TradingRules
 from modules.trading_environment import TradingEnvironment, USDT_Env
 from modules.expert_feedback import ExpertFeedback
