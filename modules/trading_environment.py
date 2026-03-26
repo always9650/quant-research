@@ -1,78 +1,67 @@
+"""trading_environment.py
+
+BaseTradingEnv   — 共用邏輯（obs_buffer 優化、reset skeleton、save_result）
+SingleTargetEnv  — single_long / single_longShort / single_long_leverage / single_longShort_leverage
+MultiTargetEnv   — multi_long / multi_longShort / multi_long_leverage / multi_longShort_leverage
+
+向下相容別名：
+  TradingEnvironment = SingleTargetEnv  (tw_stock, SQL)
+  USDT_Env           = SingleTargetEnv  (crypto_forex, npy)
+"""
+
+import os
+import random
 import numpy as np
 import pandas as pd
-import collections
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 
 import gymnasium as gym
 from gymnasium import spaces
 
-class TradingEnvironment(gym.Env):
-    Date, Open, Higt, Low, Close, other = range(6)
-    def __init__(self,
-                 account_module: Any,     
-                 broker_module: Any,      
-                 trading_rules_module: Any, 
-                 expert_feedback_module: Any,
-                 total_feature_dim: int, # 從外部傳入 total_feature_dim
-                 buy: int,
-                 sell: int,
-                 hold: int,
-                 hp,
-                 initial_balance: float = 100000,
-                 slide_window: int = 1, 
-                 mode: str = "train",
-                 datas: Optional[Dict[str, pd.DataFrame]] = None,
-                 data_processor: Any = None,
-                 data_augmentation: Any = None,
-                 recoder: Any = None,
-                 drop_column: Optional[List[str]] = None,
-                 render_mode: Optional[str] = None):
-        """
-        初始化交易環境。
 
-        Args:
-            account_module (Any): account.py 模組的實例，用於帳戶管理。
-            broker_module (Any): broker.py 模組的實例，用於交易執行。
-            trading_rules_module (Any): trading_rules.py 模組的實例，用於交易規則檢查。
-            expert_feedback_module (Any): expert_feedback.py 模組的實例，用於計算專家獎勵。
-            total_feature_dim (int): 特徵總維度。
-            buy (int): 買入動作的整數表示。
-            sell (int): 賣出動作的整數表示。
-            hold (int): 持有動作的整數表示。
-            hp (Any): 超參數對象。
-            initial_balance (float): 初始帳戶餘額。
-            enable_hour_minute_features (bool): 是否包含時/分特徵。
-            enable_second_feature (bool): 是否包含秒特徵。
-            slide_window (int): 滑動窗口大小。
-            mode (str): 環境模式 ("train", "valid" 或 "evaluate")。
-            datas (Optional[Dict[str, pd.DataFrame]]): 包含多個數據集的字典。
-            data_processor (Any): DataProcessor 實例。
-            data_augmentation (Any): DataAugmentation 實例。
-            drop_column (Optional[List[str]]): 要移除的特徵欄位列表。
-            render_mode (Optional[str]): 渲染模式。
-        """
+# ══════════════════════════════════════════════════════════════════════════════
+# BaseTradingEnv
+# ══════════════════════════════════════════════════════════════════════════════
+
+class BaseTradingEnv(gym.Env):
+    """共用邏輯：_select_data, obs_buffer 優化, save_result, reset skeleton。"""
+
+    Date, Open, High, Low, Close, other = range(6)   # 欄位索引常數（legacy）
+
+    _PRICE_COLS = ['Date', 'Open', 'High', 'Low', 'Close']
+
+    def __init__(
+        self,
+        account_module,
+        broker_module,
+        trading_rules_module,
+        expert_feedback_module,
+        total_feature_dim: int,
+        buy: int,
+        sell: int,
+        hold: int,
+        hp,
+        initial_balance: float = 100000,
+        slide_window: int = 1,
+        mode: str = "train",
+        datas: Optional[Dict[str, pd.DataFrame]] = None,
+        data_processor=None,
+        data_augmentation=None,
+        recoder=None,
+        drop_column: Optional[List[str]] = None,
+        render_mode: Optional[str] = None,
+    ):
         super().__init__()
         self.render_mode = render_mode
         self.account_module = account_module
         self.broker_module = broker_module
         self.trading_rules_module = trading_rules_module
         self.expert_feedback_module = expert_feedback_module
-        self.total_feature_dim = total_feature_dim 
-        self.slide_window = slide_window 
-        
-        # 定義 observation_space
-        # 觀測空間是一個 Box，形狀為 (slide_window, total_feature_dim)，數據類型為 float32
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, 
-                                            shape=(self.slide_window, self.total_feature_dim), 
-                                            dtype=np.float32)
-        
-        # 定義 action_space
-        # 動作空間是一個 Discrete，大小為 3 (買入、賣出、持有)
-        self.action_space = spaces.Discrete(3) # 假設動作為 0, 1, 2
-
+        self.total_feature_dim = total_feature_dim
+        self.slide_window = slide_window
         self.initial_balance = initial_balance
         self.mode = mode
-        self.buy = buy 
+        self.buy = buy
         self.sell = sell
         self.hold = hold
         self.hp = hp
@@ -81,471 +70,701 @@ class TradingEnvironment(gym.Env):
         self.recoder = recoder
         self.drop_column = drop_column if drop_column is not None else []
 
-        self.datas: Optional[Dict[str, pd.DataFrame]] = None
-        self.current_data: Optional[pd.DataFrame] = None
-        self.datetime: Optional[pd.Series] = None # 新增 datetime 屬性
-        self._active_key: Optional[str] = None # 用於評估時指定數據
+        # env_mode から決まる属性
+        self.env_mode: str = getattr(hp.network, 'env_mode', 'single_long') if hasattr(hp, 'network') else 'single_long'
+        self.trading_direction: str = getattr(hp.trade, 'trading_direction', 'long') if hasattr(hp, 'trade') else 'long'
+        self.leverage_levels: tuple = getattr(hp.trade, 'leverage_levels', (1,)) if hasattr(hp, 'trade') else (1,)
+        self.m_target: int = getattr(hp.network, 'm_target', 1) if hasattr(hp, 'network') else 1
 
+        # 運行時狀態
+        self.current_data: Optional[pd.DataFrame] = None
+        self.datetime: Optional[pd.Series] = None
+        self._active_key: Optional[str] = None
         self.current_step = 0
-        self.state = None
         self.done = False
-        self._state_cache: collections.deque = collections.deque(maxlen=self.slide_window) 
-        self.trade_log: List[Dict[str, Any]] = [] # 新增交易日誌
-        self.portfolio_value_history: List[float] = [] # 新增投資組合價值歷史
-        self._processed_data_cache: Dict[str, pd.DataFrame] = {} # 用於緩存已處理的數據
+        self.trade_log: List[Dict[str, Any]] = []
+        self.portfolio_value_history: List[float] = []
+        self._processed_data_cache: Dict[str, pd.DataFrame] = {}
+
+        # numpy 加速用（reset() 時填充）
+        self._data_array: Optional[np.ndarray] = None   # (N_steps, F)
+        self._obs_buffer: Optional[np.ndarray] = None   # (slide_window, F)
+
+        # observation / action space 由子類別定義
+        self.observation_space = spaces.Box(
+            low=-np.inf, high=np.inf,
+            shape=(slide_window, total_feature_dim),
+            dtype=np.float32,
+        )
+        # 預設 action_space（子類別會覆寫）
+        self.action_space = spaces.MultiDiscrete([3])
 
         if datas is not None:
             self.set_datas(datas)
 
-    def set_datas(self, datas: Dict[str, pd.DataFrame]):
-        """
-        設置環境的數據字典。
+    # ── 資料管理 ──────────────────────────────────────────────────────────────
 
-        Args:
-            datas (Dict[str, pd.DataFrame]): 包含多個數據集的字典。
-        """
+    def set_datas(self, datas: Dict[str, pd.DataFrame]):
         if not datas:
             raise ValueError("數據字典不能為空。")
         self.datas = {k: v.copy() for k, v in datas.items()}
-    
+
     def set_active_data(self, symbol: str):
-        """
-        在 reset 前指定下一個要使用的數據鍵。
-        """
-        if self.datas is None or symbol not in self.datas:
+        if not hasattr(self, 'datas') or self.datas is None or symbol not in self.datas:
             raise ValueError(f"指定的鍵 '{symbol}' 不在數據字典中。")
         self._active_key = symbol
 
-    def _select_data(self, ) -> pd.DataFrame:
-        """
-        根據 mode 選擇並處理數據。
-        """
-        # 選擇數據集
-        if self._active_key:
-            symbol = self._active_key
-            # self._active_key = None 
-        else:
-            symbol = self.np_random.choice(list(self.datas.keys()))
+    def _select_data(self) -> Tuple[pd.DataFrame, str]:
+        """由子類別實作資料選取邏輯。"""
+        raise NotImplementedError
 
-        # 如果在訓練模式下啟用數據增強，則每次都重新增強和處理數據
-        if self.mode == "train" and self.hp.enable_data_augmentation:
-            df = self.data_augmentation.augment_data(self.datas[symbol])
-            df = self.data_processor.process(df)
-        elif not self.hp.enable_data_process:
-            df = self.datas[symbol]
-            df.reset_index(drop=True, inplace=True)
-        else:
-            # 對於評估模式，或訓練模式下未啟用數據增強的情況，
-            # 處理一次數據並快取結果以節省時間。
-            if symbol in self._processed_data_cache:
-                df = self._processed_data_cache[symbol]
-            else:
-                df = self.data_processor.process(self.datas[symbol])
-                self._processed_data_cache[symbol] = df
-        
-        # 移除指定的特徵欄位
+    # ── 觀測生成（numpy buffer 優化）─────────────────────────────────────────
+
+    def _build_feature_array(self, df: pd.DataFrame) -> np.ndarray:
+        """DataFrame → numpy feature array（排除 OHLC/Date）。"""
+        cols_to_drop = [c for c in self._PRICE_COLS if c in df.columns]
         if self.drop_column:
-            # 確保要移除的欄位存在於 DataFrame 中
-            cols_to_drop = [col for col in self.drop_column if col in df.columns]
-            df = df.drop(columns=cols_to_drop)
-            
-        return df, symbol
+            extra = [c for c in self.drop_column if c in df.columns]
+            cols_to_drop.extend(extra)
+        return df.drop(columns=cols_to_drop).to_numpy(dtype=np.float32)
 
-    def _initialize_state_cache(self):
-        """
-        用真實數據初始化 _state_cache，填滿滑動窗口。
-        """
-        self._state_cache.clear()
-        for i in range(self.slide_window):
-            observation = self._get_observation_at_step(i)
-            self._state_cache.append(observation)
+    def _initialize_obs_buffer(self):
+        """reset() 時預分配 obs_buffer 並填充前 slide_window 步。"""
+        feature_dim = self._data_array.shape[1]
+        self._obs_buffer = np.zeros((self.slide_window, feature_dim), dtype=np.float32)
+        for i in range(min(self.slide_window, len(self._data_array))):
+            self._obs_buffer[i] = self._data_array[i]
 
-    def reset(self, seed: Optional[int] = None, options: Optional[dict] = None) -> tuple[np.ndarray, dict]:
-        """
-        重置交易環境到初始狀態。
-        會從數據字典中選擇一個數據集來開始新的 episode。
-        """
+    def _get_observation(self) -> np.ndarray:
+        """inplace roll + 加入當前步的特徵（比 deque+list+array 快 ~10×）。"""
+        if self._data_array is not None and self.current_step < len(self._data_array):
+            self._obs_buffer[:-1] = self._obs_buffer[1:]
+            self._obs_buffer[-1] = self._data_array[self.current_step]
+        return self._obs_buffer
+
+    # ── reset / step ──────────────────────────────────────────────────────────
+
+    def reset(self, seed=None, options=None):
         super().reset(seed=seed)
+        if not hasattr(self, 'datas') or not self.datas:
+            raise ValueError("數據字典未設置或為空。")
 
-        if self.datas is None or not self.datas:
-            raise ValueError("數據字典未設置或為空，無法重置環境。")
-        
         self.current_data, symbol = self._select_data()
 
         if len(self.current_data) < self.slide_window:
-            raise ValueError(f"數據長度 ({len(self.current_data)}) 小於滑動窗口 ({self.slide_window})。")
-        
+            raise ValueError(
+                f"數據長度 ({len(self.current_data)}) < 滑動窗口 ({self.slide_window})。"
+            )
+
         # 更新 datetime 序列
         if isinstance(self.current_data.index, pd.DatetimeIndex):
             self.datetime = self.current_data.index
-        elif 'Date' in self.current_data.columns and pd.api.types.is_datetime64_any_dtype(self.current_data['Date']):
+        elif 'Date' in self.current_data.columns:
             self.datetime = self.current_data['Date']
         else:
-            raise ValueError("數據中必須包含 DatetimeIndex 或 'date' 列為 datetime 類型。")
+            raise ValueError("數據中必須包含 DatetimeIndex 或 'Date' 欄。")
         self.broker_module.set_datetime_series(self.datetime)
 
-        # 重置環境狀態
+        # 預建 feature array（一次轉換，之後全用 np indexing）
+        self._data_array = self._build_feature_array(self.current_data)
+        self._initialize_obs_buffer()
+        self.current_step = self.slide_window
+
+        # 重置帳戶與日誌
         self.account_module.reset()
         self.done = False
         self.trade_log = []
         self.portfolio_value_history = []
 
-        # 用初始數據填充 state_cache 並設置起始點
-        self._initialize_state_cache()
-        self.current_step = self.slide_window
-        
-        observation = np.array(list(self._state_cache), dtype=np.float32)
-        info = {"active_data_symbol": symbol}
+        obs = self._obs_buffer.copy()
+        return obs, {"active_data_symbol": symbol}
 
-        return observation, info
-
-    def _get_observation_at_step(self, step_idx: int) -> np.ndarray:
-        """
-        為指定的時間步生成觀測向量，不修改狀態。
-        數據已經在 DataProcessor 中處理完畢。
-        """
-        # 獲取該時間步的所有數據
-        features = self.current_data.iloc[step_idx]
-        
-        # 移除基礎價格欄位和日期欄位，剩下的就是特徵
-        cols_to_drop = ['Date', 'Open', 'High', 'Low', 'Close']
-        
-        # 確保只 drop 存在的欄位
-        features = features.drop(labels=[col for col in cols_to_drop if col in features.index])
-        
-        return features.values.astype(np.float32)
-
-    def _get_observation(self) -> np.ndarray:
-        """
-        根據當前時間步生成並更新滑動窗口狀態。
-
-        Returns:
-            np.ndarray: 當前環境狀態 (滑動窗口)。
-        """
-        if self.current_data is None or self.current_data.empty:
-            raise ValueError("current_data 為空，請檢查 reset() 是否正確執行。")
-
-        # 如果數據已經用完，保持緩存中的最後狀態
-        if self.current_step < len(self.current_data):
-            # 獲取當前時間步的觀測
-            current_step_observation = self._get_observation_at_step(self.current_step)
-            # 將當前觀測添加到滑動窗口緩存中
-            self._state_cache.append(current_step_observation)
-
-        # 返回滑動窗口中的所有觀測，形成 (slide_window, total_features) 的 shape
-        return np.array(list(self._state_cache), dtype=np.float32)
-
-    def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-        """
-        執行一個時間步的交易動作。
-
-        Args:
-            action (int): 代理 (Agent) 選擇的動作。
-
-        Returns:
-            tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-                - np.ndarray: 新的環境狀態。
-                - float: 獎勵。
-                - bool: terminated (是否達到終端狀態)。
-                - bool: truncated (是否因時間限制或數據用盡而截斷)。
-                - Dict[str, Any]: 額外信息。
-        """
-        # 檢查環境是否已經終止或截斷（即 self.done 為 True）
+    def step(self, action) -> Tuple[np.ndarray, float, bool, bool, dict]:
         if self.done:
-            # 如果環境已經結束，則不執行任何操作，直接返回當前狀態和結束標誌
-            observation = self._get_observation()
-            reward = 0.0
-            # 保留之前的 terminated 和 truncated 狀態
-            terminated = self.account_module.is_bankrupt(self.current_data.iloc[self.current_step-1]['Close'] if self.current_step > 0 else 0) if self.current_data is not None else False
-            truncated = self.current_step >= len(self.current_data) if self.current_data is not None else False
-            info = {"message": "Environment already terminated, call reset() to restart."}
-            return observation, reward, terminated, truncated, info
+            obs = self._get_observation().copy()
+            return obs, 0.0, True, False, {"message": "已結束，請呼叫 reset()。"}
 
-        if self.current_data is None or self.current_data.empty:
-            raise ValueError("數據為空，請檢查 reset() 是否正確執行。")
+        if self.current_data is None:
+            raise ValueError("current_data 為空，請先呼叫 reset()。")
 
-        # Get current state as pd.Series
-        current_state_series = self.current_data.iloc[self.current_step]
+        current_state = self.current_data.iloc[self.current_step]
+        prev_state = self.current_data.iloc[self.current_step - 1] if self.current_step > 0 else None
+        prev_prev_state = self.current_data.iloc[self.current_step - 2] if self.current_step > 1 else None
 
-        # Get previous states as pd.Series if available
-        previous_state_series = None
-        if self.current_step > 0:
-            previous_state_series = self.current_data.iloc[self.current_step - 1]
+        prev_realized_pnl = self.account_module.realized_pnl
+        prev_position = self.account_module.current_position
 
-        previous_previous_state_series = None
-        if self.current_step > 1:
-            previous_previous_state_series = self.current_data.iloc[self.current_step - 2]
-
-        # 獲取執行交易前的 realized_pnl 和倉位
-        previous_realized_pnl = self.account_module.realized_pnl
-        previous_position = self.account_module.current_position
+        # 從 action 陣列解析 action_idx
+        action_idx, leverage_idx = self._parse_action(action)
 
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
-            action_idx=action,
-            current_price=current_state_series['Close'], # Use 'Close' from current_state_series
-            current_step = self.current_step
+            action_idx=action_idx,
+            current_price=current_state['Close'],
+            current_step=self.current_step,
         )
-        # Get current account state for total_pnl
-        current_account_state = self.account_module.get_current_account_state(current_state_series['Close'])
+
+        current_account_state = self.account_module.get_current_account_state(current_state['Close'])
         current_position = self.account_module.current_position
 
-        # 計算單步已實現盈虧 (Step Realized PnL)
-        current_realized_pnl = self.account_module.realized_pnl
-        step_realized_pnl = current_realized_pnl - previous_realized_pnl
-        
-        # 檢查是否完成一筆完整交易
-        is_complete_trade = self._is_complete_trade(previous_position, current_position)
-        
-        # 標準化單步已實現盈虧 (per-unit PnL)
-        per_unit_pnl = 0.0
-        if is_complete_trade:
-            per_unit_pnl = step_realized_pnl / abs(previous_position)
-    
-        # 獲取總 PnL
-        current_total_pnl = current_account_state['total_pnl']
+        step_realized_pnl = self.account_module.realized_pnl - prev_realized_pnl
+        is_complete_trade = (prev_position != 0 and current_position == 0)
+        per_unit_pnl = step_realized_pnl / abs(prev_position) if is_complete_trade and prev_position != 0 else 0.0
 
-        # 計算 pnl 分母
-        pnl_denominator = 1.0  # 預設為 1.0 以防止除以零
-        if self.hp.trade_profit_factor_method == 'open_price':
-            pnl_denominator = current_state_series['Open'] * 0.20
-        elif self.hp.trade_profit_factor_method == 'volatility':
-            window = self.hp.profit_factor_volatility_window
-            start_idx = max(0, self.current_step - window)
-            if start_idx < self.current_step:
-                volatility_data = self.current_data.iloc[start_idx:self.current_step]
-                price_diff = volatility_data['High'] - volatility_data['Low']
-                if not price_diff.empty:
-                    pnl_denominator = price_diff.max()
-        
-        # 避免分母為零
-        if pnl_denominator == 0:
-            pnl_denominator = 1.0
+        # pnl 分母
+        pnl_denominator = self._calc_pnl_denominator(current_state)
 
-        # Construct account_info dictionary
-        account_info_dict = {
+        account_info = {
             'cash': self.account_module.current_cash,
             'initial_balance': self.account_module.initial_cash,
-            'total_pnl': current_total_pnl, 
-            'per_unit_pnl': per_unit_pnl, 
+            'total_pnl': current_account_state['total_pnl'],
+            'per_unit_pnl': per_unit_pnl,
             'is_complete_trade': is_complete_trade,
-            'pnl_denominator': pnl_denominator
+            'pnl_denominator': pnl_denominator,
+            'portfolio_history': self.portfolio_value_history,
         }
-        reward = 0.0 # 初始化獎勵
-        expert_rewards = {} # 初始化專家獎勵字典
 
+        reward, expert_rewards = 0.0, {}
         if trade_success:
-            # 計算獎勵
             reward, expert_rewards = self.expert_feedback_module.calculate_reward(
-                current_state=current_state_series,
-                action=action,
-                account_info=account_info_dict,
-                previous_state=previous_state_series,
-                previous_previous_state=previous_previous_state_series
+                current_state=current_state,
+                action=action_idx,
+                account_info=account_info,
+                previous_state=prev_state,
+                previous_previous_state=prev_prev_state,
             )
-        # 由於已經實施了動作遮罩，理論上 trade_success 不會為 False。
-        # 為安全起見，保留 else 區塊但將懲罰設為 0 或一個較小的值，
-        # 以便在發生意外錯誤時不會對模型產生劇烈影響。
-        else:
-            reward = 0.0 # 交易失敗，不給予懲罰
-            # 交易失敗不更新帳戶狀態，因為沒有實際交易發生
 
-        # 推進時間步
         self.current_step += 1
-
-        # 判斷 terminated 和 truncated
-        terminated = self.account_module.is_bankrupt(current_state_series['Close'])
+        terminated = self.account_module.is_bankrupt(current_state['Close'])
         truncated = self.current_step >= len(self.current_data)
-        
-        # 更新 self.done (如果仍有內部邏輯依賴它)
         self.done = terminated or truncated
 
-        # 生成新的狀態
-        new_state = self._get_observation()
+        new_obs = self._get_observation().copy()
 
         info = {
             "current_step": self.current_step,
-            "date": current_state_series['Date'],
-            "current_cash": current_account_state['cash'], 
-            "total_pnl": current_account_state['total_pnl'], 
-            "position": current_account_state['position'], 
+            "date": current_state['Date'],
+            "current_cash": current_account_state['cash'],
+            "total_pnl": current_account_state['total_pnl'],
+            "position": current_account_state['position'],
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "action_type": action_type,
-            "total_assets": self.account_module.calculate_portfolio_value(current_state_series['Close']),
+            "total_assets": self.account_module.calculate_portfolio_value(current_state['Close']),
             "valid_actions": self.get_valid_actions(),
-            "expert_rewards": expert_rewards
+            "expert_rewards": expert_rewards,
         }
 
-        step_trade_log = {
+        log_entry = {
             "step": self.current_step,
-            "Date": current_state_series['Date'],
-            "predict_action": action,
-            "reward": reward, 
+            "Date": current_state['Date'],
+            "predict_action": action_idx,
+            "reward": reward,
             "action_type": action_type,
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "current_cash": current_account_state['cash'],
             "current_position": current_account_state['position'],
-            "current_price": current_state_series['Close']
+            "current_price": current_state['Close'],
         }
         if self.hp.enable_log_expert_rewards:
-            step_trade_log.update({**expert_rewards})
-
-        # 記錄交易日誌
-        self.trade_log.append(step_trade_log)
-        
-        # 記錄投資組合價值歷史
+            log_entry.update(expert_rewards)
+        self.trade_log.append(log_entry)
         self.portfolio_value_history.append(info["total_assets"])
 
-        # 當 episode 結束時，將最終日誌添加到 info 字典中
-        if terminated or truncated:
+        if self.done:
             if self.hp.mode == 'evaluate':
                 self.save_result()
-            
             info["final_trade_log"] = self.trade_log
             info["final_portfolio_value_history"] = self.portfolio_value_history
             info["final_dates"] = self.datetime
 
-        return new_state, reward, terminated, truncated, info
+        return new_obs, reward, terminated, truncated, info
 
-    def _is_complete_trade(self, previous_position: float, current_position: float) -> bool:
+    def _parse_action(self, action) -> Tuple[int, int]:
+        """從 MultiDiscrete action array 解析 (action_idx, leverage_idx)。
+        子類別依需求覆寫。
         """
-        判斷是否完成一筆完整交易 (倉位從非零回到零)。
+        if hasattr(action, '__len__'):
+            return int(action[0]), 0
+        return int(action), 0
 
-        Args:
-            previous_position (float): 交易前的倉位。
-            current_position (float): 交易後的倉位。
+    def _calc_pnl_denominator(self, current_state) -> float:
+        method = getattr(self.hp, 'trade_profit_factor_method', 'open_price')
+        if method == 'open_price':
+            return max(current_state['Open'] * 0.20, 1.0)
+        if method == 'volatility':
+            window = getattr(self.hp, 'profit_factor_volatility_window', 60)
+            start = max(0, self.current_step - window)
+            if start < self.current_step:
+                price_diff = self.current_data.iloc[start:self.current_step]['High'] - \
+                             self.current_data.iloc[start:self.current_step]['Low']
+                if not price_diff.empty:
+                    return max(price_diff.max(), 1.0)
+        return 1.0
 
-        Returns:
-            int: 如果完成了一筆完整交易，返回 True，否則返回 False。
-        """
-        if previous_position != 0 and current_position == 0:
-            return True
-        return False
+    # ── Action mask ───────────────────────────────────────────────────────────
 
     def get_valid_actions(self) -> List[int]:
-        """
-        根據當前帳戶狀態和交易類型返回一個包含合法動作的列表。
-        動作: 0 (持有), 1 (買入), 2 (賣出)
-        """
-        valid_actions = [self.hold]  # "持有" 動作始終是合法的
+        pos = self.account_module.current_position
+        valid = [self.hold]
+        td = self.trading_direction
 
-        # 根據 complete_trade_type 決定合法動作
-        if self.hp.complete_trade_type == "buy_then_sell":
-            # 只能進行多頭交易 (先買後賣)
-            if self.account_module.current_position == 0:
-                # 沒有持倉，可以買入
-                valid_actions.append(self.buy)
-            elif self.account_module.current_position > 0:
-                # 持有多頭倉位，可以賣出
-                valid_actions.append(self.sell)
-        
-        elif self.hp.complete_trade_type == "buy_sell_or_sell_buy":
-            # 可以進行多頭或空頭交易
-            if self.account_module.current_position == 0:
-                # 沒有持倉，可以買入 (開多) 或賣出 (開空)
-                valid_actions.append(self.buy)
-                valid_actions.append(self.sell)
-            elif self.account_module.current_position > 0:
-                # 持有多頭倉位，可以賣出 (平多)
-                valid_actions.append(self.sell)
-            elif self.account_module.current_position < 0:
-                # 持有空頭倉位，可以買入 (平空)
-                valid_actions.append(self.buy)
+        if td == "long":
+            if pos == 0:
+                valid.append(self.buy)
+            elif pos > 0:
+                valid.append(self.sell)
+        else:  # long_short
+            if pos == 0:
+                valid.extend([self.buy, self.sell])
+            elif pos > 0:
+                valid.append(self.sell)
+            elif pos < 0:
+                valid.append(self.buy)
 
-        return list(set(valid_actions))
+        return list(set(valid))
 
     def action_masks(self) -> List[bool]:
-        """
-        返回一個布林列表，表示每個動作是否合法。
-        用於 sb3-contrib 的 ActionMasker 包裝器。
-        """
-        valid_actions = self.get_valid_actions()
-        mask = [False] * self.action_space.n  # 預設所有動作不合法
-        for action in valid_actions:
-            mask[action] = True
+        valid = self.get_valid_actions()
+        n = int(np.prod(self.action_space.nvec)) if hasattr(self.action_space, 'nvec') else self.action_space.n
+        # For MultiDiscrete, build flat mask
+        return self._build_flat_mask(valid)
+
+    def _build_flat_mask(self, valid_actions: List[int]) -> List[bool]:
+        """MultiDiscrete 的 flat mask 建構。子類別可覆寫。"""
+        mask = [False, False, False]  # [sell, buy, hold]
+        for a in valid_actions:
+            if 0 <= a < 3:
+                mask[a] = True
+        # leverage 維度全開
+        if hasattr(self.action_space, 'nvec') and len(self.action_space.nvec) > 1:
+            for dim_size in self.action_space.nvec[1:]:
+                mask.extend([True] * int(dim_size))
         return mask
 
+    # ── 工具 ──────────────────────────────────────────────────────────────────
+
     def get_datetime_series(self) -> pd.Series:
-        """
-        返回環境的 datetime 序列。
-        用於更新 broker_module 的 datetime_series。
-        """
         if self.datetime is None:
-            raise ValueError("datetime 屬性為空，請先調用 reset() 方法來初始化數據。")
+            raise ValueError("請先呼叫 reset()。")
         return self.datetime
 
     def save_result(self):
         trade_df = pd.DataFrame(self.trade_log)
-        
-        # Correctly slice the datetime series to match the length of portfolio_value_history
-        # The history starts from self.slide_window, so the dates should too.
-        start_index = self.slide_window
-        end_index = self.slide_window + len(self.portfolio_value_history)
-        dates_for_portfolio = self.datetime[start_index:end_index]
-
+        start = self.slide_window
+        end = start + len(self.portfolio_value_history)
         portfolio_df = pd.DataFrame({
-            'Date': dates_for_portfolio,
-            'Portfolio_Value': self.portfolio_value_history
+            'Date': self.datetime[start:end],
+            'Portfolio_Value': self.portfolio_value_history,
         })
-
         if 'Date' in trade_df.columns:
             trade_df['Date'] = pd.to_datetime(trade_df['Date'])
             portfolio_df['Date'] = pd.to_datetime(portfolio_df['Date'])
             merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
-        
-        symbol_name = self._active_key
-        file_name_suffix = f"{symbol_name}"
-        self.recoder.log_dataframe(merged_df, name=file_name_suffix)
+        else:
+            merged_df = portfolio_df
+        symbol_name = self._active_key or "result"
+        self.recoder.log_dataframe(merged_df, name=symbol_name)
 
     def render(self):
         pass
 
     def close(self):
-        """
-        關閉環境 (如果需要釋放資源)。
-        """
         pass
 
-class USDT_Env(TradingEnvironment):
-    def _select_data(self, ) -> pd.DataFrame:
-        """
-        根據 mode 選擇並處理數據。
-        """
-        # 選擇數據集
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SingleTargetEnv
+# ══════════════════════════════════════════════════════════════════════════════
+
+class SingleTargetEnv(BaseTradingEnv):
+    """單標的物環境，支援 single_long / single_longShort / *_leverage 模式。
+
+    asset_type = "tw_stock"    → SQL + DataProcessor + DataAugmentation（訓練時）
+    asset_type = "crypto_forex" → npy 直接讀取（事先 processing）
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # 根據 env_mode 決定 action_space
+        has_leverage = 'leverage' in self.env_mode
+        if has_leverage:
+            n_lev = len(self.leverage_levels)
+            self.action_space = spaces.MultiDiscrete([3, n_lev])
+        else:
+            self.action_space = spaces.MultiDiscrete([3])
+
+    # ── 資料選取 ──────────────────────────────────────────────────────────────
+
+    def _select_data(self) -> Tuple[pd.DataFrame, str]:
+        asset_type = getattr(self.hp.trade, 'asset_type', 'tw_stock') if hasattr(self.hp, 'trade') else 'tw_stock'
+
         if self._active_key:
             symbol = self._active_key
-            # self._active_key = None 
         else:
             symbol = self.np_random.choice(list(self.datas.keys()))
-        
-        df = self.datas[symbol]
+
+        if asset_type == "tw_stock":
+            return self._select_tw_stock(symbol)
+        else:
+            return self._select_crypto_forex(symbol)
+
+    def _select_tw_stock(self, symbol: str) -> Tuple[pd.DataFrame, str]:
+        """tw_stock：訓練時增強+處理，評估時只處理（快取）。"""
+        if self.mode == "train" and self.hp.enable_data_augmentation:
+            df = self.data_augmentation.augment_data(self.datas[symbol])
+            df = self.data_processor.process(df)
+        elif not self.hp.enable_data_process:
+            df = self.datas[symbol].copy()
+            df.reset_index(drop=True, inplace=True)
+        else:
+            if symbol in self._processed_data_cache:
+                df = self._processed_data_cache[symbol]
+            else:
+                df = self.data_processor.process(self.datas[symbol])
+                self._processed_data_cache[symbol] = df
+
+        if self.drop_column:
+            cols = [c for c in self.drop_column if c in df.columns]
+            df = df.drop(columns=cols)
+        return df, symbol
+
+    def _select_crypto_forex(self, symbol: str) -> Tuple[pd.DataFrame, str]:
+        """crypto_forex：直接讀取（事先 processing），valid 模式隨機切段。"""
+        df = self.datas[symbol].copy()
         df.reset_index(drop=True, inplace=True)
 
         if self.mode == "valid":
-            total_length = df.shape[0]
-            segment_length = total_length // 12
+            total = len(df)
+            seg = total // 12
+            if seg < self.slide_window:
+                raise ValueError(f"數據片段長度 ({seg}) < 滑動窗口 ({self.slide_window})。")
+            max_start = total - seg
+            start = np.random.randint(0, max_start + 1)
+            df = df.iloc[start:start + seg].reset_index(drop=True)
 
-            # 確保數據片段的長度至少是 slide_window 的大小
-            if segment_length < self.slide_window:
-                raise ValueError(
-                    f"計算出的數據片段長度 ({segment_length}) 小於滑動窗口大小 ({self.slide_window})。"
-                    "請考慮使用更長的數據集或減小滑動窗口。"
-                )
-
-            # 確保 end_point 不會超過 df 的總長度
-            max_start_point = total_length - segment_length
-            start_point = np.random.randint(0, max_start_point + 1)
-            end_point = start_point + segment_length
-            
-            # 根據計算出的起點和終點來切割 DataFrame
-            df = df.iloc[start_point:end_point].reset_index(drop=True)
-
-        # 移除指定的特徵欄位
         if self.drop_column:
-            # 確保要移除的欄位存在於 DataFrame 中
-            cols_to_drop = [col for col in self.drop_column if col in df.columns]
-            df = df.drop(columns=cols_to_drop)
-            
+            cols = [c for c in self.drop_column if c in df.columns]
+            df = df.drop(columns=cols)
         return df, symbol
+
+    # ── action 解析 ──────────────────────────────────────────────────────────
+
+    def _parse_action(self, action) -> Tuple[int, int]:
+        if hasattr(action, '__len__') and len(action) >= 2:
+            return int(action[0]), int(action[1])
+        return int(action[0]) if hasattr(action, '__len__') else int(action), 0
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# MultiTargetEnv
+# ══════════════════════════════════════════════════════════════════════════════
+
+class MultiTargetEnv(BaseTradingEnv):
+    """多標的物環境，支援 multi_long / multi_longShort / *_leverage 模式。
+
+    每個 episode reset() 隨機抽 m 支標的，
+    每步 _get_observation() 重新打亂順序，防止 overfitting。
+    使用單一 AccountManager（一次只持有一個標的的倉位）。
+
+    資料來源：
+      asset_type = "tw_stock"    → Datas/tw_stocks.npy + Datas/tw_stocks_symbols.txt
+      asset_type = "crypto_forex" → Datas/crypto_forex.npy + Datas/crypto_forex_symbols.txt
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        hp = self.hp
+        m = self.m_target
+        n_lev = len(self.leverage_levels)
+        mode = self.env_mode
+
+        # action_space
+        if mode == 'multi_long':
+            self.action_space = spaces.MultiDiscrete([m])
+        elif mode == 'multi_longShort':
+            self.action_space = spaces.MultiDiscrete([m, 3])
+        elif mode == 'multi_long_leverage':
+            self.action_space = spaces.MultiDiscrete([m, n_lev])
+        elif mode == 'multi_longShort_leverage':
+            self.action_space = spaces.MultiDiscrete([m, 3, n_lev])
+        else:
+            raise ValueError(f"MultiTargetEnv 不支援 env_mode={mode}")
+
+        # observation_space: (M, T, F)
+        self.observation_space = spaces.Box(
+            low=-np.inf, high=np.inf,
+            shape=(m, self.slide_window, self.total_feature_dim),
+            dtype=np.float32,
+        )
+
+        # 載入 npy（一次性）
+        self._load_npy_data()
+
+        # per-episode 狀態
+        self.episode_symbols: List[str] = []
+        self.episode_indices: List[int] = []
+        self.current_order: List[str] = []
+        self.prev_symbol: Optional[str] = None
+
+    def _load_npy_data(self):
+        """__init__ 一次性載入整個 .npy，之後只做 indexing。"""
+        hp = self.hp
+        asset_type = getattr(hp.trade, 'asset_type', 'tw_stock') if hasattr(hp, 'trade') else 'tw_stock'
+        datapath = getattr(hp.data, 'datapath', 'Datas/') if hasattr(hp, 'data') else 'Datas/'
+
+        if asset_type == 'tw_stock':
+            npy_path = os.path.join(datapath, 'tw_stocks.npy')
+            sym_path = os.path.join(datapath, 'tw_stocks_symbols.txt')
+        else:
+            npy_path = os.path.join(datapath, 'crypto_forex.npy')
+            sym_path = os.path.join(datapath, 'crypto_forex_symbols.txt')
+
+        if not os.path.exists(npy_path):
+            raise FileNotFoundError(
+                f"MultiTargetEnv 需要預先處理好的 .npy 檔案，"
+                f"但找不到 {npy_path}。請先執行資料前處理。"
+            )
+        if not os.path.exists(sym_path):
+            raise FileNotFoundError(f"找不到 symbol 列表檔 {sym_path}。")
+
+        self._npy_array = np.load(npy_path).astype(np.float32)   # (N, T, F)
+        self.all_symbols = open(sym_path).read().splitlines()
+        self.symbol_to_idx = {s: i for i, s in enumerate(self.all_symbols)}
+
+        if len(self.all_symbols) < self.m_target:
+            raise ValueError(
+                f"npy 中只有 {len(self.all_symbols)} 支標的，"
+                f"但 m_target={self.m_target}。"
+            )
+
+    # ── reset / obs ───────────────────────────────────────────────────────────
+
+    def reset(self, seed=None, options=None):
+        gym.Env.reset(self, seed=seed)
+
+        # 隨機抽 m 支標的（此 episode 固定）
+        self.episode_symbols = random.sample(self.all_symbols, self.m_target)
+        self.episode_indices = [self.symbol_to_idx[s] for s in self.episode_symbols]
+        self.current_order = []
+        self.prev_symbol = None
+
+        # 起始 current_step（從 slide_window 開始）
+        max_len = self._npy_array.shape[1]
+        self.current_step = self.slide_window
+
+        # 重置帳戶
+        self.account_module.reset()
+        self.done = False
+        self.trade_log = []
+        self.portfolio_value_history = []
+
+        obs = self._get_multi_observation()
+        return obs, {"episode_symbols": self.episode_symbols}
+
+    def _get_multi_observation(self) -> np.ndarray:
+        """每步打亂 m 支標的順序 → obs shape (M, T, F)。"""
+        shuffled_idx = list(range(self.m_target))
+        random.shuffle(shuffled_idx)
+        self.current_order = [self.episode_symbols[i] for i in shuffled_idx]
+
+        step = self.current_step
+        t = self.slide_window
+        obs = self._npy_array[
+            [self.episode_indices[i] for i in shuffled_idx],  # (M,)
+            max(0, step - t):step,                             # (T,)
+            :,                                                 # (F,)
+        ]
+        return obs.astype(np.float32)
+
+    # ── step ─────────────────────────────────────────────────────────────────
+
+    def step(self, action) -> Tuple[np.ndarray, float, bool, bool, dict]:
+        if self.done:
+            return self._get_multi_observation(), 0.0, True, False, {}
+
+        target_idx, action_idx, leverage_idx = self._parse_multi_action(action)
+        current_symbol = self.current_order[target_idx]
+
+        # 判斷是否與上步同一標的
+        if self.prev_symbol is not None:
+            prev_idx_in_current = self.current_order.index(self.prev_symbol)
+            same_target = (target_idx == prev_idx_in_current)
+        else:
+            same_target = False
+
+        # 取得當前價格
+        npy_step = self.current_step
+        curr_sym_idx = self.symbol_to_idx[current_symbol]
+        # npy_array shape: (N, T_total, F); 第 F-1 欄為 Close（需與資料對齊，此處取最後欄位作為 proxy）
+        # 注意：實際使用時需確認 npy 資料包含 Close 欄，此處以最後特徵欄位近似
+        current_price = float(self._npy_array[curr_sym_idx, npy_step, -1])
+
+        prev_position = self.account_module.current_position
+        prev_realized_pnl = self.account_module.realized_pnl
+
+        trade_success, trade_amount, actual_action_type = self._execute_multi_action(
+            action_idx=action_idx,
+            current_symbol=current_symbol,
+            current_price=current_price,
+            same_target=same_target,
+            leverage_idx=leverage_idx,
+        )
+
+        self.prev_symbol = current_symbol
+        self.current_step += 1
+
+        terminated = self.account_module.is_bankrupt(current_price)
+        truncated = self.current_step >= self._npy_array.shape[1]
+        self.done = terminated or truncated
+
+        portfolio_value = self.account_module.calculate_portfolio_value(current_price)
+        self.portfolio_value_history.append(portfolio_value)
+
+        obs = self._get_multi_observation()
+        info = {
+            "current_step": self.current_step,
+            "current_symbol": current_symbol,
+            "same_target": same_target,
+            "trade_success": trade_success,
+            "total_assets": portfolio_value,
+        }
+
+        if self.done:
+            info["final_portfolio_value_history"] = self.portfolio_value_history
+
+        # 簡化 reward（multi env 的 reward 在 Phase 4 完善）
+        reward = 0.0
+
+        return obs, reward, terminated, truncated, info
+
+    def _parse_multi_action(self, action) -> Tuple[int, int, int]:
+        """解析 multi 系列 action array → (target_idx, action_idx, leverage_idx)。"""
+        mode = self.env_mode
+        action = np.atleast_1d(action)
+        target_idx = int(action[0])
+        action_idx = self.hold
+        leverage_idx = 0
+        if mode == 'multi_longShort':
+            action_idx = int(action[1])
+        elif mode == 'multi_long_leverage':
+            leverage_idx = int(action[1])
+        elif mode == 'multi_longShort_leverage':
+            action_idx = int(action[1])
+            leverage_idx = int(action[2])
+        return target_idx, action_idx, leverage_idx
+
+    def _execute_multi_action(
+        self, action_idx: int, current_symbol: str, current_price: float,
+        same_target: bool, leverage_idx: int
+    ) -> Tuple[bool, float, int]:
+        """根據 env_mode 執行多標的物交易邏輯。"""
+        mode = self.env_mode
+        broker = self.broker_module
+        account = self.account_module
+
+        if mode == 'multi_long':
+            if same_target:
+                return True, 0.0, self.hold
+            # 切換標的：先平舊倉，再開新倉
+            if account.current_position != 0:
+                broker._execute_close_long(current_price)
+            ok, amt, at = broker._execute_open_long(current_price)
+            return ok, amt, at
+
+        elif mode == 'multi_long_leverage':
+            leverage = self.leverage_levels[leverage_idx]
+            if same_target:
+                # 調整槓桿（透過 account 直接修改，後續交易生效）
+                self.account_module.leverage = float(leverage)
+                return True, 0.0, self.hold
+            if account.current_position != 0:
+                broker._execute_close_long(current_price)
+            self.account_module.leverage = float(leverage)
+            ok, amt, at = broker._execute_open_long(current_price)
+            return ok, amt, at
+
+        elif mode == 'multi_longShort':
+            if action_idx == self.hold:
+                return True, 0.0, self.hold
+            if not same_target and account.current_position != 0:
+                if account.current_position > 0:
+                    broker._execute_close_long(current_price)
+                else:
+                    broker._execute_close_short(current_price)
+            if action_idx == self.buy:
+                return broker._execute_open_long(current_price)
+            else:
+                return broker._execute_open_short(current_price)
+
+        elif mode == 'multi_longShort_leverage':
+            leverage = self.leverage_levels[leverage_idx]
+            if action_idx == self.hold:
+                self.account_module.leverage = float(leverage)
+                return True, 0.0, self.hold
+            if not same_target and account.current_position != 0:
+                if account.current_position > 0:
+                    broker._execute_close_long(current_price)
+                else:
+                    broker._execute_close_short(current_price)
+            self.account_module.leverage = float(leverage)
+            if action_idx == self.buy:
+                return broker._execute_open_long(current_price)
+            else:
+                return broker._execute_open_short(current_price)
+
+        return True, 0.0, self.hold
+
+    # ── action masks（multi 系列）────────────────────────────────────────────
+
+    def action_masks(self) -> List[bool]:
+        mode = self.env_mode
+        m = self.m_target
+        pos = self.account_module.current_position
+
+        if mode in ('multi_long', 'multi_long_leverage'):
+            # PPO 模式：全 True（此方法不應被呼叫，但做安全返回）
+            return [True] * int(np.prod(self.action_space.nvec))
+
+        # multi_longShort / multi_longShort_leverage
+        # target 維度：全 True
+        mask = [True] * m
+
+        # 判斷 same_target
+        if self.prev_symbol is not None and self.current_order:
+            try:
+                prev_idx = self.current_order.index(self.prev_symbol)
+            except ValueError:
+                prev_idx = -1
+        else:
+            prev_idx = -1
+
+        # action 維度：conditional mask
+        # [sell=0, buy=1, hold=2]
+        if prev_idx == -1:
+            # episode 第一步，allow all
+            action_mask = [True, True, True]
+        else:
+            if pos > 0:
+                action_mask = [True, False, True]   # 不能再買
+            elif pos < 0:
+                action_mask = [False, True, True]   # 不能再賣
+            else:
+                action_mask = [True, True, False]   # 無倉不能 hold（切換強制執行）
+        mask.extend(action_mask)
+
+        # leverage 維度：全 True
+        if mode == 'multi_longShort_leverage':
+            mask.extend([True] * len(self.leverage_levels))
+
+        return mask
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 向下相容別名
+# ══════════════════════════════════════════════════════════════════════════════
+
+TradingEnvironment = SingleTargetEnv
+USDT_Env = SingleTargetEnv

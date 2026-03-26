@@ -4,256 +4,158 @@ from datetime import datetime
 from typing import Dict, Any, List
 from modules.params import Hyperparameters
 
+# ── Metric display name mapping (single definition, used by all callbacks) ──
+METRIC_DISPLAY_NAMES: Dict[str, str] = {
+    "sharpe_ratio": "Sharpe Ratio",
+    "total_assets": "total_assets",
+    "profit_factor": "profit_factor",
+    "cagr": "CAGR",
+    "max_drawdown": "Max Drawdown",
+    "sortino_ratio": "Sortino Ratio",
+    "win_rate": "Win Rate",
+}
+
+
 class PerformanceMetrics:
     """
     負責計算量化交易策略的各項績效指標。
+    calculate_metrics() 是無狀態的：不在 self 上儲存臨時計算資料。
     """
 
     def __init__(self,
                  initial_cash: float,
                  hyperparameters: Hyperparameters,
                  Buy: int, Sell: int, Hold: int):
-        """
-        初始化績效指標計算器。
-
-        Args:
-            initial_cash (float): 初始現金。
-            hyperparameters (Hyperparameters): 超參數實例，包含 annual_risk_free_rate。
-            Buy (int): Buy action constant.
-            Sell (int): Sell action constant.
-            Hold (int): Hold action constant.
-        """
         self.initial_cash = initial_cash
-        self.trade_log: List[Dict[str, Any]] = []
-        self.portfolio_value_history: np.ndarray = np.array([])
-        self.dates: pd.DatetimeIndex = pd.DatetimeIndex([])
         self.hyperparameters = hyperparameters
         self.risk_free_rate = self.hyperparameters.annual_risk_free_rate
-        
         self.Buy = Buy
         self.Sell = Sell
         self.Hold = Hold
-        
 
-    def _calculate_daily_returns(self) -> pd.Series:
-        """
-        計算每日收益率。
-        """
-        portfolio_series = pd.Series(self.portfolio_value_history, index=self.dates)
+    # ── Private helpers (all take data as args, no instance state) ──────────
+
+    def _calculate_daily_returns(self, portfolio_history: np.ndarray, dates: pd.DatetimeIndex) -> pd.Series:
+        portfolio_series = pd.Series(portfolio_history, index=dates)
         portfolio_series = portfolio_series.groupby(portfolio_series.index.date).last()
         portfolio_series.index = pd.to_datetime(portfolio_series.index)
+        return portfolio_series.pct_change().dropna()
 
-        daily_returns = portfolio_series.pct_change().dropna()
-        return daily_returns
-
-    def calculate_cagr(self) -> float:
-        """
-        計算年化報酬率 (CAGR)。
-        """
-        if len(self.portfolio_value_history) < 2:
+    def _calculate_cagr(self, portfolio_history: np.ndarray, dates: pd.DatetimeIndex) -> float:
+        if len(portfolio_history) < 2:
             return 0.0
-
-        start_date = self.dates.min()
-        end_date = self.dates.max()
-        
-        delta_years = (end_date - start_date).days / 365.25
-        
-        if delta_years <= 0:
+        delta_years = (dates.max() - dates.min()).days / 365.25
+        if delta_years <= 0 or self.initial_cash <= 0:
             return 0.0
+        return float((portfolio_history[-1] / self.initial_cash) ** (1 / delta_years) - 1)
 
-        final_value = self.portfolio_value_history[-1]
-        
-        if self.initial_cash <= 0:
+    def _calculate_max_drawdown(self, portfolio_history: np.ndarray) -> float:
+        if len(portfolio_history) < 2:
             return 0.0
+        s = pd.Series(portfolio_history)
+        peak = s.expanding(min_periods=1).max()
+        return float(abs(((s - peak) / peak).min()))
 
-        cagr = ((final_value / self.initial_cash) ** (1 / delta_years)) - 1
-        return cagr
-
-    def calculate_max_drawdown(self) -> float:
-        """
-        計算最大回撤 (Max Drawdown)。
-        """
-        if len(self.portfolio_value_history) < 2:
+    def _calculate_sharpe_ratio(self, daily_returns: pd.Series) -> float:
+        if len(daily_returns) < 2:
             return 0.0
+        rfr = (1 + self.risk_free_rate) ** (1 / 252) - 1
+        excess = daily_returns - rfr
+        std = excess.std()
+        return float(excess.mean() / std * np.sqrt(252)) if std > 0 else 0.0
 
-        portfolio_series = pd.Series(self.portfolio_value_history)
-        
-        peak = portfolio_series.expanding(min_periods=1).max()
-        drawdown = (portfolio_series - peak) / peak
-        max_drawdown = drawdown.min()
-        return abs(max_drawdown)
-
-    def calculate_sharpe_ratio(self) -> float:
-        """
-        計算夏普比率 (Sharpe Ratio)。
-        """
-        if len(self.daily_returns) < 2:
+    def _calculate_sortino_ratio(self, daily_returns: pd.Series) -> float:
+        if len(daily_returns) < 2:
             return 0.0
+        rfr = (1 + self.risk_free_rate) ** (1 / 252) - 1
+        excess = daily_returns - rfr
+        downside = excess[excess < 0]
+        if len(downside) == 0:
+            return float('inf') if excess.mean() > 0 else 0.0
+        std = downside.std()
+        if std == 0:
+            return float('inf') if excess.mean() > 0 else 0.0
+        return float(excess.mean() / std * np.sqrt(252))
 
-        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1
-
-        excess_returns = self.daily_returns - daily_risk_free_rate
-        
-        avg_excess_return = excess_returns.mean()
-        std_excess_return = excess_returns.std()
-
-        if std_excess_return == 0:
-            return 0.0
-
-        sharpe_ratio = avg_excess_return / std_excess_return
-        annualized_sharpe_ratio = sharpe_ratio * np.sqrt(252)
-        return annualized_sharpe_ratio
-
-    def calculate_sortino_ratio(self) -> float:
-        """
-        計算索提諾比率 (Sortino Ratio)。
-        """
-        if len(self.daily_returns) < 2:
-            return 0.0
-
-        daily_risk_free_rate = (1 + self.risk_free_rate) ** (1/252) - 1
-
-        excess_returns = self.daily_returns - daily_risk_free_rate
-        
-        downside_returns = excess_returns[excess_returns < 0]
-        
-        if len(downside_returns) == 0:
-            return float('inf') if excess_returns.mean() > 0 else 0.0
-
-        downside_std = downside_returns.std()
-
-        if downside_std == 0:
-            return float('inf') if excess_returns.mean() > 0 else 0.0
-
-        sortino_ratio = excess_returns.mean() / downside_std
-        annualized_sortino_ratio = sortino_ratio * np.sqrt(252)
-        return annualized_sortino_ratio
-
-    def _analyze_trades(self) -> List[Dict[str, Any]]:
-        """
-        分析交易日誌，識別完整的買賣對，並計算每筆交易的盈虧和持倉時間。
-        """
+    def _analyze_trades(self, trade_log: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         analyzed_trades = []
-        open_positions = {}
-
-        for log in self.trade_log:
+        open_positions: Dict[str, Any] = {}
+        for log in trade_log:
             action_type = log["action_type"]
             trade_success = log["trade_success"]
             current_price = log["current_price"]
             trade_amount = log["trade_amount"]
             datetime_obj = log["Date"]
             step = log["step"]
-
             stock_id = "default_stock"
-
             if action_type == self.Buy and trade_success:
                 open_positions[stock_id] = {
                     "entry_price": current_price,
                     "entry_time": datetime_obj,
                     "entry_step": step,
-                    "amount": trade_amount
+                    "amount": trade_amount,
                 }
-            elif action_type == self.Sell and trade_success: # 修正 action_type 判斷
+            elif action_type == self.Sell and trade_success:
                 if stock_id in open_positions:
                     buy_info = open_positions.pop(stock_id)
-                    entry_price = buy_info["entry_price"]
-                    entry_time = buy_info["entry_time"]
-                    entry_step = buy_info["entry_step"]
-                    amount = buy_info["amount"]
-
-                    profit_loss = (current_price - entry_price) * amount
-                    holding_time_days = (datetime_obj - entry_time).total_seconds() / (24 * 3600)
-                    
+                    profit_loss = (current_price - buy_info["entry_price"]) * buy_info["amount"]
+                    holding_days = (datetime_obj - buy_info["entry_time"]).total_seconds() / 86400
                     analyzed_trades.append({
-                        "entry_time": entry_time,
+                        "entry_time": buy_info["entry_time"],
                         "exit_time": datetime_obj,
-                        "entry_price": entry_price,
+                        "entry_price": buy_info["entry_price"],
                         "exit_price": current_price,
-                        "amount": amount,
+                        "amount": buy_info["amount"],
                         "profit_loss": profit_loss,
-                        "holding_time_days": holding_time_days,
-                        "is_win": profit_loss > 0
+                        "holding_time_days": holding_days,
+                        "is_win": profit_loss > 0,
                     })
         return analyzed_trades
 
-    def calculate_profit_loss_ratio(self) -> float:
-        """
-        計算盈虧比 (Profit/Loss Ratio)。
-        """
-        if not self.trade_analysis:
+    def _calculate_profit_loss_ratio(self, trade_analysis: List[Dict[str, Any]]) -> float:
+        if not trade_analysis:
             return 0.0
+        profit = sum(t["profit_loss"] for t in trade_analysis if t["profit_loss"] > 0)
+        loss = sum(abs(t["profit_loss"]) for t in trade_analysis if t["profit_loss"] < 0)
+        return profit / loss if loss > 0 else (float('inf') if profit > 0 else 0.0)
 
-        total_profit = sum(t["profit_loss"] for t in self.trade_analysis if t["profit_loss"] > 0)
-        total_loss = sum(abs(t["profit_loss"]) for t in self.trade_analysis if t["profit_loss"] < 0)
-
-        if total_loss == 0:
-            return float('inf') if total_profit > 0 else 0.0
-        
-        return total_profit / total_loss
-
-    def calculate_win_rate(self) -> float:
-        """
-        計算勝率 (Win Rate)。
-        """
-        if not self.trade_analysis:
+    def _calculate_win_rate(self, trade_analysis: List[Dict[str, Any]]) -> float:
+        if not trade_analysis:
             return 0.0
+        return sum(1 for t in trade_analysis if t["is_win"]) / len(trade_analysis)
 
-        num_wins = sum(1 for t in self.trade_analysis if t["is_win"])
-        total_trades = len(self.trade_analysis)
-        
-        return num_wins / total_trades
-
-    def calculate_average_holding_time(self) -> float:
-        """
-        計算平均持倉時間 (以天為單位)。
-        """
-        if not self.trade_analysis:
+    def _calculate_avg_holding_time(self, trade_analysis: List[Dict[str, Any]]) -> float:
+        if not trade_analysis:
             return 0.0
+        return sum(t["holding_time_days"] for t in trade_analysis) / len(trade_analysis)
 
-        total_holding_time = sum(t["holding_time_days"] for t in self.trade_analysis)
-        total_trades = len(self.trade_analysis)
-        
-        return total_holding_time / total_trades
+    # ── Public API ───────────────────────────────────────────────────────────
 
     def calculate_metrics(self,
                           trade_log: List[Dict[str, Any]],
-                          portfolio_value_history: List[float]) -> Dict[str, Any]: 
+                          portfolio_value_history: List[float]) -> Dict[str, Any]:
         """
-        計算並返回所有績效指標。
-        Args:
-            trade_log (List[Dict[str, Any]]): 交易環境記錄的交易日誌。
-            portfolio_value_history (List[float]): 每個時間步的投資組合價值歷史。
+        計算並返回所有績效指標。無狀態：不修改 self 的任何屬性。
         """
+        portfolio_history = np.array(portfolio_value_history, dtype=np.float64)
+        dates = pd.DatetimeIndex([log['Date'] for log in trade_log]) if trade_log else pd.DatetimeIndex([])
 
-        self.trade_log = trade_log
-        self.portfolio_value_history = np.array(portfolio_value_history)
-        self.dates = pd.DatetimeIndex([log['Date'] for log in self.trade_log])
+        daily_returns = self._calculate_daily_returns(portfolio_history, dates) if len(dates) >= 2 else pd.Series([], dtype=float)
+        trade_analysis = self._analyze_trades(trade_log)
 
-        # if len(self.portfolio_value_history) != len(self.dates):
-        #     min_len = min(len(self.portfolio_value_history), len(self.dates))
-        #     self.portfolio_value_history = self.portfolio_value_history[:min_len]
-        #     self.dates = self.dates[:min_len]
-        #     if len(self.portfolio_value_history) == 0:
-        #         self.portfolio_value_history = np.array([self.initial_cash])
-        #         self.dates = pd.DatetimeIndex([self.dates[0]]) if len(self.dates) > 0 else pd.DatetimeIndex([datetime.now()])
-            
-        self.daily_returns = self._calculate_daily_returns()
-        self.trade_analysis = self._analyze_trades()
-
-        metrics = {
-            "CAGR": self.calculate_cagr(),
-            "Max Drawdown": self.calculate_max_drawdown(),
-            "Sharpe Ratio": self.calculate_sharpe_ratio(),
-            "Sortino Ratio": self.calculate_sortino_ratio(),
-            "profit_factor": self.calculate_profit_loss_ratio(), # Changed key from "Profit/Loss Ratio" to "profit_factor"
-            "Win Rate": self.calculate_win_rate(),
-            "Average Holding Time (Days)": self.calculate_average_holding_time(),
-            "Total Trades": len(self.trade_analysis),
-            "total_assets": self.portfolio_value_history[-1] if len(self.portfolio_value_history) > 0 else self.initial_cash,
-            "Daily returns": self.daily_returns,
-            "Trade analysis": self.trade_analysis,
+        return {
+            "CAGR": self._calculate_cagr(portfolio_history, dates),
+            "Max Drawdown": self._calculate_max_drawdown(portfolio_history),
+            "Sharpe Ratio": self._calculate_sharpe_ratio(daily_returns),
+            "Sortino Ratio": self._calculate_sortino_ratio(daily_returns),
+            "profit_factor": self._calculate_profit_loss_ratio(trade_analysis),
+            "Win Rate": self._calculate_win_rate(trade_analysis),
+            "Average Holding Time (Days)": self._calculate_avg_holding_time(trade_analysis),
+            "Total Trades": len(trade_analysis),
+            "total_assets": float(portfolio_history[-1]) if len(portfolio_history) > 0 else self.initial_cash,
+            "Daily returns": daily_returns,
+            "Trade analysis": trade_analysis,
         }
-        return metrics
 
 # 範例使用
 if __name__ == "__main__":

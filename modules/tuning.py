@@ -1,23 +1,15 @@
-import os
 import optuna
 import torch
 import gc
-from stable_baselines3.common.callbacks import CallbackList
 from stable_baselines3.common.vec_env import DummyVecEnv
+from stable_baselines3 import PPO
 from sb3_contrib import MaskablePPO
 
 from modules.params import Hyperparameters
-from modules.callback import (
-    MaskableEvalCallback, 
-    LogResultsCallback, 
-    SaveBestModelCallback, 
-    EarlyStoppingCallback,
-    OptunaPruningCallback
-)
+from modules.callback import build_callbacks, EvalContext
 from modules.network import (
-    CustomActorCriticPolicy,
-    TransformerFeaturesExtractor,
-    LSTMFeaturesExtractor,
+    CustomActorCriticPolicy, MultiTargetActorCriticPolicy,
+    TransformerFeaturesExtractor, LSTMFeaturesExtractor, Transformer3DFeaturesExtractor,
 )
 from modules.performance_metrics import PerformanceMetrics
 
@@ -52,38 +44,60 @@ def objective(
     # 確保 trial_log_path 指向一個唯一的目錄
     tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, f"trial_{trial.number}")
 
-    # 3. 根據模型類型選擇特徵提取器
-    if hp.nn_model_type == "Transformer":
-        features_extractor_class = TransformerFeaturesExtractor
-        features_extractor_kwargs = {
-            "num_encoder_layers": hp.transformer_num_layers,
-            "d_model": hp.transformer_hidden_dim,
-            "nhead": hp.transformer_num_heads,
-            "dim_feedforward": hp.transformer_dim_feedforward,
-            "dropout_rate": hp.transformer_dropout_rate,
-        }
-        net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
-    elif hp.nn_model_type == "LSTM":
-        features_extractor_class = LSTMFeaturesExtractor
-        features_extractor_kwargs = {
-            "hidden_size": hp.lstm_hidden_size,
-            "num_layers": hp.lstm_num_layers,
-            "dropout_rate": hp.lstm_dropout_rate,
-        }
-        net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
-    else:
-        raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
+    # 3. 根據 env_mode 選擇 policy / features extractor / RL algo
+    _PPO_MODES = {'multi_long', 'multi_long_leverage'}
+    env_mode = hp.env_mode
+    is_multi = env_mode.startswith('multi')
 
-    policy_kwargs = {
-        "features_extractor_class": features_extractor_class,
-        "features_extractor_kwargs": features_extractor_kwargs,
-        "net_arch": net_arch,
-    }
+    if is_multi:
+        d_model = hp.transformer_hidden_dim
+        policy_class = MultiTargetActorCriticPolicy
+        policy_kwargs = {
+            "features_extractor_class": Transformer3DFeaturesExtractor,
+            "features_extractor_kwargs": {
+                "num_encoder_layers": hp.transformer_num_layers,
+                "d_model": d_model,
+                "nhead": hp.transformer_num_heads,
+                "dim_feedforward": hp.transformer_dim_feedforward,
+                "dropout_rate": hp.transformer_dropout_rate,
+            },
+            "m_target": hp.m_target,
+            "d_model": d_model,
+        }
+        AlgoClass = PPO if env_mode in _PPO_MODES else MaskablePPO
+    else:
+        if hp.nn_model_type == "Transformer":
+            features_extractor_class = TransformerFeaturesExtractor
+            features_extractor_kwargs = {
+                "num_encoder_layers": hp.transformer_num_layers,
+                "d_model": hp.transformer_hidden_dim,
+                "nhead": hp.transformer_num_heads,
+                "dim_feedforward": hp.transformer_dim_feedforward,
+                "dropout_rate": hp.transformer_dropout_rate,
+            }
+            net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
+        elif hp.nn_model_type == "LSTM":
+            features_extractor_class = LSTMFeaturesExtractor
+            features_extractor_kwargs = {
+                "hidden_size": hp.lstm_hidden_size,
+                "num_layers": hp.lstm_num_layers,
+                "dropout_rate": hp.lstm_dropout_rate,
+            }
+            net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
+        else:
+            raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
+        policy_class = CustomActorCriticPolicy
+        policy_kwargs = {
+            "features_extractor_class": features_extractor_class,
+            "features_extractor_kwargs": features_extractor_kwargs,
+            "net_arch": net_arch,
+        }
+        AlgoClass = MaskablePPO
 
     # 4. 建立模型
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = MaskablePPO(
-        CustomActorCriticPolicy,
+    model = AlgoClass(
+        policy_class,
         train_env,
         learning_rate=hp.learning_rate,
         n_steps=hp.rollout_length,
@@ -102,34 +116,24 @@ def objective(
         seed=hp.seed,
     )
 
-    # 5. 實例化 Callbacks
-    save_best_model_callback = SaveBestModelCallback(hp=hp, verbose=0)
-    n_eval_episodes = 2 if hp.fit_model.endswith("USDT") else 1  
-
-    callbacks = [
-        EarlyStoppingCallback(hp=hp, verbose=0),
-        MaskableEvalCallback(
-            eval_env=eval_env,
-            train_env=train_env,
-            hp=hp,
-            n_eval_episodes=n_eval_episodes,
-            performance_metrics=performance_metrics,
-            deterministic=True,
-            render=False,
-            verbose=0,
-        ),
-        LogResultsCallback(hp=hp, verbose=0),
-        save_best_model_callback, # 使用已建立的實例
-        OptunaPruningCallback(trial=trial, verbose=0),
-    ]
-    callback_list = CallbackList(callbacks)
+    # 5. 實例化 Callbacks（共享 EvalContext 以便事後讀取 best_metric）
+    eval_ctx = EvalContext()
+    callback_list = build_callbacks(
+        hp=hp,
+        eval_env=eval_env,
+        train_env=train_env,
+        performance_metrics=performance_metrics,
+        trial=trial,
+        eval_ctx=eval_ctx,
+        verbose=0,
+    )
 
     best_score = -float("inf")  # 初始化 best_score
     try:
         # 6. 執行訓練
         model.learn(total_timesteps=hp.total_timesteps / 20, callback=callback_list)
-        # 訓練成功後，從正確的回呼中獲取分數
-        best_score = save_best_model_callback.best_metric_value
+        # 訓練成功後，從 EvalContext 獲取分數
+        best_score = eval_ctx.best_metric
     except optuna.exceptions.TrialPruned as e:
         # 處理剪枝
         print(f"Trial {trial.number} pruned: {e}")

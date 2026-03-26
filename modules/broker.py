@@ -1,47 +1,80 @@
 import numpy as np
-import pandas as pd 
+import pandas as pd
 from typing import Tuple, Union
 
 from modules.account import AccountManager
 from modules.trading_rules import TradingRules
 from modules.params import Hyperparameters
 
+
+# ── PositionSizer ─────────────────────────────────────────────────────────────
+
+class PositionSizer:
+    """計算開倉量（多空共用）。"""
+
+    @staticmethod
+    def calculate(
+        portfolio_value: float,
+        price: float,
+        leverage: float,
+        position_ratio: float,
+        min_trade_size: float,
+        max_trade_volume: float,
+    ) -> float:
+        """根據組合淨值、槓桿和倉位比例計算開倉名義量。"""
+        if price < 1e-9:
+            return 0.0
+        max_notional = portfolio_value * leverage
+        target_notional = max_notional * position_ratio
+        amount = min(target_notional / price, max_trade_volume)
+        return max(min_trade_size, amount)
+
+
+# ── OrderValidator ────────────────────────────────────────────────────────────
+
+class OrderValidator:
+    """驗證交易是否符合 TradingRules 約束。"""
+
+    @staticmethod
+    def validate(
+        action: str,
+        current_datetime,
+        trading_rules: TradingRules,
+        entry_datetime=None,
+    ) -> bool:
+        """action: 'buy' | 'sell' | 'hold'。"""
+        if action == "hold":
+            return True
+        return trading_rules.is_trade_allowed(action, current_datetime, entry_datetime)
+
+
+# ── Broker ────────────────────────────────────────────────────────────────────
+
 class Broker:
-    """
-    負責執行交易邏輯的代理人。
-    包含開倉、平倉、處理買賣動作等。
-    """
-    # Constants from TradingEnvironment, passed during initialization
+    """負責執行交易邏輯的代理人。"""
+
     Sell: int
     Buy: int
     Hold: int
     Fail: int
     Success: int
 
-    def __init__(self,
-                 account: AccountManager,
-                 trading_rules: TradingRules,
-                 hyperparameters: Hyperparameters,
-                 datetime_series: pd.Series, 
-                 Sell: int, Buy: int, Hold: int, Fail: int, Success: int,): 
-        """
-        初始化 Broker。
-
-        Args:
-            account (Account): 帳戶實例。
-            trading_rules (TradingRules): 交易規則實例。
-            hyperparameters (Hyperparameters): 超參數實例。
-            datetime_series (pd.Series): 包含所有時間步的 datetime 物件序列。
-            Sell (int): Sell action constant.
-            Buy (int): Buy action constant.
-            Hold (int): Hold action constant.
-            Fail (int): Trade Fail constant.
-            Success (int): Trade Success constant.
-        """
+    def __init__(
+        self,
+        account: AccountManager,
+        trading_rules: TradingRules,
+        hyperparameters: Hyperparameters,
+        datetime_series: pd.Series,
+        Sell: int,
+        Buy: int,
+        Hold: int,
+        Fail: int,
+        Success: int,
+    ):
         self.account = account
         self.trading_rules = trading_rules
         self.hyperparameters = hyperparameters
-        self.verbose = hyperparameters.verbose # 從 hyperparameters 獲取 verbose
+        self.verbose = hyperparameters.verbose
         self.datetime_series = datetime_series
         self.current_step = 0
 
@@ -51,137 +84,114 @@ class Broker:
         self.Fail = Fail
         self.Success = Success
 
-    def _log_trade_verbose(self, message: str):
-        if self.verbose:
-            print(message)
+    def set_datetime_series(self, datetime_series: pd.Series):
+        self.datetime_series = datetime_series
 
-    def _check_min_trade_size_and_log(self, trade_amount: float, action_description: str) -> bool:
-        if trade_amount < self.hyperparameters.min_trade_size:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試 {action_description}，但數量不足以達到最小交易量。")
+    # ── 工具 ──────────────────────────────────────────────────────────────────
+
+    def _log(self, msg: str):
+        if self.verbose:
+            print(msg)
+
+    def _open_amount(self, current_price: Union[float, np.ndarray]) -> float:
+        """PositionSizer.calculate() 的薄包裝（從 hyperparameters 讀取設定）。"""
+        hp = self.hyperparameters
+        portfolio_value = self.account.calculate_portfolio_value(current_price)
+        return PositionSizer.calculate(
+            portfolio_value=portfolio_value,
+            price=float(current_price),
+            leverage=hp.leverage,
+            position_ratio=hp.position_ratio,
+            min_trade_size=hp.min_trade_size,
+            max_trade_volume=hp.max_trade_volume,
+        )
+
+    def _check_min_size(self, amount: float, desc: str) -> bool:
+        if amount < self.hyperparameters.min_trade_size:
+            self._log(f"[{self.datetime_series[self.current_step]}] {desc} 數量不足最小交易量。")
             return False
         return True
 
-    def _calculate_long_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
-        if pd.isna(current_price) or current_price < 1e-9:
-            return 0.0
-        # 修正邏輯：將槓桿納入計算，確保開倉決策考慮到最大購買力
-        # position_ratio 現在代表使用多少比例的最大購買力 (淨值 * 槓桿)
-        portfolio_value = self.account.calculate_portfolio_value(current_price)
-        max_notional_value = portfolio_value * self.hyperparameters.leverage
-        target_notional_value = max_notional_value * self.hyperparameters.position_ratio
-        amount = min(target_notional_value / current_price, self.hyperparameters.max_trade_volume)
-        return max(self.hyperparameters.min_trade_size, amount)
+    # ── 原子交易操作 ──────────────────────────────────────────────────────────
 
-    def _calculate_short_open_amount(self, current_price: Union[float, np.ndarray]) -> float:
-        if pd.isna(current_price) or current_price < 1e-9:
-            return 0.0
-        # 修正邏輯：將槓桿納入計算，確保開倉決策考慮到最大購買力
-        portfolio_value = self.account.calculate_portfolio_value(current_price)
-        max_notional_value = portfolio_value * self.hyperparameters.leverage
-        target_notional_value = max_notional_value * self.hyperparameters.position_ratio
-        amount = min(target_notional_value / current_price, self.hyperparameters.max_trade_volume)
-        return max(self.hyperparameters.min_trade_size, amount)
+    def _execute_open_long(self, current_price) -> Tuple[bool, float, int]:
+        if self.account.current_position != 0:
+            self._log(f"[{self.datetime_series[self.current_step]}] 已有持倉，無法開多。")
+            return False, 0.0, self.Hold
+        amount = self._open_amount(current_price)
+        if not self._check_min_size(amount, "開多"):
+            return False, 0.0, self.Hold
+        ok = self.account.execute_buy_order(amount, current_price)
+        self._log(f"[{self.datetime_series[self.current_step]}] 開多 {amount:.4f} {'成功' if ok else '失敗'}")
+        return ok, amount, self.Buy
 
-    def _execute_open_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        trade_success = False
-        trade_amount = 0.0
-        action_type = self.Buy
-        if self.account.current_position == 0:
-            trade_amount = self._calculate_long_open_amount(current_price)
-            if not self._check_min_trade_size_and_log(trade_amount, "開多"):
-                return False, 0.0, self.Hold
-            trade_success = self.account.execute_buy_order(trade_amount, current_price, self.hyperparameters.trading_cost)
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功開多 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試開多失敗。")
-        else:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試開多，但已有持倉或交易規則不允許。執行 'hold' 動作。")
-            action_type = self.Hold
-        return trade_success, trade_amount, action_type
+    def _execute_close_long(self, current_price) -> Tuple[bool, float, int]:
+        if self.account.current_position <= 0:
+            self._log(f"[{self.datetime_series[self.current_step]}] 無多頭持倉可平。")
+            return False, 0.0, self.Hold
+        amount = self.account.current_position
+        ok = self.account.execute_sell_order(amount, current_price)
+        self._log(f"[{self.datetime_series[self.current_step]}] 平多 {amount:.4f} {'成功' if ok else '失敗'}")
+        return ok, amount, self.Sell
 
-    def set_datetime_series(self, datetime_series: pd.Series):
-        """
-        設置或更新 datetime_series。
-        """
-        self.datetime_series = datetime_series
+    def _execute_open_short(self, current_price) -> Tuple[bool, float, int]:
+        if self.account.current_position != 0:
+            self._log(f"[{self.datetime_series[self.current_step]}] 已有持倉，無法開空。")
+            return False, 0.0, self.Hold
+        amount = self._open_amount(current_price)
+        if not self._check_min_size(amount, "開空"):
+            return False, 0.0, self.Hold
+        ok = self.account.execute_short_sell_order(amount, current_price)
+        self._log(f"[{self.datetime_series[self.current_step]}] 開空 {amount:.4f} {'成功' if ok else '失敗'}")
+        return ok, amount, self.Sell
 
-    def _execute_close_long(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        trade_success = False
-        trade_amount = 0.0
-        action_type = self.Sell
-        if self.account.current_position > 0:
-            trade_amount = self.account.current_position
-            trade_success = self.account.execute_sell_order(trade_amount, current_price, self.hyperparameters.trading_cost)
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功平多 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試平多失敗。")
-        else:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試平多，但沒有多頭持倉或交易規則不允許。執行 'hold' 動作。")
-            action_type = self.Hold
-        return trade_success, trade_amount, action_type
+    def _execute_close_short(self, current_price) -> Tuple[bool, float, int]:
+        if self.account.current_position >= 0:
+            self._log(f"[{self.datetime_series[self.current_step]}] 無空頭持倉可平。")
+            return False, 0.0, self.Hold
+        amount = abs(self.account.current_position)
+        ok = self.account.execute_cover_short_order(amount, current_price)
+        self._log(f"[{self.datetime_series[self.current_step]}] 平空 {amount:.4f} {'成功' if ok else '失敗'}")
+        return ok, amount, self.Buy
 
-    def _execute_open_short(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        trade_success = False
-        trade_amount = 0.0
-        action_type = self.Sell
-        if self.account.current_position == 0:
-            trade_amount = self._calculate_short_open_amount(current_price)
-            if not self._check_min_trade_size_and_log(trade_amount, "開空"):
-                return False, 0.0, self.Hold
-            trade_success = self.account.execute_short_sell_order(trade_amount, current_price, self.hyperparameters.trading_cost)
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功開空 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試開空失敗。")
-        else:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試開空，但已有持倉或交易規則不允許。執行 'hold' 動作。")
-            action_type = self.Hold
-        return trade_success, trade_amount, action_type
+    # ── 動作處理（維持與原版相同語意）────────────────────────────────────────
 
-    def _execute_close_short(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        trade_success = False
-        trade_amount = 0.0
-        action_type = self.Buy
-        if self.account.current_position < 0:
-            trade_amount = abs(self.account.current_position)
-            trade_success = self.account.execute_cover_short_order(trade_amount, current_price, self.hyperparameters.trading_cost)
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 成功平空 {trade_amount:.2f} 單位。" if trade_success else f"在 {self.datetime_series[self.current_step]} 嘗試平空失敗。")
-        else:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 嘗試平空，但沒有空頭持倉或交易規則不允許。執行 'hold' 動作。")
-            action_type = self.Hold
-        return trade_success, trade_amount, action_type
-
-    def _handle_buy_action(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        if self.hyperparameters.complete_trade_type == "buy_then_sell":
+    def _handle_buy_action(self, current_price) -> Tuple[bool, float, int]:
+        hp = self.hyperparameters
+        if hp.complete_trade_type == "buy_then_sell":
             return self._execute_open_long(current_price)
-        elif self.hyperparameters.complete_trade_type == "buy_sell_or_sell_buy":
-            if self.account.current_position == 0:
-                return self._execute_open_long(current_price)
-            elif self.account.current_position < 0:
-                return self._execute_close_short(current_price)
+        # buy_sell_or_sell_buy
+        if self.account.current_position == 0:
+            return self._execute_open_long(current_price)
+        elif self.account.current_position < 0:
+            return self._execute_close_short(current_price)
         return False, 0.0, self.Hold
 
-    def _handle_sell_action(self, current_price: Union[float, np.ndarray]) -> Tuple[bool, float, int]:
-        if self.hyperparameters.complete_trade_type == "buy_then_sell":
+    def _handle_sell_action(self, current_price) -> Tuple[bool, float, int]:
+        hp = self.hyperparameters
+        if hp.complete_trade_type == "buy_then_sell":
             return self._execute_close_long(current_price)
-        elif self.hyperparameters.complete_trade_type == "buy_sell_or_sell_buy":
-            if self.account.current_position > 0:
-                return self._execute_close_long(current_price)
-            elif self.account.current_position == 0:
-                return self._execute_open_short(current_price)
+        # buy_sell_or_sell_buy
+        if self.account.current_position > 0:
+            return self._execute_close_long(current_price)
+        elif self.account.current_position == 0:
+            return self._execute_open_short(current_price)
         return False, 0.0, self.Hold
 
-    def execute_trade(self, action_idx: int, current_price: Union[float, np.ndarray], current_step: int) -> Tuple[bool, float, int]: # 更名 Execute_order 為 execute_trade
-        """
-        根據動作索引執行交易，並返回交易結果。
-        """
-        trade_success = False
-        trade_amount = 0.0
-        action_type = self.Hold
+    def execute_trade(
+        self,
+        action_idx: int,
+        current_price: Union[float, np.ndarray],
+        current_step: int,
+    ) -> Tuple[bool, float, int]:
+        """根據動作索引執行交易，返回 (success, amount, actual_action_type)。"""
         self.current_step = current_step
-
         if action_idx == self.Buy:
-            trade_success, trade_amount, action_type = self._handle_buy_action(current_price)
+            return self._handle_buy_action(current_price)
         elif action_idx == self.Sell:
-            trade_success, trade_amount, action_type = self._handle_sell_action(current_price)
+            return self._handle_sell_action(current_price)
         elif action_idx == self.Hold:
-            self._log_trade_verbose(f"在 {self.datetime_series[self.current_step]} 執行 'hold' 動作。")
-            trade_success = True
-            trade_amount = 0.0
+            self._log(f"[{self.datetime_series[self.current_step]}] Hold。")
+            return True, 0.0, self.Hold
         else:
-            raise ValueError(f"未知的動作: {action_idx}")
-        
-        return trade_success, trade_amount, action_type
+            raise ValueError(f"未知動作: {action_idx}")

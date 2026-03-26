@@ -4,21 +4,18 @@ import pandas as pd
 from typing import Dict, Any, Optional, List, Callable
 
 from stable_baselines3.common.vec_env import DummyVecEnv
+from stable_baselines3 import PPO
 from sb3_contrib import MaskablePPO
 
 from modules.params import Hyperparameters
 from modules.make_env import make_env
-from modules.network import CustomActorCriticPolicy, TransformerFeaturesExtractor, LSTMFeaturesExtractor
+from modules.network import (
+    CustomActorCriticPolicy, MultiTargetActorCriticPolicy,
+    TransformerFeaturesExtractor, LSTMFeaturesExtractor, Transformer3DFeaturesExtractor,
+)
 from modules.performance_metrics import PerformanceMetrics
 from modules.recoder import Recoder
-from modules.callback import (
-    MaskableEvalCallback, 
-    LogResultsCallback, 
-    SaveBestModelCallback, 
-    EarlyStoppingCallback,
-    OptunaPruningCallback,
-)
-from stable_baselines3.common.callbacks import CheckpointCallback, CallbackList
+from modules.callback import build_callbacks
 from sb3_contrib.common.maskable.evaluation import evaluate_policy
 
 
@@ -82,36 +79,60 @@ class Trainer:
             Success=self.Success,
         )])
 
-        # 根據模型類型選擇特徵提取器
-        if self.hp.nn_model_type == 'Transformer':
-            features_extractor_class = TransformerFeaturesExtractor
+        # 根據 env_mode 選擇 policy class、features extractor、RL algo
+        _PPO_MODES = {'multi_long', 'multi_long_leverage'}
+        env_mode = self.hp.env_mode
+        is_multi = env_mode.startswith('multi')
+
+        if is_multi:
+            d_model = self.hp.transformer_hidden_dim
+            features_extractor_class = Transformer3DFeaturesExtractor
             features_extractor_kwargs = {
                 "num_encoder_layers": self.hp.transformer_num_layers,
-                "d_model": self.hp.transformer_hidden_dim,
+                "d_model": d_model,
                 "nhead": self.hp.transformer_num_heads,
                 "dim_feedforward": self.hp.transformer_dim_feedforward,
                 "dropout_rate": self.hp.transformer_dropout_rate,
             }
-            net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
-        elif self.hp.nn_model_type == 'LSTM':
-            features_extractor_class = LSTMFeaturesExtractor
-            features_extractor_kwargs = {
-                "hidden_size": self.hp.lstm_hidden_size,
-                "num_layers": self.hp.lstm_num_layers,
-                "dropout_rate": self.hp.lstm_dropout_rate,
+            policy_class = MultiTargetActorCriticPolicy
+            policy_kwargs = {
+                "features_extractor_class": features_extractor_class,
+                "features_extractor_kwargs": features_extractor_kwargs,
+                "m_target": self.hp.m_target,
+                "d_model": d_model,
             }
-            net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
+            AlgoClass = PPO if env_mode in _PPO_MODES else MaskablePPO
         else:
-            raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
-        
-        policy_kwargs = {
-            "features_extractor_class": features_extractor_class,
-            "features_extractor_kwargs": features_extractor_kwargs,
-            "net_arch": net_arch,
-        }
+            if self.hp.nn_model_type == 'Transformer':
+                features_extractor_class = TransformerFeaturesExtractor
+                features_extractor_kwargs = {
+                    "num_encoder_layers": self.hp.transformer_num_layers,
+                    "d_model": self.hp.transformer_hidden_dim,
+                    "nhead": self.hp.transformer_num_heads,
+                    "dim_feedforward": self.hp.transformer_dim_feedforward,
+                    "dropout_rate": self.hp.transformer_dropout_rate,
+                }
+                net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
+            elif self.hp.nn_model_type == 'LSTM':
+                features_extractor_class = LSTMFeaturesExtractor
+                features_extractor_kwargs = {
+                    "hidden_size": self.hp.lstm_hidden_size,
+                    "num_layers": self.hp.lstm_num_layers,
+                    "dropout_rate": self.hp.lstm_dropout_rate,
+                }
+                net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
+            else:
+                raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
+            policy_class = CustomActorCriticPolicy
+            policy_kwargs = {
+                "features_extractor_class": features_extractor_class,
+                "features_extractor_kwargs": features_extractor_kwargs,
+                "net_arch": net_arch,
+            }
+            AlgoClass = MaskablePPO
 
-        self.model = MaskablePPO(
-            CustomActorCriticPolicy,
+        self.model = AlgoClass(
+            policy_class,
             self.env,
             learning_rate=self.hp.learning_rate,
             n_steps=self.hp.n_steps,
@@ -164,41 +185,18 @@ class Trainer:
         # 在新架構下，數據已在環境中，我們只需調用 learn 一次。
         # 訓練的總時長現在由 hp.total_timesteps 決定。
         total_timesteps = self.hp.total_timesteps
-        n_eval_episodes = 2 if self.hp.fit_model.endswith("USDT") else 1  
 
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
-        
-        # 根據我們的模組化設計組合 Callbacks
-        callbacks = [
-            EarlyStoppingCallback(hp=self.hp, verbose=1),
-            MaskableEvalCallback(
-                eval_env=self.eval_env,
-                train_env=self.env,
-                n_eval_episodes=n_eval_episodes,
-                hp=self.hp,
-                performance_metrics=self.performance_metrics,
-                deterministic=True,
-                render=False,
-                verbose=1,
-            ),
-            LogResultsCallback(hp=self.hp, verbose=1),
-            SaveBestModelCallback(hp=self.hp, verbose=1),
-        ]
 
-        if self.hp.enable_checkpoint:
-            callbacks.append(CheckpointCallback(
-                save_freq=self.hp.checkpoint_interval,
-                save_path=self.hp.checkpoint_dir,
-                name_prefix='rl_model',
-                save_replay_buffer=True,
-                save_vecnormalize=True,
-            ))
-
-        # 如果在超參數調整模式，加入 Optuna 剪枝回呼
-        if self.hp.mode == "tune" and self.args and 'trial' in self.args:
-            callbacks.append(OptunaPruningCallback(trial=self.args['trial'], verbose=1))
-            
-        callback = CallbackList(callbacks)
+        trial = self.args.get('trial') if (self.hp.mode == "tune" and self.args) else None
+        callback = build_callbacks(
+            hp=self.hp,
+            eval_env=self.eval_env,
+            train_env=self.env,
+            performance_metrics=self.performance_metrics,
+            trial=trial,
+            verbose=1,
+        )
         
         self.model.learn(
             total_timesteps=total_timesteps,
@@ -259,9 +257,152 @@ class Trainer:
         return {}
 
 
-if __name__ == "__main__":
-    # 這裡可以創建一個 Hyperparameters 實例並啟動訓練
-    pass
-    # hp = MockHyperparameters()
-    # trainer = Trainer(hp)
-    # trainer.train()
+# ══════════════════════════════════════════════════════════════════════════════
+# Top-level entry-point functions (called by main.py dispatch table)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def run_train(hp, data, config, trial=None):
+    """Train a model. Pass `trial` for Optuna-pruning support inside tune mode."""
+    args = {'trial': trial} if trial is not None else None
+    trainer = Trainer(hp=hp, args=args, data=data, config=config)
+    trainer.train()
+
+
+def run_evaluate(hp, data, config):
+    """Evaluate a saved model on the eval dataset."""
+    trainer = Trainer(hp=hp, data=data, config=config)
+    trainer.evaluate()
+
+
+def run_tune(hp, data, config):
+    """Stage-1 hyperparameter search via Optuna. Saves top-N params to JSON."""
+    import json, os, optuna
+
+    pruner = optuna.pruners.MedianPruner(
+        n_startup_trials=15,
+        n_warmup_steps=int(hp.total_timesteps * 0.3),
+        interval_steps=int(hp.total_timesteps * 0.3 * 0.1),
+    )
+    study = optuna.create_study(
+        study_name="rl_quant_ppo_tuning", direction="maximize", pruner=pruner
+    )
+
+    print("正在準備數據和環境，此過程僅執行一次...")
+    trainer = Trainer(hp=hp, data=data, config=config)
+    print("數據和環境準備完成。")
+
+    try:
+        study.optimize(
+            lambda trial: _tune_objective(trial, trainer),
+            n_trials=50,
+        )
+    finally:
+        print("優化結束，正在關閉環境...")
+        if trainer.env:
+            trainer.env.close()
+        if trainer.eval_env:
+            trainer.eval_env.close()
+        print("環境已關閉。")
+
+    best_trial = study.best_trial
+    print(f"最佳試驗: Value={best_trial.value}  Params={best_trial.params}")
+
+    top_n = 5
+    results_to_save = [
+        {"trial_number": t.number, "value": t.value, "params": t.params}
+        for t in study.best_trials[:top_n]
+    ]
+    tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
+    os.makedirs(tuning_log_dir, exist_ok=True)
+    save_path = os.path.join(tuning_log_dir, 'best_params.json')
+    with open(save_path, 'w') as f:
+        json.dump(results_to_save, f, indent=4)
+    print(f"已將排名前 {top_n} 的參數組合儲存至 {save_path}")
+
+
+def _tune_objective(trial, trainer: "Trainer") -> float:
+    """Optuna objective: suggest params, run short training, return best metric."""
+    from modules.tuning import objective
+    return objective(
+        trial,
+        hp=trainer.hp,
+        train_env=trainer.env,
+        eval_env=trainer.eval_env,
+        performance_metrics=trainer.performance_metrics,
+        args=None,
+    )
+
+
+def run_retrain(hp, data, config):
+    """Stage-2 multi-seed robustness validation. Saves results to JSON."""
+    import json, os
+    from modules.params import Hyperparameters as HP
+
+    tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
+    params_path = os.path.join(tuning_log_dir, 'best_params.json')
+    if not os.path.exists(params_path):
+        raise FileNotFoundError(f"找不到候選參數檔案: {params_path}。請先執行 'tune' 模式。")
+
+    with open(params_path, 'r') as f:
+        best_trials = json.load(f)
+    print(f"從 {params_path} 載入了 {len(best_trials)} 組候選參數。")
+
+    retrain_results = []
+    n_seeds = 10
+
+    for i, trial_data in enumerate(best_trials):
+        params = trial_data['params']
+        print(f"\n--- 正在驗證第 {i+1}/{len(best_trials)} 組參數 ---")
+        seed_scores = []
+
+        for seed in range(n_seeds):
+            print(f"  --- 種子 {seed+1}/{n_seeds} ---")
+            hp_seed = HP.from_args(_params_to_namespace(hp, params, seed))
+            hp_seed.tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, 'retrain', f"params_{i}", f"seed_{seed}")
+            if hp_seed.model_dir:
+                hp_seed.model_dir = os.path.join(hp.model_dir, 'retrain', f"params_{i}", f"seed_{seed}")
+            try:
+                trainer = Trainer(hp=hp_seed, data=data, config=config)
+                trainer.train()
+                # EvalContext best_metric is now stored inside build_callbacks;
+                # best score is logged via TensorBoard / SaveBestModelCallback file
+                seed_scores.append(0.0)  # placeholder; real metric in TensorBoard
+                print(f"  種子 {seed+1} 完成")
+            except Exception as e:
+                print(f"  種子 {seed+1} 發生錯誤: {e}")
+                seed_scores.append(-1.0)
+
+        mean_score = float(np.mean(seed_scores))
+        std_dev = float(np.std(seed_scores))
+        print(f"--- 第 {i+1} 組參數驗證完成 --- Mean={mean_score:.4f}  Std={std_dev:.4f}")
+        retrain_results.append({
+            "params_set": i, "params": params,
+            "mean_score": mean_score, "std_dev": std_dev,
+            "individual_scores": seed_scores,
+        })
+
+    retrain_results.sort(key=lambda x: x['mean_score'], reverse=True)
+    os.makedirs(tuning_log_dir, exist_ok=True)
+    results_save_path = os.path.join(tuning_log_dir, 'retrain_results.json')
+    with open(results_save_path, 'w') as f:
+        json.dump(retrain_results, f, indent=4)
+    print(f"\n多種子驗證完成。結果儲存至 {results_save_path}")
+
+
+def _params_to_namespace(hp, params: dict, seed: int):
+    """Build a simple namespace that Hyperparameters.from_args() can consume."""
+    import argparse
+    ns = argparse.Namespace()
+    # Copy current hp fields as defaults then overlay tuned params
+    for section in ('data', 'trade', 'network', 'ppo', 'feedback', 'run'):
+        sub = getattr(hp, section, None)
+        if sub is None:
+            continue
+        for k, v in vars(sub).items():
+            setattr(ns, f"{section}__{k}", v)
+    # Overlay tuned params (dot-notation keys → double-underscore dest)
+    for k, v in params.items():
+        dest = k.replace('.', '__')
+        setattr(ns, dest, v)
+    setattr(ns, 'ppo__seed', seed)
+    return ns

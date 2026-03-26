@@ -41,6 +41,10 @@ class TradingRules:
                 return True
         return False
 
+    def should_terminate_episode(self, account, current_price: float) -> bool:
+        """劇集終止條件：帳戶破產。"""
+        return account.is_bankrupt(current_price)
+
     def is_trade_allowed(self, trade_type: str, current_datetime: datetime, entry_datetime: Optional[datetime] = None) -> bool:
         if trade_type == 'day_trade':
             if not self.allow_day_trading:

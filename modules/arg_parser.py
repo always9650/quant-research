@@ -1,228 +1,127 @@
+"""arg_parser.py
+
+CLI 參數自動從各 sub-dataclass 的 fields 產生。
+格式：--{section}.{field_name}，dest='{section}__{field_name}'（雙底線）。
+
+Hyperparameters.from_args(args) 負責將 Namespace 重建為 Hyperparameters。
+"""
 import argparse
-from modules.params import Hyperparameters
-from dataclasses import fields 
+import dataclasses
+import typing
+from typing import Literal
 
-def parse_args():
-    """
-    解析命令行參數。
-    參數的預設值和說明來自 modules/params.py 中的 Hyperparameters 類。
-    """
-    parser = argparse.ArgumentParser(description="AlphaZero 量化交易系統的訓練和評估參數。")
+from modules.params import (
+    SECTION_MAP,
+    DataConfig, TradeConfig, NetworkConfig,
+    PPOConfig, FeedbackConfig, RunConfig,
+    Hyperparameters,
+)
 
-    # 載入 Hyperparameters 的預設值
-    hp = Hyperparameters()
 
-    # 建立一個字典來儲存所有欄位的 metadata
-    hp_metadata = {f.name: f.metadata for f in fields(Hyperparameters) if f.metadata}
+def _str_to_bool(v: str) -> bool:
+    return str(v).lower() in ('true', '1', 'yes')
 
-    parser.add_argument('--seed', type=int, default=hp.seed,
-                        help=hp_metadata["seed"]["說明"] + f" (預設: {hp.seed})")
 
-    parser.add_argument('--enable_tqdm', action='store_true',
-                        help=hp_metadata["enable_tqdm"]["說明"] + f" (預設: {hp.enable_tqdm})")
-    # 資料處理
-    parser.add_argument('--disable_data_process', action='store_false', dest="enable_data_process",
-                        help=hp_metadata['enable_data_process']['說明']  + f" (預設: {hp.enable_data_process})")
-    # 資料增生參數
-    parser.add_argument('--disable_data_augmentation', action='store_false', dest="enable_data_augmentation",
-                        help=hp_metadata['enable_data_augmentation']['說明']  + f" (預設: {hp.enable_data_augmentation})")
+def _unwrap_optional(ftype):
+    """Optional[X] → X；其他型別原樣返回。"""
+    origin = typing.get_origin(ftype)
+    if origin is typing.Union:
+        args = typing.get_args(ftype)
+        non_none = [a for a in args if a is not type(None)]
+        if len(non_none) == 1:
+            return non_none[0]
+    return ftype
 
-    # 神經網路訓練參數
-    parser.add_argument('--learning_rate', type=float, default=hp.learning_rate,
-                        help=hp_metadata["learning_rate"]["說明"] + f" (預設: {hp.learning_rate})")
-    parser.add_argument('--nn_layers', type=int, default=hp.nn_layers,
-                        help=hp_metadata["nn_layers"]["說明"] + f" (預設: {hp.nn_layers})")
-    parser.add_argument('--nn_hidden_units', type=int, default=hp.nn_hidden_units,
-                        help=hp_metadata["nn_hidden_units"]["說明"] + f" (預設: {hp.nn_hidden_units})")
-    parser.add_argument('--nn_model_type', type=str, default=hp.nn_model_type, choices=["Transformer", "LSTM"],
-                        help=hp_metadata["nn_model_type"]["說明"] + f" (預設: {hp.nn_model_type})")
-    
-    # Transformer 參數
-    parser.add_argument('--transformer_hidden_dim', type=int, default=hp.transformer_hidden_dim,
-                        help=hp_metadata["transformer_hidden_dim"]["說明"] + f" (預設: {hp.transformer_hidden_dim})")
-    parser.add_argument('--transformer_num_heads', type=int, default=hp.transformer_num_heads,
-                        help=hp_metadata["transformer_num_heads"]["說明"] + f" (預設: {hp.transformer_num_heads})")
-    parser.add_argument('--transformer_num_layers', type=int, default=hp.transformer_num_layers,
-                        help=hp_metadata["transformer_num_layers"]["說明"] + f" (預設: {hp.transformer_num_layers})")
-    parser.add_argument('--transformer_dim_feedforward', type=int, default=hp.transformer_dim_feedforward,
-                        help=hp_metadata["transformer_dim_feedforward"]["說明"] + f" (預設: {hp.transformer_dim_feedforward})")
-    parser.add_argument('--transformer_dropout_rate', type=float, default=hp.transformer_dropout_rate,
-                        help=hp_metadata["transformer_dropout_rate"]["說明"] + f" (預設: {hp.transformer_dropout_rate})")
 
-    # LSTM 參數
-    parser.add_argument('--lstm_hidden_size', type=int, default=hp.lstm_hidden_size,
-                        help=hp_metadata["lstm_hidden_size"]["說明"] + f" (預設: {hp.lstm_hidden_size})")
-    parser.add_argument('--lstm_num_layers', type=int, default=hp.lstm_num_layers,
-                        help=hp_metadata["lstm_num_layers"]["說明"] + f" (預設: {hp.lstm_num_layers})")
-    parser.add_argument('--lstm_dropout_rate', type=float, default=hp.lstm_dropout_rate,
-                        help=hp_metadata["lstm_dropout_rate"]["說明"] + f" (預設: {hp.lstm_dropout_rate})")
+def _add_field_arg(parser: argparse.ArgumentParser, prefix: str,
+                   f: dataclasses.Field, type_hints: dict) -> None:
+    """將單一 dataclass field 加入 parser。dict 欄位跳過（太複雜，CLI 不支援）。"""
+    name = f.name
+    arg_flag = f"--{prefix}.{name}"
+    dest = f"{prefix}__{name}"
 
-    # PPO 參數 (stable-baselines3)
-    parser.add_argument('--n_steps', type=int, default=hp.n_steps,
-                        help=hp_metadata["n_steps"]["說明"] + f" (預設: {hp.n_steps})")
-    parser.add_argument('--batch_size', type=int, default=hp.batch_size,
-                        help=hp_metadata["batch_size"]["說明"] + f" (預設: {hp.batch_size})")
-    parser.add_argument('--n_epochs', type=int, default=hp.n_epochs,
-                        help=hp_metadata["n_epochs"]["說明"] + f" (預設: {hp.n_epochs})")
-    parser.add_argument('--gamma', type=float, default=hp.gamma,
-                        help=hp_metadata["gamma"]["說明"] + f" (預設: {hp.gamma})")
-    parser.add_argument('--gae_lambda', type=float, default=hp.gae_lambda,
-                        help=hp_metadata["gae_lambda"]["說明"] + f" (預設: {hp.gae_lambda})")
-    parser.add_argument('--clip_range', type=float, default=hp.clip_range,
-                        help=hp_metadata["clip_range"]["說明"] + f" (預設: {hp.clip_range})")
-    parser.add_argument('--ent_coef', type=float, default=hp.ent_coef,
-                        help=hp_metadata["ent_coef"]["說明"] + f" (預設: {hp.ent_coef})")
-    parser.add_argument('--vf_coef', type=float, default=hp.vf_coef,
-                        help=hp_metadata["vf_coef"]["說明"] + f" (預設: {hp.vf_coef})")
-    parser.add_argument('--max_grad_norm', type=float, default=hp.max_grad_norm,
-                        help=hp_metadata["max_grad_norm"]["說明"] + f" (預設: {hp.max_grad_norm})")
+    # 取得預設值
+    if f.default is not dataclasses.MISSING:
+        default = f.default
+    elif f.default_factory is not dataclasses.MISSING:  # type: ignore[misc]
+        default = f.default_factory()
+    else:
+        default = None
 
-    # 訓練日誌與保存參數
-    parser.add_argument('--experiment_name', type=str, default=hp.experiment_name,
-                        help=hp_metadata["experiment_name"]["說明"] + f" (預設: {hp.experiment_name})")
-    parser.add_argument('--evaluation_interval', type=int, default=hp.evaluation_interval,
-                        help=hp_metadata["evaluation_interval"]["說明"] + f" (預設: {hp.evaluation_interval})")
-    parser.add_argument('--total_timesteps', type=float, default=hp.total_timesteps,
-                        help=hp_metadata["total_timesteps"]["說明"] + f" (預設: {hp.total_timesteps})")
-    parser.add_argument('--log_dir', type=str, default=hp.log_dir,
-                        help=hp_metadata["log_dir"]["說明"] + f" (預設: {hp.log_dir})")
-    parser.add_argument('--tensorboard_log_dir', type=str, default=hp.tensorboard_log_dir,
-                        help=hp_metadata["tensorboard_log_dir"]["說明"] + f" (預設: {hp.tensorboard_log_dir})")
+    description = f.metadata.get("說明", "")
+    help_str = f"{description} (預設: {default})"
 
-    # 交易環境參數
-    parser.add_argument('--trading_cost', type=float, default=hp.trading_cost,
-                        help=hp_metadata["trading_cost"]["說明"] + f" (預設: {hp.trading_cost})")
-    parser.add_argument('--slippage_rate', type=float, default=hp.slippage_rate,
-                        help=hp_metadata["slippage_rate"]["說明"] + f" (預設: {hp.slippage_rate})")
-    parser.add_argument('--complete_trade_type', type=str, default=hp.complete_trade_type,
-                        choices=["buy_then_sell", "buy_sell_or_sell_buy"],
-                        help=hp_metadata["complete_trade_type"]["說明"] + f" (預設: {hp.complete_trade_type})")
-    parser.add_argument('--num_action_space', type=int, default=hp.num_action_space,
-                        choices=[2, 3],
-                        help=hp_metadata["num_action_space"]["說明"] + f" (預設: {hp.num_action_space})")
-    parser.add_argument('--min_trade_size', type=float, default=hp.min_trade_size,
-                        help=hp_metadata["min_trade_size"]["說明"] + f" (預設: {hp.min_trade_size})")
-    parser.add_argument('--max_trade_volume', type=int, default=hp.max_trade_volume,
-                        help=hp_metadata["max_trade_volume"]["說明"] + f" (預設: {hp.max_trade_volume})")
-    parser.add_argument('--verbose', type=int, default=hp.verbose,
-                        help=hp_metadata["verbose"]["說明"] + f" (預設: {hp.verbose})")
-    parser.add_argument('--crypto_freq', type=str, default=hp.crypto_freq,
-                        choices=["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"],
-                        help=hp_metadata["crypto_freq"]["說明"] + f" (預設: {hp.crypto_freq})")
-    parser.add_argument('--window_sizes', nargs='+', type=int, default=hp.window_sizes,
-                        help=hp_metadata["window_sizes"]["說明"] + f" (預設: {hp.window_sizes})")
-    parser.add_argument('--normalize_method', type=str, default=hp.normalize_method,
-                        choices=hp_metadata["normalize_method"]["選項"],
-                        help=hp_metadata["normalize_method"]["說明"] + f" (預設: {hp.normalize_method})")
-    parser.add_argument('--slide_window', type=int, default=hp.slide_window,
-                        help=hp_metadata["slide_window"]["說明"] + f" (預設: {hp.slide_window})")
-    parser.add_argument('--enable_hour_minute_features', action='store_true',
-                        help=hp_metadata["enable_hour_minute_features"]["說明"] + f" (預設: {hp.enable_hour_minute_features})")
-    parser.add_argument('--enable_second_feature', action='store_true',
-                        help=hp_metadata["enable_second_feature"]["說明"] + f" (預設: {hp.enable_second_feature})")
+    ftype = type_hints.get(name)
+    if ftype is None:
+        return
 
-    # TradingRules 模式參數
-    parser.add_argument('--allow_day_trading', action='store_true',
-                        help=hp_metadata["allow_day_trading"]["說明"] + f" (預設: {hp.allow_day_trading})")
-    parser.add_argument('--disallow_overnight_trading', action='store_false', dest='allow_overnight_trading',
-                        help=hp_metadata["allow_overnight_trading"]["說明"] + f" (預設: {hp.allow_overnight_trading})")
-    parser.add_argument('--allow_funding_rate', action="store_true",
-                        help=hp_metadata["allow_funding_rate"]["說明"] + f" (預設: {hp.allow_funding_rate})")
-    parser.add_argument('--allow_short_selling', action="store_true",
-                        help=hp_metadata["allow_short_selling"]["說明"] + f" (預設: {hp.allow_short_selling})")
-    parser.add_argument('--settlement_times', nargs='+', type=str, default=hp.settlement_times,
-                        help=hp_metadata["settlement_times"]["說明"] + f" (預設: {hp.settlement_times})")
-    parser.add_argument('--margin_ratio', type=float, default=hp.margin_ratio,
-                        help=hp_metadata["margin_ratio"]["說明"] + f" (預設: {hp.margin_ratio})")
-    parser.add_argument('--annual_risk_free_rate', type=float, default=hp.annual_risk_free_rate,
-                        help=hp_metadata["annual_risk_free_rate"]["說明"] + f" (預設: {hp.annual_risk_free_rate})")
-    parser.add_argument('--enable_checkpoint', action='store_true', dest='enable_checkpoint',
-                        help=hp_metadata["enable_checkpoint"]["說明"] + f" (預設: {hp.enable_checkpoint})")
-    
-    # 專家回饋參數
-    parser.add_argument('--expert_reward_weight_profit_factor', type=float, default=hp.expert_reward_weight_profit_factor,
-                        help=hp_metadata["expert_reward_weight_profit_factor"]["說明"] + f" (預設: {hp.expert_reward_weight_profit_factor})")
-    parser.add_argument('--expert_reward_weight_rsi_signal', type=float, default=hp.expert_reward_weight_rsi_signal,
-                        help=hp_metadata["expert_reward_weight_rsi_signal"]["說明"] + f" (預設: {hp.expert_reward_weight_rsi_signal})")
-    parser.add_argument('--expert_reward_weight_macd_cross_signal', type=float, default=hp.expert_reward_weight_macd_cross_signal,
-                        help=hp_metadata["expert_reward_weight_macd_cross_signal"]["說明"] + f" (預設: {hp.expert_reward_weight_macd_cross_signal})")
-    parser.add_argument('--expert_reward_weight_candlestick_pattern', type=float, default=hp.expert_reward_weight_candlestick_pattern,
-                        help=hp_metadata["expert_reward_weight_candlestick_pattern"]["說明"] + f" (預設: {hp.expert_reward_weight_candlestick_pattern})")
-    parser.add_argument('--expert_rules_json_path', type=str, default=hp.expert_rules_json_path,
-                        help=hp_metadata["expert_rules_json_path"]["說明"] + f" (預設: {hp.expert_rules_json_path})")
-    parser.add_argument('--expert_reward_hold_incentive', type=float, default=hp.expert_reward_hold_incentive,
-                        help=hp_metadata["expert_reward_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_hold_incentive})")
-    parser.add_argument('--expert_reward_hold_volatility_threshold', type=float, default=hp.expert_reward_hold_volatility_threshold,
-                        help=hp_metadata["expert_reward_hold_volatility_threshold"]["說明"] + f" (預設: {hp.expert_reward_hold_volatility_threshold})")
-    parser.add_argument('--expert_reward_hold_upperbound', type=int, default=hp.expert_reward_hold_upperbound,
-                        help=hp_metadata["expert_reward_hold_upperbound"]["說明"] + f" (預設: {hp.expert_reward_hold_upperbound})")
-    parser.add_argument('--expert_reward_complete_trade', type=float, default=hp.expert_reward_complete_trade,
-                        help=hp_metadata["expert_reward_complete_trade"]["說明"] + f" (預設: {hp.expert_reward_complete_trade})")
-    parser.add_argument('--expert_reward_weight_complete_trade', type=float, default=hp.expert_reward_weight_complete_trade,
-                        help=hp_metadata["expert_reward_weight_complete_trade"]["說明"] + f" (預設: {hp.expert_reward_weight_complete_trade})")
-    parser.add_argument('--expert_reward_weight_hold_incentive', type=float, default=hp.expert_reward_weight_hold_incentive,
-                        help=hp_metadata["expert_reward_weight_hold_incentive"]["說明"] + f" (預設: {hp.expert_reward_weight_hold_incentive})")
-    parser.add_argument('--trade_profit_factor_method', type=str, default=hp.trade_profit_factor_method,
-                        choices=hp_metadata["trade_profit_factor_method"]["選項"],
-                        help=hp_metadata["trade_profit_factor_method"]["說明"] + f" (預設: {hp.trade_profit_factor_method})")
-    parser.add_argument('--profit_factor_volatility_window', type=int, default=hp.profit_factor_volatility_window,
-                        help=hp_metadata["profit_factor_volatility_window"]["說明"] + f" (預設: {hp.profit_factor_volatility_window})")
-    parser.add_argument('--enable_log_expert_rewards', action='store_true', dest="enable_log_expert_rewards",
-                        help=hp_metadata['enable_log_expert_rewards']['說明']  + f" (預設: {hp.enable_log_expert_rewards})")
+    # 解開 Optional
+    is_optional = (typing.get_origin(ftype) is typing.Union and
+                   type(None) in typing.get_args(ftype))
+    ftype = _unwrap_optional(ftype)
+    origin = typing.get_origin(ftype)
+    type_args = typing.get_args(ftype)
 
-    # 新增的參數，用於指定訓練或評估模式
-    parser.add_argument('--mode', type=str, default=hp.mode, choices=["train", "evaluate", "tune", "retrain"],
-                        help=hp_metadata["mode"]["說明"] + f" (預設: {hp.mode})")
-    parser.add_argument('--data_from', type=str, default=hp.data_from, choices=['SQL','npy'],
-                        help=hp_metadata["data_from"]["說明"] + f" (預設: {hp.data_from})")    
-    parser.add_argument('--evaluate_data', type=str, default=hp.evaluate_data, choices=['train', 'validate', 'test'],
-                        help=hp_metadata["evaluate_data"]["說明"] + f" (預設: {hp.evaluate_data})")
-    parser.add_argument('--train_end_date', type=str, default=hp.train_end_date,
-                        help=hp_metadata["train_end_date"]["說明"] + f" (預設: {hp.train_end_date})")
-    parser.add_argument('--fit_model', type=str, default=hp.fit_model, choices=["Tw_Daily", "BTCUSDT"],
-                        help=hp_metadata["fit_model"]["說明"] + f" (預設: {hp.fit_model})")
-    parser.add_argument('--test_start_date', type=str, default=hp.test_start_date,
-                        help=hp_metadata["test_start_date"]["說明"] + f" (預設: {hp.test_start_date})")
-    parser.add_argument('--train_valid_split_rate', type=float, default=hp.train_valid_split_rate,
-                        help=hp_metadata["train_valid_split_rate"]["說明"] + f" (預設: {hp.train_valid_split_rate})")
-    parser.add_argument('--symbols', nargs='+', type=str, default=hp.symbols,
-                        help=hp_metadata["symbols"]["說明"] + f" (預設: {hp.symbols})")
-    parser.add_argument('--disable_train_single_stock', action='store_false', dest='train_single_stock',
-                        help=hp_metadata["train_single_stock"]["說明"] + f" (預設: {hp.train_single_stock})")
-    parser.add_argument('--initial_balance', type=float, default=hp.initial_balance,
-                        help=hp_metadata["initial_balance"]["說明"] + f" (預設: {hp.initial_balance})")
-    parser.add_argument('--leverage', type=float, default=hp.leverage,
-                        help=hp_metadata["leverage"]["說明"] + f" (預設: {hp.leverage})")
-    parser.add_argument('--model_path', type=str, default=hp.model_path,
-                        help="載入的模型路徑。")
-    parser.add_argument('--model_dir', type=str, default='./saved_models',
-                        help="訓練模式儲存最佳模型資料夾。 (預設: ./saved_models)")
-    parser.add_argument('--checkpoint_dir', type=str, default='saved_models/checkpoints/',
-                        help="訓練模式定期儲存模型資料夾。 (預設: saved_models/checkpoints/)")
-    parser.add_argument('--checkpoint_interval', type=str, default=hp.checkpoint_interval,
-                        help="每隔多少個劇集保存一次檢查點。 (預設: 50)")
-    parser.add_argument('--eval_num_episodes', type=int, default=1,
-                        help="評估模式下運行的回合數。 (預設: 1)")
-    parser.add_argument('--metric_for_best_model', type=str, default=hp.metric_for_best_model,
-                        choices=hp_metadata["metric_for_best_model"]["選項"],
-                        help=hp_metadata["metric_for_best_model"]["說明"] + f" (預設: {hp.metric_for_best_model})")
+    # dict → 跳過（CLI 不支援巢狀 dict）
+    if ftype is dict or origin is dict:
+        return
 
-    parser.add_argument('--enable_eval_on_train_set', action='store_true',
-                        help="在每個評估週期中，也在訓練集上運行評估。" + f" (預設: {hp.enable_eval_on_train_set})")
-    
-    # Early stopping
-    parser.add_argument('--disable_earlystop', action='store_false', dest='enable_earlystop',
-                        help=hp_metadata["enable_earlystop"]["說明"] + f" (預設: {hp.enable_earlystop})")
+    # bool
+    if ftype is bool:
+        parser.add_argument(arg_flag, type=_str_to_bool, default=default,
+                            dest=dest, metavar='BOOL', help=help_str)
+        return
 
-    args = parser.parse_args()
+    # Literal → str + choices
+    if origin is Literal:
+        choices = [str(a) for a in type_args]
+        parser.add_argument(arg_flag, type=str, default=default,
+                            dest=dest, choices=choices, help=help_str)
+        return
 
-    return args
+    # List[X] → nargs='+'
+    if origin is list:
+        elem_type = type_args[0] if type_args else str
+        parser.add_argument(arg_flag, nargs='+', type=elem_type,
+                            default=default, dest=dest, help=help_str)
+        return
+
+    # Tuple[X, ...] → nargs='+' （from_args 會轉回 tuple）
+    if origin is tuple:
+        elem_type = type_args[0] if (type_args and type_args[0] is not ...) else int
+        default_as_list = list(default) if default is not None else None
+        parser.add_argument(arg_flag, nargs='+', type=elem_type,
+                            default=default_as_list, dest=dest, help=help_str)
+        return
+
+    # Optional[str] / Optional[int] 等純量
+    actual_type = ftype if ftype is not type(None) else str
+    parser.add_argument(arg_flag, type=actual_type, default=default,
+                        dest=dest, help=help_str)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="RLHF Quant 量化交易系統。"
+                    " 參數格式：--{section}.{field}，例如 --trade.leverage 2.0",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+
+    for prefix, config_cls in SECTION_MAP:
+        type_hints = typing.get_type_hints(config_cls)
+        group = parser.add_argument_group(f"[{prefix}] {config_cls.__name__}")
+        for f in dataclasses.fields(config_cls):
+            _add_field_arg(group, prefix, f, type_hints)
+
+    return parser.parse_args()
+
 
 if __name__ == "__main__":
     args = parse_args()
-    print("解析的參數:")
-    for arg in vars(args):
-        print(f"  {arg}: {getattr(args, arg)}")
-    print(f"  window_sizes: {args.window_sizes}")
-    print(f"  normalize_method: {args.normalize_method}")
-    print(f"  slide_window: {args.slide_window}")
+    hp = Hyperparameters.from_args(args)
+    print(f"env_mode:        {hp.network.env_mode}")
+    print(f"trading_direction: {hp.trade.trading_direction}")
+    print(f"leverage_levels: {hp.trade.leverage_levels}")
+    print(f"m_target:        {hp.network.m_target}")
+    print(f"feedback_type:   {hp.feedback.feedback_type}")
+    print(f"mode:            {hp.run.mode}")

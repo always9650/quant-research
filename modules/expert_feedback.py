@@ -1,11 +1,71 @@
-import os 
-import json 
-from typing import Dict, Any, Optional
+import os
+import json
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import Dict, Any, Optional, List
 import pandas as pd
 import numpy as np
 from modules.params import Hyperparameters
 
-class ExpertFeedback:
+
+# ── AccountInfo ───────────────────────────────────────────────────────────────
+
+@dataclass
+class AccountInfo:
+    """強型別的帳戶資訊，取代原本的 loose dict。"""
+    cash: float
+    initial_balance: float
+    total_pnl: float
+    per_unit_pnl: float
+    is_complete_trade: bool
+    pnl_denominator: float
+    portfolio_history: List[float] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "AccountInfo":
+        return cls(
+            cash=d.get('cash', 0.0),
+            initial_balance=d.get('initial_balance', 1.0),
+            total_pnl=d.get('total_pnl', 0.0),
+            per_unit_pnl=d.get('per_unit_pnl', 0.0),
+            is_complete_trade=d.get('is_complete_trade', False),
+            pnl_denominator=d.get('pnl_denominator', 1.0),
+            portfolio_history=d.get('portfolio_history', []),
+        )
+
+
+# ── ExpertFeedbackBase ────────────────────────────────────────────────────────
+
+class ExpertFeedbackBase(ABC):
+    @abstractmethod
+    def calculate_reward(
+        self,
+        current_state,
+        action: int,
+        account_info,
+        previous_state=None,
+        previous_previous_state=None,
+    ) -> tuple:
+        """返回 (total_reward: float, detail_dict: dict)。"""
+        ...
+
+    @abstractmethod
+    def reset(self):
+        ...
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# KLineExpertFeedback（原 ExpertFeedback 邏輯，不改動）
+# ══════════════════════════════════════════════════════════════════════════════
+
+class KLineExpertFeedback(ExpertFeedbackBase):
+    """K 線型態 + 技術指標回饋。原 ExpertFeedback 邏輯，重命名保留。"""
+
+    def reset(self):
+        self.consecutive_holds = 0
+
+
+class ExpertFeedback(KLineExpertFeedback):
     """
     根據預設的專家策略規則計算強化學習模型的獎勵。
     這些規則基於 K 線型態學和技術分析機制。
@@ -352,6 +412,140 @@ class ExpertFeedback:
                     return 'evening_star'
 
         return None
+
+# ══════════════════════════════════════════════════════════════════════════════
+# RiskAdjustedFeedback
+# ══════════════════════════════════════════════════════════════════════════════
+
+class RiskAdjustedFeedback(ExpertFeedbackBase):
+    """
+    基於風險調整指標的回饋：rolling Sharpe + drawdown 懲罰。
+    reward = w1 * delta_rolling_sharpe(window=20) + w2 * (1 - current_drawdown_ratio)
+    前 20 步 portfolio history 不足 window，reward 設為 0。
+    """
+
+    SHARPE_WINDOW = 20
+    ANNUALIZE_FACTOR = 252 ** 0.5  # 日線
+
+    def __init__(self, hyperparameters: Hyperparameters):
+        self.hp = hyperparameters
+        self.w1 = hyperparameters.risk_sharpe_weight if hasattr(hyperparameters, 'risk_sharpe_weight') else 0.5
+        self.w2 = hyperparameters.risk_drawdown_weight if hasattr(hyperparameters, 'risk_drawdown_weight') else 0.5
+        self._portfolio_history: List[float] = []
+        self._prev_sharpe: float = 0.0
+        self._peak: float = 0.0
+
+    def reset(self):
+        self._portfolio_history = []
+        self._prev_sharpe = 0.0
+        self._peak = 0.0
+
+    def _rolling_sharpe(self, history: List[float]) -> float:
+        if len(history) < 2:
+            return 0.0
+        arr = np.array(history[-self.SHARPE_WINDOW:], dtype=np.float64)
+        rets = np.diff(arr) / np.where(arr[:-1] != 0, arr[:-1], 1e-8)
+        std = rets.std()
+        if std < 1e-8:
+            return 0.0
+        return float(rets.mean() / std * self.ANNUALIZE_FACTOR)
+
+    def calculate_reward(
+        self,
+        current_state,
+        action: int,
+        account_info,
+        previous_state=None,
+        previous_previous_state=None,
+    ) -> tuple:
+        # 接受 AccountInfo dataclass 或 dict
+        if isinstance(account_info, AccountInfo):
+            portfolio_history = list(account_info.portfolio_history)
+            current_value = account_info.cash + account_info.total_pnl
+        else:
+            portfolio_history = list(account_info.get('portfolio_history', []))
+            current_value = account_info.get('cash', 0.0) + account_info.get('total_pnl', 0.0)
+
+        if portfolio_history:
+            self._portfolio_history = portfolio_history
+        elif current_value > 0:
+            self._portfolio_history.append(current_value)
+
+        # 前 20 步不足 window
+        if len(self._portfolio_history) < self.SHARPE_WINDOW + 1:
+            return 0.0, {'risk_sharpe': 0.0, 'risk_drawdown': 0.0}
+
+        # delta rolling Sharpe
+        curr_sharpe = self._rolling_sharpe(self._portfolio_history)
+        delta_sharpe = curr_sharpe - self._prev_sharpe
+        self._prev_sharpe = curr_sharpe
+
+        # drawdown ratio
+        self._peak = max(self._peak, self._portfolio_history[-1])
+        if self._peak > 0:
+            drawdown_ratio = (self._peak - self._portfolio_history[-1]) / self._peak
+        else:
+            drawdown_ratio = 0.0
+        drawdown_reward = 1.0 - drawdown_ratio
+
+        reward = self.w1 * delta_sharpe + self.w2 * drawdown_reward
+        detail = {'risk_sharpe': float(self.w1 * delta_sharpe), 'risk_drawdown': float(self.w2 * drawdown_reward)}
+        return float(reward), detail
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CombinedFeedback
+# ══════════════════════════════════════════════════════════════════════════════
+
+class CombinedFeedback(ExpertFeedbackBase):
+    """
+    alpha * kline_reward + (1-alpha) * risk_reward
+    """
+
+    def __init__(self, hyperparameters: Hyperparameters):
+        self.alpha = hyperparameters.combined_alpha if hasattr(hyperparameters, 'combined_alpha') else 0.5
+        self._kline = ExpertFeedback(hyperparameters)
+        self._risk = RiskAdjustedFeedback(hyperparameters)
+
+    def reset(self):
+        self._kline.reset()
+        self._risk.reset()
+
+    def calculate_reward(
+        self,
+        current_state,
+        action: int,
+        account_info,
+        previous_state=None,
+        previous_previous_state=None,
+    ) -> tuple:
+        kline_r, kline_detail = self._kline.calculate_reward(
+            current_state, action, account_info, previous_state, previous_previous_state
+        )
+        risk_r, risk_detail = self._risk.calculate_reward(
+            current_state, action, account_info, previous_state, previous_previous_state
+        )
+        total = self.alpha * kline_r + (1.0 - self.alpha) * risk_r
+        detail = {**kline_detail, **risk_detail, 'combined_total': float(total)}
+        return float(total), detail
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Factory
+# ══════════════════════════════════════════════════════════════════════════════
+
+def make_expert_feedback(hp: Hyperparameters) -> ExpertFeedbackBase:
+    """
+    根據 hp.feedback.feedback_type 建立對應的 ExpertFeedback 實例。
+    feedback_type: "kline" | "risk_adjusted" | "combined"
+    """
+    feedback_type = getattr(hp, 'feedback_type', 'kline')
+    if feedback_type == 'risk_adjusted':
+        return RiskAdjustedFeedback(hp)
+    if feedback_type == 'combined':
+        return CombinedFeedback(hp)
+    return ExpertFeedback(hp)
+
 
 # 範例使用
 if __name__ == "__main__":
