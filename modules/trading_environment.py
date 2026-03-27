@@ -32,7 +32,7 @@ class BaseTradingEnv(gym.Env):
 
     def __init__(
         self,
-        account_module,
+        account,
         broker_module,
         expert_feedback_module,
         total_feature_dim: int,
@@ -52,7 +52,7 @@ class BaseTradingEnv(gym.Env):
     ):
         super().__init__()
         self.render_mode = render_mode
-        self.account_module = account_module
+        self.account = account
         self.broker_module = broker_module
         self.expert_feedback_module = expert_feedback_module
         self.total_feature_dim = total_feature_dim
@@ -169,7 +169,7 @@ class BaseTradingEnv(gym.Env):
         self.current_step = self.slide_window
 
         # 重置帳戶與日誌
-        self.account_module.reset()
+        self.account.reset()
         self.done = False
         self.trade_log = []
         self.portfolio_value_history = []
@@ -189,23 +189,25 @@ class BaseTradingEnv(gym.Env):
         prev_state = self.current_data.iloc[self.current_step - 1] if self.current_step > 0 else None
         prev_prev_state = self.current_data.iloc[self.current_step - 2] if self.current_step > 1 else None
 
-        prev_realized_pnl = self.account_module.realized_pnl
-        prev_position = self.account_module.current_position
+        prev_realized_pnl = self.account.realized_pnl
+        prev_position = self.account.current_position
 
         # 從 action 陣列解析 action_idx
         action_idx, leverage_idx = self._parse_action(action)
+        leverage = float(self.leverage_levels[leverage_idx])
 
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute_trade(
             action_idx=action_idx,
             current_price=current_state['Close'],
             current_step=self.current_step,
+            leverage=leverage,
         )
 
-        current_account_state = self.account_module.get_current_account_state(current_state['Close'])
-        current_position = self.account_module.current_position
+        current_account_state = self.account.get_current_account_state(current_state['Close'])
+        current_position = self.account.current_position
 
-        step_realized_pnl = self.account_module.realized_pnl - prev_realized_pnl
+        step_realized_pnl = self.account.realized_pnl - prev_realized_pnl
         is_complete_trade = (prev_position != 0 and current_position == 0)
         per_unit_pnl = step_realized_pnl / abs(prev_position) if is_complete_trade and prev_position != 0 else 0.0
 
@@ -213,8 +215,8 @@ class BaseTradingEnv(gym.Env):
         pnl_denominator = self._calc_pnl_denominator(current_state)
 
         account_info = {
-            'cash': self.account_module.current_cash,
-            'initial_balance': self.account_module.initial_cash,
+            'cash': self.account.current_cash,
+            'initial_balance': self.account.initial_cash,
             'total_pnl': current_account_state['total_pnl'],
             'per_unit_pnl': per_unit_pnl,
             'is_complete_trade': is_complete_trade,
@@ -233,7 +235,7 @@ class BaseTradingEnv(gym.Env):
             )
 
         self.current_step += 1
-        terminated = self.account_module.is_bankrupt(current_state['Close'])
+        terminated = self.account.is_bankrupt(current_state['Close'])
         truncated = self.current_step >= len(self.current_data)
         self.done = terminated or truncated
 
@@ -248,7 +250,7 @@ class BaseTradingEnv(gym.Env):
             "trade_success": trade_success,
             "trade_amount": trade_amount,
             "action_type": action_type,
-            "total_assets": self.account_module.calculate_portfolio_value(current_state['Close']),
+            "total_assets": self.account.calculate_portfolio_value(current_state['Close']),
             "valid_actions": self.get_valid_actions(),
             "expert_rewards": expert_rewards,
         }
@@ -304,7 +306,7 @@ class BaseTradingEnv(gym.Env):
     # ── Action mask ───────────────────────────────────────────────────────────
 
     def get_valid_actions(self) -> List[int]:
-        pos = self.account_module.current_position
+        pos = self.account.current_position
         valid = [self.hold]
         td = self.trading_direction
 
@@ -554,7 +556,7 @@ class MultiTargetEnv(BaseTradingEnv):
         self.current_step = self.slide_window
 
         # 重置帳戶
-        self.account_module.reset()
+        self.account.reset()
         self.done = False
         self.trade_log = []
         self.portfolio_value_history = []
@@ -600,8 +602,8 @@ class MultiTargetEnv(BaseTradingEnv):
         # 注意：實際使用時需確認 npy 資料包含 Close 欄，此處以最後特徵欄位近似
         current_price = float(self._npy_array[curr_sym_idx, npy_step, -1])
 
-        prev_position = self.account_module.current_position
-        prev_realized_pnl = self.account_module.realized_pnl
+        prev_position = self.account.current_position
+        prev_realized_pnl = self.account.realized_pnl
 
         trade_success, trade_amount, actual_action_type = self._execute_multi_action(
             action_idx=action_idx,
@@ -614,11 +616,11 @@ class MultiTargetEnv(BaseTradingEnv):
         self.prev_symbol = current_symbol
         self.current_step += 1
 
-        terminated = self.account_module.is_bankrupt(current_price)
+        terminated = self.account.is_bankrupt(current_price)
         truncated = self.current_step >= self._npy_array.shape[1]
         self.done = terminated or truncated
 
-        portfolio_value = self.account_module.calculate_portfolio_value(current_price)
+        portfolio_value = self.account.calculate_portfolio_value(current_price)
         self.portfolio_value_history.append(portfolio_value)
 
         obs = self._get_multi_observation()
@@ -661,7 +663,7 @@ class MultiTargetEnv(BaseTradingEnv):
         """根據 env_mode 執行多標的物交易邏輯。"""
         mode = self.env_mode
         broker = self.broker_module
-        account = self.account_module
+        account = self.account
 
         if mode == 'multi_long':
             if same_target:
@@ -673,14 +675,12 @@ class MultiTargetEnv(BaseTradingEnv):
             return ok, amt, at
 
         elif mode == 'multi_long_leverage':
-            leverage = self.leverage_levels[leverage_idx]
+            leverage = float(self.leverage_levels[leverage_idx])
+            self.account.leverage = leverage
             if same_target:
-                # 調整槓桿（透過 account 直接修改，後續交易生效）
-                self.account_module.leverage = float(leverage)
                 return True, 0.0, self.hold
             if account.current_position != 0:
                 broker._execute_close_long(current_price)
-            self.account_module.leverage = float(leverage)
             ok, amt, at = broker._execute_open_long(current_price)
             return ok, amt, at
 
@@ -698,16 +698,15 @@ class MultiTargetEnv(BaseTradingEnv):
                 return broker._execute_open_short(current_price)
 
         elif mode == 'multi_longShort_leverage':
-            leverage = self.leverage_levels[leverage_idx]
+            leverage = float(self.leverage_levels[leverage_idx])
+            self.account.leverage = leverage
             if action_idx == self.hold:
-                self.account_module.leverage = float(leverage)
                 return True, 0.0, self.hold
             if not same_target and account.current_position != 0:
                 if account.current_position > 0:
                     broker._execute_close_long(current_price)
                 else:
                     broker._execute_close_short(current_price)
-            self.account_module.leverage = float(leverage)
             if action_idx == self.buy:
                 return broker._execute_open_long(current_price)
             else:
@@ -720,7 +719,7 @@ class MultiTargetEnv(BaseTradingEnv):
     def action_masks(self) -> List[bool]:
         mode = self.env_mode
         m = self.m_target
-        pos = self.account_module.current_position
+        pos = self.account.current_position
 
         if mode in ('multi_long', 'multi_long_leverage'):
             # PPO 模式：全 True（此方法不應被呼叫，但做安全返回）

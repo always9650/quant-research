@@ -180,8 +180,10 @@ class Broker:
         action_idx: int,
         current_price: Union[float, np.ndarray],
         current_step: int,
+        leverage: float = 1.0,
     ) -> Tuple[bool, float, int]:
         """根據動作索引執行交易，返回 (success, amount, actual_action_type)。"""
+        self.account.leverage = leverage
         self.current_step = current_step
 
         # TradingRules 驗證：確定交易類型並檢查是否允許
