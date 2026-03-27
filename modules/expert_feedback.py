@@ -172,21 +172,27 @@ class ExpertFeedback(ExpertFeedbackBase):
                         reward -= doji_penalty_value
         return reward * self.hyperparameters.expert_reward_weight_candlestick_pattern
 
+    def _calc_pnl_denominator(self, current_state: pd.Series, account_info: Dict[str, Any]) -> float:
+        """計算 PnL 標準化分母。原屬 BaseTradingEnv，移至此處集中 reward 相關邏輯。"""
+        method = getattr(self.hyperparameters, 'trade_profit_factor_method', 'open_price')
+        if method == 'open_price':
+            return max(current_state.get('Open', 1.0) * 0.20, 1.0)
+        if method == 'volatility':
+            hl_window = account_info.get('hl_window')
+            if hl_window is not None and not hl_window.empty:
+                return max(hl_window.max(), 1.0)
+        return 1.0
+
     def _evaluate_trade_profit_factor(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                      previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:
-        reward = 0.0
-        if 'per_unit_pnl' in account_info and 'pnl_denominator' in account_info:
-            per_unit_pnl = account_info['per_unit_pnl']
-            pnl_denominator = account_info['pnl_denominator']
-
-            # 只有在有已實現損益時才計算獎勵
-            if per_unit_pnl != 0 and pnl_denominator > 0:
-                # 標準化損益
-                normalized_pnl = per_unit_pnl / pnl_denominator
-                tanh_pnl = np.tanh(normalized_pnl)
-
-                reward += tanh_pnl
-        return reward * self.hyperparameters.expert_reward_weight_profit_factor
+        per_unit_pnl = account_info.get('per_unit_pnl', 0.0)
+        if per_unit_pnl == 0:
+            return 0.0
+        pnl_denominator = self._calc_pnl_denominator(current_state, account_info)
+        if pnl_denominator <= 0:
+            return 0.0
+        normalized_pnl = per_unit_pnl / pnl_denominator
+        return np.tanh(normalized_pnl) * self.hyperparameters.expert_reward_weight_profit_factor
 
     def _evaluate_hold_incentive(self, rule: Dict[str, Any], current_state: pd.Series, action: int, account_info: Dict[str, Any],
                                  previous_state: Optional[pd.Series] = None, previous_previous_state: Optional[pd.Series] = None) -> float:

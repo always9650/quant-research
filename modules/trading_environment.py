@@ -9,7 +9,6 @@ MultiTargetEnv   — multi_long / multi_longShort / multi_long_leverage / multi_
   USDT_Env           = SingleTargetEnv  (crypto_forex, npy)
 """
 
-import os
 import random
 import numpy as np
 import pandas as pd
@@ -19,14 +18,20 @@ import gymnasium as gym
 from gymnasium import spaces
 
 
+# log 寫入 trade_log 的欄位子集（不含 expert_rewards 細項）
+_LOG_KEYS = (
+    "step", "Date", "predict_action", "reward",
+    "action_type", "trade_success", "trade_amount",
+    "current_cash", "current_position", "current_price",
+)
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # BaseTradingEnv
 # ══════════════════════════════════════════════════════════════════════════════
 
 class BaseTradingEnv(gym.Env):
     """共用邏輯：_select_data, obs_buffer 優化, save_result, reset skeleton。"""
-
-    Date, Open, High, Low, Close, other = range(6)   # 欄位索引常數（legacy）
 
     _PRICE_COLS = ['Date', 'Open', 'High', 'Low', 'Close']
 
@@ -118,13 +123,19 @@ class BaseTradingEnv(gym.Env):
 
     # ── 觀測生成（numpy buffer 優化）─────────────────────────────────────────
 
-    def _build_feature_array(self, df: pd.DataFrame) -> np.ndarray:
-        """DataFrame → numpy feature array（排除 OHLC/Date）。"""
-        cols_to_drop = [c for c in self._PRICE_COLS if c in df.columns]
+    def _apply_drop_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """移除 drop_column 中存在於 df 的欄位。"""
         if self.drop_column:
-            extra = [c for c in self.drop_column if c in df.columns]
-            cols_to_drop.extend(extra)
-        return df.drop(columns=cols_to_drop).to_numpy(dtype=np.float32)
+            cols = [c for c in self.drop_column if c in df.columns]
+            df = df.drop(columns=cols)
+        return df
+
+    def _build_feature_array(self, df: pd.DataFrame) -> np.ndarray:
+        """DataFrame → numpy feature array（排除 OHLC/Date 及 drop_column）。"""
+        price_cols = [c for c in self._PRICE_COLS if c in df.columns]
+        df = df.drop(columns=price_cols)
+        df = self._apply_drop_columns(df)
+        return df.to_numpy(dtype=np.float32)
 
     def _initialize_obs_buffer(self):
         """reset() 時預分配 obs_buffer 並填充前 slide_window 步。"""
@@ -211,8 +222,13 @@ class BaseTradingEnv(gym.Env):
         is_complete_trade = (prev_position != 0 and current_position == 0)
         per_unit_pnl = step_realized_pnl / abs(prev_position) if is_complete_trade and prev_position != 0 else 0.0
 
-        # pnl 分母
-        pnl_denominator = self._calc_pnl_denominator(current_state)
+        # hl_window 供 ExpertFeedback 計算 volatility method 的 pnl_denominator
+        vol_window = getattr(self.hp, 'profit_factor_volatility_window', 60)
+        start = max(0, self.current_step - vol_window)
+        hl_window = (
+            self.current_data.iloc[start:self.current_step]['High'] -
+            self.current_data.iloc[start:self.current_step]['Low']
+        )
 
         account_info = {
             'cash': self.account.current_cash,
@@ -220,7 +236,7 @@ class BaseTradingEnv(gym.Env):
             'total_pnl': current_account_state['total_pnl'],
             'per_unit_pnl': per_unit_pnl,
             'is_complete_trade': is_complete_trade,
-            'pnl_denominator': pnl_denominator,
+            'hl_window': hl_window,
             'portfolio_history': self.portfolio_value_history,
         }
 
@@ -240,22 +256,11 @@ class BaseTradingEnv(gym.Env):
         self.done = terminated or truncated
 
         new_obs = self._get_observation().copy()
+        total_assets = self.account.calculate_portfolio_value(current_state['Close'])
+        self.portfolio_value_history.append(total_assets)
 
-        info = {
-            "current_step": self.current_step,
-            "date": current_state['Date'],
-            "current_cash": current_account_state['cash'],
-            "total_pnl": current_account_state['total_pnl'],
-            "position": current_account_state['position'],
-            "trade_success": trade_success,
-            "trade_amount": trade_amount,
-            "action_type": action_type,
-            "total_assets": self.account.calculate_portfolio_value(current_state['Close']),
-            "valid_actions": self.get_valid_actions(),
-            "expert_rewards": expert_rewards,
-        }
-
-        log_entry = {
+        # 統一建構 step_data；log 取 _LOG_KEYS 子集，info 取全部
+        step_data = {
             "step": self.current_step,
             "Date": current_state['Date'],
             "predict_action": action_idx,
@@ -266,11 +271,14 @@ class BaseTradingEnv(gym.Env):
             "current_cash": current_account_state['cash'],
             "current_position": current_account_state['position'],
             "current_price": current_state['Close'],
+            "total_pnl": current_account_state['total_pnl'],
+            "total_assets": total_assets,
         }
-        if self.hp.enable_log_expert_rewards:
-            log_entry.update(expert_rewards)
-        self.trade_log.append(log_entry)
-        self.portfolio_value_history.append(info["total_assets"])
+        self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+
+        info = {**step_data, "expert_rewards": expert_rewards}
+        if self.mode == 'evaluate':
+            info["valid_actions"] = self.get_valid_actions()
 
         if self.done:
             if self.hp.mode == 'evaluate':
@@ -288,20 +296,6 @@ class BaseTradingEnv(gym.Env):
         if hasattr(action, '__len__'):
             return int(action[0]), 0
         return int(action), 0
-
-    def _calc_pnl_denominator(self, current_state) -> float:
-        method = getattr(self.hp, 'trade_profit_factor_method', 'open_price')
-        if method == 'open_price':
-            return max(current_state['Open'] * 0.20, 1.0)
-        if method == 'volatility':
-            window = getattr(self.hp, 'profit_factor_volatility_window', 60)
-            start = max(0, self.current_step - window)
-            if start < self.current_step:
-                price_diff = self.current_data.iloc[start:self.current_step]['High'] - \
-                             self.current_data.iloc[start:self.current_step]['Low']
-                if not price_diff.empty:
-                    return max(price_diff.max(), 1.0)
-        return 1.0
 
     # ── Action mask ───────────────────────────────────────────────────────────
 
@@ -327,8 +321,6 @@ class BaseTradingEnv(gym.Env):
 
     def action_masks(self) -> List[bool]:
         valid = self.get_valid_actions()
-        n = int(np.prod(self.action_space.nvec)) if hasattr(self.action_space, 'nvec') else self.action_space.n
-        # For MultiDiscrete, build flat mask
         return self._build_flat_mask(valid)
 
     def _build_flat_mask(self, valid_actions: List[int]) -> List[bool]:
@@ -426,10 +418,7 @@ class SingleTargetEnv(BaseTradingEnv):
                 df = self.data_processor.process(self.datas[symbol])
                 self._processed_data_cache[symbol] = df
 
-        if self.drop_column:
-            cols = [c for c in self.drop_column if c in df.columns]
-            df = df.drop(columns=cols)
-        return df, symbol
+        return self._apply_drop_columns(df), symbol
 
     def _select_crypto_forex(self, symbol: str) -> Tuple[pd.DataFrame, str]:
         """crypto_forex：直接讀取（事先 processing），valid 模式隨機切段。"""
@@ -445,10 +434,7 @@ class SingleTargetEnv(BaseTradingEnv):
             start = np.random.randint(0, max_start + 1)
             df = df.iloc[start:start + seg].reset_index(drop=True)
 
-        if self.drop_column:
-            cols = [c for c in self.drop_column if c in df.columns]
-            df = df.drop(columns=cols)
-        return df, symbol
+        return self._apply_drop_columns(df), symbol
 
     # ── action 解析 ──────────────────────────────────────────────────────────
 
@@ -469,14 +455,12 @@ class MultiTargetEnv(BaseTradingEnv):
     每步 _get_observation() 重新打亂順序，防止 overfitting。
     使用單一 AccountManager（一次只持有一個標的的倉位）。
 
-    資料來源：
-      asset_type = "tw_stock"    → Datas/tw_stocks.npy + Datas/tw_stocks_symbols.txt
-      asset_type = "crypto_forex" → Datas/crypto_forex.npy + Datas/crypto_forex_symbols.txt
+    npy_array 與 symbols 由外部（make_env.py via DataLoader）傳入，
+    環境內不執行任何 I/O。
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, npy_array: np.ndarray, symbols: List[str], **kwargs):
         super().__init__(*args, **kwargs)
-        hp = self.hp
         m = self.m_target
         n_lev = len(self.leverage_levels)
         mode = self.env_mode
@@ -500,45 +484,20 @@ class MultiTargetEnv(BaseTradingEnv):
             dtype=np.float32,
         )
 
-        # 載入 npy（一次性）
-        self._load_npy_data()
-
-        # per-episode 狀態
-        self.episode_symbols: List[str] = []
-        self.episode_indices: List[int] = []
-        self.current_order: List[str] = []
-        self.prev_symbol: Optional[str] = None
-
-    def _load_npy_data(self):
-        """__init__ 一次性載入整個 .npy，之後只做 indexing。"""
-        hp = self.hp
-        asset_type = getattr(hp.trade, 'asset_type', 'tw_stock') if hasattr(hp, 'trade') else 'tw_stock'
-        datapath = getattr(hp.data, 'datapath', 'Datas/') if hasattr(hp, 'data') else 'Datas/'
-
-        if asset_type == 'tw_stock':
-            npy_path = os.path.join(datapath, 'tw_stocks.npy')
-            sym_path = os.path.join(datapath, 'tw_stocks_symbols.txt')
-        else:
-            npy_path = os.path.join(datapath, 'crypto_forex.npy')
-            sym_path = os.path.join(datapath, 'crypto_forex_symbols.txt')
-
-        if not os.path.exists(npy_path):
-            raise FileNotFoundError(
-                f"MultiTargetEnv 需要預先處理好的 .npy 檔案，"
-                f"但找不到 {npy_path}。請先執行資料前處理。"
-            )
-        if not os.path.exists(sym_path):
-            raise FileNotFoundError(f"找不到 symbol 列表檔 {sym_path}。")
-
-        self._npy_array = np.load(npy_path).astype(np.float32)   # (N, T, F)
-        self.all_symbols = open(sym_path).read().splitlines()
-        self.symbol_to_idx = {s: i for i, s in enumerate(self.all_symbols)}
+        self._npy_array = npy_array.astype(np.float32)   # (N, T, F)
+        self.all_symbols = symbols
+        self.symbol_to_idx = {s: i for i, s in enumerate(symbols)}
 
         if len(self.all_symbols) < self.m_target:
             raise ValueError(
                 f"npy 中只有 {len(self.all_symbols)} 支標的，"
                 f"但 m_target={self.m_target}。"
             )
+
+        self.episode_symbols: List[str] = []
+        self.episode_indices: List[int] = []
+        self.current_order: List[str] = []
+        self.prev_symbol: Optional[str] = None
 
     # ── reset / obs ───────────────────────────────────────────────────────────
 
@@ -550,9 +509,6 @@ class MultiTargetEnv(BaseTradingEnv):
         self.episode_indices = [self.symbol_to_idx[s] for s in self.episode_symbols]
         self.current_order = []
         self.prev_symbol = None
-
-        # 起始 current_step（從 slide_window 開始）
-        max_len = self._npy_array.shape[1]
         self.current_step = self.slide_window
 
         # 重置帳戶
@@ -595,15 +551,8 @@ class MultiTargetEnv(BaseTradingEnv):
         else:
             same_target = False
 
-        # 取得當前價格
-        npy_step = self.current_step
         curr_sym_idx = self.symbol_to_idx[current_symbol]
-        # npy_array shape: (N, T_total, F); 第 F-1 欄為 Close（需與資料對齊，此處取最後欄位作為 proxy）
-        # 注意：實際使用時需確認 npy 資料包含 Close 欄，此處以最後特徵欄位近似
-        current_price = float(self._npy_array[curr_sym_idx, npy_step, -1])
-
-        prev_position = self.account.current_position
-        prev_realized_pnl = self.account.realized_pnl
+        current_price = float(self._npy_array[curr_sym_idx, self.current_step, -1])
 
         trade_success, trade_amount, actual_action_type = self._execute_multi_action(
             action_idx=action_idx,
@@ -661,58 +610,28 @@ class MultiTargetEnv(BaseTradingEnv):
         same_target: bool, leverage_idx: int
     ) -> Tuple[bool, float, int]:
         """根據 env_mode 執行多標的物交易邏輯。"""
-        mode = self.env_mode
+        if 'leverage' in self.env_mode:
+            self.account.leverage = float(self.leverage_levels[leverage_idx])
+
         broker = self.broker_module
-        account = self.account
+        is_long_short = 'longShort' in self.env_mode
 
-        if mode == 'multi_long':
+        if not is_long_short:
             if same_target:
                 return True, 0.0, self.hold
-            # 切換標的：先平舊倉，再開新倉
-            if account.current_position != 0:
+            if self.account.current_position != 0:
                 broker._execute_close_long(current_price)
-            ok, amt, at = broker._execute_open_long(current_price)
-            return ok, amt, at
+            return broker._execute_open_long(current_price)
 
-        elif mode == 'multi_long_leverage':
-            leverage = float(self.leverage_levels[leverage_idx])
-            self.account.leverage = leverage
-            if same_target:
-                return True, 0.0, self.hold
-            if account.current_position != 0:
-                broker._execute_close_long(current_price)
-            ok, amt, at = broker._execute_open_long(current_price)
-            return ok, amt, at
-
-        elif mode == 'multi_longShort':
-            if action_idx == self.hold:
-                return True, 0.0, self.hold
-            if not same_target and account.current_position != 0:
-                if account.current_position > 0:
-                    broker._execute_close_long(current_price)
-                else:
-                    broker._execute_close_short(current_price)
-            if action_idx == self.buy:
-                return broker._execute_open_long(current_price)
-            else:
-                return broker._execute_open_short(current_price)
-
-        elif mode == 'multi_longShort_leverage':
-            leverage = float(self.leverage_levels[leverage_idx])
-            self.account.leverage = leverage
-            if action_idx == self.hold:
-                return True, 0.0, self.hold
-            if not same_target and account.current_position != 0:
-                if account.current_position > 0:
-                    broker._execute_close_long(current_price)
-                else:
-                    broker._execute_close_short(current_price)
-            if action_idx == self.buy:
-                return broker._execute_open_long(current_price)
-            else:
-                return broker._execute_open_short(current_price)
-
-        return True, 0.0, self.hold
+        if action_idx == self.hold:
+            return True, 0.0, self.hold
+        if not same_target and self.account.current_position != 0:
+            close_fn = (broker._execute_close_long if self.account.current_position > 0
+                        else broker._execute_close_short)
+            close_fn(current_price)
+        if action_idx == self.buy:
+            return broker._execute_open_long(current_price)
+        return broker._execute_open_short(current_price)
 
     # ── action masks（multi 系列）────────────────────────────────────────────
 
