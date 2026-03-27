@@ -30,24 +30,6 @@ class PositionSizer:
         return max(min_trade_size, amount)
 
 
-# ── OrderValidator ────────────────────────────────────────────────────────────
-
-class OrderValidator:
-    """驗證交易是否符合 TradingRules 約束。"""
-
-    @staticmethod
-    def validate(
-        action: str,
-        current_datetime,
-        trading_rules: TradingRules,
-        entry_datetime=None,
-    ) -> bool:
-        """action: 'buy' | 'sell' | 'hold'。"""
-        if action == "hold":
-            return True
-        return trading_rules.is_trade_allowed(action, current_datetime, entry_datetime)
-
-
 # ── Broker ────────────────────────────────────────────────────────────────────
 
 class Broker:
@@ -83,11 +65,18 @@ class Broker:
         self.Hold = Hold
         self.Fail = Fail
         self.Success = Success
+        self._entry_datetime = None  # 記錄開倉時間，用於 day/overnight 規則驗證
 
     def set_datetime_series(self, datetime_series: pd.Series):
         self.datetime_series = datetime_series
 
     # ── 工具 ──────────────────────────────────────────────────────────────────
+
+    def _get_current_datetime(self):
+        try:
+            return self.datetime_series[self.current_step]
+        except (IndexError, KeyError, TypeError):
+            return None
 
     def _log(self, msg: str):
         if self.verbose:
@@ -122,6 +111,8 @@ class Broker:
         if not self._check_min_size(amount, "開多"):
             return False, 0.0, self.Hold
         ok = self.account.execute_buy_order(amount, current_price)
+        if ok:
+            self._entry_datetime = self._get_current_datetime()
         self._log(f"[{self.datetime_series[self.current_step]}] 開多 {amount:.4f} {'成功' if ok else '失敗'}")
         return ok, amount, self.Buy
 
@@ -131,6 +122,8 @@ class Broker:
             return False, 0.0, self.Hold
         amount = self.account.current_position
         ok = self.account.execute_sell_order(amount, current_price)
+        if ok:
+            self._entry_datetime = None
         self._log(f"[{self.datetime_series[self.current_step]}] 平多 {amount:.4f} {'成功' if ok else '失敗'}")
         return ok, amount, self.Sell
 
@@ -142,6 +135,8 @@ class Broker:
         if not self._check_min_size(amount, "開空"):
             return False, 0.0, self.Hold
         ok = self.account.execute_short_sell_order(amount, current_price)
+        if ok:
+            self._entry_datetime = self._get_current_datetime()
         self._log(f"[{self.datetime_series[self.current_step]}] 開空 {amount:.4f} {'成功' if ok else '失敗'}")
         return ok, amount, self.Sell
 
@@ -151,6 +146,8 @@ class Broker:
             return False, 0.0, self.Hold
         amount = abs(self.account.current_position)
         ok = self.account.execute_cover_short_order(amount, current_price)
+        if ok:
+            self._entry_datetime = None
         self._log(f"[{self.datetime_series[self.current_step]}] 平空 {amount:.4f} {'成功' if ok else '失敗'}")
         return ok, amount, self.Buy
 
@@ -186,6 +183,31 @@ class Broker:
     ) -> Tuple[bool, float, int]:
         """根據動作索引執行交易，返回 (success, amount, actual_action_type)。"""
         self.current_step = current_step
+
+        # TradingRules 驗證：確定交易類型並檢查是否允許
+        current_dt = self._get_current_datetime()
+        if action_idx != self.Hold and current_dt is not None:
+            hp = self.hyperparameters
+            pos = self.account.current_position
+            is_closing = (
+                (hp.complete_trade_type == 'buy_then_sell' and action_idx == self.Sell and pos > 0) or
+                (hp.complete_trade_type != 'buy_then_sell' and (
+                    (action_idx == self.Buy and pos < 0) or
+                    (action_idx == self.Sell and pos > 0)
+                ))
+            )
+            if is_closing and self._entry_datetime is not None:
+                has_date = hasattr(current_dt, 'date') and hasattr(self._entry_datetime, 'date')
+                trade_type = 'day_trade' if (has_date and current_dt.date() == self._entry_datetime.date()) else 'overnight_trade'
+            elif is_closing:
+                trade_type = 'overnight_trade'
+            else:
+                trade_type = 'buy' if action_idx == self.Buy else 'sell'
+
+            if not self.trading_rules.is_trade_allowed(trade_type, current_dt, self._entry_datetime):
+                self._log(f"[{current_dt}] 交易被 TradingRules 拒絕（{trade_type}）。")
+                return False, 0.0, self.Hold
+
         if action_idx == self.Buy:
             return self._handle_buy_action(current_price)
         elif action_idx == self.Sell:

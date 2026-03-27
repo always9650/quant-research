@@ -1,37 +1,10 @@
 import os
 import json
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List
 import pandas as pd
 import numpy as np
 from modules.params import Hyperparameters
-
-
-# ── AccountInfo ───────────────────────────────────────────────────────────────
-
-@dataclass
-class AccountInfo:
-    """強型別的帳戶資訊，取代原本的 loose dict。"""
-    cash: float
-    initial_balance: float
-    total_pnl: float
-    per_unit_pnl: float
-    is_complete_trade: bool
-    pnl_denominator: float
-    portfolio_history: List[float] = field(default_factory=list)
-
-    @classmethod
-    def from_dict(cls, d: dict) -> "AccountInfo":
-        return cls(
-            cash=d.get('cash', 0.0),
-            initial_balance=d.get('initial_balance', 1.0),
-            total_pnl=d.get('total_pnl', 0.0),
-            per_unit_pnl=d.get('per_unit_pnl', 0.0),
-            is_complete_trade=d.get('is_complete_trade', False),
-            pnl_denominator=d.get('pnl_denominator', 1.0),
-            portfolio_history=d.get('portfolio_history', []),
-        )
 
 
 # ── ExpertFeedbackBase ────────────────────────────────────────────────────────
@@ -54,18 +27,7 @@ class ExpertFeedbackBase(ABC):
         ...
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# KLineExpertFeedback（原 ExpertFeedback 邏輯，不改動）
-# ══════════════════════════════════════════════════════════════════════════════
-
-class KLineExpertFeedback(ExpertFeedbackBase):
-    """K 線型態 + 技術指標回饋。原 ExpertFeedback 邏輯，重命名保留。"""
-
-    def reset(self):
-        self.consecutive_holds = 0
-
-
-class ExpertFeedback(KLineExpertFeedback):
+class ExpertFeedback(ExpertFeedbackBase):
     """
     根據預設的專家策略規則計算強化學習模型的獎勵。
     這些規則基於 K 線型態學和技術分析機制。
@@ -117,6 +79,9 @@ class ExpertFeedback(KLineExpertFeedback):
             'hold_incentive': self._evaluate_hold_incentive,
             'complete_trade_incentive': self._evaluate_complete_trade_incentive
         }
+
+    def reset(self):
+        self.consecutive_holds = 0
 
     def _config_from_hyperparameters(self):
         
@@ -454,17 +419,12 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self,
         current_state,
         action: int,
-        account_info,
+        account_info: Dict[str, Any],
         previous_state=None,
         previous_previous_state=None,
     ) -> tuple:
-        # 接受 AccountInfo dataclass 或 dict
-        if isinstance(account_info, AccountInfo):
-            portfolio_history = list(account_info.portfolio_history)
-            current_value = account_info.cash + account_info.total_pnl
-        else:
-            portfolio_history = list(account_info.get('portfolio_history', []))
-            current_value = account_info.get('cash', 0.0) + account_info.get('total_pnl', 0.0)
+        portfolio_history = list(account_info.get('portfolio_history', []))
+        current_value = account_info.get('cash', 0.0) + account_info.get('total_pnl', 0.0)
 
         if portfolio_history:
             self._portfolio_history = portfolio_history

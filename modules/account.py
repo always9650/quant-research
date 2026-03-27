@@ -139,12 +139,6 @@ class AccountManager:
         self.initial_portfolio_value = self.initial_cash
         self._pos = PositionState()
 
-    # ── 屬性代理（確保直接存取 current_position / realized_pnl 與內部一致）──
-
-    @property
-    def _position_state(self) -> PositionState:
-        return self._pos
-
     def reset(self):
         self.current_cash = self.initial_cash
         self.current_position = 0.0
@@ -184,9 +178,6 @@ class AccountManager:
         return MarginEngine.margin_requirement(
             self._pos.current_position, current_price, self.margin_ratio
         )
-
-    def _check_margin_call(self, current_price: float) -> bool:
-        return self.is_bankrupt(current_price)
 
     def update_account(self, pnl: float):
         self.current_cash += pnl

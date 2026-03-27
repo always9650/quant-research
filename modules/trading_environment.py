@@ -34,7 +34,6 @@ class BaseTradingEnv(gym.Env):
         self,
         account_module,
         broker_module,
-        trading_rules_module,
         expert_feedback_module,
         total_feature_dim: int,
         buy: int,
@@ -55,7 +54,6 @@ class BaseTradingEnv(gym.Env):
         self.render_mode = render_mode
         self.account_module = account_module
         self.broker_module = broker_module
-        self.trading_rules_module = trading_rules_module
         self.expert_feedback_module = expert_feedback_module
         self.total_feature_dim = total_feature_dim
         self.slide_window = slide_window

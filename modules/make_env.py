@@ -66,7 +66,6 @@ def make_env(
         env = EnvClass(
             account_module=env_account,
             broker_module=env_broker,
-            trading_rules_module=env_trading_rules,
             expert_feedback_module=env_expert_feedback,
             total_feature_dim=total_feature_dim,
             initial_balance=hp.initial_balance,

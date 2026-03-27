@@ -19,6 +19,81 @@ from modules.callback import build_callbacks
 from sb3_contrib.common.maskable.evaluation import evaluate_policy
 
 
+def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None, verbose: int = 0):
+    """依 hp 選擇正確的 policy 與 extractor，建立 MaskablePPO/PPO 模型。"""
+    _PPO_MODES = {'multi_long', 'multi_long_leverage'}
+    env_mode = hp.env_mode
+    is_multi = env_mode.startswith('multi')
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    if is_multi:
+        d_model = hp.transformer_hidden_dim
+        features_extractor_class = Transformer3DFeaturesExtractor
+        features_extractor_kwargs = {
+            "num_encoder_layers": hp.transformer_num_layers,
+            "d_model": d_model,
+            "nhead": hp.transformer_num_heads,
+            "dim_feedforward": hp.transformer_dim_feedforward,
+            "dropout_rate": hp.transformer_dropout_rate,
+        }
+        policy_class = MultiTargetActorCriticPolicy
+        policy_kwargs = {
+            "features_extractor_class": features_extractor_class,
+            "features_extractor_kwargs": features_extractor_kwargs,
+            "m_target": hp.m_target,
+            "d_model": d_model,
+        }
+        AlgoClass = PPO if env_mode in _PPO_MODES else MaskablePPO
+    else:
+        if hp.nn_model_type == 'Transformer':
+            features_extractor_class = TransformerFeaturesExtractor
+            features_extractor_kwargs = {
+                "num_encoder_layers": hp.transformer_num_layers,
+                "d_model": hp.transformer_hidden_dim,
+                "nhead": hp.transformer_num_heads,
+                "dim_feedforward": hp.transformer_dim_feedforward,
+                "dropout_rate": hp.transformer_dropout_rate,
+            }
+            net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
+        elif hp.nn_model_type == 'LSTM':
+            features_extractor_class = LSTMFeaturesExtractor
+            features_extractor_kwargs = {
+                "hidden_size": hp.lstm_hidden_size,
+                "num_layers": hp.lstm_num_layers,
+                "dropout_rate": hp.lstm_dropout_rate,
+            }
+            net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
+        else:
+            raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
+        policy_class = CustomActorCriticPolicy
+        policy_kwargs = {
+            "features_extractor_class": features_extractor_class,
+            "features_extractor_kwargs": features_extractor_kwargs,
+            "net_arch": net_arch,
+        }
+        AlgoClass = MaskablePPO
+
+    return AlgoClass(
+        policy_class,
+        env,
+        learning_rate=hp.learning_rate,
+        n_steps=hp.n_steps,
+        batch_size=hp.batch_size,
+        n_epochs=hp.n_epochs,
+        gamma=hp.gamma,
+        gae_lambda=hp.gae_lambda,
+        clip_range=hp.clip_range,
+        ent_coef=hp.ent_coef,
+        vf_coef=hp.vf_coef,
+        max_grad_norm=hp.max_grad_norm,
+        tensorboard_log=tensorboard_log,
+        policy_kwargs=policy_kwargs,
+        verbose=verbose,
+        device=device,
+        seed=hp.seed,
+    )
+
+
 class Trainer:
     # 定義動作常量
     Sell = 0
@@ -35,7 +110,6 @@ class Trainer:
     def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[tuple] = None, config=None):
         self.hp = hp
         self.args = args
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.recorder = Recoder(self.hp)
         self.config = config
 
@@ -79,81 +153,12 @@ class Trainer:
             Success=self.Success,
         )])
 
-        # 根據 env_mode 選擇 policy class、features extractor、RL algo
-        _PPO_MODES = {'multi_long', 'multi_long_leverage'}
-        env_mode = self.hp.env_mode
-        is_multi = env_mode.startswith('multi')
-
-        if is_multi:
-            d_model = self.hp.transformer_hidden_dim
-            features_extractor_class = Transformer3DFeaturesExtractor
-            features_extractor_kwargs = {
-                "num_encoder_layers": self.hp.transformer_num_layers,
-                "d_model": d_model,
-                "nhead": self.hp.transformer_num_heads,
-                "dim_feedforward": self.hp.transformer_dim_feedforward,
-                "dropout_rate": self.hp.transformer_dropout_rate,
-            }
-            policy_class = MultiTargetActorCriticPolicy
-            policy_kwargs = {
-                "features_extractor_class": features_extractor_class,
-                "features_extractor_kwargs": features_extractor_kwargs,
-                "m_target": self.hp.m_target,
-                "d_model": d_model,
-            }
-            AlgoClass = PPO if env_mode in _PPO_MODES else MaskablePPO
-        else:
-            if self.hp.nn_model_type == 'Transformer':
-                features_extractor_class = TransformerFeaturesExtractor
-                features_extractor_kwargs = {
-                    "num_encoder_layers": self.hp.transformer_num_layers,
-                    "d_model": self.hp.transformer_hidden_dim,
-                    "nhead": self.hp.transformer_num_heads,
-                    "dim_feedforward": self.hp.transformer_dim_feedforward,
-                    "dropout_rate": self.hp.transformer_dropout_rate,
-                }
-                net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
-            elif self.hp.nn_model_type == 'LSTM':
-                features_extractor_class = LSTMFeaturesExtractor
-                features_extractor_kwargs = {
-                    "hidden_size": self.hp.lstm_hidden_size,
-                    "num_layers": self.hp.lstm_num_layers,
-                    "dropout_rate": self.hp.lstm_dropout_rate,
-                }
-                net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
-            else:
-                raise ValueError(f"不支援的網路模型: {self.hp.nn_model_type}")
-            policy_class = CustomActorCriticPolicy
-            policy_kwargs = {
-                "features_extractor_class": features_extractor_class,
-                "features_extractor_kwargs": features_extractor_kwargs,
-                "net_arch": net_arch,
-            }
-            AlgoClass = MaskablePPO
-
-        self.model = AlgoClass(
-            policy_class,
-            self.env,
-            learning_rate=self.hp.learning_rate,
-            n_steps=self.hp.n_steps,
-            batch_size=self.hp.batch_size,
-            n_epochs=self.hp.n_epochs,
-            gamma=self.hp.gamma,
-            gae_lambda=self.hp.gae_lambda,
-            clip_range=self.hp.clip_range,
-            ent_coef=self.hp.ent_coef,
-            vf_coef=self.hp.vf_coef,
-            max_grad_norm=self.hp.max_grad_norm,
-            tensorboard_log=self.hp.tensorboard_log_dir,
-            policy_kwargs=policy_kwargs,
-            verbose=0,
-            device=self.device,
-            seed=self.hp.seed,
-        )
+        # 建立模型（policy / extractor / algo 選擇封裝在 _build_model 中）
+        self.model = _build_model(self.hp, self.env, tensorboard_log=self.hp.tensorboard_log_dir, verbose=0)
 
         # 如果提供了模型路徑，則載入模型
         if self.hp.model_path:
-            self.model.load(self.hp.model_path, device=self.device)
+            self.model.load(self.hp.model_path, device=torch.device("cuda" if torch.cuda.is_available() else "cpu"))
             self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
         elif self.hp.mode == "evaluate":
             self.recorder.log_text("警告: 評估模式未提供模型路徑。")
@@ -336,7 +341,6 @@ def _tune_objective(trial, trainer: "Trainer") -> float:
 def run_retrain(hp, data, config):
     """Stage-2 multi-seed robustness validation. Saves results to JSON."""
     import json, os
-    from modules.params import Hyperparameters as HP
 
     tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
     params_path = os.path.join(tuning_log_dir, 'best_params.json')
@@ -357,7 +361,7 @@ def run_retrain(hp, data, config):
 
         for seed in range(n_seeds):
             print(f"  --- 種子 {seed+1}/{n_seeds} ---")
-            hp_seed = HP.from_args(_params_to_namespace(hp, params, seed))
+            hp_seed = hp.from_args(_params_to_namespace(hp, params, seed))
             hp_seed.tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, 'retrain', f"params_{i}", f"seed_{seed}")
             if hp_seed.model_dir:
                 hp_seed.model_dir = os.path.join(hp.model_dir, 'retrain', f"params_{i}", f"seed_{seed}")
