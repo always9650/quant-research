@@ -41,9 +41,9 @@ class TradingRules:
                 return True
         return False
 
-    def should_terminate_episode(self, account, current_price: float) -> bool:
+    def should_terminate_episode(self, broker, current_price: float) -> bool:
         """劇集終止條件：帳戶破產。"""
-        return account.is_bankrupt(current_price)
+        return broker.is_bankrupt(current_price)
 
     def is_trade_allowed(self, trade_type: str, current_datetime: datetime, entry_datetime: Optional[datetime] = None) -> bool:
         if trade_type == 'day_trade':
@@ -69,6 +69,8 @@ class TradingRules:
 if __name__ == "__main__":
     from modules.params import Hyperparameters
     from modules.account import AccountManager
+    from modules.broker import Broker
+    import pandas as pd
 
     hp_day_trading = Hyperparameters(allow_day_trading=True, allow_overnight_trading=False)
     hp_funding = Hyperparameters(allow_funding_rate=True, settlement_times=['16:00', '00:00'])
@@ -112,11 +114,18 @@ if __name__ == "__main__":
 
     print("\n--- 測試終止劇集 ---")
     mock_account = AccountManager(initial_cash=10000, leverage=1, margin_ratio=0.1)
+    mock_broker = Broker(
+        account=mock_account,
+        trading_rules=swing_trading_rules,
+        hyperparameters=hp_swing_trading,
+        datetime_series=pd.Series([], dtype='datetime64[ns]'),
+        Sell=0, Buy=1, Hold=2, Fail=0, Success=1,
+    )
     mock_price = 100.0
-    print(f"帳戶是否破產 (初始): {mock_account.is_bankrupt(mock_price)}")
-    print(f"是否應終止劇集 (初始): {swing_trading_rules.should_terminate_episode(mock_account, mock_price)}")
+    print(f"帳戶是否破產 (初始): {mock_broker.is_bankrupt(mock_price)}")
+    print(f"是否應終止劇集 (初始): {swing_trading_rules.should_terminate_episode(mock_broker, mock_price)}")
 
     # 模擬帳戶破產
-    mock_account.current_cash = -100.0
-    print(f"帳戶是否破產 (現金為負): {mock_account.is_bankrupt(mock_price)}")
-    print(f"是否應終止劇集 (現金為負): {swing_trading_rules.should_terminate_episode(mock_account, mock_price)}")
+    mock_account.cash = -100.0
+    print(f"帳戶是否破產 (現金為負): {mock_broker.is_bankrupt(mock_price)}")
+    print(f"是否應終止劇集 (現金為負): {swing_trading_rules.should_terminate_episode(mock_broker, mock_price)}")
