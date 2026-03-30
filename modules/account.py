@@ -75,6 +75,19 @@ class PositionState:
         )
         return revenue_removed
 
+    # ── 公開均價存取 ──
+
+    @property
+    def average_buy_price(self) -> float:
+        return self._average_buy_price
+
+    @property
+    def average_short_price(self) -> float:
+        return self._average_short_price
+
+    def add_realized_pnl(self, pnl: float):
+        self.realized_pnl += pnl
+
 
 # ── AccountManager ────────────────────────────────────────────────────────────
 
@@ -127,7 +140,7 @@ class AccountManager:
         """記錄賣出。僅驗證 amount>0, price>0。"""
         if amount <= 0 or price <= 0:
             return False
-        cost_of_assets = self._pos._average_buy_price * amount
+        cost_of_assets = self._pos.average_buy_price * amount
         initial_margin = cost_of_assets / self.leverage
         revenue = amount * price
         pnl = revenue - cost_of_assets
@@ -135,7 +148,7 @@ class AccountManager:
         self.cash += initial_margin + pnl - fee
         self._pos.current_position -= amount
         self._pos.unwind_buy(amount)
-        self._pos.realized_pnl += pnl
+        self._pos.add_realized_pnl(pnl)
         return True
 
     def short(self, amount: float, price: float) -> bool:
@@ -154,7 +167,7 @@ class AccountManager:
         """記錄平空。僅驗證 amount>0, price>0。"""
         if amount <= 0 or price <= 0:
             return False
-        original_revenue = self._pos._average_short_price * amount
+        original_revenue = self._pos.average_short_price * amount
         initial_margin = original_revenue / self.leverage
         cover_cost = amount * price
         pnl = original_revenue - cover_cost
@@ -162,5 +175,5 @@ class AccountManager:
         self.cash += initial_margin + pnl - fee
         self._pos.current_position += amount
         self._pos.unwind_short(amount)
-        self._pos.realized_pnl += pnl
+        self._pos.add_realized_pnl(pnl)
         return True
