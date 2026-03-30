@@ -1,5 +1,6 @@
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 import gymnasium as gym
 from sb3_contrib.common.wrappers import ActionMasker
@@ -31,6 +32,8 @@ def make_env(
     Fail: int = 0,
     Success: int = 1,
     render_mode: Optional[str] = None,
+    npy_array: Optional[np.ndarray] = None,
+    symbols: Optional[List[str]] = None,
 ) -> Callable[[], gym.Env]:
 
     def _init():
@@ -61,10 +64,11 @@ def make_env(
 
         # 選擇 env class
         env_mode = hp.network.env_mode if hasattr(hp, 'network') else 'single_long'
-        EnvClass = MultiTargetEnv if env_mode.startswith('multi') else SingleTargetEnv
+        is_multi = env_mode.startswith('multi')
+        EnvClass = MultiTargetEnv if is_multi else SingleTargetEnv
 
-        env = EnvClass(
-            account_module=env_account,
+        common_kwargs = dict(
+            account=env_account,
             broker_module=env_broker,
             expert_feedback_module=env_expert_feedback,
             total_feature_dim=total_feature_dim,
@@ -75,13 +79,22 @@ def make_env(
             sell=Sell,
             hold=Hold,
             hp=hp,
-            datas=datas if not env_mode.startswith('multi') else None,
             data_processor=data_processor,
             data_augmentation=data_augmentation,
             recoder=recoder,
             drop_column=drop_column,
             render_mode=render_mode,
         )
+
+        if is_multi:
+            if npy_array is None or symbols is None:
+                raise ValueError(
+                    "make_env: multi-target 模式需要傳入 npy_array 與 symbols，"
+                    "請確認 DataLoader.prepare_all_data() 已正確載入資料。"
+                )
+            env = EnvClass(**common_kwargs, npy_array=npy_array, symbols=symbols)
+        else:
+            env = EnvClass(**common_kwargs, datas=datas)
         env.trainer = trainer
 
         # MaskablePPO 模式需要 ActionMasker；PPO 模式不需要

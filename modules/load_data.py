@@ -1,13 +1,56 @@
 import os
 import pandas as pd
 import numpy as np
+from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
 from sqlalchemy.engine.base import Engine
 from sqlalchemy import create_engine, inspect
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List, Tuple
 from collections import Counter
 from modules.params import Hyperparameters
+
+
+@dataclass(frozen=True)
+class LoadedData:
+    """統一的資料容器，同時容納 single-target DataFrame 與 multi-target npy 資料。"""
+    train_datas: Dict[str, pd.DataFrame]
+    valid_datas: Dict[str, pd.DataFrame]
+    test_datas: Dict[str, pd.DataFrame]
+    npy_train: Optional[np.ndarray] = None   # shape (N, T_train, F) for multi-target
+    npy_valid: Optional[np.ndarray] = None   # shape (N, T_valid, F)
+    npy_test: Optional[np.ndarray] = None    # shape (N, T_test, F)
+    symbols: Optional[List[str]] = None
+
+
+def load_multi_target_npy(hp) -> Tuple[np.ndarray, List[str]]:
+    """載入 MultiTargetEnv 所需的 (N, T, F) npy 及 symbols 列表。
+
+    由 make_env.py 呼叫，將 I/O 職責集中於資料層。
+    """
+    asset_type = getattr(hp.trade, 'asset_type', 'tw_stock') if hasattr(hp, 'trade') else 'tw_stock'
+    datapath = getattr(hp.data, 'datapath', 'Datas/') if hasattr(hp, 'data') else 'Datas/'
+
+    if asset_type == 'tw_stock':
+        npy_path = os.path.join(datapath, 'tw_stocks.npy')
+        sym_path = os.path.join(datapath, 'tw_stocks_symbols.txt')
+    else:
+        npy_path = os.path.join(datapath, 'crypto_forex.npy')
+        sym_path = os.path.join(datapath, 'crypto_forex_symbols.txt')
+
+    if not os.path.exists(npy_path):
+        raise FileNotFoundError(
+            f"MultiTargetEnv 需要預先處理好的 .npy 檔案，"
+            f"但找不到 {npy_path}。請先執行資料前處理。"
+        )
+    if not os.path.exists(sym_path):
+        raise FileNotFoundError(f"找不到 symbol 列表檔 {sym_path}。")
+
+    npy_array = np.load(npy_path).astype(np.float32)
+    with open(sym_path) as f:
+        symbols = f.read().splitlines()
+
+    return npy_array, symbols
 
 def parse_date(date_str):
     try:
@@ -41,6 +84,16 @@ class DataLoader:
         self.crypto_freq = hyperparameters.crypto_freq
         self.data_from = hyperparameters.data_from
         self.datapath = hyperparameters.datapath
+        self.env_mode: str = (
+            hyperparameters.network.env_mode
+            if hasattr(hyperparameters, 'network')
+            else 'single_long'
+        )
+        self.asset_type: str = (
+            hyperparameters.trade.asset_type
+            if hasattr(hyperparameters, 'trade')
+            else 'tw_stock'
+        )
         self.npy_columns = []
         
         if self.data_from == 'npy':
@@ -54,6 +107,65 @@ class DataLoader:
             self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
             self.table_name_to_engine_map: Dict[str, str] = {}
             self._initialize_table_names()
+
+    def _load_multi_target_npy(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[str]]:
+        """載入 MultiTargetEnv 所需的 (N, T, F) npy 並依日期切分為 train/valid/test。
+
+        回傳 (npy_train, npy_valid, npy_test, symbols)，shape 分別為 (N, T_*, F)。
+        需要伴隨的 *_dates.npy 檔案（shape (T,)，unix timestamps in seconds）。
+        """
+        if self.asset_type == 'tw_stock':
+            npy_path  = os.path.join(self.datapath, 'tw_stocks.npy')
+            sym_path  = os.path.join(self.datapath, 'tw_stocks_symbols.txt')
+            date_path = os.path.join(self.datapath, 'tw_stocks_dates.npy')
+        else:
+            npy_path  = os.path.join(self.datapath, 'crypto_forex.npy')
+            sym_path  = os.path.join(self.datapath, 'crypto_forex_symbols.txt')
+            date_path = os.path.join(self.datapath, 'crypto_forex_dates.npy')
+
+        for path in (npy_path, sym_path, date_path):
+            if not os.path.exists(path):
+                raise FileNotFoundError(
+                    f"MultiTargetEnv 需要預先處理好的檔案，但找不到 {path}。"
+                    "請先執行資料前處理。"
+                )
+
+        npy_array = np.load(npy_path).astype(np.float32)   # (N, T, F)
+        dates     = np.load(date_path)                      # (T,) unix seconds
+        with open(sym_path) as f:
+            symbols = f.read().splitlines()
+
+        npy_train, npy_valid, npy_test = self._split_npy_by_date(npy_array, dates)
+        return npy_train, npy_valid, npy_test, symbols
+
+    def _split_npy_by_date(
+        self,
+        npy_array: np.ndarray,
+        dates: np.ndarray,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """依 train_end_date / test_start_date 將 (N, T, F) array 切分為三段。
+
+        切分邏輯與 prepare_all_data 的 single-target 切分保持一致：
+          - train : dates < train_end_date
+          - valid : valid_start_date <= dates < test_start_date  (含 warmup)
+          - test  : dates >= test_start_date
+        """
+        timestamps = pd.to_datetime(dates, unit='s')
+
+        train_end    = pd.to_datetime(self.train_end_date)
+        test_start   = pd.to_datetime(self.test_start_date)
+        warmup       = pd.Timedelta(days=2 * max(self.window_sizes))
+        valid_start  = pd.to_datetime('2020-08-20') - warmup
+
+        train_mask = timestamps < train_end
+        valid_mask = (timestamps >= valid_start) & (timestamps < test_start)
+        test_mask  = timestamps >= test_start
+
+        return (
+            npy_array[:, train_mask, :],
+            npy_array[:, valid_mask, :],
+            npy_array[:, test_mask,  :],
+        )
 
     def _connect_db(self, dataset: str) -> Engine:
         """
@@ -190,37 +302,60 @@ class DataLoader:
                     df = df.drop("Volume", axis='columns')
             yield df, symbol
 
-    def prepare_all_data(self, symbols) -> tuple[Dict[str, pd.DataFrame], Dict[str, pd.DataFrame], Dict[str, pd.DataFrame]]:
+    def prepare_all_data(self, symbols) -> LoadedData:
+        """統一的資料載入入口。
 
+        - single-target 模式：載入 DataFrame，切分 train/valid/test。
+        - multi-target 模式：載入 3D npy，依日期切分 train/valid/test。
+        """
+        is_multi = self.env_mode.startswith('multi')
+
+        if is_multi:
+            npy_train, npy_valid, npy_test, npy_symbols = self._load_multi_target_npy()
+            print("Multi-target npy 資料已載入並切分完成。")
+            return LoadedData(
+                train_datas={},
+                valid_datas={},
+                test_datas={},
+                npy_train=npy_train,
+                npy_valid=npy_valid,
+                npy_test=npy_test,
+                symbols=npy_symbols,
+            )
+
+        # Single-target：保持原有 DataFrame 載入邏輯
         all_stock_files = {symbol: df for df, symbol in self.load_stocks(symbols)}
         all_symbols = list(all_stock_files.keys())
-        
+
         train_datas, valid_datas, test_datas = {}, {}, {}
+        train_end_date   = pd.to_datetime(self.train_end_date)
+        warmup_period    = pd.Timedelta(days=2 * max(self.window_sizes))
+        valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
+        test_start_date  = pd.to_datetime(self.test_start_date)
 
         for symbol in all_symbols:
             df = all_stock_files[symbol]
             if df is None or df.empty:
                 print(f"警告: 股票 {symbol} 數據為空，已跳過。")
                 continue
-            
-            train_end_date = pd.to_datetime(self.train_end_date)
-            warmup_period = pd.Timedelta(days=2 * max(self.window_sizes))
-            valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
-            test_start_date= pd.to_datetime(self.test_start_date) 
-            
+
             train_df = split_df_by_date(df, end=train_end_date, column_name="Date")
             valid_df = split_df_by_date(df, start=valid_start_date, end=test_start_date, column_name="Date")
-            test_df = split_df_by_date(df, start=test_start_date, column_name="Date")
-            
+            test_df  = split_df_by_date(df, start=test_start_date, column_name="Date")
+
             if not train_df.empty:
                 train_datas[symbol] = train_df
             if not valid_df.empty:
                 valid_datas[symbol] = valid_df
             if not test_df.empty:
                 test_datas[symbol] = test_df
-        
+
         print("所有股票數據已載入和處理完成。")
-        return train_datas, valid_datas, test_datas
+        return LoadedData(
+            train_datas=train_datas,
+            valid_datas=valid_datas,
+            test_datas=test_datas,
+        )
 
 
 def split_df_by_date(df: pd.DataFrame, start=None, end=None, column_name='date') -> pd.DataFrame:

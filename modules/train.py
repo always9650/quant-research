@@ -8,6 +8,7 @@ from stable_baselines3 import PPO
 from sb3_contrib import MaskablePPO
 
 from modules.params import Hyperparameters
+from modules.load_data import LoadedData
 from modules.make_env import make_env
 from modules.network import (
     CustomActorCriticPolicy, MultiTargetActorCriticPolicy,
@@ -107,50 +108,55 @@ class Trainer:
     NoPosition = 0
     BuyPosition = 1
     
-    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[tuple] = None, config=None):
+    def __init__(self, hp: Hyperparameters, args: Optional[Dict[str, Any]] = None, data: Optional[LoadedData] = None, config=None):
         self.hp = hp
         self.args = args
         self.recorder = Recoder(self.hp)
         self.config = config
 
         # --- 1. 資料載入與預處理 ---
-        if data:
-            # 如果外部傳入了資料，直接使用
-            self.recorder.log_text("使用外部傳入的已載入數據。")
-            train_datas, valid_datas, test_datas = data
-        else:
+        if data is None:
             self.recorder.log_text("未提供外部數據...")
             raise ValueError("未提供外部數據")
 
-        self.train_datas = train_datas 
-        self.valid_datas = valid_datas
-        self.test_datas = test_datas # 保存測試數據供 evaluate 方法使用
+        self.recorder.log_text("使用外部傳入的已載入數據。")
+        self.train_datas = data.train_datas
+        self.valid_datas = data.valid_datas
+        self.test_datas  = data.test_datas
+        self.npy_train   = data.npy_train
+        self.npy_valid   = data.npy_valid
+        self.npy_test    = data.npy_test
+        self.npy_symbols = data.symbols
 
         # --- 2. 建立訓練和評估環境 ---
         self.env = DummyVecEnv([make_env(
             datas=self.train_datas,
             mode="train",
             hp=self.hp,
-            trainer=self, # 傳遞 trainer 實例
+            trainer=self,
             config=self.config,
-            Sell=self.Sell, 
-            Buy=self.Buy, 
-            Hold=self.Hold, 
-            Fail=self.Fail, 
+            Sell=self.Sell,
+            Buy=self.Buy,
+            Hold=self.Hold,
+            Fail=self.Fail,
             Success=self.Success,
+            npy_array=self.npy_train,
+            symbols=self.npy_symbols,
         )])
-        
+
         self.eval_env = DummyVecEnv([make_env(
             datas=self.valid_datas,
             mode="valid",
             hp=self.hp,
-            trainer=self, # 傳遞 trainer 實例
+            trainer=self,
             config=self.config,
-            Sell=self.Sell, 
-            Buy=self.Buy, 
-            Hold=self.Hold, 
-            Fail=self.Fail, 
+            Sell=self.Sell,
+            Buy=self.Buy,
+            Hold=self.Hold,
+            Fail=self.Fail,
             Success=self.Success,
+            npy_array=self.npy_valid,
+            symbols=self.npy_symbols,
         )])
 
         # 建立模型（policy / extractor / algo 選擇封裝在 _build_model 中）
@@ -215,13 +221,23 @@ class Trainer:
         self.recorder.log_text("訓練完成。")
         self.recorder.close()
 
-    def choose_evaluate_data(self, ):
+    def choose_evaluate_data(self) -> Dict[str, pd.DataFrame]:
         if self.hp.evaluate_data == 'train':
             return self.train_datas
         elif self.hp.evaluate_data == 'validate':
             return self.valid_datas
         elif self.hp.evaluate_data == 'test':
             return self.test_datas
+        else:
+            raise ValueError(f"不支援的模式: {self.hp.evaluate_data}")
+
+    def _choose_evaluate_npy(self) -> Optional[np.ndarray]:
+        if self.hp.evaluate_data == 'train':
+            return self.npy_train
+        elif self.hp.evaluate_data == 'validate':
+            return self.npy_valid
+        elif self.hp.evaluate_data == 'test':
+            return self.npy_test
         else:
             raise ValueError(f"不支援的模式: {self.hp.evaluate_data}")
 
@@ -242,6 +258,8 @@ class Trainer:
             datas=eval_data_dict, mode="eval", hp=self.hp, trainer=self,
             Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
             render_mode="human",
+            npy_array=self._choose_evaluate_npy(),
+            symbols=self.npy_symbols,
         )])
 
         for episode, symbol in enumerate(eval_data_dict):
