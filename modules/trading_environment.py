@@ -573,6 +573,31 @@ class MultiTargetEnv(BaseTradingEnv):
         portfolio_value = multi_acc['portfolio_value']
         self.portfolio_value_history.append(portfolio_value)
 
+        account_info = {
+            'cash': multi_acc['cash'],
+            'total_pnl': multi_acc['total_pnl'],
+            'portfolio_history': self.portfolio_value_history,
+        }
+        reward, expert_rewards = self.expert_feedback_module.calculate_reward(
+            current_state=None,
+            action=action_idx,
+            account_info=account_info,
+        )
+
+        step_data = {
+            "step": self.current_step,
+            "Date": self.current_step,
+            "predict_action": action_idx,
+            "reward": reward,
+            "action_type": actual_action_type,
+            "trade_success": trade_success,
+            "trade_amount": trade_amount,
+            "current_cash": multi_acc['cash'],
+            "current_position": multi_acc['position'],
+            "current_price": current_price,
+        }
+        self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+
         obs = self._get_multi_observation()
         info = {
             "current_step": self.current_step,
@@ -580,13 +605,12 @@ class MultiTargetEnv(BaseTradingEnv):
             "same_target": same_target,
             "trade_success": trade_success,
             "total_assets": portfolio_value,
+            "expert_rewards": expert_rewards,
         }
 
         if self.done:
             info["final_portfolio_value_history"] = self.portfolio_value_history
-
-        # 簡化 reward（multi env 的 reward 在 Phase 4 完善）
-        reward = 0.0
+            info["final_trade_log"] = self.trade_log
 
         return obs, reward, terminated, truncated, info
 
