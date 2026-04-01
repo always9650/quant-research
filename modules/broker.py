@@ -115,7 +115,8 @@ class Broker:
         """驗證現金與保證金是否足夠開倉。"""
         cost_rate = self.account.trading_cost_rate
         if is_long:
-            deduction = (amount * price / self.account.leverage) * (1 + cost_rate)
+            notional = amount * price
+            deduction = notional / self.account.leverage + notional * cost_rate
         else:
             total_revenue = amount * price
             deduction = total_revenue / self.account.leverage + total_revenue * cost_rate

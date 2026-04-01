@@ -129,11 +129,12 @@ class AccountManager:
         if amount <= 0 or price <= 0:
             return False
         total_cost = amount * price
-        effective_cost = total_cost / self.leverage
-        cost_with_fees = effective_cost * (1 + self.trading_cost_rate)
-        self.cash -= cost_with_fees
+        margin = total_cost / self.leverage
+        fee = total_cost * self.trading_cost_rate
+        self.cash -= margin + fee
         self._pos.current_position += amount
         self._pos.record_buy(amount, total_cost)
+        self._pos.add_realized_pnl(-fee)
         return True
 
     def sell(self, amount: float, price: float) -> bool:
@@ -148,7 +149,7 @@ class AccountManager:
         self.cash += initial_margin + pnl - fee
         self._pos.current_position -= amount
         self._pos.unwind_buy(amount)
-        self._pos.add_realized_pnl(pnl)
+        self._pos.add_realized_pnl(pnl - fee)
         return True
 
     def short(self, amount: float, price: float) -> bool:
@@ -161,6 +162,7 @@ class AccountManager:
         self.cash -= margin_required + fee
         self._pos.current_position -= amount
         self._pos.record_short(amount, total_revenue)
+        self._pos.add_realized_pnl(-fee)
         return True
 
     def cover(self, amount: float, price: float) -> bool:
@@ -175,5 +177,5 @@ class AccountManager:
         self.cash += initial_margin + pnl - fee
         self._pos.current_position += amount
         self._pos.unwind_short(amount)
-        self._pos.add_realized_pnl(pnl)
+        self._pos.add_realized_pnl(pnl - fee)
         return True
