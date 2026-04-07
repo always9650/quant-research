@@ -1,0 +1,30 @@
+run:
+  mode: train
+  fit_model: BTCUSDT
+  enable_earlystop: false
+  evaluation_interval: 50
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  enable_data_augmentation: false
+  enable_data_process: false
+  enable_hour_minute_features: true
+  enable_second_feature: true
+  crypto_freq: 1MIN
+
+trade:
+  asset_type: crypto_forex
+  leverage: 50.0
+  allow_funding_rate: true
+
+ppo:
+  learning_rate: 1.0e-5
+  clip_range: 0.15
+  ent_coef: 0.015
+  n_epochs: 3
+  batch_size: 1024
+  n_steps: 16384
+
+feedback:
+  expert_reward_hold_upperbound: 57600

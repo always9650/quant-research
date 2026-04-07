@@ -101,10 +101,21 @@ def _add_field_arg(parser: argparse.ArgumentParser, prefix: str,
 
 
 def parse_args() -> argparse.Namespace:
+    # ── Pre-parse：在建立完整 parser 前先取得 --config ────────────────────────
+    _pre = argparse.ArgumentParser(add_help=False)
+    _pre.add_argument('--config', type=str, default=None)
+    _pre_args, _ = _pre.parse_known_args()
+
     parser = argparse.ArgumentParser(
         description="RLHF Quant 量化交易系統。"
-                    " 參數格式：--{section}.{field}，例如 --trade.leverage 2.0",
+                    " 參數格式：--{section}.{field}，例如 --trade.leverage 2.0。"
+                    " 亦可使用 --config path/to/config.yaml 載入預設值，CLI 參數優先。",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        '--config', type=str, default=None, metavar='PATH',
+        help='YAML 配置檔路徑。各區段對應 params.py 的 section 名稱（data/trade/network/ppo/feedback/run）。'
+             ' CLI 參數優先，可覆蓋配置檔中的值。',
     )
 
     for prefix, config_cls in SECTION_MAP:
@@ -112,6 +123,24 @@ def parse_args() -> argparse.Namespace:
         group = parser.add_argument_group(f"[{prefix}] {config_cls.__name__}")
         for f in dataclasses.fields(config_cls):
             _add_field_arg(group, prefix, f, type_hints)
+
+    # ── 載入 YAML 並設為 parser 預設值（CLI 參數可覆蓋）────────────────────
+    if _pre_args.config is not None:
+        try:
+            import yaml
+        except ImportError as exc:
+            raise ImportError("請安裝 PyYAML：pip install pyyaml") from exc
+
+        with open(_pre_args.config, 'r', encoding='utf-8') as fh:
+            config_dict = yaml.safe_load(fh) or {}
+
+        yaml_defaults: dict = {}
+        for section, values in config_dict.items():
+            if isinstance(values, dict):
+                for key, value in values.items():
+                    yaml_defaults[f"{section}__{key}"] = value
+
+        parser.set_defaults(**yaml_defaults)
 
     return parser.parse_args()
 
