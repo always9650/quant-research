@@ -311,33 +311,33 @@ class RunConfig:
     fit_model: Literal["Tw_Daily", "BTCUSDT"] = field(
         default="Tw_Daily",
         metadata={"說明": "載入的模型設定預設名稱。"})
-    experiment_name: str = field(
+    project_name: str = field(
         default="training",
-        metadata={"說明": "實驗名稱。"})
+        metadata={"說明": "專案名稱，自動組織 log_dir/tensorboard_log_dir/model_dir/checkpoint_dir 路徑。"})
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（timesteps）。"})
     model_path: Optional[str] = field(
         default=None,
         metadata={"說明": "載入模型路徑。"})
-    model_dir: str = field(
-        default="./saved_models",
-        metadata={"說明": "模型保存根目錄。"})
-    checkpoint_dir: str = field(
-        default="./saved_models/checkpoints",
-        metadata={"說明": "檢查點保存目錄。"})
+    model_dir: Optional[str] = field(
+        default=None,
+        metadata={"說明": "模型保存根目錄（預設：./saved_models/{project_name}）。"})
+    checkpoint_dir: Optional[str] = field(
+        default=None,
+        metadata={"說明": "檢查點保存目錄（預設：./saved_models/{project_name}/checkpoints）。"})
     checkpoint_interval: int = field(
         default=int(1e4),
         metadata={"說明": "每隔多少 timesteps 保存一次檢查點。"})
     metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor"] = field(
         default="sharpe_ratio",
         metadata={"說明": "判斷最佳模型的指標。"})
-    log_dir: str = field(
-        default="logs/train",
-        metadata={"說明": "訓練日誌目錄。"})
-    tensorboard_log_dir: str = field(
-        default="runs/train",
-        metadata={"說明": "TensorBoard 日誌目錄。"})
+    log_dir: Optional[str] = field(
+        default=None,
+        metadata={"說明": "訓練日誌目錄（預設：logs/{project_name}）。"})
+    tensorboard_log_dir: Optional[str] = field(
+        default=None,
+        metadata={"說明": "TensorBoard 日誌目錄（預設：runs/{project_name}）。"})
     enable_checkpoint: bool = field(
         default=False,
         metadata={"說明": "是否啟用模型檢查點。"})
@@ -353,6 +353,16 @@ class RunConfig:
     verbose: int = field(
         default=0,
         metadata={"說明": "詳細輸出等級。"})
+
+    def __post_init__(self):
+        if self.log_dir is None:
+            self.log_dir = f"logs/{self.project_name}"
+        if self.tensorboard_log_dir is None:
+            self.tensorboard_log_dir = f"runs/{self.project_name}"
+        if self.model_dir is None:
+            self.model_dir = f"./saved_models/{self.project_name}"
+        if self.checkpoint_dir is None:
+            self.checkpoint_dir = f"./saved_models/{self.project_name}/checkpoints"
 
 
 # ── 各 section 的 (prefix, class) 對應表 ──────────────────────────────────────
