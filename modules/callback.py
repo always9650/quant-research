@@ -290,7 +290,7 @@ class SaveBestModelCallback(BaseCallback):
                 tensorboard_log_dir = self.logger.get_dir()
                 tensorboard_name = os.path.basename(tensorboard_log_dir) if tensorboard_log_dir else "model"
                 metric_filename_key = self._primary_key.replace(' ', '_')
-                model_filename = f"Best_model_{tensorboard_name}_{metric_filename_key}_{current_mean:.3f}_timesteps_{self.num_timesteps}"
+                model_filename = f"Best{tensorboard_name}_{metric_filename_key}_{current_mean:.3f}_timesteps_{self.num_timesteps}"
                 save_path = os.path.join(self.best_model_save_path, model_filename)
                 self.model.save(save_path)
 

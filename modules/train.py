@@ -213,7 +213,7 @@ class Trainer:
             total_timesteps=total_timesteps,
             callback=callback,
             log_interval=1,
-            tb_log_name="PPO_Training",
+            tb_log_name="Training",
             reset_num_timesteps=True,
             progress_bar=self.hp.enable_tqdm,
         )
