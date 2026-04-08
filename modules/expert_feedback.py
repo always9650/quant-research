@@ -390,8 +390,9 @@ class ExpertFeedback(ExpertFeedbackBase):
 
 class RiskAdjustedFeedback(ExpertFeedbackBase):
     """
-    基於風險調整指標的回饋：rolling Sharpe + drawdown 懲罰。
-    reward = w1 * delta_rolling_sharpe(window=20) + w2 * (1 - current_drawdown_ratio)
+    基於風險調整指標的回饋：rolling Sharpe + delta drawdown。
+    reward = w1 * delta_rolling_sharpe(window=20) + w2 * (-delta_drawdown_ratio)
+    delta_drawdown > 0（加深）→ 懲罰；delta_drawdown < 0（恢復）→ 獎勵；持平 → 中性。
     前 20 步 portfolio history 不足 window，reward 設為 0。
     """
 
@@ -405,11 +406,13 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._portfolio_history: List[float] = []
         self._prev_sharpe: float = 0.0
         self._peak: float = 0.0
+        self._prev_drawdown_ratio: float = 0.0
 
     def reset(self):
         self._portfolio_history = []
         self._prev_sharpe = 0.0
         self._peak = 0.0
+        self._prev_drawdown_ratio = 0.0
 
     def _rolling_sharpe(self, history: List[float]) -> float:
         if len(history) < 2:
@@ -446,13 +449,15 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         delta_sharpe = curr_sharpe - self._prev_sharpe
         self._prev_sharpe = curr_sharpe
 
-        # drawdown ratio
+        # delta drawdown ratio（drawdown 加深時懲罰，恢復或持平時中性）
         self._peak = max(self._peak, self._portfolio_history[-1])
         if self._peak > 0:
             drawdown_ratio = (self._peak - self._portfolio_history[-1]) / self._peak
         else:
             drawdown_ratio = 0.0
-        drawdown_reward = 1.0 - drawdown_ratio
+        delta_drawdown = drawdown_ratio - self._prev_drawdown_ratio
+        self._prev_drawdown_ratio = drawdown_ratio
+        drawdown_reward = -delta_drawdown
 
         reward = self.w1 * delta_sharpe + self.w2 * drawdown_reward
         detail = {'risk_sharpe': float(self.w1 * delta_sharpe), 'risk_drawdown': float(self.w2 * drawdown_reward)}
