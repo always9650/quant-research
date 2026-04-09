@@ -14,8 +14,9 @@ dependencies = [
     "pyyaml>=6.0.3",
     "sb3-contrib==2.7.1",
     "scipy==1.15.1",
+    "setuptools>=70.0.0,<71",
     "stable-baselines3==2.7.1",
-    "tensorboard==2.18.0",
+    "tensorboard==2.19.0",
     "torch==2.6.0",
     "tqdm==4.67.1",
 ]
