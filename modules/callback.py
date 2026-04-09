@@ -11,6 +11,7 @@ from sb3_contrib.common.maskable.evaluation import evaluate_policy
 from stable_baselines3.common.vec_env import DummyVecEnv, VecEnv, sync_envs_normalization
 
 from modules.performance_metrics import METRIC_DISPLAY_NAMES
+from modules.recoder import RecorderOutputFormat
 
 
 # ── EvalContext ───────────────────────────────────────────────────────────────
@@ -211,6 +212,8 @@ class LogResultsCallback(BaseCallback):
 
         if self.num_timesteps > 0 and self.num_timesteps % self.interval_steps == 0:
             for tag in ['eval_on_train_set', 'eval_on_valid_set']:
+                if tag == 'eval_on_train_set' and not self.hp.enable_tb_log_trainset:
+                    continue
                 aggregated = (
                     self.eval_ctx.aggregated_metrics.get(tag)
                     if self.eval_ctx is not None
@@ -367,6 +370,29 @@ class OptunaPruningCallback(BaseCallback):
         return True
 
 
+# ── RecorderSyncCallback ──────────────────────────────────────────────────────
+
+class RecorderSyncCallback(BaseCallback):
+    """
+    在 model.logger 初始化完成後（learn() 內部的 _init_callback 階段），
+    將 RecorderOutputFormat 注入 model.logger.output_formats。
+    此後所有透過 SB3 logger 記錄的指標（PPO loss/lr、eval 績效等）
+    都會同步寫入 recoder 的 TensorBoard。
+    """
+
+    def __init__(self, recorder: Any, verbose: int = 0) -> None:
+        super().__init__(verbose)
+        self.recorder = recorder
+
+    def _init_callback(self) -> None:
+        self.model.logger.output_formats.append(
+            RecorderOutputFormat(self.recorder)
+        )
+
+    def _on_step(self) -> bool:
+        return True
+
+
 # ── Factory ───────────────────────────────────────────────────────────────────
 
 def build_callbacks(
@@ -376,18 +402,24 @@ def build_callbacks(
     performance_metrics: Any,
     trial: Optional[Any] = None,
     eval_ctx: Optional[EvalContext] = None,
+    recorder: Optional[Any] = None,
     verbose: int = 1,
 ) -> CallbackList:
     """
     建立 CallbackList，所有 callback 共享同一個 EvalContext 實例。
     如果傳入 eval_ctx，使用它（方便 tuning.py 讀取結果）；否則內部建立。
+    如果傳入 recorder，注入 RecorderSyncCallback 將所有 SB3 logger 指標
+    同步寫入 recoder 的 TensorBoard。
     """
     from stable_baselines3.common.callbacks import CheckpointCallback
     if eval_ctx is None:
         eval_ctx = EvalContext()
     n_eval_episodes = 2 if hp.fit_model.endswith("USDT") else 1
 
-    cbs = [
+    cbs = []
+    if recorder is not None:
+        cbs.append(RecorderSyncCallback(recorder=recorder, verbose=verbose))
+    cbs += [
         EarlyStoppingCallback(hp=hp, eval_ctx=eval_ctx, verbose=verbose),
         MaskableEvalCallback(
             eval_env=eval_env, train_env=train_env, hp=hp,

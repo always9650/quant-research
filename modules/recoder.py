@@ -1,10 +1,12 @@
 import os
 import csv
 from datetime import datetime
-from typing import Any, Optional, List, Literal
+from typing import Any, Dict, Optional, List, Literal
+import numpy as np
 from torch.utils.tensorboard import SummaryWriter
-from modules.params import Hyperparameters 
-import pandas as pd 
+from stable_baselines3.common.logger import KVWriter
+from modules.params import Hyperparameters
+import pandas as pd
 
 class Recoder:
     """
@@ -122,6 +124,36 @@ class Recoder:
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
         df.to_csv(file_path, index=False)
         self.log_text(f"DataFrame 已保存至 {os.path.abspath(file_path)}")
+
+class RecorderOutputFormat(KVWriter):
+    """
+    SB3 Logger output format，將所有數值指標轉發給 Recoder.log_scaler()。
+    注入到 model.logger.output_formats 後，PPO 訓練參數和 eval 指標
+    會在每次 logger.dump() 時自動寫入 recoder 的 TensorBoard。
+    """
+
+    def __init__(self, recorder: Recoder) -> None:
+        self.recorder = recorder
+
+    def write(
+        self,
+        key_values: Dict[str, Any],
+        key_excluded: Dict[str, Any],
+        step: int = 0,
+    ) -> None:
+        for key, value in key_values.items():
+            if isinstance(value, (int, float)) and not (
+                isinstance(value, float) and np.isnan(value)
+            ):
+                self.recorder.log_scaler(
+                    tag=key,
+                    scalar_value=float(value),
+                    global_step=step,
+                )
+
+    def close(self) -> None:
+        pass  # recorder.close() 由 Trainer 統一呼叫
+
 
 if __name__ == '__main__':
     print("--- Recoder 範例使用 ---")

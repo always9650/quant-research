@@ -344,6 +344,9 @@ class RunConfig:
     enable_eval_on_train_set: bool = field(
         default=False,
         metadata={"說明": "是否在訓練集上執行評估。"})
+    enable_tb_log_trainset: bool = field(
+        default=False,
+        metadata={"說明": "是否將 eval_on_train_set 指標寫入 TensorBoard（包含 recoder）。需搭配 enable_eval_on_train_set=True 使用。"})
     enable_earlystop: bool = field(
         default=True,
         metadata={"說明": "是否啟用 Early Stopping。"})
