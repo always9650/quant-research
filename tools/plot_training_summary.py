@@ -1,3 +1,4 @@
+import argparse
 import os
 import re
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
@@ -5,49 +6,52 @@ import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use('Agg')  # Use a non-interactive backend
 
-def find_latest_run_dir(log_dir="./runs/train"):
-    """Find the latest training run directory."""
-    dirs = [d for d in os.listdir(log_dir) if os.path.isdir(os.path.join(log_dir, d))]
+
+def find_latest_project_dir(runs_root: str = "./runs") -> str:
+    """Find the most recently modified project directory under runs_root."""
+    dirs = [d for d in os.listdir(runs_root) if os.path.isdir(os.path.join(runs_root, d))]
     if not dirs:
-        raise FileNotFoundError(f"No training run directories found in {log_dir}")
-
-    # Extract numbers from directory names and find the max
-    dir_nums = []
-    for d in dirs:
-        match = re.search(r'_(\d+)$', d)
-        if match:
-            dir_nums.append(int(match.group(1)))
-
-    if not dir_nums:
-        # If no numbered directories, just take the most recently modified one
-        latest_dir = max(dirs, key=lambda d: os.path.getmtime(os.path.join(log_dir, d)))
-        return os.path.join(log_dir, latest_dir)
-
-    latest_num = max(dir_nums)
-    # Find the corresponding directory name
-    for d in dirs:
-        if d.endswith(f'_{latest_num}'):
-            return os.path.join(log_dir, d)
-
-    # Fallback if naming scheme is inconsistent
-    latest_dir = max(dirs, key=lambda d: os.path.getmtime(os.path.join(log_dir, d)))
-    return os.path.join(log_dir, latest_dir)
+        raise FileNotFoundError(f"No directories found in {runs_root}")
+    return os.path.join(runs_root, max(dirs, key=lambda d: os.path.getmtime(os.path.join(runs_root, d))))
 
 
-def plot_tensorboard_scalars(log_dir):
+def find_tfevents_subdir(project_dir: str) -> str:
+    """Find the subdirectory inside project_dir that contains a tfevents file.
+
+    If tfevents is directly in project_dir, return project_dir (backward compat).
+    Otherwise, search one level of subdirectories and return the latest one with tfevents.
     """
-    Reads TensorBoard event files from the latest run directory,
+    if any("events.out.tfevents" in f for f in os.listdir(project_dir)):
+        return project_dir
+
+    subdirs = sorted(
+        [d for d in os.listdir(project_dir) if os.path.isdir(os.path.join(project_dir, d))],
+        key=lambda d: os.path.getmtime(os.path.join(project_dir, d)),
+        reverse=True,
+    )
+    for subdir in subdirs:
+        subdir_path = os.path.join(project_dir, subdir)
+        if any("events.out.tfevents" in f for f in os.listdir(subdir_path)):
+            return subdir_path
+
+    raise FileNotFoundError(f"No tfevents file found in {project_dir} or its subdirectories")
+
+
+def plot_tensorboard_scalars(run_dir: str) -> None:
+    """
+    Reads TensorBoard event files from run_dir (project directory),
     plots specified scalars, and saves the plot as a PNG file.
+
+    Output path: plots/{project_name}/{run_folder_name}.png
+    Example: plots/btcusdt_1min_001/PPO_Training_1.png
     """
-    # Extract the base name of the run directory for the output filename
-    run_name = os.path.basename(log_dir)
-    
-    # Define the plot directory and create it if it doesn't exist
-    plot_dir = os.path.join("runs", "plot")
+    project_name = os.path.basename(run_dir.rstrip("/"))
+    log_dir = find_tfevents_subdir(run_dir)
+    run_folder_name = os.path.basename(log_dir)
+
+    plot_dir = os.path.join("plots", project_name)
     os.makedirs(plot_dir, exist_ok=True)
-    
-    # Construct the full output path
-    output_path = os.path.join(plot_dir, f"{run_name}.png")
+    output_path = os.path.join(plot_dir, f"{run_folder_name}.png")
 
     # Find the tfevents file
     try:
@@ -61,36 +65,49 @@ def plot_tensorboard_scalars(log_dir):
     event_acc = EventAccumulator(event_path, size_guidance={'scalars': 0})
     event_acc.Reload()
 
-    # The tags to plot
+    available_tags = event_acc.Tags()['scalars']
+
+    # Section 1: rollout/train tags
     tags_to_plot = [
         'rollout/ep_len_mean', 'rollout/ep_rew_mean', 'train/approx_kl',
         'train/clip_fraction', 'train/clip_range', 'train/entropy_loss',
         'train/explained_variance', 'train/learning_rate', 'train/loss',
         'train/policy_gradient_loss', 'train/value_loss'
     ]
-
-    # Filter available tags
-    available_tags = event_acc.Tags()['scalars']
     plot_tags = [tag for tag in tags_to_plot if tag in available_tags]
 
-    if not plot_tags:
+    # Section 2: eval_on_valid_set metrics (each shown as _max + _mean pair)
+    eval_metrics = [
+        "Average Holding Time (Days)",
+        "CAGR",
+        "Max Drawdown",
+        "Sharpe Ratio",
+        "Sortino Ratio",
+        "Total Trades",
+        "Win Rate",
+        "profit_factor",
+        "total_assets",
+    ]
+
+    if not plot_tags and not eval_metrics:
         print("None of the specified tags were found in the event file.")
         return
 
-    # Create subplots
-    num_tags = len(plot_tags)
     num_cols = 3
-    num_rows = (num_tags + num_cols - 1) // num_cols
-    fig, axes = plt.subplots(num_rows, num_cols, figsize=(15, num_rows * 4))
-    axes = axes.flatten()  # Flatten to 1D array for easy iteration
+    section1_rows = (len(plot_tags) + num_cols - 1) // num_cols if plot_tags else 0
+    section2_rows = (len(eval_metrics) + num_cols - 1) // num_cols
+    total_rows = section1_rows + section2_rows
 
+    fig, axes = plt.subplots(total_rows, num_cols, figsize=(15, total_rows * 4))
+    axes = axes.flatten()
+
+    # --- Section 1: rollout/train ---
     for i, tag in enumerate(plot_tags):
+        ax = axes[i]
         try:
             scalars = event_acc.Scalars(tag)
             steps = [s.step for s in scalars]
             values = [s.value for s in scalars]
-
-            ax = axes[i]
             ax.plot(steps, values)
             ax.set_title(tag.replace('_', ' ').title())
             ax.set_xlabel("Step")
@@ -98,13 +115,47 @@ def plot_tensorboard_scalars(log_dir):
             ax.grid(True)
         except KeyError:
             print(f"Tag '{tag}' not found in event file.")
-            axes[i].set_title(f"'{tag}' not found")
-            axes[i].axis('off')
+            ax.set_title(f"'{tag}' not found")
+            ax.axis('off')
 
-
-    # Hide unused subplots
-    for i in range(num_tags, len(axes)):
+    # Hide unused slots in section 1
+    for i in range(len(plot_tags), section1_rows * num_cols):
         axes[i].axis('off')
+
+    # --- Section 2: eval_on_valid_set ---
+    section2_start = section1_rows * num_cols
+    for j, metric in enumerate(eval_metrics):
+        ax = axes[section2_start + j]
+        tag_max = f"eval_on_valid_set/{metric}_max"
+        tag_mean = f"eval_on_valid_set/{metric}_mean"
+        has_data = False
+
+        if tag_max in available_tags:
+            scalars = event_acc.Scalars(tag_max)
+            ax.plot([s.step for s in scalars], [s.value for s in scalars],
+                    color='tab:blue', label='max')
+            has_data = True
+
+        if tag_mean in available_tags:
+            scalars = event_acc.Scalars(tag_mean)
+            ax.plot([s.step for s in scalars], [s.value for s in scalars],
+                    color='tab:orange', label='mean')
+            has_data = True
+
+        if has_data:
+            ax.set_title(f"eval / {metric}")
+            ax.set_xlabel("Step")
+            ax.set_ylabel("Value")
+            ax.grid(True)
+            ax.legend()
+        else:
+            print(f"Eval metric '{metric}' not found in event file.")
+            ax.set_title(f"eval / {metric}\n(not found)")
+            ax.axis('off')
+
+    # Hide unused slots in section 2
+    for j in range(len(eval_metrics), section2_rows * num_cols):
+        axes[section2_start + j].axis('off')
 
     plt.tight_layout(pad=3.0)
     plt.savefig(output_path)
@@ -112,9 +163,21 @@ def plot_tensorboard_scalars(log_dir):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Plot TensorBoard scalars from a training run.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Output: plots/{project_name}/{run_folder_name}.png",
+    )
+    parser.add_argument(
+        "--run-dir", type=str, default=None,
+        help="Path to the project run directory (e.g. runs/btcusdt_1min_001). "
+             "If omitted, auto-detects the most recently modified directory under ./runs/.",
+    )
+    args = parser.parse_args()
+
     try:
-        latest_run_dir = find_latest_run_dir()
-        print(f"Found latest run directory: {latest_run_dir}")
-        plot_tensorboard_scalars(latest_run_dir)
+        run_dir = args.run_dir if args.run_dir else find_latest_project_dir()
+        print(f"Using run directory: {run_dir}")
+        plot_tensorboard_scalars(run_dir)
     except FileNotFoundError as e:
         print(f"Error: {e}")
