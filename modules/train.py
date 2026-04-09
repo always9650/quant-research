@@ -206,6 +206,7 @@ class Trainer:
             train_env=self.env,
             performance_metrics=self.performance_metrics,
             trial=trial,
+            recorder=self.recorder,
             verbose=1,
         )
         
