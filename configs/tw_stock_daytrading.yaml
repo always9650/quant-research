@@ -1,0 +1,31 @@
+# 台股當沖策略
+# 規則：必須當日平倉，不得持倉過夜
+#
+# 日線行為：
+#   - 規則 C 生效：每個 step 換日 → 跨日後 mask hold，強制模型選平倉（max hold = 1 bar）
+#   - 規則 A 不觸發：日線 current_dt ≈ 00:00，距 settlement_times >> window
+#
+# 分鐘線升級時：
+#   - allow_funding_rate: true（啟用收盤視窗機制）
+#   - settlement_times: ["13:30"]（收盤前 30 分鐘：有倉 mask hold 強制平，無倉 mask buy 禁開）
+
+run:
+  mode: train
+
+data:
+  symbols:
+    - 2330.TW
+    - 2317.TW
+    - 2454.TW
+    - 2881.TW
+    - 2412.TW
+  enable_hour_minute_features: false  # 日線不需小時/分鐘特徵；分鐘線時改 true
+
+trade:
+  asset_type: tw_stock
+  allow_day_trading: true          # 允許當日開平
+  allow_overnight_trading: false   # 禁止隔夜 → 規則 C（日線）生效
+  allow_funding_rate: false        # 日線：規則 C 靠日期差觸發，不需收盤視窗機制
+                                   # 分鐘線升級時改 true
+  settlement_times: []             # 日線不需；分鐘線升級時改 ["13:30"]
+  funding_rate_window_minutes: 30  # 預留：分鐘線升級時，收盤前 30 分鐘緩衝視窗

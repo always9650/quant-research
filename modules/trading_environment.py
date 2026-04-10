@@ -299,11 +299,21 @@ class BaseTradingEnv(gym.Env):
 
     # ── Action mask ───────────────────────────────────────────────────────────
 
+    def _get_mask_datetime(self):
+        """action_masks() 用：取得當前 step 的 datetime。"""
+        if self.datetime is None:
+            return None
+        try:
+            return self.datetime.iloc[self.current_step]
+        except (IndexError, KeyError):
+            return None
+
     def get_valid_actions(self) -> List[int]:
         pos = self.account.position
         valid = [self.hold]
         td = self.trading_direction
 
+        # position-based 規則
         if td == "long":
             if pos == 0:
                 valid.append(self.buy)
@@ -317,7 +327,24 @@ class BaseTradingEnv(gym.Env):
             elif pos < 0:
                 valid.append(self.buy)
 
-        return list(set(valid))
+        # 時間型規則（TradingRules）
+        rules = getattr(self.broker_module, 'trading_rules', None)
+        if rules is not None:
+            current_dt = self._get_mask_datetime()
+            entry_dt = getattr(self.broker_module, '_entry_datetime', None)
+            if current_dt is not None:
+                forbidden = rules.get_forbidden_actions(
+                    current_dt=current_dt,
+                    entry_dt=entry_dt,
+                    position=pos,
+                    buy_idx=self.buy,
+                    sell_idx=self.sell,
+                    hold_idx=self.hold,
+                    trading_direction=td,
+                )
+                valid = [a for a in valid if a not in forbidden]
+
+        return list(set(valid)) or [self.hold]
 
     def action_masks(self) -> List[bool]:
         valid = self.get_valid_actions()

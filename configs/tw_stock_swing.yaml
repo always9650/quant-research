@@ -1,0 +1,30 @@
+# 台股波段策略（隔日沖銷）
+# 規則：持倉必須跨日，不允許當日開平
+#
+# 日線行為：
+#   - 規則 B 生效：開倉後同一 step（同日）不能平倉
+#   - 規則 A/C 不觸發：允許無限期持倉
+#
+# 分鐘線升級時：
+#   - settlement_times: ["13:30"]（收盤前不開新倉）
+#   - allow_funding_rate: false（波段策略不需強制收盤平倉）
+
+run:
+  mode: train
+
+data:
+  symbols:
+    - 2330.TW
+    - 2317.TW
+    - 2454.TW
+    - 2881.TW
+    - 2412.TW
+  enable_hour_minute_features: false  # 日線不需小時/分鐘特徵；分鐘線時改 true
+
+trade:
+  asset_type: tw_stock
+  allow_day_trading: false         # 禁止當沖 → 規則 B 生效（同日平倉被 mask）
+  allow_overnight_trading: true    # 允許隔夜 → 規則 C 不觸發
+  allow_funding_rate: false        # 台股無資金費率 → 規則 A 不觸發
+  settlement_times: []             # 日線不需收盤時間點；分鐘線時改 ["13:30"]
+  funding_rate_window_minutes: 30  # 預留：分鐘線升級時，收盤前 30 分鐘不開新倉

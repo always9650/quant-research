@@ -144,6 +144,12 @@ class TradeConfig:
             raise ValueError("position_ratio 必須在 0.0 到 1.0 之間。")
         if not (1 <= self.funding_rate_window_minutes <= 120):
             raise ValueError("funding_rate_window_minutes 必須在 1 到 120 分鐘之間。")
+        if not self.allow_day_trading and not self.allow_overnight_trading:
+            raise ValueError(
+                "allow_day_trading=False 與 allow_overnight_trading=False 同時設定時邏輯矛盾："
+                "既不能當日平倉，也不能留倉到隔日，模型將永遠無法平倉。"
+                "請至少啟用其中一項。"
+            )
         if self.settlement_times:
             for time_str in self.settlement_times:
                 try:
