@@ -115,9 +115,6 @@ class TradeConfig:
     max_trade_volume: int = field(
         default=int(1e8),
         metadata={"說明": "最大名義價值。"})
-    complete_trade_type: Literal["buy_then_sell", "buy_sell_or_sell_buy"] = field(
-        default="buy_then_sell",
-        metadata={"說明": "完成交易的類型。"})
     allow_day_trading: bool = field(
         default=False,
         metadata={"說明": "是否允許當日沖銷。"})
@@ -398,9 +395,6 @@ class Hyperparameters:
         # 從 env_mode 自動推導 trading_direction（longShort 系列 → long_short）
         if "longShort" in self.network.env_mode:
             self.trade.trading_direction = "long_short"
-        # 同步 complete_trade_type（broker 仍使用此欄位）
-        if self.trade.trading_direction == "long_short":
-            self.trade.complete_trade_type = "buy_sell_or_sell_buy"
         # 向下相容：BTCUSDT → crypto_forex
         if self.run.fit_model == "BTCUSDT" and self.trade.asset_type == "tw_stock":
             self.trade.asset_type = "crypto_forex"

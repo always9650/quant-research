@@ -185,7 +185,7 @@ class Broker:
 
     def _handle_buy_action(self, price: float) -> Tuple[bool, float, int]:
         hp = self.hyperparameters
-        if hp.complete_trade_type == "buy_then_sell":
+        if hp.trading_direction == "long":
             return self._open(True, price)
         pos = self.account.position
         if pos == 0:
@@ -196,7 +196,7 @@ class Broker:
 
     def _handle_sell_action(self, price: float) -> Tuple[bool, float, int]:
         hp = self.hyperparameters
-        if hp.complete_trade_type == "buy_then_sell":
+        if hp.trading_direction == "long":
             return self._close(True, price)
         pos = self.account.position
         if pos > 0:
@@ -221,8 +221,8 @@ class Broker:
             hp = self.hyperparameters
             pos = self.account.position
             is_closing = (
-                (hp.complete_trade_type == 'buy_then_sell' and action_idx == self.Sell and pos > 0) or
-                (hp.complete_trade_type != 'buy_then_sell' and (
+                (hp.trading_direction == 'long' and action_idx == self.Sell and pos > 0) or
+                (hp.trading_direction == 'long_short' and (
                     (action_idx == self.Buy and pos < 0) or
                     (action_idx == self.Sell and pos > 0)
                 ))
