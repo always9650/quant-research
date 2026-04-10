@@ -135,6 +135,8 @@ class RecorderOutputFormat(KVWriter):
     def __init__(self, recorder: Recoder) -> None:
         self.recorder = recorder
 
+    _EXCLUDED_KEYS = {"train/n_updates"}
+
     def write(
         self,
         key_values: Dict[str, Any],
@@ -142,6 +144,8 @@ class RecorderOutputFormat(KVWriter):
         step: int = 0,
     ) -> None:
         for key, value in key_values.items():
+            if key in self._EXCLUDED_KEYS:
+                continue
             if isinstance(value, (int, float)) and not (
                 isinstance(value, float) and np.isnan(value)
             ):
