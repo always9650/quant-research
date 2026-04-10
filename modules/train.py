@@ -257,6 +257,7 @@ class Trainer:
 
         eval_one_env = DummyVecEnv([make_env(
             datas=eval_data_dict, mode="eval", hp=self.hp, trainer=self,
+            config=self.config,
             Sell=self.Sell, Buy=self.Buy, Hold=self.Hold, Fail=self.Fail, Success=self.Success,
             render_mode="human",
             npy_array=self._choose_evaluate_npy(),
