@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 from modules.params import Hyperparameters
 from modules.account import AccountManager
@@ -10,7 +10,8 @@ class TradingRules:
         self.allow_day_trading = hyperparameters.allow_day_trading
         self.allow_overnight_trading = hyperparameters.allow_overnight_trading
         self.manage_funding_rate = hyperparameters.allow_funding_rate
-        
+        self.funding_rate_window_minutes = hyperparameters.funding_rate_window_minutes
+
         if hyperparameters.settlement_times:
             self.funding_rate_settlement_times = [datetime.strptime(t, "%H:%M").time() for t in hyperparameters.settlement_times]
         else:
@@ -32,11 +33,13 @@ class TradingRules:
         if not self.manage_funding_rate or not self.funding_rate_settlement_times:
             return False
 
+        window_seconds = self.funding_rate_window_minutes * 60
         for settlement_time in self.funding_rate_settlement_times:
             settlement_dt = current_datetime.replace(hour=settlement_time.hour, minute=settlement_time.minute, second=0, microsecond=0)
-
+            if settlement_dt <= current_datetime:
+                settlement_dt += timedelta(days=1)
             time_to_settlement = settlement_dt - current_datetime
-            if time_to_settlement.total_seconds() > 0 and time_to_settlement.total_seconds() <= 3600:
+            if 0 < time_to_settlement.total_seconds() <= window_seconds:
                 print(f"接近資金費率結算時間 ({settlement_time})，建議降低持倉。")
                 return True
         return False
@@ -59,7 +62,7 @@ class TradingRules:
                 return False
         
         if self.manage_funding_rate and self.should_reduce_position_for_funding_rate(current_datetime):
-            if trade_type in ['buy', 'long', 'short']:
+            if trade_type in ['buy', 'sell']:
                 print(f"接近資金費率結算時間，限制新的開倉操作 ({trade_type})。")
                 return False
 

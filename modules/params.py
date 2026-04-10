@@ -130,6 +130,9 @@ class TradeConfig:
     settlement_times: List[str] = field(
         default_factory=lambda: ['00:00', '08:00', '16:00'],
         metadata={"說明": "特定結算時間列表，格式為 HH:MM。"})
+    funding_rate_window_minutes: int = field(
+        default=15,
+        metadata={"說明": "距離資金費率結算時間多少分鐘內視為接近結算，預設 15 分鐘。"})
     num_action_space: int = field(
         default=3,
         metadata={"說明": "動作空間數量（2 或 3）。"})
@@ -139,6 +142,8 @@ class TradeConfig:
             raise ValueError("leverage 必須在 1.0 到 100.0 之間。")
         if not (0.0 < self.position_ratio <= 1.0):
             raise ValueError("position_ratio 必須在 0.0 到 1.0 之間。")
+        if not (1 <= self.funding_rate_window_minutes <= 120):
+            raise ValueError("funding_rate_window_minutes 必須在 1 到 120 分鐘之間。")
         if self.settlement_times:
             for time_str in self.settlement_times:
                 try:
