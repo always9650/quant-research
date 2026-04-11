@@ -205,7 +205,10 @@ class BaseTradingEnv(gym.Env):
 
         # 從 action 陣列解析 action_idx
         action_idx, leverage_idx = self._parse_action(action)
-        leverage = float(self.leverage_levels[leverage_idx])
+        if 'leverage' in self.env_mode:
+            leverage = float(self.leverage_levels[leverage_idx])
+        else:
+            leverage = float(self.hp.leverage)
 
         # 執行交易
         trade_success, trade_amount, action_type = self.broker_module.execute(

@@ -107,7 +107,7 @@ class Broker:
             return 0.0
         hp = self.hyperparameters
         pv = self.portfolio_value(float(price))
-        target_notional = pv * hp.leverage * hp.position_ratio
+        target_notional = pv * self.account.leverage * hp.position_ratio
         amount = min(target_notional / price, hp.max_trade_volume)
         return max(hp.min_trade_size, amount)
 
