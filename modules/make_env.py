@@ -11,6 +11,7 @@ from modules.broker import Broker
 from modules.data_augmentation import DataAugmentation
 from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
 from modules.trading_rules import TradingRules
+from modules.action_masks import ActionMasks
 from modules.trading_environment import SingleTargetEnv, MultiTargetEnv
 from modules.expert_feedback import make_expert_feedback
 from modules.params import Hyperparameters
@@ -52,6 +53,17 @@ def make_env(
             verbose=hp.verbose,
         )
         env_trading_rules = TradingRules(hyperparameters=hp)
+        env_action_masks = ActionMasks(
+            buy_idx=Buy,
+            sell_idx=Sell,
+            hold_idx=Hold,
+            trading_direction=hp.trade.trading_direction,
+            manage_funding_rate=env_trading_rules.manage_funding_rate,
+            funding_rate_settlement_times=env_trading_rules.funding_rate_settlement_times,
+            funding_rate_window_minutes=env_trading_rules.funding_rate_window_minutes,
+            allow_day_trading=env_trading_rules.allow_day_trading,
+            allow_overnight_trading=env_trading_rules.allow_overnight_trading,
+        )
         env_broker = Broker(
             account=env_account,
             trading_rules=env_trading_rules,
@@ -84,6 +96,7 @@ def make_env(
             recoder=recoder,
             drop_column=drop_column,
             render_mode=render_mode,
+            action_masks=env_action_masks,
         )
 
         if is_multi:

@@ -18,6 +18,7 @@ import gymnasium as gym
 from gymnasium import spaces
 
 
+
 # log 寫入 trade_log 的欄位子集（不含 expert_rewards 細項）
 _LOG_KEYS = (
     "step", "Date", "predict_action", "reward",
@@ -54,6 +55,7 @@ class BaseTradingEnv(gym.Env):
         recoder=None,
         drop_column: Optional[List[str]] = None,
         render_mode: Optional[str] = None,
+        action_masks=None,
     ):
         super().__init__()
         self.render_mode = render_mode
@@ -104,6 +106,8 @@ class BaseTradingEnv(gym.Env):
 
         if datas is not None:
             self.set_datas(datas)
+
+        self._action_masks = action_masks
 
     # ── 資料管理 ──────────────────────────────────────────────────────────────
 
@@ -330,20 +334,15 @@ class BaseTradingEnv(gym.Env):
             elif pos < 0:
                 valid.append(self.buy)
 
-        # 時間型規則（TradingRules）
-        rules = getattr(self.broker_module, 'trading_rules', None)
-        if rules is not None:
+        # 時間型規則（ActionMasks）
+        if self._action_masks is not None:
             current_dt = self._get_mask_datetime()
             entry_dt = getattr(self.broker_module, '_entry_datetime', None)
             if current_dt is not None:
-                forbidden = rules.get_forbidden_actions(
+                forbidden = self._action_masks.get_forbidden_actions(
                     current_dt=current_dt,
                     entry_dt=entry_dt,
                     position=pos,
-                    buy_idx=self.buy,
-                    sell_idx=self.sell,
-                    hold_idx=self.hold,
-                    trading_direction=td,
                 )
                 valid = [a for a in valid if a not in forbidden]
 

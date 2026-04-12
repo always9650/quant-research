@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
 from modules.params import Hyperparameters
@@ -40,77 +39,12 @@ class TradingRules:
                 settlement_dt += timedelta(days=1)
             time_to_settlement = settlement_dt - current_datetime
             if 0 < time_to_settlement.total_seconds() <= window_seconds:
-                print(f"接近資金費率結算時間 ({settlement_time})，建議降低持倉。")
                 return True
         return False
 
     def should_terminate_episode(self, broker, current_price: float) -> bool:
         """劇集終止條件：帳戶破產。"""
         return broker.is_bankrupt(current_price)
-
-    def get_forbidden_actions(
-        self,
-        current_dt: datetime,
-        entry_dt: Optional[datetime],
-        position: float,
-        buy_idx: int,
-        sell_idx: int,
-        hold_idx: int,
-        trading_direction: str,
-    ) -> set:
-        """回傳當前 step 下應被 mask 的 action indices。
-
-        三條規則（優先順序：A > B > C）：
-          A. 接近結算/收盤視窗 — 日線不觸發，分鐘線觸發
-          B. 禁止當沖          — 同日平倉被封鎖（日線幾乎不觸發）
-          C. 禁止隔夜          — 跨日後 mask hold，強迫模型選平倉（日線主力規則）
-        """
-        near_settlement = (
-            self.manage_funding_rate
-            and self.should_reduce_position_for_funding_rate(current_dt)
-        )
-        has_position        = position != 0
-        same_day            = entry_dt is not None and current_dt.date() == entry_dt.date()
-        different_day       = entry_dt is not None and current_dt.date() != entry_dt.date()
-        closing_action      = (sell_idx if position > 0 else buy_idx) if has_position else None
-        same_direction_open = (buy_idx if position > 0 else sell_idx) if has_position else None
-
-        # ── 規則 A：接近結算/收盤視窗（最高優先，提前 return）───────
-        # 日線：current_dt ≈ 00:00，距 settlement >> window → 不觸發
-        # 分鐘線：接近 settlement_times 時觸發
-        if near_settlement:
-            if not has_position:
-                # 無倉 → 禁止所有開倉方向（防止來不及在結算前平倉）
-                no_new_open = {buy_idx}
-                if trading_direction == 'long_short':
-                    no_new_open.add(sell_idx)
-                return no_new_open
-            if self.allow_overnight_trading:
-                # 有倉 + 允許隔夜 → 禁止同方向加碼即可
-                return {same_direction_open}
-            # 有倉 + 禁止隔夜 → 強制平倉（mask hold + mask 同方向加碼）
-            must_close = {hold_idx}
-            if trading_direction == 'long_short':
-                must_close.add(same_direction_open)
-            return must_close
-
-        forbidden = set()
-
-        # ── 規則 B：禁止當沖 → 同日平倉被 mask ──────────────────────
-        # 日線：每 step 換日，same_day 幾乎不觸發
-        # 分鐘線：同一天內開倉後，平倉動作被封鎖
-        if not self.allow_day_trading and has_position and same_day:
-            forbidden.add(closing_action)
-
-        # ── 規則 C：禁止隔夜 → 跨日後 mask hold 強制平倉 ────────────
-        # 日線：每 step 換日 → different_day=True → 次 step 強制平倉
-        # 分鐘線：跨日後補充保護
-        if not self.allow_overnight_trading and has_position and different_day:
-            forbidden.add(hold_idx)
-            if trading_direction == 'long_short':
-                forbidden.add(same_direction_open)
-
-        return forbidden
 
     def is_trade_allowed(self, trade_type: str, current_datetime: datetime, entry_datetime: Optional[datetime] = None) -> bool:
         if trade_type == 'day_trade':
