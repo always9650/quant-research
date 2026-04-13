@@ -9,6 +9,8 @@ import optuna
 from stable_baselines3.common.callbacks import BaseCallback, CallbackList, EventCallback
 from sb3_contrib.common.maskable.evaluation import evaluate_policy
 from stable_baselines3.common.vec_env import DummyVecEnv, VecEnv, sync_envs_normalization
+from stable_baselines3.common.logger import TensorBoardOutputFormat
+from stable_baselines3.common.callbacks import CheckpointCallback
 
 from modules.performance_metrics import METRIC_DISPLAY_NAMES
 from modules.recoder import RecorderOutputFormat
@@ -385,9 +387,13 @@ class RecorderSyncCallback(BaseCallback):
         self.recorder = recorder
 
     def _init_callback(self) -> None:
-        self.model.logger.output_formats.append(
-            RecorderOutputFormat(self.recorder)
-        )
+        for fmt in self.model.logger.output_formats:
+            if isinstance(fmt, TensorBoardOutputFormat):
+                # 共用 SB3 的 writer，讓 log_histogram() 也寫入 Training_{N}/
+                self.recorder.writer = fmt.writer
+                self.recorder.is_exist_tbpath = True
+                break
+        # 不注入 RecorderOutputFormat，避免 scalar 指標重複記錄至第二個目錄
 
     def _on_step(self) -> bool:
         return True
@@ -411,7 +417,6 @@ def build_callbacks(
     如果傳入 recorder，注入 RecorderSyncCallback 將所有 SB3 logger 指標
     同步寫入 recoder 的 TensorBoard。
     """
-    from stable_baselines3.common.callbacks import CheckpointCallback
     if eval_ctx is None:
         eval_ctx = EvalContext()
     n_eval_episodes = 2 if hp.fit_model.endswith("USDT") else 1
