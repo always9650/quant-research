@@ -1,4 +1,9 @@
 import os
+import sys
+
+# Allow running from the tools/ subdirectory by adding the project root to sys.path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import numpy as np
 import pandas as pd
 from modules.arg_parser import parse_args
