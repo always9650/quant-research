@@ -10,12 +10,14 @@ data:
   enable_data_augmentation: false
   enable_data_process: false
   enable_hour_minute_features: true
-  crypto_freq: 1MIN
+  crypto_freq: 1MIN #後續可調整參數，使其複用
 
 trade:
   asset_type: crypto_forex
   leverage: 50.0
   allow_funding_rate: true
+  allow_day_trading: True
+  allow_overnight_trading: True
 
 ppo:
   n_epochs: 3
@@ -24,3 +26,4 @@ ppo:
 
 feedback:
   expert_reward_hold_upperbound: 57600
+  feedback_type: risk_adjusted

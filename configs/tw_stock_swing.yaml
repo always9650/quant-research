@@ -19,7 +19,7 @@ data:
     - 2454.TW
     - 2881.TW
     - 2412.TW
-  enable_hour_minute_features: false  # 日線不需小時/分鐘特徵；分鐘線時改 true
+  enable_hour_minute_features: True  # 日線不需小時/分鐘特徵；分鐘線時改 true
 
 trade:
   asset_type: tw_stock

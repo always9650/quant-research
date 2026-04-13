@@ -4,7 +4,7 @@ import pandas as pd
 from modules.arg_parser import parse_args
 from modules.params import Hyperparameters
 from modules.load_data import DataLoader
-from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
+from modules.processors.realtime_dataprocessor import RealTimeDataProcessor
 
 def main():
     """
@@ -18,7 +18,8 @@ def main():
 
     # 3. 初始化數據載入器和處理器
     data_loader = DataLoader(hyperparameters=hp)
-    data_processor = DataProcessor(hp=hp)
+    data_processor = RealTimeDataProcessor(hp=hp)
+
     # 4. 創建保存目錄
     output_dir = "Datas"
     if not os.path.exists(output_dir):
@@ -27,15 +28,15 @@ def main():
 
     # 5. 載入、處理並保存每個股票的數據
     columns_saved = False
-    print(f"開始處理指定的股票: {hp.symbols}")
-    for df, symbol in data_loader.load_stocks(hp.symbols):
+    print(f"開始處理指定的股票: {hp.data.symbols}")
+    for df, symbol in data_loader.load_stocks(hp.data.symbols):
         if df is None or df.empty:
             print(f"警告: 股票 {symbol} 的數據為空，已跳過。")
             continue
 
         print(f"正在處理 {symbol}...")
-        
-        # 使用 DataProcessor 處理數據
+
+        # 使用 RealTimeDataProcessor 處理數據
         processed_df = data_processor.process(df)
 
         # 將 'Date' 轉換為 Unix 時間戳 (整數)
@@ -49,12 +50,12 @@ def main():
                     f.write(f"{col}\n")
             print(f"已將處理後的欄位名稱保存至: {columns_file_path}")
             columns_saved = True
-        
+
         # 轉換為 numpy 陣列
         processed_data_np = processed_df.to_numpy()
 
         # 根據參數命名檔案
-        file_name = f"{symbol.upper()}_{hp.crypto_freq.lower()}.npy"
+        file_name = f"{symbol.upper()}_{hp.data.crypto_freq.lower()}.npy"
         file_path = os.path.join(output_dir, file_name)
 
         # 保存為 npy 檔案

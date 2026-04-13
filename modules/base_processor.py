@@ -3,19 +3,7 @@ import pandas as pd
 import numpy as np
 from typing import List, Dict, Any
 
-class Hyperparameters:
-    """
-    Manages hyperparameters for data processing to ensure configurability.
-    """
-    def __init__(self, 
-                 window_sizes: List[int] = [20, 50, 100], 
-                 normalize_method: str = 'zscore',
-                 enable_hour_minute_features: bool = True,
-                 enable_second_feature: bool = False):
-        self.window_sizes = window_sizes
-        self.normalize_method = normalize_method
-        self.enable_hour_minute_features = enable_hour_minute_features
-        self.enable_second_feature = enable_second_feature
+from modules.params import Hyperparameters
 
 class BaseFeatureGroup(ABC):
     """

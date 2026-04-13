@@ -61,9 +61,6 @@ class DataConfig:
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
-    enable_second_feature: bool = field(
-        default=False,
-        metadata={"說明": "是否包含秒特徵。"})
     crypto_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "加密貨幣 K 線數據的頻率。"})

@@ -10,8 +10,6 @@ class TimeFeatures(BaseFeatureGroup):
             if hp.enable_hour_minute_features:
                 df['hour'] = df['Date'].dt.hour / 23.0
                 df['minute'] = df['Date'].dt.minute / 59.0
-            if hp.enable_second_feature:
-                df['second'] = df['Date'].dt.second / 59.0
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
@@ -22,6 +20,4 @@ class TimeFeatures(BaseFeatureGroup):
         definitions = ['weekday']
         if hp.enable_hour_minute_features:
             definitions.extend(['hour', 'minute'])
-        if hp.enable_second_feature:
-            definitions.append('second')
         return definitions
