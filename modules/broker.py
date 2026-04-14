@@ -43,6 +43,7 @@ class Broker:
         self.Fail = Fail
         self.Success = Success
         self._entry_datetime = None
+        self._last_open_rejected: bool = False
 
     def set_datetime_series(self, datetime_series: pd.Series):
         self.datetime_series = datetime_series
@@ -70,6 +71,11 @@ class Broker:
             required = abs(self.account._pos.current_position * price) * mr
             if pv < required:
                 return True
+        threshold = self.hyperparameters.trade.bankruptcy_threshold
+        if threshold > 0:
+            pv = self.portfolio_value(price)
+            if pv < self.account.initial_cash * threshold:
+                return True
         return False
 
     def account_state(self, price: float) -> dict:
@@ -79,7 +85,12 @@ class Broker:
         pos = self.account._pos.current_position
         mr = self.account.margin_ratio
         required_margin = abs(pos * price) * mr if mr > 0 else 0.0
-        bankrupt = (self.account.cash < 0) or (mr > 0 and portfolio < required_margin)
+        threshold = self.hyperparameters.trade.bankruptcy_threshold
+        bankrupt = (
+            (self.account.cash < 0)
+            or (mr > 0 and portfolio < required_margin)
+            or (threshold > 0 and portfolio < self.account.initial_cash * threshold)
+        )
         return {
             "cash": self.account.cash,
             "position": pos,
@@ -91,6 +102,7 @@ class Broker:
             "margin_ratio": mr,
             "required_margin": required_margin,
             "is_bankrupt": bankrupt,
+            "is_unable_to_trade": self._last_open_rejected,
         }
 
     # ── 工具 ──────────────────────────────────────────────────────────────────
@@ -124,6 +136,7 @@ class Broker:
         if self.account.cash < deduction:
             if self.verbose:
                 print(f"[{self._get_current_datetime()}] 資金不足，無法開倉。")
+            self._last_open_rejected = True
             return False
 
         mr = self.account.margin_ratio
@@ -133,7 +146,10 @@ class Broker:
             if self.account.cash - deduction < required:
                 if self.verbose:
                     print(f"[{self._get_current_datetime()}] 保證金不足。")
+                self._last_open_rejected = True
                 return False
+
+        self._last_open_rejected = False
         return True
 
     # ── 原子交易操作 ──────────────────────────────────────────────────────────

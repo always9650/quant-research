@@ -101,8 +101,13 @@ class TradeConfig:
         default=10000.0,
         metadata={"說明": "初始資金。"})
     margin_ratio: float = field(
-        default=0.0,
-        metadata={"說明": "交易保證金比例。"})
+        default=0.004,
+        metadata={"說明": "維持保證金率（MMR）。0.0 = 不啟用爆倉機制（現貨模擬）；"
+                  "期貨模擬建議設為 0.004（Binance BTCUSDT 最低層 0.4%）。"})
+    bankruptcy_threshold: float = field(
+        default=0.2,
+        metadata={"說明": "提前終止閾值。portfolio_value < initial_cash * bankruptcy_threshold 時視為破產。"
+                  "0.0 = 不啟用（維持現行 cash<0 邏輯）；預設 0.2 = 淨值低於初始資金 20% 時提前終止。"})
     annual_risk_free_rate: float = field(
         default=0.005,
         metadata={"說明": "年化無風險利率。"})
@@ -287,6 +292,13 @@ class FeedbackConfig:
     enable_log_expert_rewards: bool = field(
         default=False,
         metadata={"說明": "是否記錄詳細獎勵。"})
+    bankruptcy_penalty: float = field(
+        default=-10.0,
+        metadata={"說明": "episode 因破產終止時的一次性懲罰，疊加在最後一步的 reward 上。"})
+    drawdown_penalty_weight: float = field(
+        default=0.1,
+        metadata={"說明": "每 step 的最大回撤連續懲罰係數。0.0 = 不啟用。"
+                  "公式：-drawdown_penalty_weight * (peak - portfolio_value) / peak。"})
     risk_sharpe_weight: float = field(
         default=1.0,
         metadata={"說明": "RiskAdjustedFeedback 中 Sharpe 獎勵的權重。"})

@@ -257,8 +257,23 @@ class BaseTradingEnv(gym.Env):
                 previous_previous_state=prev_prev_state,
             )
 
+        # ── 每 step drawdown 連續懲罰 ─────────────────────────────────────────
+        dw = self.hp.feedback.drawdown_penalty_weight
+        if dw > 0 and len(self.portfolio_value_history) > 0:
+            peak = max(self.portfolio_value_history)
+            pv = acc['portfolio_value']
+            if peak > 0:
+                reward -= dw * max(0.0, (peak - pv) / peak)
+
+        # ── 破產 / 無法交易 → 一次性終止懲罰 ────────────────────────────────
+        episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
+        if episode_terminated:
+            pv = acc['portfolio_value']
+            proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
+            reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+
         self.current_step += 1
-        terminated = acc['is_bankrupt']
+        terminated = episode_terminated
         truncated = self.current_step >= len(self.current_data)
         self.done = terminated or truncated
 
@@ -595,10 +610,6 @@ class MultiTargetEnv(BaseTradingEnv):
         self.current_step += 1
 
         multi_acc = self.broker_module.account_state(current_price)
-        terminated = multi_acc['is_bankrupt']
-        truncated = self.current_step >= self._npy_array.shape[1]
-        self.done = terminated or truncated
-
         portfolio_value = multi_acc['portfolio_value']
         self.portfolio_value_history.append(portfolio_value)
 
@@ -612,6 +623,23 @@ class MultiTargetEnv(BaseTradingEnv):
             action=action_idx,
             account_info=account_info,
         )
+
+        # ── 每 step drawdown 連續懲罰 ─────────────────────────────────────────
+        dw = self.hp.feedback.drawdown_penalty_weight
+        if dw > 0 and len(self.portfolio_value_history) > 1:
+            peak = max(self.portfolio_value_history)
+            if peak > 0:
+                reward -= dw * max(0.0, (peak - portfolio_value) / peak)
+
+        # ── 破產 / 無法交易 → 一次性終止懲罰 ────────────────────────────────
+        episode_terminated = multi_acc['is_bankrupt'] or multi_acc['is_unable_to_trade']
+        if episode_terminated:
+            proportional_loss = (portfolio_value - self.account.initial_cash) / self.account.initial_cash
+            reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+
+        terminated = episode_terminated
+        truncated = self.current_step >= self._npy_array.shape[1]
+        self.done = terminated or truncated
 
         step_data = {
             "step": self.current_step,
