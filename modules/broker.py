@@ -143,7 +143,10 @@ class Broker:
         if mr > 0:
             future_pos = self.account.position + (amount if is_long else -amount)
             required = abs(future_pos * price) * mr
-            if self.account.cash - deduction < required:
+            # 使用 portfolio_value（equity）做維持保證金檢查，與 is_bankrupt() 邏輯一致
+            # margin 鎖定後仍屬 equity；只有手續費是真正損耗
+            fee = amount * price * self.account.trading_cost_rate
+            if self.portfolio_value(price) - fee < required:
                 if self.verbose:
                     print(f"[{self._get_current_datetime()}] 保證金不足。")
                 self._last_open_rejected = True
