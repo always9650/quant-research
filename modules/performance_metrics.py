@@ -47,7 +47,10 @@ class PerformanceMetrics:
         delta_years = (dates.max() - dates.min()).days / 365.25
         if delta_years <= 0 or self.initial_cash <= 0:
             return 0.0
-        return float((portfolio_history[-1] / self.initial_cash) ** (1 / delta_years) - 1)
+        final_value = portfolio_history[-1]
+        if final_value <= 0:
+            return -1.0
+        return float((final_value / self.initial_cash) ** (1 / delta_years) - 1)
 
     def _calculate_max_drawdown(self, portfolio_history: np.ndarray) -> float:
         if len(portfolio_history) < 2:
