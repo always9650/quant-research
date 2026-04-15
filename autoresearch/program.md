@@ -35,17 +35,16 @@
 | 項目            | btcusdt_1min                            | tw_stock                            |
 | --------------- | --------------------------------------- | ----------------------------------- |
 | Config          | `configs/btcusdt_1min.yaml`             | `configs/tw_stock.yaml`             |
-| total_timesteps | 200000                                  | 50000                               |
-| n_steps 選項    | 2048, 4096, 8192, 16384                 | 2048, 4096, 8192                    |
+| total_timesteps | 3e6 ~ 6e7                               | 3e6 ~ 6e7                           |
 | results.tsv     | `autoresearch/btcusdt_1min/results.tsv` | `autoresearch/tw_stock/results.tsv` |
 
 ## 可探索參數共用範圍
 
 | 參數                              | 範圍 / 選項                                           |
 | --------------------------------- | ----------------------------------------------------- |
-| `--ppo.learning_rate`             | 1e-5 ~ 5e-4                                           |
-| `--ppo.n_steps`                   | 見 Per-Config                                         |
-| `--ppo.batch_size`                | 256, 512, 1024                                        |
+| `--ppo.learning_rate`             | 1e-6 ~ 5e-4                                           |
+| `--ppo.n_steps`                   | 6 ~ 20                                                |
+| `--ppo.batch_size`                | 256, 512, 1024, 2048                                  |
 | `--ppo.ent_coef`                  | 0.005 ~ 0.05                                          |
 | `--ppo.clip_range`                | 0.1 ~ 0.3                                             |
 | `--ppo.gamma`                     | 0.95 ~ 0.999                                          |
