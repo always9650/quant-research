@@ -13,6 +13,7 @@
 1. 確認 `configs/{CONFIG}.yaml` 存在；不存在則中止並提示錯誤。
 2. 若 `autoresearch/{CONFIG}/` 資料夾不存在，建立之。
 3. 若 `autoresearch/{CONFIG}/results.tsv` 不存在，以 `autoresearch/results_example.tsv` 的標頭內容建立空白 TSV。
+4. 若 `autoresearch/{CONFIG}/reports/` 資料夾不存在，建立之。
 
 根據下方 Per-Config 設定決定固定參數與可探索參數範圍，
 並從 `autoresearch/{CONFIG}/results.tsv` 取得歷史記錄。
@@ -105,12 +106,94 @@ entropy 反映探索深度，clip_fraction 反映策略更新幅度，兩者組�
 若同一方向已連續調整 2 次且 Sharpe 未改善，即使曲線仍顯示相同症狀，也應改變探索方向，不可重複無效操作。
 
 ### Step 5 — 讀取結果
-從 `logs/{CONFIG}_{TRIAL_ID}/` 讀取最終 Sharpe ratio 與 max_drawdown。
+```bash
+uv run python autoresearch/read_metrics.py --run-dir runs/{CONFIG}_{TRIAL_ID}
+```
+輸出 JSON：`sharpe`, `max_drawdown`, `cagr`, `win_rate`, `sortino`。
 
 ### Step 6 — 記錄
+
+**6-A：追加 TSV**
+
 追加到 `autoresearch/{CONFIG}/results.tsv`：
 ```
 {TRIAL_ID}  {CONFIG}_{TRIAL_ID}  {sharpe}  {drawdown}  {lr}  {n_steps}  {batch}  {ent_coef}  {clip}  {gamma}  {gae_lambda}  {max_grad_norm}  {risk_sharpe_w}  {risk_drawdown_w}  {env_mode}  {feedback}  {decision}  {diagnosis}
+```
+
+**6-B：產生訓練報告**
+
+寫入 `autoresearch/{CONFIG}/reports/{TRIAL_ID}.md`，內容結構如下：
+
+```markdown
+# {CONFIG}_{TRIAL_ID} 訓練報告
+
+**日期**：{DATE} | **Config**：{CONFIG} | **Trial**：{TRIAL_ID}
+
+---
+## 1. 實驗設定
+
+### 訓練命令
+（完整 bash 指令，可直接重現本次實驗）
+
+### 參數 Diff（vs {PREV_TRIAL_ID}）
+| 參數 | 前次值 | 本次值 |
+|------|--------|--------|
+| {changed_param} | {prev_value} | {curr_value} |
+
+---
+## 2. 超參數快照
+
+| 參數 | 值 |
+|------|----|
+| learning_rate | {lr} |
+| n_steps | {n_steps} |
+| batch_size | {batch} |
+| ent_coef | {ent_coef} |
+| clip_range | {clip} |
+| gamma | {gamma} |
+| gae_lambda | {gae_lambda} |
+| max_grad_norm | {max_grad_norm} |
+| feedback | {feedback} |
+| env_mode | {env_mode} |
+| total_timesteps | {total_timesteps} |
+
+---
+## 3. 曲線分析
+
+### 觀察
+（Step 4 的現象描述：entropy_loss、clip_fraction、explained_variance、value_loss 等）
+
+### 推理
+（Step 4 的調參推理：對應原則 1-5 的判斷邏輯）
+
+---
+## 4. 評估結果
+
+### 本次指標
+| 指標 | 值 |
+|------|----|
+| Sharpe Ratio | {sharpe} |
+| Max Drawdown | {max_drawdown} |
+| CAGR | {cagr} |
+| Win Rate | {win_rate} |
+| Sortino Ratio | {sortino} |
+
+### 歷史比較（最近 5 trials，從 results.tsv 讀取）
+| Trial | Sharpe | Max DD | CAGR | Win Rate |
+|-------|--------|--------|------|----------|
+（列出最近 5 筆，本次標記為 **bold**）
+
+---
+## 5. 決策
+
+- **Decision**：{decision}
+- **Diagnosis**：{完整文字說明，不受 TSV 欄位寬度限制}
+- **下一步**：{下一輪打算調整的方向與原因}
+
+---
+## 6. 附件
+
+- 訓練曲線：`plots/{CONFIG}_{TRIAL_ID}/`
 ```
 
 ### Step 7 — 決策
