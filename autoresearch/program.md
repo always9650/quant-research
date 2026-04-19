@@ -8,7 +8,7 @@
 
 ## 使用方式
 
-啟動時必須確認目標 `{CONFIG}`（`btcusdt_1min` 或 `tw_stock`）並執行以下驗證：
+啟動時從 prompt 中的 `--run.project_name {project_name}` 解析目標 `{CONFIG}`（即 `{project_name}` 的值），並執行以下驗證：
 
 1. 確認 `configs/{CONFIG}.yaml` 存在；不存在則中止並提示錯誤。
 2. 若 `autoresearch/{CONFIG}/` 資料夾不存在，建立之。
@@ -66,12 +66,15 @@
 根據過往結果說明推理原因，選擇下一組探索參數（每次優先只改一個變數）。
 
 ### Step 2 — 訓練
+
+> `{project_name}` 直接取自 prompt 中的 `--run.project_name`，與 prompt 保持一致，不附加 TRIAL_ID。
+
 ```bash
 uv run python main.py \
   --config configs/{CONFIG}.yaml \
   --run.seed 42 \
   --ppo.total_timesteps {TOTAL_TIMESTEPS} \
-  --run.project_name {CONFIG}_{TRIAL_ID} \
+  --run.project_name {project_name} \
   {探索參數}
 ```
 
@@ -114,6 +117,8 @@ uv run python autoresearch/read_metrics.py --run-dir runs/{CONFIG}_{TRIAL_ID}
 ### Step 6 — 記錄
 
 **6-A：追加 TSV**
+
+> 所有指標均取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。相同參數的多次實驗可透過此欄比較 Best model 表現。
 
 追加到 `autoresearch/{CONFIG}/results.tsv`：
 ```
