@@ -14,10 +14,7 @@
 3. 若 `autoresearch/{CONFIG}/reports/` 不存在，建立之。
 
 **PPO 研究**：確認 `autoresearch/{CONFIG}/results.tsv` 存在，否則以 `autoresearch/results_example.tsv` 標頭建立。
-**Network 研究**：確認 `autoresearch/{CONFIG}/network_results.tsv` 存在，否則以下列標頭建立：
-```
-trial	project_name	sharpe	drawdown	hidden_dim	num_heads	num_layers	dim_feedforward	dropout_rate	decision	diagnosis
-```
+**Network 研究**：確認 `autoresearch/{CONFIG}/network_results.tsv` 存在，否則以 `autoresearch/network_results_example.tsv` 標頭建立。
 
 ## 研究類型選擇
 
