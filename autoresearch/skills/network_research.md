@@ -26,6 +26,8 @@
 | `--network.transformer_num_layers` | 1, 2, 3, 4 | 2 |
 | `--network.transformer_dim_feedforward` | 128, 256, 512, 1024, 2048 | 512 |
 | `--network.transformer_dropout_rate` | 0.0, 0.05, 0.1, 0.2, 0.3 | 0.1 |
+| `--network.mlp_head_layers` | 1, 2, 3, 4 | 2 |
+| `--network.mlp_head_hidden_dim` | 64, 128, 256, 512 | 128 |
 
 **合法的 (hidden_dim, num_heads) 組合**：所有 64/128/256/512 均可搭配 2/4/8（皆整除）。
 
@@ -41,14 +43,16 @@ uv run python main.py \
   --network.transformer_num_heads {num_heads} \
   --network.transformer_num_layers {num_layers} \
   --network.transformer_dim_feedforward {dim_feedforward} \
-  --network.transformer_dropout_rate {dropout_rate}
+  --network.transformer_dropout_rate {dropout_rate} \
+  --network.mlp_head_layers {mlp_head_layers} \
+  --network.mlp_head_hidden_dim {mlp_head_hidden_dim}
 ```
 
 ## 結果記錄（network_results.tsv）
 
 TSV 欄位順序：
 ```
-trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_feedforward  dropout_rate  decision  diagnosis
+trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_feedforward  dropout_rate  mlp_head_layers  mlp_head_hidden_dim  decision  diagnosis
 ```
 
 > 所有指標取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。
@@ -76,3 +80,8 @@ trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_fe
 
 **原則 5 — 結合歷史 trial，Sharpe 趨勢優先**
 同一方向連續調整 2 次且 Sharpe 未改善，即使曲線仍顯示相同症狀，也應改變探索方向。
+
+**原則 6 — MLP head 與 Transformer extractor 的容量平衡**
+- `mlp_head_hidden_dim` 遠小於 `transformer_hidden_dim` → MLP head 成為容量瓶頸 → 等比例放大或設為相同值
+- `mlp_head_layers` ≥ 3 但 Sharpe 無改善且 `value_loss` 反升 → MLP head 過深過擬合 → 縮減至 1~2 層
+- 預設起點建議：`mlp_head_hidden_dim = transformer_hidden_dim`，`mlp_head_layers = 2`
