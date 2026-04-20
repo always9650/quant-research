@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from modules.base_processor import BaseFeatureGroup, Hyperparameters
+from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 class PriceFeatures(BaseFeatureGroup):
     def compute(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.DataFrame:

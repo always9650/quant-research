@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from modules.base_processor import BaseFeatureGroup, Hyperparameters
+from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 def _calculate_hurst_exponent(ts: np.ndarray) -> float:
     """使用 R/S 分析計算赫斯特指數"""

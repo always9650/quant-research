@@ -2,12 +2,12 @@ import pandas as pd
 import numpy as np
 from typing import List
 
-from modules.base_processor import DataProcessorBase, Hyperparameters, BaseFeatureGroup
-from modules.processors.technical_indicators import TechnicalIndicators
-from modules.processors.price_features import PriceFeatures
-from modules.processors.time_features import TimeFeatures
-from modules.processors.statistical_features import StatisticalFeatures, _calculate_hurst_exponent
-from modules.processors.volume_features import VolumeFeatures
+from modules.processors.base_processor import DataProcessorBase, Hyperparameters, BaseFeatureGroup
+from modules.processors.core.technical_indicators import TechnicalIndicators
+from modules.processors.core.price_features import PriceFeatures
+from modules.processors.core.time_features import TimeFeatures
+from modules.processors.core.statistical_features import StatisticalFeatures, _calculate_hurst_exponent
+from modules.processors.core.volume_features import VolumeFeatures
 
 class RealTimeDataProcessor(DataProcessorBase):
     """

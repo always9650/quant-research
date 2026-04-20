@@ -1,5 +1,5 @@
 import numpy as np
-from modules.base_processor import DataProcessorBase
+from modules.processors.base_processor import DataProcessorBase
 
 class WindowSize7(DataProcessorBase):
     def process(self, data):

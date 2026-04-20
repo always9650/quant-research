@@ -14,10 +14,10 @@ try:
     from modules.data_augmentation import DataAugmentation
     from modules.arg_parser import parse_args
     from modules.load_data import DataLoader, split_train_valid_test_data, split_df_by_date, split_df_by_rate
-    from modules.dataprocess import DataProcessor
+    from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
 except ImportError as e:
     print(f"Error importing modules: {e}")
-    print("Please ensure modules/params.py, modules/load_data.py, and modules/dataprocess.py are accessible.")
+    print("Please ensure modules/params.py, modules/load_data.py, and modules/processors/realtime_dataprocessor.py are accessible.")
     exit(1)
 
 # Define the output directory and file name
