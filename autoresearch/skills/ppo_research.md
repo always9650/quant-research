@@ -1,0 +1,72 @@
+# Skill：PPO 超參數搜尋
+
+> 由 `autoresearch/program.md` 呼叫，負責 PPO 可探索參數定義與曲線分析規則。
+
+## 實驗命名
+
+- 格式：`{CONFIG}_{TRIAL_ID}`（三位數字，例：`btcusdt_1min_001`）
+- TRIAL_ID 從 `autoresearch/{CONFIG}/results.tsv` 最後一筆推算
+
+## 固定參數
+
+| 參數 | 值 |
+|------|----|
+| `--run.seed` | 42 |
+| `--ppo.total_timesteps` | 見 Per-Config（3e6 ~ 6e7） |
+
+## 可探索參數
+
+| 參數 | 範圍 / 選項 | 備註 |
+|------|------------|------|
+| `--ppo.learning_rate` | 1e-6 ~ 5e-4 | 對數尺度搜尋 |
+| `--ppo.n_steps` | 6 ~ 20 | 整數 |
+| `--ppo.batch_size` | 256, 512, 1024, 2048 | 離散選項 |
+| `--ppo.ent_coef` | 0.005 ~ 0.05 | |
+| `--ppo.clip_range` | 0.1 ~ 0.3 | |
+| `--ppo.gamma` | 0.95 ~ 0.999 | |
+| `--ppo.gae_lambda` | 0.9 ~ 0.99 | |
+| `--ppo.max_grad_norm` | 0.3 ~ 1.0 | |
+| `--feedback.risk_sharpe_weight` | 0.3 ~ 0.9 | feedback=risk_adjusted / combined 時有效 |
+| `--feedback.risk_drawdown_weight` | 0.1 ~ 0.7 | feedback=risk_adjusted / combined 時有效 |
+
+## 訓練指令範本
+
+```bash
+uv run python main.py \
+  --config configs/{CONFIG}.yaml \
+  --run.seed 42 \
+  --ppo.total_timesteps {TOTAL_TIMESTEPS} \
+  --run.project_name {project_name} \
+  {探索參數}
+```
+
+## 結果記錄（results.tsv）
+
+TSV 欄位順序：
+```
+trial  project_name  sharpe  drawdown  lr  n_steps  batch  ent_coef  clip  gamma  gae_lambda  max_grad_norm  risk_sharpe_w  risk_drawdown_w  env_mode  feedback  decision  diagnosis
+```
+
+> 所有指標取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。
+
+## 曲線分析 5 原則
+
+讀取 PNG 時，先**描述**觀察到的現象，再依以下原則**推理**調參方向。
+
+**原則 1 — `entropy_loss` 與 `clip_fraction` 組合（最重要的早期信號）**
+- entropy → 0 且 clip_fraction 低 → 策略過早收斂 → 提高 `ent_coef`
+- clip_fraction 持續 > 0.2 → 更新過激 → 降低 `clip_range` 或 `learning_rate`
+
+**原則 2 — `explained_variance` 評估 value function**
+- 持續偏低或為負 → value function 未收斂 → 增加 `n_steps` 或 `batch_size`
+- 訓練初期偏低屬正常，看趨勢而非單點
+
+**原則 3 — loss 穩定性判斷學習率**
+- total loss 不降反升、reward 震盪劇烈 → `learning_rate` 過高
+- `value_loss` 持續偏高且 `explained_variance` 低 → `batch_size` 不足或 `n_steps` 太小
+
+**原則 4 — 多症狀時找根源**
+同時出現多個異常時，找最可能的共同根源（通常是 `learning_rate` 或 `n_steps`），每次只調整一個變數。
+
+**原則 5 — 結合歷史 trial，Sharpe 趨勢優先**
+同一方向連續調整 2 次且 Sharpe 未改善，即使曲線仍顯示相同症狀，也應改變探索方向。

@@ -1,3 +1,4 @@
+.gitignore
 .DS_Store
 .python-version
 .env
@@ -24,3 +25,5 @@ tools/
 saved_models*/
 logs*/
 runs*/
+
+*/btcusdt_1min*/*

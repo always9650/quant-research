@@ -51,7 +51,12 @@ def find_tfevents_subdir(project_dir: str) -> str:
 
 
 def read_metrics(run_dir: str) -> dict[str, float]:
-    """Extract the final (last-step) value of each eval metric from TensorBoard events."""
+    """Extract best-model metrics from TensorBoard events.
+
+    "Best model" is defined as the training step where eval Sharpe Ratio is highest.
+    All other metrics (drawdown, cagr, etc.) are read at that same step.
+    Falls back to the last recorded step if the step is not found for a given metric.
+    """
     log_dir = find_tfevents_subdir(run_dir)
 
     event_file: Optional[str] = next(
@@ -64,6 +69,17 @@ def read_metrics(run_dir: str) -> dict[str, float]:
     acc.Reload()
     available_tags: set[str] = set(acc.Tags().get("scalars", []))
 
+    # Find the step with the highest eval Sharpe Ratio (best model step)
+    best_step: Optional[int] = None
+    sharpe_prefix = EVAL_METRICS["sharpe"]
+    for suffix in ("_max", "_mean", ""):
+        tag = f"{sharpe_prefix}{suffix}"
+        if tag in available_tags:
+            scalars = acc.Scalars(tag)
+            if scalars:
+                best_step = max(scalars, key=lambda s: s.value).step
+            break
+
     result: dict[str, float] = {}
     for key, tag_prefix in EVAL_METRICS.items():
         for suffix in ("_max", "_mean", ""):
@@ -71,7 +87,11 @@ def read_metrics(run_dir: str) -> dict[str, float]:
             if tag in available_tags:
                 scalars = acc.Scalars(tag)
                 if scalars:
-                    result[key] = round(scalars[-1].value, 6)
+                    if best_step is not None:
+                        at_best = next((s for s in scalars if s.step == best_step), None)
+                        result[key] = round((at_best or scalars[-1]).value, 6)
+                    else:
+                        result[key] = round(scalars[-1].value, 6)
                 break
 
     return result
