@@ -1,5 +1,6 @@
 # 台股波段策略（隔日沖銷）
 # 規則：持倉必須跨日，不允許當日開平
+# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading, trade.allow_funding_rate
 #
 # 日線行為：
 #   - 規則 B 生效：開倉後同一 step（同日）不能平倉
@@ -8,6 +9,20 @@
 # 分鐘線升級時：
 #   - settlement_times: ["13:30"]（收盤前不開新倉）
 #   - allow_funding_rate: false（波段策略不需強制收盤平倉）
+# 
+# 透過 trade.trading_direction, trade.leverage, network.m_target 搭配可呈現都種組合
+# 組合 
+#   trade.trading_direction（2: long or long_short)
+#   trade.leverage (3: 1, 50, auto)
+#   network.m_target (2: 1, n)          #   此配置檔案適用 multi_env
+#
+# arg:
+#   --data.symblos
+#   
+#   --trade.trading_direction long(default) or long_short # 此參數需與 network.env_mode 連動。
+#
+#   --network.env_mode single_long(default), single_longShort, single_long_leverage ......
+#   --network.m_target n    ＃ 此參數需與 data.symbols 連動。  
 
 run:
   mode: train

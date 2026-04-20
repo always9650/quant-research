@@ -1,3 +1,6 @@
+# 台股長期投資策略 -僅做多
+# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading, trade.allow_funding_rate
+
 run:
   mode: train
 

@@ -1,5 +1,6 @@
 # 台股當沖策略
 # 規則：必須當日平倉，不得持倉過夜
+# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading, trade.allow_funding_rate
 #
 # 日線行為：
 #   - 規則 C 生效：每個 step 換日 → 跨日後 mask hold，強制模型選平倉（max hold = 1 bar）
@@ -8,6 +9,20 @@
 # 分鐘線升級時：
 #   - allow_funding_rate: true（啟用收盤視窗機制）
 #   - settlement_times: ["13:30"]（收盤前 30 分鐘：有倉 mask hold 強制平，無倉 mask buy 禁開）
+# 
+# 透過 trade.trading_direction, trade.leverage, network.m_target 搭配可呈現都種組合
+# 組合 
+#   trade.trading_direction（2: long or long_short)
+#   trade.leverage (3: 1, 50, auto)
+#   network.m_target (2: 1, n)          #   此配置檔案適用 multi_env
+#
+# arg:
+#   --data.symblos
+#   
+#   --trade.trading_direction long(default) or long_short # 此參數需與 network.env_mode 連動。
+#
+#   --network.env_mode single_long(default), single_longShort, single_long_leverage ......
+#   --network.m_target n    ＃ 此參數需與 data.symbols 連動。  
 
 run:
   mode: train
