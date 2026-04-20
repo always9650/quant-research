@@ -55,7 +55,10 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
                 "dim_feedforward": hp.transformer_dim_feedforward,
                 "dropout_rate": hp.transformer_dropout_rate,
             }
-            net_arch = dict(pi=[hp.transformer_hidden_dim]*2, vf=[hp.transformer_hidden_dim]*2)
+            net_arch = dict(
+                pi=[hp.mlp_head_hidden_dim] * hp.mlp_head_layers,
+                vf=[hp.mlp_head_hidden_dim] * hp.mlp_head_layers,
+            )
         elif hp.nn_model_type == 'LSTM':
             features_extractor_class = LSTMFeaturesExtractor
             features_extractor_kwargs = {
@@ -63,7 +66,10 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
                 "num_layers": hp.lstm_num_layers,
                 "dropout_rate": hp.lstm_dropout_rate,
             }
-            net_arch = dict(pi=[hp.lstm_hidden_size]*2, vf=[hp.lstm_hidden_size]*2)
+            net_arch = dict(
+                pi=[hp.mlp_head_hidden_dim] * hp.mlp_head_layers,
+                vf=[hp.mlp_head_hidden_dim] * hp.mlp_head_layers,
+            )
         else:
             raise ValueError(f"不支援的網路模型: {hp.nn_model_type}")
         policy_class = CustomActorCriticPolicy
