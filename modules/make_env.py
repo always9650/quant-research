@@ -58,11 +58,9 @@ def make_env(
             sell_idx=Sell,
             hold_idx=Hold,
             trading_direction=hp.trade.trading_direction,
-            manage_funding_rate=env_trading_rules.manage_funding_rate,
             funding_rate_settlement_times=env_trading_rules.funding_rate_settlement_times,
             funding_rate_window_minutes=env_trading_rules.funding_rate_window_minutes,
             allow_day_trading=env_trading_rules.allow_day_trading,
-            allow_overnight_trading=env_trading_rules.allow_overnight_trading,
         )
         env_broker = Broker(
             account=env_account,

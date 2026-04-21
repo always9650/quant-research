@@ -119,13 +119,7 @@ class TradeConfig:
         metadata={"說明": "最大名義價值。"})
     allow_day_trading: bool = field(
         default=False,
-        metadata={"說明": "是否允許當日沖銷。"})
-    allow_overnight_trading: bool = field(
-        default=True,
-        metadata={"說明": "是否允許隔日沖銷。"})
-    allow_funding_rate: bool = field(
-        default=False,
-        metadata={"說明": "是否考慮資金費率。"})
+        metadata={"說明": "是否允許當日沖銷。True=當沖/crypto（觸發Rule A）；False=波段/長線（觸發Rule C）。"})
     allow_short_selling: bool = field(
         default=False,
         metadata={"說明": "是否做空。"})
@@ -146,12 +140,6 @@ class TradeConfig:
             raise ValueError("position_ratio 必須在 0.0 到 1.0 之間。")
         if not (1 <= self.funding_rate_window_minutes <= 120):
             raise ValueError("funding_rate_window_minutes 必須在 1 到 120 分鐘之間。")
-        if not self.allow_day_trading and not self.allow_overnight_trading:
-            raise ValueError(
-                "allow_day_trading=False 與 allow_overnight_trading=False 同時設定時邏輯矛盾："
-                "既不能當日平倉，也不能留倉到隔日，模型將永遠無法平倉。"
-                "請至少啟用其中一項。"
-            )
         if self.settlement_times:
             for time_str in self.settlement_times:
                 try:

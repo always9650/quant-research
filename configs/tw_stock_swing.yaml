@@ -1,28 +1,24 @@
-# 台股波段策略（隔日沖銷）
-# 規則：持倉必須跨日，不允許當日開平
-# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading, trade.allow_funding_rate
+# 台股波段策略（跨日後強制平倉）
+# 規則：允許持倉過夜，但跨日後第一個 step 強制平倉（Rule C 生效）
 #
-# 日線行為：
-#   - 規則 B 生效：開倉後同一 step（同日）不能平倉
-#   - 規則 A/C 不觸發：允許無限期持倉
+# 規則說明：
+#   - Rule C 生效：settlement_times 非空 AND allow_day_trading=False AND 跨日有倉
+#                  → mask hold + 同方向加碼，強制模型選平倉
+#   - Rule A 不觸發：allow_day_trading=False
 #
-# 分鐘線升級時：
-#   - settlement_times: ["13:30"]（收盤前不開新倉）
-#   - allow_funding_rate: false（波段策略不需強制收盤平倉）
-# 
 # 透過 trade.trading_direction, trade.leverage, network.m_target 搭配可呈現都種組合
-# 組合 
+# 組合
 #   trade.trading_direction（2: long or long_short)
 #   trade.leverage (3: 1, 50, auto)
 #   network.m_target (2: 1, n)          #   此配置檔案適用 multi_env
 #
 # arg:
 #   --data.symblos
-#   
+#
 #   --trade.trading_direction long(default) or long_short # 此參數需與 network.env_mode 連動。
 #
 #   --network.env_mode single_long(default), single_longShort, single_long_leverage ......
-#   --network.m_target n    ＃ 此參數需與 data.symbols 連動。  
+#   --network.m_target n    ＃ 此參數需與 data.symbols 連動。
 
 run:
   mode: train
@@ -38,8 +34,6 @@ data:
 
 trade:
   asset_type: tw_stock
-  allow_day_trading: false         # 禁止當沖 → 規則 B 生效（同日平倉被 mask）
-  allow_overnight_trading: true    # 允許隔夜 → 規則 C 不觸發
-  allow_funding_rate: false        # 台股無資金費率 → 規則 A 不觸發
-  settlement_times: []             # 日線不需收盤時間點；分鐘線時改 ["13:30"]
-  funding_rate_window_minutes: 30  # 預留：分鐘線升級時，收盤前 30 分鐘不開新倉
+  allow_day_trading: false         # 波段策略：Rule A 不觸發；Rule C 跨日後觸發
+  settlement_times: ["13:30"]      # 收盤時間點（非空） → 啟用 Rule C 跨日強制平倉
+  funding_rate_window_minutes: 30  # Rule A 視窗（本設定不觸發 Rule A，預留）

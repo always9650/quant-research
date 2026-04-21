@@ -3,10 +3,11 @@
 ActionMasks class：封裝固定設定，每 step 只需傳入動態參數。
 零依賴：僅使用 Python 標準庫（datetime, timedelta, typing）。
 
-三條規則（優先順序：A > B > C）：
-  A. 接近資金費率結算視窗 — 靜默遮蔽，不觸發任何 print
-  B. 禁止當沖              — 同日平倉被封鎖
-  C. 禁止隔夜              — 跨日後 mask hold，強迫模型選平倉
+兩條規則（優先順序：A > C）：
+  A. 接近結算視窗（settlement_times 非空 AND allow_day_trading=True）
+     — 無倉禁開；有倉禁加碼；T-1min 強制平倉
+  C. 跨日強制平倉（settlement_times 非空 AND allow_day_trading=False AND 跨日有倉）
+     — mask hold + 同方向加碼，迫使模型選平倉
 """
 
 from datetime import datetime, timedelta
@@ -48,11 +49,15 @@ class ActionMasks:
 
     固定參數（env / rules 設定，不隨 step 變動）：
         buy_idx, sell_idx, hold_idx, trading_direction
-        manage_funding_rate, funding_rate_settlement_times,
-        funding_rate_window_minutes, allow_day_trading, allow_overnight_trading
+        funding_rate_settlement_times, funding_rate_window_minutes, allow_day_trading
 
     動態參數（每 step 傳入 get_forbidden_actions）：
         current_dt, entry_dt, position
+
+    規則觸發邏輯（以 settlement_times + allow_day_trading 組合判斷）：
+        settlement_times 空     → 無規則（tw_stock 長線）
+        settlement_times 非空 AND allow_day_trading=True  → Rule A（當沖/crypto）
+        settlement_times 非空 AND allow_day_trading=False → Rule C（波段，跨日後觸發）
     """
 
     def __init__(
@@ -61,21 +66,17 @@ class ActionMasks:
         sell_idx: int,
         hold_idx: int,
         trading_direction: str,
-        manage_funding_rate: bool = False,
         funding_rate_settlement_times: Optional[List] = None,
         funding_rate_window_minutes: int = 15,
         allow_day_trading: bool = True,
-        allow_overnight_trading: bool = True,
     ):
         self.buy_idx = buy_idx
         self.sell_idx = sell_idx
         self.hold_idx = hold_idx
         self.trading_direction = trading_direction
-        self.manage_funding_rate = manage_funding_rate
         self.funding_rate_settlement_times = funding_rate_settlement_times
         self.funding_rate_window_minutes = funding_rate_window_minutes
         self.allow_day_trading = allow_day_trading
-        self.allow_overnight_trading = allow_overnight_trading
 
     def get_forbidden_actions(
         self,
@@ -94,8 +95,8 @@ class ActionMasks:
         same_direction_open = (self.buy_idx if position > 0 else self.sell_idx) if has_position else None
         is_long_short = self.trading_direction == "long_short"
 
-        # ── Rule A：接近結算視窗（最高優先，提前 return）──────────────────────
-        if self.manage_funding_rate and self.funding_rate_settlement_times:
+        # ── Rule A：接近結算視窗（當沖/crypto，最高優先，提前 return）────────────
+        if self.funding_rate_settlement_times and self.allow_day_trading:
             near_settlement = _is_near_settlement(
                 current_dt,
                 self.funding_rate_settlement_times,
@@ -121,12 +122,8 @@ class ActionMasks:
 
         forbidden: Set[int] = set()
 
-        # ── Rule B：禁止當沖 → 同日平倉被 mask ───────────────────────────────
-        if not self.allow_day_trading and has_position and same_day:
-            forbidden.add(closing_action)
-
-        # ── Rule C：禁止隔夜 → 跨日後 mask hold 強制平倉 ─────────────────────
-        if not self.allow_overnight_trading and has_position and different_day:
+        # ── Rule C：跨日強制平倉（波段，跨日後第一個 step）──────────────────────
+        if self.funding_rate_settlement_times and not self.allow_day_trading and has_position and different_day:
             forbidden.add(self.hold_idx)
             if is_long_short:
                 forbidden.add(same_direction_open)
@@ -138,18 +135,15 @@ class ActionMasks:
 if __name__ == "__main__":
     from datetime import time as dtime
 
-    settlement_times = [dtime(16, 0), dtime(0, 0)]
     BUY, SELL, HOLD = 1, 0, 2
 
     def make_masks(**kwargs) -> ActionMasks:
         defaults = dict(
             buy_idx=BUY, sell_idx=SELL, hold_idx=HOLD,
             trading_direction="long_short",
-            manage_funding_rate=True,
-            funding_rate_settlement_times=settlement_times,
+            funding_rate_settlement_times=[dtime(16, 0), dtime(0, 0)],
             funding_rate_window_minutes=15,
             allow_day_trading=True,
-            allow_overnight_trading=True,
         )
         defaults.update(kwargs)
         return ActionMasks(**defaults)
@@ -161,49 +155,89 @@ if __name__ == "__main__":
         if result != expected:
             print(f"       expected={expected}, got={result}")
 
-    m = make_masks()
+    # ── Rule A 測試（allow_day_trading=True, settlement_times 非空）──────────
+    m_daytrading = make_masks()
 
-    # T-1min，有多倉 → forbidden = {hold, buy}
     run_test(
-        "T-1min, long position → force close (hold+buy masked)",
-        m, expected={HOLD, BUY},
+        "Rule A | T-1min, long position → force close (hold+buy masked)",
+        m_daytrading, expected={HOLD, BUY},
         current_dt=datetime(2024, 1, 10, 15, 59, 30),
         entry_dt=datetime(2024, 1, 10, 10, 0),
         position=1.0,
     )
 
-    # T-1min，無倉 → forbidden = {buy, sell}
     run_test(
-        "T-1min, no position → no open (buy+sell masked)",
-        m, expected={BUY, SELL},
+        "Rule A | T-1min, no position → no open (buy+sell masked)",
+        m_daytrading, expected={BUY, SELL},
         current_dt=datetime(2024, 1, 10, 15, 59, 30),
         entry_dt=None,
         position=0.0,
     )
 
-    # Window 期間（T-15min），有多倉 → forbidden = {buy} only
     run_test(
-        "Window (T-15min), long position → no add (buy masked)",
-        m, expected={BUY},
+        "Rule A | Window (T-15min), long position → no add (buy masked)",
+        m_daytrading, expected={BUY},
         current_dt=datetime(2024, 1, 10, 15, 45, 30),
         entry_dt=datetime(2024, 1, 10, 10, 0),
         position=1.0,
     )
 
-    # Window 期間（T-15min），有空倉 → forbidden = {sell} only
     run_test(
-        "Window (T-15min), short position → no add (sell masked)",
-        m, expected={SELL},
+        "Rule A | Window (T-15min), short position → no add (sell masked)",
+        m_daytrading, expected={SELL},
         current_dt=datetime(2024, 1, 10, 15, 45, 30),
         entry_dt=datetime(2024, 1, 10, 10, 0),
         position=-1.0,
     )
 
-    # 正常時間，有倉 → forbidden = {}
     run_test(
-        "Normal time, long position → no mask",
-        m, expected=set(),
+        "Rule A | Normal time, long position → no mask",
+        m_daytrading, expected=set(),
         current_dt=datetime(2024, 1, 10, 14, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0),
+        position=1.0,
+    )
+
+    # ── Rule C 測試（allow_day_trading=False, settlement_times 非空）──────────
+    m_swing = make_masks(
+        allow_day_trading=False,
+        funding_rate_settlement_times=[dtime(13, 30)],
+    )
+
+    run_test(
+        "Rule C | Different day, long position → force close (hold+buy masked)",
+        m_swing, expected={HOLD, BUY},
+        current_dt=datetime(2024, 1, 11, 9, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0),
+        position=1.0,
+    )
+
+    run_test(
+        "Rule C | Same day, long position → no mask",
+        m_swing, expected=set(),
+        current_dt=datetime(2024, 1, 10, 11, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 9, 0),
+        position=1.0,
+    )
+
+    run_test(
+        "Rule C | Different day, no position → no mask",
+        m_swing, expected=set(),
+        current_dt=datetime(2024, 1, 11, 9, 0, 0),
+        entry_dt=None,
+        position=0.0,
+    )
+
+    # ── 無規則測試（settlement_times 空）─────────────────────────────────────
+    m_longterm = make_masks(
+        allow_day_trading=False,
+        funding_rate_settlement_times=[],
+    )
+
+    run_test(
+        "No rule | settlement_times=[], different day, long position → no mask",
+        m_longterm, expected=set(),
+        current_dt=datetime(2024, 1, 11, 9, 0, 0),
         entry_dt=datetime(2024, 1, 10, 10, 0),
         position=1.0,
     )

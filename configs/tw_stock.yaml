@@ -1,5 +1,5 @@
 # 台股長期投資策略 -僅做多
-# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading, trade.allow_funding_rate
+# 固定不變參數：trade.allow_day_trading, trade.allow_overnight_trading,
 
 run:
   mode: train
@@ -48,8 +48,6 @@ data:
 
 trade:
   asset_type: tw_stock
-  allow_day_trading: false         # 日線：每 step 換日，當沖無意義
-  allow_overnight_trading: true    # 日線：允許多 step 持倉（波段）
-  allow_funding_rate: false        # 台股無資金費率
-  settlement_times: []             # 覆寫 crypto 預設 ['00:00','08:00','16:00']；分鐘線時改 ["13:30"]
-  funding_rate_window_minutes: 30  # 預留：分鐘線升級時，收盤前 30 分鐘不開新倉
+  allow_day_trading: false         # 長線策略：Rule A/C 皆不觸發
+  settlement_times: []             # 空陣列 → 無規則觸發；覆寫 crypto 預設
+  funding_rate_window_minutes: 30  # 預留（本設定不觸發任何規則）

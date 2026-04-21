@@ -10,7 +10,6 @@
 #   --data.symblos
 #   
 #   --trade.trading_direction long(default) or long_short # 此參數需與 network.env_mode 連動。
-#   --trade.allow_funding_rate False
 #   --trade.settlement_times 13:00 18:00 
 #   
 #   --network.env_mode single_long(default), single_longShort, single_long_leverage ......
@@ -33,9 +32,8 @@ data:
 trade:
   asset_type: crypto_forex
   leverage: 50.0
-  allow_funding_rate: true
-  allow_day_trading: True
-  allow_overnight_trading: True
+  allow_day_trading: True          # 當沖/crypto：Rule A 接近結算視窗觸發
+  # settlement_times 使用預設 ['00:00','08:00','16:00']（每 8 小時結算）
 
 ppo:
   n_epochs: 6
