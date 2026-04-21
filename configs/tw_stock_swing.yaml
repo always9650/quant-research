@@ -30,7 +30,10 @@ data:
     - 2454.TW
     - 2881.TW
     - 2412.TW
-  enable_hour_minute_features: True  # 日線不需小時/分鐘特徵；分鐘線時改 true
+  enable_data_augmentation: false
+  enable_data_process: false
+  enable_hour_minute_features: true
+  kline_freq: 1MIN #後續可調整參數，使其複用
 
 trade:
   asset_type: tw_stock

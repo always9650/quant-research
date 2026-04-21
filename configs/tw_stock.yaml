@@ -45,6 +45,9 @@ data:
     - 2880.TW
     - 5871.TW
     - 1101.TW
+  enable_data_augmentation: True
+  enable_data_process: True
+  kline_freq: 1DAY
 
 trade:
   asset_type: tw_stock

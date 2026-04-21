@@ -30,8 +30,11 @@ data:
     - 2454.TW
     - 2881.TW
     - 2412.TW
-  enable_hour_minute_features: False # 日線不需小時/分鐘特徵；分鐘線時改 true
-  # freq: 1MIN 尚未完成。
+  enable_data_augmentation: false
+  enable_data_process: false
+  enable_hour_minute_features: true
+  kline_freq: 1MIN #後續可調整參數，使其複用
+
 trade:
   asset_type: tw_stock
   allow_day_trading: true          # 當沖策略：Rule A 接近收盤視窗觸發

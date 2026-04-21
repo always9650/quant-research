@@ -41,7 +41,7 @@ class DataLoader:
         """
         初始化數據載入器。
         Args:
-            hyperparameters (Hyperparameters): 超參數實例，包含數據庫連接資訊和 crypto_freq。
+            hyperparameters (Hyperparameters): 超參數實例，包含數據庫連接資訊和 kline_freq。
         """
         load_dotenv()
         self.IP = os.getenv('psql_ip')
@@ -52,7 +52,7 @@ class DataLoader:
         self.train_end_date = hyperparameters.train_end_date
         self.window_sizes = hyperparameters.window_sizes
         self.test_start_date = hyperparameters.test_start_date
-        self.crypto_freq = hyperparameters.crypto_freq
+        self.kline_freq = hyperparameters.kline_freq
         self.data_from = hyperparameters.data_from
         self.datapath = hyperparameters.datapath
         self.env_mode: str = (
@@ -212,13 +212,18 @@ class DataLoader:
         df = pd.read_sql(query, engine)
         return df
 
+    def get_tw_stock_min_kline(self, engine: Engine, stock: str) -> pd.DataFrame:
+        """Fetches 1-min kline from stocksTW_min_shioaji."""
+        query = f'SELECT * FROM public."{stock}"'
+        return pd.read_sql(query, engine)
+
     def _load_from_npy(self, symbol: str) -> Optional[pd.DataFrame]:
         """從 .npy 檔案載入數據。"""
         symbol_lower = symbol.lower()
         try:
             for filename in os.listdir(self.datapath):
                 is_symbol = symbol_lower in filename.lower()
-                is_freq = self.crypto_freq.lower() in filename.lower()
+                is_freq = self.kline_freq.lower() in filename.lower()
                 is_extension = filename.endswith('.npy')
                 if is_symbol and is_freq and is_extension:
                     file_path = os.path.join(self.datapath, filename)
@@ -250,11 +255,19 @@ class DataLoader:
                 engine = self._get_engine(symbol_lower)
 
                 if symbol_lower.endswith("usdt"):
-                    df = self.get_crypto_n_kline(engine, symbol_lower, self.crypto_freq)
+                    df = self.get_crypto_n_kline(engine, symbol_lower, self.kline_freq)
                 elif os.path.exists(symbol_lower): # 保持對 csv 的兼容
                     df = pd.read_csv(symbol_lower)
-                else:
+                elif self.kline_freq == "1DAY":
                     df = self.get_stock_OHLC(engine, symbol_lower)
+                elif self.kline_freq == "1MIN":
+                    min_symbol = symbol_lower.replace(".tw", "")
+                    min_engine = self._connect_db("stocksTW_min_shioaji")
+                    df = self.get_tw_stock_min_kline(min_engine, min_symbol)
+                else:
+                    raise ValueError(
+                        f"台股僅支援 kline_freq='1DAY' 或 '1MIN'，不支援 '{self.kline_freq}'。"
+                    )
             
             if df is None:
                 continue
@@ -268,9 +281,10 @@ class DataLoader:
             if self.data_from == 'SQL':
                 df['Date'] = df['Date'].apply(parse_date)
 
-            if "Volume" in df.columns:
-                if 'Volume' not in ['Open', 'High', 'Low', 'Close']: # 額外保護
-                    df = df.drop("Volume", axis='columns')
+            keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
+            extra = [c for c in df.columns if c not in keep_cols]
+            if extra:
+                df = df.drop(columns=extra)
             yield df, symbol
 
     def prepare_all_data(self, symbols) -> LoadedData:
@@ -441,7 +455,7 @@ def padding_by_date(dfs):
 # 範例使用
 if __name__ == "__main__":
     from modules.params import Hyperparameters # 導入 Hyperparameters
-    hp = Hyperparameters(crypto_freq="1DAY", psql_ip="localhost", psql_port="5432", psql_user="user", psql_psword="password") # 模擬超參數
+    hp = Hyperparameters()  # 模擬超參數
     data_loader = DataLoader(hyperparameters=hp)
     
     symbols_to_load = ["2330TW", "BTCUSDT", "mock_file.csv"]
