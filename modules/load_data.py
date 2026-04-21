@@ -23,35 +23,6 @@ class LoadedData:
     symbols: Optional[List[str]] = None
 
 
-def load_multi_target_npy(hp) -> Tuple[np.ndarray, List[str]]:
-    """載入 MultiTargetEnv 所需的 (N, T, F) npy 及 symbols 列表。
-
-    由 make_env.py 呼叫，將 I/O 職責集中於資料層。
-    """
-    asset_type = getattr(hp.trade, 'asset_type', 'tw_stock') if hasattr(hp, 'trade') else 'tw_stock'
-    datapath = getattr(hp.data, 'datapath', 'Datas/') if hasattr(hp, 'data') else 'Datas/'
-
-    if asset_type == 'tw_stock':
-        npy_path = os.path.join(datapath, 'tw_stocks.npy')
-        sym_path = os.path.join(datapath, 'tw_stocks_symbols.txt')
-    else:
-        npy_path = os.path.join(datapath, 'crypto_forex.npy')
-        sym_path = os.path.join(datapath, 'crypto_forex_symbols.txt')
-
-    if not os.path.exists(npy_path):
-        raise FileNotFoundError(
-            f"MultiTargetEnv 需要預先處理好的 .npy 檔案，"
-            f"但找不到 {npy_path}。請先執行資料前處理。"
-        )
-    if not os.path.exists(sym_path):
-        raise FileNotFoundError(f"找不到 symbol 列表檔 {sym_path}。")
-
-    npy_array = np.load(npy_path).astype(np.float32)
-    with open(sym_path) as f:
-        symbols = f.read().splitlines()
-
-    return npy_array, symbols
-
 def parse_date(date_str):
     try:
         return pd.to_datetime(date_str, unit='ms')
