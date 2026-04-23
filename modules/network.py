@@ -50,36 +50,59 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
     基於 Transformer 架構的特徵提取器。
     適用於處理序列數據，例如時間序列特徵。
     輸入形狀為 (batch_size, n_step, feature_dim)。
+
+    pooling_mode:
+      "mean" — 時序平均池化（預設）
+      "last" — 取最後時間步輸出（最新資訊優先）
+      "cls"  — 前置可學習 CLS token，取其輸出
+    norm_first:
+      False — Post-LayerNorm（原始 Transformer）
+      True  — Pre-LayerNorm（GPT-2 style，深層訓練更穩定）
     """
     def __init__(self, observation_space: gym.Space, num_encoder_layers: int = 6,
-                 d_model: int = 256, nhead: int = 8, dim_feedforward: int = 512, dropout_rate: float = 0.1):
+                 d_model: int = 256, nhead: int = 8, dim_feedforward: int = 512,
+                 dropout_rate: float = 0.1, pooling_mode: str = "mean", norm_first: bool = False):
         super().__init__(observation_space, features_dim=d_model)
 
         assert isinstance(observation_space, gym.spaces.Box), \
             "TransformerFeaturesExtractor 僅支持 Box 觀察空間。"
         assert len(observation_space.shape) == 2, \
             "觀察空間形狀應為 (n_step, feature_dim)。"
+        assert pooling_mode in ("mean", "last", "cls"), \
+            f"pooling_mode 必須為 'mean'、'last' 或 'cls'，收到 '{pooling_mode}'。"
 
         n_step, feature_dim = observation_space.shape
         self.n_step = n_step
         self.feature_dim = feature_dim
         self.d_model = d_model
+        self.pooling_mode = pooling_mode
 
         self.input_projection = nn.Linear(feature_dim, d_model)
-        self.positional_encoding = PositionalEncoding(d_model, max_len=n_step)
+        # +1 以容納 cls 模式下前置的 CLS token
+        self.positional_encoding = PositionalEncoding(d_model, max_len=n_step + 1)
 
         encoder_layer = nn.TransformerEncoderLayer(
             d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
-            dropout=dropout_rate, batch_first=True
+            dropout=dropout_rate, batch_first=True, norm_first=norm_first
         )
         self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_encoder_layers)
 
+        if pooling_mode == "cls":
+            self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
+
     def forward(self, observations: torch.Tensor) -> torch.Tensor:
         x = self.input_projection(observations)         # (B, T, d_model)
+        if self.pooling_mode == "cls":
+            cls = self.cls_token.expand(x.shape[0], -1, -1)
+            x = torch.cat([cls, x], dim=1)             # (B, T+1, d_model)
         x = self.positional_encoding(x)
-        transformer_output = self.transformer_encoder(x)
-        output_features = transformer_output.mean(dim=1)  # (B, d_model)
-        return output_features
+        x = self.transformer_encoder(x)
+        if self.pooling_mode == "last":
+            return x[:, -1, :]                         # (B, d_model)
+        elif self.pooling_mode == "cls":
+            return x[:, 0, :]                          # (B, d_model)
+        else:
+            return x.mean(dim=1)                       # (B, d_model)
 
 
 class LSTMFeaturesExtractor(BaseFeaturesExtractor):
@@ -128,11 +151,14 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
     觀察空間形狀：(M, T, F)。
 
     Stage 1 — Temporal Attention：對每個 target 的時間序列做 Transformer，
-              mean-pool → (B, M, d_model)。
+              依 pooling_mode 聚合 → (B, M, d_model)。
     Stage 2 — Cross-Asset Attention：跨 target 做 MHA，捕捉標的物互動，
               輸出 (B, M, d_model)。
 
     features_dim = M * d_model（輸出 flatten，由 MultiTargetActorCriticPolicy 再 view 回 (B, M, d_model)）。
+
+    pooling_mode: Stage 1 時序聚合方式 — "mean"、"last"、"cls"
+    norm_first:   False=Post-LN（原始 Transformer）；True=Pre-LN（GPT-2 style）
     """
     def __init__(
         self,
@@ -143,34 +169,43 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
         dim_feedforward: int = 256,
         dropout_rate: float = 0.1,
         num_cross_layers: int = 2,
+        pooling_mode: str = "mean",
+        norm_first: bool = False,
     ):
         assert isinstance(observation_space, gym.spaces.Box), \
             "Transformer3DFeaturesExtractor 僅支持 Box 觀察空間。"
         assert len(observation_space.shape) == 3, \
             "觀察空間形狀應為 (M, T, F)。"
+        assert pooling_mode in ("mean", "last", "cls"), \
+            f"pooling_mode 必須為 'mean'、'last' 或 'cls'，收到 '{pooling_mode}'。"
 
         M, T, F = observation_space.shape
         self.M = M
         self.T = T
         self.F = F
         self.d_model = d_model
+        self.pooling_mode = pooling_mode
 
         features_dim = M * d_model
         super().__init__(observation_space, features_dim=features_dim)
 
         # Stage 1: temporal per-target
         self.input_projection = nn.Linear(F, d_model)
-        self.positional_encoding = PositionalEncoding(d_model, max_len=T)
+        # +1 以容納 cls 模式下前置的 CLS token
+        self.positional_encoding = PositionalEncoding(d_model, max_len=T + 1)
         temporal_layer = nn.TransformerEncoderLayer(
             d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
-            dropout=dropout_rate, batch_first=True
+            dropout=dropout_rate, batch_first=True, norm_first=norm_first
         )
         self.temporal_encoder = nn.TransformerEncoder(temporal_layer, num_layers=num_encoder_layers)
+
+        if pooling_mode == "cls":
+            self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
 
         # Stage 2: cross-asset
         cross_layer = nn.TransformerEncoderLayer(
             d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
-            dropout=dropout_rate, batch_first=True
+            dropout=dropout_rate, batch_first=True, norm_first=norm_first
         )
         self.cross_encoder = nn.TransformerEncoder(cross_layer, num_layers=num_cross_layers)
 
@@ -185,16 +220,24 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
 
         # Stage 1: (B*M, T, F) → (B*M, d_model) → (B, M, d_model)
         x = observations.view(B * M, T, F)
-        x = self.input_projection(x)          # (B*M, T, d_model)
+        x = self.input_projection(x)              # (B*M, T, d_model)
+        if self.pooling_mode == "cls":
+            cls = self.cls_token.expand(B * M, -1, -1)
+            x = torch.cat([cls, x], dim=1)        # (B*M, T+1, d_model)
         x = self.positional_encoding(x)
-        x = self.temporal_encoder(x)           # (B*M, T, d_model)
-        x = x.mean(dim=1)                      # (B*M, d_model)
-        x = x.view(B, M, self.d_model)         # (B, M, d_model)
+        x = self.temporal_encoder(x)              # (B*M, T[+1], d_model)
+        if self.pooling_mode == "last":
+            x = x[:, -1, :]                       # (B*M, d_model)
+        elif self.pooling_mode == "cls":
+            x = x[:, 0, :]                        # (B*M, d_model)
+        else:
+            x = x.mean(dim=1)                     # (B*M, d_model)
+        x = x.view(B, M, self.d_model)            # (B, M, d_model)
 
         # Stage 2: cross-asset attention
-        x = self.cross_encoder(x)              # (B, M, d_model)
+        x = self.cross_encoder(x)                 # (B, M, d_model)
 
-        return x.view(B, M * self.d_model)     # (B, M*d_model)
+        return x.view(B, M * self.d_model)        # (B, M*d_model)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

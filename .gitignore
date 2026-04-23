@@ -5,6 +5,7 @@
 .clineignore 
 .clinerules/
 .vscode/
+*/*/*/__pycache__/
 */*/__pycache__/
 */__pycache__/
 

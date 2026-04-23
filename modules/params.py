@@ -185,6 +185,15 @@ class NetworkConfig:
     transformer_dropout_rate: float = field(
         default=0.1,
         metadata={"說明": "Transformer Dropout 率。"})
+    transformer_num_cross_layers: int = field(
+        default=2,
+        metadata={"說明": "Transformer3D cross-asset attention 層數（multi_* 模式）。"})
+    pooling_mode: Literal["mean", "last", "cls"] = field(
+        default="mean",
+        metadata={"說明": "Transformer 時序聚合方式：mean=平均池化；last=最後時間步；cls=CLS token。"})
+    transformer_norm_first: bool = field(
+        default=False,
+        metadata={"說明": "True=Pre-LayerNorm（GPT-2 style，深層訓練穩定）；False=Post-LayerNorm（原始 Transformer）。"})
     lstm_hidden_size: int = field(
         default=256,
         metadata={"說明": "LSTM 隱藏層大小。"})

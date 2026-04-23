@@ -36,6 +36,9 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
             "nhead": hp.transformer_num_heads,
             "dim_feedforward": hp.transformer_dim_feedforward,
             "dropout_rate": hp.transformer_dropout_rate,
+            "num_cross_layers": hp.network.transformer_num_cross_layers,
+            "pooling_mode": hp.network.pooling_mode,
+            "norm_first": hp.network.transformer_norm_first,
         }
         policy_class = MultiTargetActorCriticPolicy
         policy_kwargs = {
@@ -54,6 +57,8 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
                 "nhead": hp.transformer_num_heads,
                 "dim_feedforward": hp.transformer_dim_feedforward,
                 "dropout_rate": hp.transformer_dropout_rate,
+                "pooling_mode": hp.network.pooling_mode,
+                "norm_first": hp.network.transformer_norm_first,
             }
             net_arch = dict(
                 pi=[hp.mlp_head_hidden_dim] * hp.mlp_head_layers,
