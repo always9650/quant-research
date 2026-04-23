@@ -237,6 +237,10 @@ class BaseTradingEnv(gym.Env):
             self.current_data.iloc[start:self.current_step]['Low']
         )
 
+        # 先 append 當前 portfolio value，讓 reward 計算看到本步驟的結果
+        total_assets = acc['portfolio_value']
+        self.portfolio_value_history.append(total_assets)
+
         account_info = {
             'cash': self.account.cash,
             'initial_balance': self.account.initial_cash,
@@ -257,14 +261,6 @@ class BaseTradingEnv(gym.Env):
                 previous_previous_state=prev_prev_state,
             )
 
-        # ── 每 step drawdown 連續懲罰 ─────────────────────────────────────────
-        dw = self.hp.feedback.drawdown_penalty_weight
-        if dw > 0 and len(self.portfolio_value_history) > 0:
-            peak = max(self.portfolio_value_history)
-            pv = acc['portfolio_value']
-            if peak > 0:
-                reward -= dw * max(0.0, (peak - pv) / peak)
-
         # ── 破產 / 無法交易 → 一次性終止懲罰 ────────────────────────────────
         episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
         if episode_terminated:
@@ -278,8 +274,6 @@ class BaseTradingEnv(gym.Env):
         self.done = terminated or truncated
 
         new_obs = self._get_observation().copy()
-        total_assets = acc['portfolio_value']
-        self.portfolio_value_history.append(total_assets)
 
         # 統一建構 step_data；log 取 _LOG_KEYS 子集，info 取全部
         step_data = {
@@ -623,13 +617,6 @@ class MultiTargetEnv(BaseTradingEnv):
             action=action_idx,
             account_info=account_info,
         )
-
-        # ── 每 step drawdown 連續懲罰 ─────────────────────────────────────────
-        dw = self.hp.feedback.drawdown_penalty_weight
-        if dw > 0 and len(self.portfolio_value_history) > 1:
-            peak = max(self.portfolio_value_history)
-            if peak > 0:
-                reward -= dw * max(0.0, (peak - portfolio_value) / peak)
 
         # ── 破產 / 無法交易 → 一次性終止懲罰 ────────────────────────────────
         episode_terminated = multi_acc['is_bankrupt'] or multi_acc['is_unable_to_trade']
