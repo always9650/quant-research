@@ -14,13 +14,17 @@
 3. 若 `autoresearch/{CONFIG}/reports/` 不存在，建立之。
 
 **PPO 研究**：確認 `autoresearch/{CONFIG}/results.tsv` 存在，否則以 `autoresearch/results_example.tsv` 標頭建立。
-**Network 研究**：確認 `autoresearch/{CONFIG}/network_results.tsv` 存在，否則以 `autoresearch/network_results_example.tsv` 標頭建立。
+**Network 研究**：確認 `autoresearch/{CONFIG}/network_results.tsv` 存在，否則以 skill 文件（`network_research.md`）中「結果記錄」定義的欄位格式建立。
+**Feedback 研究**：確認 `autoresearch/{CONFIG}/feedback_results.tsv` 存在，否則以 skill 文件（`feedback_research.md`）中「結果記錄」定義的欄位格式建立。
+
+**TSV 欄位彈性規則**：本次 trial 若探索的參數不在 TSV 現有欄位中，可直接在標頭末尾（`decision` 之前）新增該欄位，並對舊有 trial 的該欄填入 `-`。無需事先定義，探索到即新增。
 
 ## 研究類型選擇
 
 | 條件 | 載入 Skill | 結果檔案 |
 |------|------------|---------|
 | prompt 含 `--network.*` 參數 | `@autoresearch/skills/network_research.md` | `network_results.tsv` |
+| prompt 含 `--feedback.*` 參數 | `@autoresearch/skills/feedback_research.md` | `feedback_results.tsv` |
 | 預設 | `@autoresearch/skills/ppo_research.md` | `results.tsv` |
 
 載入對應 skill 後，使用其定義的可探索參數範圍與曲線分析規則。

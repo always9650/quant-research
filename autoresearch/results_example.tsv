@@ -1,1 +1,1 @@
-trial	project_name	sharpe	drawdown	lr	n_steps	batch	ent_coef	clip_range	gamma	gae_lambda	max_grad_norm	risk_sharpe_weight	risk_drawdown_weight	env_mode	feedback	decision	diagnosis
+trial	project_name	sharpe	drawdown	lr	n_steps	batch	ent_coef	clip	gamma	gae_lambda	max_grad_norm	vf_coef	decision	diagnosis
