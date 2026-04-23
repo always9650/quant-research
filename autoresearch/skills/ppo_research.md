@@ -27,9 +27,7 @@
 | `--ppo.gamma` | 0.95 ~ 0.999 | 已確認：0.97 短視，0.99 最佳 |
 | `--ppo.gae_lambda` | 0.9 ~ 0.99 | 已確認：0.98 在高槓桿下偏差大，0.95 最佳 |
 | `--ppo.max_grad_norm` | 0.3 ~ 1.0 | 已確認：0.2 削弱學習，0.5 最佳 |
-| `--feedback.feedback_type` | kline, risk_adjusted, combined | kline 無 portfolio 意識；combined 最佳（需搭配早停） |
-| `--feedback.risk_sharpe_weight` | 0.3 ~ 1.0 | feedback=risk_adjusted / combined 時有效；1.0 為 Training_15 最佳值 |
-| `--feedback.risk_drawdown_weight` | 0.1 ~ 0.7 | feedback=risk_adjusted / combined 時有效；0.3 最佳，0.5 過保守 |
+| `--ppo.vf_coef` | 0.3, 0.5, 0.75, 1.0 | Critic 損失係數；過低 → value function 欠擬合；過高 → policy 學習被壓制 |
 
 ## 訓練指令範本
 
@@ -46,7 +44,7 @@ uv run python main.py \
 
 TSV 欄位順序：
 ```
-trial  project_name  sharpe  drawdown  lr  n_steps  batch  ent_coef  clip  gamma  gae_lambda  max_grad_norm  risk_sharpe_w  risk_drawdown_w  env_mode  feedback  decision  diagnosis
+trial  project_name  sharpe  drawdown  lr  n_steps  batch  ent_coef  clip  gamma  gae_lambda  max_grad_norm  vf_coef  decision  diagnosis
 ```
 
 > 所有指標取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。
@@ -72,3 +70,7 @@ trial  project_name  sharpe  drawdown  lr  n_steps  batch  ent_coef  clip  gamma
 
 **原則 5 — 結合歷史 trial，Sharpe 趨勢優先**
 同一方向連續調整 2 次且 Sharpe 未改善，即使曲線仍顯示相同症狀，也應改變探索方向。
+
+**原則 6 — `vf_coef` 判斷 Critic 與 Actor 平衡**
+- `explained_variance` 持續偏低且 `value_loss` 高 → `vf_coef` 不足，Critic 學習不足 → 提高至 0.75
+- `policy_loss` 停滯不動但 reward 平坦 → `vf_coef` 過高壓制 Actor 梯度 → 降低至 0.3
