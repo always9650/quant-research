@@ -13,21 +13,23 @@
 |------|----|
 | `--run.seed` | 42 |
 | `--ppo.total_timesteps` | 見 Per-Config（3e6 ~ 6e7） |
+| `--run.enable_earlystop` | true（btcusdt_1min 必要條件，50x 槓桿下不啟用必然後期崩潰） |
 
 ## 可探索參數
 
 | 參數 | 範圍 / 選項 | 備註 |
 |------|------------|------|
-| `--ppo.learning_rate` | 1e-6 ~ 5e-4 | 對數尺度搜尋 |
-| `--ppo.n_steps` | 6 ~ 20 | 整數 |
-| `--ppo.batch_size` | 256, 512, 1024, 2048 | 離散選項 |
-| `--ppo.ent_coef` | 0.005 ~ 0.05 | |
-| `--ppo.clip_range` | 0.1 ~ 0.3 | |
-| `--ppo.gamma` | 0.95 ~ 0.999 | |
-| `--ppo.gae_lambda` | 0.9 ~ 0.99 | |
-| `--ppo.max_grad_norm` | 0.3 ~ 1.0 | |
-| `--feedback.risk_sharpe_weight` | 0.3 ~ 0.9 | feedback=risk_adjusted / combined 時有效 |
-| `--feedback.risk_drawdown_weight` | 0.1 ~ 0.7 | feedback=risk_adjusted / combined 時有效 |
+| `--ppo.learning_rate` | 1e-6 ~ 5e-4 | 對數尺度搜尋；已確認邊界：< 0.00003 不交易，> 0.0003 爆倉 |
+| `--ppo.n_steps` | 4096, 8192, 16384, 32768 | 離散選項；8192 已確認短視，16384 為最佳 |
+| `--ppo.batch_size` | 512, 1024, 2048, 4096, 8192 | 離散選項；2048 已確認不穩定，4096 為最佳 |
+| `--ppo.ent_coef` | 0.005 ~ 0.05 | 已確認邊界：< 0.01 不交易，> 0.03 過擬合 |
+| `--ppo.clip_range` | 0.1 ~ 0.3 | 已確認：0.15 最佳，0.2 後期不穩定 |
+| `--ppo.gamma` | 0.95 ~ 0.999 | 已確認：0.97 短視，0.99 最佳 |
+| `--ppo.gae_lambda` | 0.9 ~ 0.99 | 已確認：0.98 在高槓桿下偏差大，0.95 最佳 |
+| `--ppo.max_grad_norm` | 0.3 ~ 1.0 | 已確認：0.2 削弱學習，0.5 最佳 |
+| `--feedback.feedback_type` | kline, risk_adjusted, combined | kline 無 portfolio 意識；combined 最佳（需搭配早停） |
+| `--feedback.risk_sharpe_weight` | 0.3 ~ 1.0 | feedback=risk_adjusted / combined 時有效；1.0 為 Training_15 最佳值 |
+| `--feedback.risk_drawdown_weight` | 0.1 ~ 0.7 | feedback=risk_adjusted / combined 時有效；0.3 最佳，0.5 過保守 |
 
 ## 訓練指令範本
 

@@ -19,15 +19,18 @@
 > **硬性約束**：`hidden_dim % num_heads == 0`，違反時訓練直接報錯。
 > 調整 `hidden_dim` 時必須同步確認 `num_heads` 整除性，若需一起調整視為單次合法的關聯變更。
 
-| 參數 | 選項 | 預設值 |
-|------|------|--------|
-| `--network.transformer_hidden_dim` | 64, 128, 256, 512 | 128 |
-| `--network.transformer_num_heads` | 2, 4, 8 | 4 |
-| `--network.transformer_num_layers` | 1, 2, 3, 4 | 2 |
-| `--network.transformer_dim_feedforward` | 128, 256, 512, 1024, 2048 | 512 |
-| `--network.transformer_dropout_rate` | 0.0, 0.05, 0.1, 0.2, 0.3 | 0.1 |
-| `--network.mlp_head_layers` | 1, 2, 3, 4 | 2 |
-| `--network.mlp_head_hidden_dim` | 64, 128, 256, 512 | 128 |
+| 參數 | 選項 | 預設值 | 備註 |
+|------|------|--------|------|
+| `--network.transformer_hidden_dim` | 64, 128, 256, 512 | 128 | 512 已確認 value_loss 巨型尖刺，謹慎使用 |
+| `--network.transformer_num_heads` | 2, 4, 8 | 4 | |
+| `--network.transformer_num_layers` | 1, 2, 3, 4 | 2 | 1 容量不足；3 過深；4 未測試 |
+| `--network.transformer_dim_feedforward` | 128, 256, 512, 1024, 2048 | 512 | 建議設為 hidden_dim × 4 |
+| `--network.transformer_dropout_rate` | 0.0, 0.05, 0.1, 0.2 | 0.1 | 0.2 已確認過度正則化（Sharpe=0.0）；移除 0.3 |
+| `--network.transformer_pooling_mode` | mean, last, cls | mean | 時序聚合方式：mean=平均池化；last=最後時間步；cls=CLS token |
+| `--network.transformer_norm_first` | False, True | False | Pre-LayerNorm（True=GPT-2 style，深層穩定）vs Post-LayerNorm（False=原始 Transformer）|
+| `--network.transformer_num_cross_layers` | 1, 2, 3 | 2 | 僅 multi_* env_mode 有效；single_* 模式可忽略 |
+| `--network.mlp_head_layers` | 1, 2, 3, 4 | 2 | |
+| `--network.mlp_head_hidden_dim` | 64, 128, 256, 512 | 128 | 建議設為 transformer_hidden_dim 相同值 |
 
 **合法的 (hidden_dim, num_heads) 組合**：所有 64/128/256/512 均可搭配 2/4/8（皆整除）。
 
@@ -44,6 +47,8 @@ uv run python main.py \
   --network.transformer_num_layers {num_layers} \
   --network.transformer_dim_feedforward {dim_feedforward} \
   --network.transformer_dropout_rate {dropout_rate} \
+  --network.transformer_pooling_mode {pooling_mode} \
+  --network.transformer_norm_first {norm_first} \
   --network.mlp_head_layers {mlp_head_layers} \
   --network.mlp_head_hidden_dim {mlp_head_hidden_dim}
 ```
@@ -52,7 +57,7 @@ uv run python main.py \
 
 TSV 欄位順序：
 ```
-trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_feedforward  dropout_rate  mlp_head_layers  mlp_head_hidden_dim  decision  diagnosis
+trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_feedforward  dropout_rate  pooling_mode  norm_first  mlp_head_layers  mlp_head_hidden_dim  decision  diagnosis
 ```
 
 > 所有指標取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。
