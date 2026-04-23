@@ -281,10 +281,12 @@ class DataLoader:
             if self.data_from == 'SQL':
                 df['Date'] = df['Date'].apply(parse_date)
 
-            keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
-            extra = [c for c in df.columns if c not in keep_cols]
-            if extra:
-                df = df.drop(columns=extra)
+            # npy 資料已含預計算特徵，保留全部欄位；SQL 資料特徵由 processor 後續產生
+            if self.data_from != 'npy':
+                keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
+                extra = [c for c in df.columns if c not in keep_cols]
+                if extra:
+                    df = df.drop(columns=extra)
             yield df, symbol
 
     def prepare_all_data(self, symbols) -> LoadedData:

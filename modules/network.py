@@ -78,8 +78,8 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
         self.pooling_mode = pooling_mode
 
         self.input_projection = nn.Linear(feature_dim, d_model)
-        # +1 以容納 cls 模式下前置的 CLS token
-        self.positional_encoding = PositionalEncoding(d_model, max_len=n_step + 1)
+        cls_extra = 1 if pooling_mode == "cls" else 0
+        self.positional_encoding = PositionalEncoding(d_model, max_len=n_step + cls_extra)
 
         encoder_layer = nn.TransformerEncoderLayer(
             d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
@@ -191,8 +191,8 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
 
         # Stage 1: temporal per-target
         self.input_projection = nn.Linear(F, d_model)
-        # +1 以容納 cls 模式下前置的 CLS token
-        self.positional_encoding = PositionalEncoding(d_model, max_len=T + 1)
+        cls_extra = 1 if pooling_mode == "cls" else 0
+        self.positional_encoding = PositionalEncoding(d_model, max_len=T + cls_extra)
         temporal_layer = nn.TransformerEncoderLayer(
             d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
             dropout=dropout_rate, batch_first=True, norm_first=norm_first
