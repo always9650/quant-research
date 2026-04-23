@@ -397,7 +397,6 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
     """
 
     SHARPE_WINDOW = 20
-    ANNUALIZE_FACTOR = 252 ** 0.5  # 日線
 
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
@@ -407,6 +406,12 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._prev_sharpe: float = 0.0
         self._peak: float = 0.0
         self._prev_drawdown_ratio: float = 0.0
+        kline_freq = getattr(hyperparameters, 'kline_freq', '1DAY')
+        if kline_freq == '1MIN':
+            # BTC 24/7：365 天 * 24 小時 * 60 分鐘
+            self.ANNUALIZE_FACTOR = (365 * 24 * 60) ** 0.5
+        else:
+            self.ANNUALIZE_FACTOR = 252 ** 0.5
 
     def reset(self):
         self._portfolio_history = []
