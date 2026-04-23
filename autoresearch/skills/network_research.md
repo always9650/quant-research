@@ -2,11 +2,6 @@
 
 > 由 `autoresearch/program.md` 呼叫，負責 Transformer 架構可探索參數定義與曲線分析規則。
 
-## 實驗命名
-
-- 格式：`net_{CONFIG}_{TRIAL_ID}`（三位數字，例：`net_btcusdt_1min_001`）
-- TRIAL_ID 從 `autoresearch/{CONFIG}/network_results.tsv` 最後一筆推算
-
 ## 固定參數
 
 以下參數從 `configs/{CONFIG}.yaml` 讀取，**不覆蓋**：
@@ -41,7 +36,7 @@ uv run python main.py \
   --config configs/{CONFIG}.yaml \
   --run.seed 42 \
   --ppo.total_timesteps {TOTAL_TIMESTEPS} \
-  --run.project_name {project_name} \
+  --run.project_name net_{CONFIG} \
   --network.transformer_hidden_dim {hidden_dim} \
   --network.transformer_num_heads {num_heads} \
   --network.transformer_num_layers {num_layers} \

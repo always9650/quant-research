@@ -2,11 +2,6 @@
 
 > 由 `autoresearch/program.md` 呼叫，負責 PPO 可探索參數定義與曲線分析規則。
 
-## 實驗命名
-
-- 格式：`{CONFIG}_{TRIAL_ID}`（三位數字，例：`btcusdt_1min_001`）
-- TRIAL_ID 從 `autoresearch/{CONFIG}/results.tsv` 最後一筆推算
-
 ## 固定參數
 
 | 參數 | 值 |
