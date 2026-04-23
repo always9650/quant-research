@@ -2,11 +2,6 @@
 
 > 由 `autoresearch/program.md` 呼叫，負責所有 reward shaping 可探索參數定義與曲線分析規則。
 
-## 實驗命名
-
-- 格式：`fb_{CONFIG}_{TRIAL_ID}`（三位數字，例：`fb_btcusdt_1min_001`）
-- TRIAL_ID 從 `autoresearch/{CONFIG}/feedback_results.tsv` 最後一筆推算
-
 ## 固定參數
 
 以下參數從 `configs/{CONFIG}.yaml` 讀取，**不覆蓋**：

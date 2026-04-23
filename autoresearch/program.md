@@ -23,7 +23,17 @@
 | prompt 含 `--network.*` 參數 | `@autoresearch/skills/network_research.md` | `network_results.tsv` |
 | 預設 | `@autoresearch/skills/ppo_research.md` | `results.tsv` |
 
-載入對應 skill 後，使用其定義的實驗命名、可探索參數範圍與曲線分析規則。
+載入對應 skill 後，使用其定義的可探索參數範圍與曲線分析規則。
+
+## 實驗命名
+
+| 研究類型 | `--run.project_name` | 範例 | TRIAL_ID 來源 | 結果 TSV |
+|---------|---------------------|------|--------------|---------|
+| PPO | `{CONFIG}_{TRIAL_ID}` | `btcusdt_1min_001` | `results.tsv` 最後一筆推算 | `results.tsv` |
+| Network | `net_{CONFIG}`（固定，不含 trial 編號） | `net_btcusdt_1min` | `network_results.tsv` 最後一筆推算 | `network_results.tsv` |
+| Feedback | `fb_{CONFIG}_{TRIAL_ID}` | `fb_btcusdt_1min_001` | `feedback_results.tsv` 最後一筆推算 | `feedback_results.tsv` |
+
+TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動遞增 `Training_N`，trial 編號不放入 project_name，但 TSV 的 `trial` 欄位仍照序遞增。
 
 ## Per-Config 設定
 
@@ -46,32 +56,46 @@
 根據過往結果說明推理原因，選擇下一組探索參數（**每次優先只改一個變數**）。
 
 ### Step 2 — 訓練
-依 skill 中的訓練指令範本執行訓練。
+依 skill 中的訓練指令範本執行訓練（`--run.project_name` 使用不含 trial 編號的基礎名稱，如 `net_{CONFIG}`）。
+
+訓練結束後，偵測本次 SB3 自動建立的 Training_N 目錄：
+```bash
+TRAINING_DIR=$(ls -td runs/net_{CONFIG}/Training_* 2>/dev/null | head -1 | xargs basename)
+# 例：Training_3
+```
 
 ### Step 3 — 繪圖
 ```bash
 uv run python tools/plot_training_summary.py \
-  --run-dir runs/{TRIAL_ID}
+  --run-dir runs/net_{CONFIG}
 ```
+腳本自動找最新的 Training_N 子目錄，輸出至 `plots/net_{CONFIG}/${TRAINING_DIR}.png`。
 
 ### Step 4 — 分析曲線
-讀取 `plots/{TRIAL_ID}/` 內的 PNG。
+讀取 `plots/net_{CONFIG}/` 內的 PNG。
 依 skill 中的**曲線分析 5 原則**，先描述現象，再推理調整方向。
 
 ### Step 5 — 讀取結果
 ```bash
-uv run python autoresearch/read_metrics.py --run-dir runs/{TRIAL_ID}
+uv run python autoresearch/read_metrics.py --run-dir runs/net_{CONFIG}
 ```
+腳本自動讀取最新 Training_N 的指標。
 輸出 JSON：`sharpe`, `max_drawdown`, `cagr`, `win_rate`, `sortino`。
 
 ### Step 6 — 記錄
-**6-A**：依 skill 定義的欄位格式，追加一筆至結果 TSV。
+**6-A**：依 skill 定義的欄位格式，追加一筆至結果 TSV。  
+TSV 中的 `project_name` 欄位填入 `net_{CONFIG}/${TRAINING_DIR}`（例：`net_btcusdt_1min/Training_3`）。
+
 **6-B**：依 `@autoresearch/report_example.md` 格式，寫入訓練報告。
 
 - PPO 報告：`autoresearch/{CONFIG}/reports/ppo_{TRIAL_ID}.md`
 - Network 報告：`autoresearch/{CONFIG}/reports/net_{TRIAL_ID}.md`
 
-報告中的 **Git Hash** 使用訓練啟動前執行的 `git rev-parse --short HEAD`。
+報告中的 **Git Hash** 使用訓練啟動前執行的 `git rev-parse --short HEAD`。  
+報告中的 **Artifacts** 路徑使用新結構：
+- runs：`runs/net_{CONFIG}/${TRAINING_DIR}/`
+- plots：`plots/net_{CONFIG}/${TRAINING_DIR}.png`
+- saved_models：`saved_models/net_{CONFIG}/${TRAINING_DIR}/`
 
 ### Step 7 — 決策
 - Sharpe 改善 → Keep，繼續此方向探索
