@@ -37,7 +37,7 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 |------|-------------|
 | Config | `configs/btcusdt_1min.yaml` |
 | total_timesteps | **500,000**（最小有效步數，加速 debug 迭代） |
-| enable_earlystop | `true`（允許早停，若模型提前收斂可節省時間） |
+| enable_earlystop | `false`（禁用早停；啟用時若首次驗證就保存 uninitialised 模型會導致模型沒學到東西） |
 | PPO 固定值 | lr=0.0001, n_steps=16384, batch=4096, ent_coef=0.02, clip=0.15, gamma=0.99, gae_lambda=0.95, max_grad_norm=0.5 |
 | Network 固定值 | hidden_dim=256, num_heads=4, num_layers=2, dim_feedforward=1024, dropout=0.1 |
 | Feedback 固定值 | feedback=combined, risk_sharpe_weight=1.0, risk_drawdown_weight=0.3 |
@@ -76,7 +76,7 @@ Network 來自 `btcusdt_1min_PPO_Network/summary.md` Trial 001（Sharpe=8.116，
 ```bash
 uv run python main.py \
   --config configs/{CONFIG}.yaml \
-  --run.enable_earlystop true \
+  --run.enable_earlystop false \
   --ppo.learning_rate 0.0001 \
   --ppo.n_steps 16384 \
   --ppo.batch_size 4096 \
@@ -86,11 +86,11 @@ uv run python main.py \
   --ppo.gae_lambda 0.95 \
   --ppo.max_grad_norm 0.5 \
   --ppo.total_timesteps 500000 \
-  --network.hidden_dim 256 \
-  --network.num_heads 4 \
-  --network.num_layers 2 \
-  --network.dim_feedforward 1024 \
-  --network.dropout_rate 0.1 \
+  --network.transformer_hidden_dim 256 \
+  --network.transformer_num_heads 4 \
+  --network.transformer_num_layers 2 \
+  --network.transformer_dim_feedforward 1024 \
+  --network.transformer_dropout_rate 0.1 \
   --feedback.feedback_type combined \
   --feedback.risk_sharpe_weight 1.0 \
   --feedback.risk_drawdown_weight 0.3 \
@@ -115,37 +115,34 @@ uv run python main.py \
 
 評估完成後，確認 trade_log 已產生：
 ```bash
-ls logs/training/trade_log_*.csv
+ls logs/bug_{CONFIG}_{BUG_ID}/trade_log_*.csv
 ```
-
----
-
-## ⏸ STOP — 等待使用者確認
-
-**Step 3 完成後，停止執行，等待使用者閱讀 trade_log 並發出繼續指令。**
-
-不要自行繼續 Step 4。
 
 ---
 
 ### Step 4 — Debug 分析
 
-收到繼續指令後，執行以下分析：
+執行以下分析：
 
 **4-A 讀取 trade_log**：
 
 ```bash
+# trade_log 欄位順序：
+# $1=Date, $2=Portfolio_Value, $3=step, $4=predict_action, $5=reward,
+# $6=action_type, $7=trade_success, $8=trade_amount, $9=current_cash,
+# $10=current_position, $11=current_price
+
 # 顯示前 50 筆（含標頭）
-head -51 logs/training/trade_log_*.csv
+head -51 logs/bug_{CONFIG}_{BUG_ID}/trade_log_*.csv
 
 # 統計 predict_action != action_type 的筆數
-awk -F',' 'NR>1 && $2 != $3 {count++} END {print "defense_triggered:", count}' logs/training/trade_log_*.csv
+awk -F',' 'NR>1 && $4 != $6 {count++} END {print "defense_triggered:", count}' logs/bug_{CONFIG}_{BUG_ID}/trade_log_*.csv
 
 # 統計 reward 異常值（|reward| > 10）
-awk -F',' 'NR>1 && ($5 > 10 || $5 < -10) {count++} END {print "reward_outliers:", count}' logs/training/trade_log_*.csv
+awk -F',' 'NR>1 && ($5 > 10 || $5 < -10) {count++} END {print "reward_outliers:", count}' logs/bug_{CONFIG}_{BUG_ID}/trade_log_*.csv
 
 # 統計 reward≈0（|reward| < 1e-10，但非剛好=0）
-awk -F',' 'NR>1 && $5 != 0 && ($5 < 1e-10 && $5 > -1e-10) {count++} END {print "float_noise:", count}' logs/training/trade_log_*.csv
+awk -F',' 'NR>1 && $5 != 0 && ($5 < 1e-10 && $5 > -1e-10) {count++} END {print "float_noise:", count}' logs/bug_{CONFIG}_{BUG_ID}/trade_log_*.csv
 ```
 
 **4-B 閱讀相關程式碼**：
@@ -171,7 +168,13 @@ awk -F',' 'NR>1 && $5 != 0 && ($5 < 1e-10 && $5 > -1e-10) {count++} END {print "
 
 **4-D 更新 bug_log.tsv**，新增一筆 `status=pending_fix`。
 
-**4-E 等待使用者閱讀報告並確認修正計畫。**
+---
+
+## ⏸ STOP — 等待使用者確認
+
+**Step 4 完成後，停止執行，等待使用者閱讀 Bug 報告並發出繼續指令。**
+
+不要自行繼續 Step 5。
 
 ---
 
@@ -213,5 +216,5 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 
 - 每次優先調查一種 bug 類型（控制變因）
 - 修正前必須提出假設與依據，不憑感覺修改
-- **強制等待**：Step 3 後、Step 4 後各等待一次使用者確認
+- **強制等待**：Step 4 後等待一次使用者確認
 - 修正只改目標程式碼，不重構周邊邏輯
