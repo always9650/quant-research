@@ -407,12 +407,6 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._peak: float = 0.0
         self._prev_drawdown_ratio: float = 0.0
         self._is_first_reward: bool = True
-        kline_freq = getattr(hyperparameters, 'kline_freq', '1DAY')
-        if kline_freq == '1MIN':
-            # BTC 24/7：365 天 * 24 小時 * 60 分鐘
-            self.ANNUALIZE_FACTOR = (365 * 24 * 60) ** 0.5
-        else:
-            self.ANNUALIZE_FACTOR = 252 ** 0.5
 
     def reset(self):
         self._portfolio_history = []
@@ -429,7 +423,7 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         std = rets.std()
         if std < 1e-8:
             return 0.0
-        return float(rets.mean() / std * self.ANNUALIZE_FACTOR)
+        return float(rets.mean() / std)
 
     def calculate_reward(
         self,
