@@ -182,11 +182,14 @@ awk -F',' 'NR>1 && $5 != 0 && ($5 < 1e-10 && $5 > -1e-10) {count++} END {print "
 
 收到使用者確認後：
 
-1. 依報告中的修正方向修改程式碼
-2. 更新 `bug_log.tsv`，`fix_applied=true`
-3. 回到 Step 2 重新訓練，驗證修正效果
-4. 若該異常計數歸零或明顯減少，標記 `status=fixed`
-5. 若無改善，標記 `status=failed`，分析新假設
+1. **切換至 bugresearch 分支**：`git checkout -B bugresearch`（若已存在則重置到當前 HEAD）
+2. 依報告中的修正方向修改程式碼
+3. **提交 commit**（訊息格式 `fix(bug_{BUG_ID}): <簡述>`，英文撰寫）
+4. **將 commit hash 與修改摘要寫入報告底部的「修正紀錄」區段**，使修改可追溯
+5. 更新 `bug_log.tsv`，`fix_applied=true`
+6. 回到 Step 2 重新訓練，驗證修正效果
+7. 若該異常計數歸零或明顯減少，標記 `status=fixed`
+8. 若無改善，標記 `status=failed`，分析新假設
 
 ---
 
