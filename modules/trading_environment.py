@@ -260,6 +260,10 @@ class BaseTradingEnv(gym.Env):
                 previous_state=prev_state,
                 previous_previous_state=prev_prev_state,
             )
+            # hold 且無倉時覆寫 reward 為 0，消除 Sharpe 視窗老化的錯誤激勵
+            # 仍呼叫 calculate_reward 以保持 _prev_sharpe 同步，避免恢復交易時衝擊
+            if action_idx == self.hold and current_position == 0.0:
+                reward, expert_rewards = 0.0, {}
 
         # ── 破產 / 無法交易 → 一次性終止懲罰 ────────────────────────────────
         episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']

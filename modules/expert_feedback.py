@@ -406,6 +406,7 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._prev_sharpe: float = 0.0
         self._peak: float = 0.0
         self._prev_drawdown_ratio: float = 0.0
+        self._is_first_reward: bool = True
         kline_freq = getattr(hyperparameters, 'kline_freq', '1DAY')
         if kline_freq == '1MIN':
             # BTC 24/7：365 天 * 24 小時 * 60 分鐘
@@ -418,6 +419,7 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._prev_sharpe = 0.0
         self._peak = 0.0
         self._prev_drawdown_ratio = 0.0
+        self._is_first_reward = True
 
     def _rolling_sharpe(self, history: List[float]) -> float:
         if len(history) < 2:
@@ -451,8 +453,6 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
 
         # delta rolling Sharpe
         curr_sharpe = self._rolling_sharpe(self._portfolio_history)
-        delta_sharpe = curr_sharpe - self._prev_sharpe
-        self._prev_sharpe = curr_sharpe
 
         # delta drawdown ratio（drawdown 加深時懲罰，恢復或持平時中性）
         self._peak = max(self._peak, self._portfolio_history[-1])
@@ -460,6 +460,16 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
             drawdown_ratio = (self._peak - self._portfolio_history[-1]) / self._peak
         else:
             drawdown_ratio = 0.0
+
+        # 首次計算時以當前值初始化，避免從 0 基準線跳躍造成虛假大衝擊
+        if self._is_first_reward:
+            self._prev_sharpe = curr_sharpe
+            self._prev_drawdown_ratio = drawdown_ratio
+            self._is_first_reward = False
+
+        delta_sharpe = curr_sharpe - self._prev_sharpe
+        self._prev_sharpe = curr_sharpe
+
         delta_drawdown = drawdown_ratio - self._prev_drawdown_ratio
         self._prev_drawdown_ratio = drawdown_ratio
         drawdown_reward = -delta_drawdown
