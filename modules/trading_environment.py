@@ -268,6 +268,9 @@ class BaseTradingEnv(gym.Env):
             proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
             reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
 
+        if abs(reward) < 1e-10:
+            reward = 0.0
+
         self.current_step += 1
         terminated = episode_terminated
         truncated = self.current_step >= len(self.current_data)
