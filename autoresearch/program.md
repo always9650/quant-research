@@ -59,6 +59,11 @@ TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動�
 讀取結果 TSV，推算下一個 TRIAL_ID。
 根據過往結果說明推理原因，選擇下一組探索參數（**每次優先只改一個變數**）。
 
+從 TSV 的 `decision` 欄位推算**各參數區段的飽和狀態**：
+- 計算每個參數區段最近連續 `Refine` 或 `Noise` 的次數（不含 `Crash`）
+- 飽和區段（≥ 3 次）跳過，優先探索未飽和區段
+- 若所有區段皆飽和，本次規劃改為執行 Hold-out 驗證（見 Step 7-D）
+
 ### Step 2 — 訓練
 依 skill 中的訓練指令範本執行訓練（`--run.project_name` 使用不含 trial 編號的基礎名稱，如 `net_{CONFIG}`）。
 
@@ -101,14 +106,61 @@ TSV 中的 `project_name` 欄位填入 `net_{CONFIG}/${TRAINING_DIR}`（例：`n
 - plots：`plots/net_{CONFIG}/${TRAINING_DIR}.png`
 - saved_models：`saved_models/net_{CONFIG}/${TRAINING_DIR}/`
 
-### Step 7 — 決策
-- Sharpe 改善 → Keep，繼續此方向探索
-- Sharpe 退步 → Refine，記錄原因並改變方向
-- 連續 3 次退步 → Change，回到目前最佳參數附近重新探索
-- crash / 異常 → Crash，回到上一組穩定參數
+### Step 7 — 決策（多指標收斂機制）
+
+**7-A 計算加權決策分數**
+
+以下列公式計算本次試驗相對當前最佳的改善幅度（Δ = 本次 − 當前最佳）：
+
+```
+improvement = 0.40 × ΔSharpe + 0.30 × ΔSortino + 0.20 × (−ΔDrawdown) + 0.10 × ΔWinRate
+```
+
+> ΔDrawdown 取負號：回撤縮小為正向改善。  
+> 若 trial 數 < 3，僅以 ΔSharpe 決策（資料不足無法加權）。
+
+**7-B 決策分支**
+
+| improvement | 連續狀況 | 決策 | 行動 |
+|---|---|---|---|
+| > 0 且 ΔSharpe > 0 | — | **Keep** | 更新最佳參數；執行合成輪（見 7-C） |
+| > 0 但 ΔSharpe ≤ 0 | — | **Noise** | 方向雜訊，縮小步長繼續探索同參數；no_improve_count +1 |
+| ≤ 0 | 累計 < 3 次 | **Refine** | 記錄原因；換同區段另一個參數；no_improve_count +1 |
+| ≤ 0 | 累計 ≥ 3 次 | **Saturate** | 標記此參數區段飽和；移到下一未飽和區段；重置 no_improve_count |
+| 所有區段皆飽和 | — | **Converge** | 執行 Hold-out 驗證（見 7-D）後停止循環 |
+| crash / 異常 | — | **Crash** | 回到上一組穩定參數；no_improve_count 不計入 |
+
+**參數區段**（各自獨立維護 no_improve_count，從 TSV decision 欄位推算）：
+
+| 研究類型 | 區段 A | 區段 B | 區段 C | 區段 D |
+|---|---|---|---|---|
+| PPO | `learning_rate` | `batch_size / n_steps` | `gamma / gae_lambda` | `ent_coef / clip_range` |
+| Network | `model_type / layers` | `hidden_dim / heads` | `dropout / lr` | `window_sizes` |
+| Feedback | `feedback_type` | `reward weights` | `expert_rules` | — |
+
+**7-C 合成輪（Synthesize Round）**
+
+當決策為 **Keep** 且 improvement > 0.05 時，在記錄本次結果後，立刻追加一次合成試驗 AB：
+- AB 參數 = 勝出參數 B 與前一最佳參數 A 的**算術平均**（取有效離散值中最近者）
+- 若 AB 的 improvement > B 的 improvement：以 AB 為新最佳，記錄決策 `Keep(synth)`
+- 否則維持 B，記錄決策 `Keep(direct)`
+- 合成輪不計入 no_improve_count；若 improvement ≤ 0.05 則跳過合成輪（改善幅度過小，合成意義不大）
+
+**7-D Hold-out 最終驗證（僅在 Converge 時執行）**
+
+```bash
+python main.py --mode evaluate --model_path ./saved_models/best_model \
+  --run.evaluate_data test
+```
+
+- `test_sharpe ≥ validation_sharpe × 0.80` → **通過**：寫入 `autoresearch/{CONFIG}/reports/final_report.md`，停止循環
+- `test_sharpe < validation_sharpe × 0.80` → **過擬合警告**：清除所有區段的飽和標記，從不同初始參數重新探索
 
 ### Step 8 — 循環
-回到 Step 1，無限迴圈直到被中斷。
+
+- 決策為 Keep / Noise / Refine / Saturate / Crash → 回到 Step 1 繼續
+- 決策為 **Converge 且 Hold-out 通過** → **停止**，輸出最終報告路徑後結束迴圈
+- 決策為 **Converge 但 Hold-out 失敗** → 清除飽和標記，回到 Step 1 重新探索
 
 ---
 
