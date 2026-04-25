@@ -390,40 +390,27 @@ class ExpertFeedback(ExpertFeedbackBase):
 
 class RiskAdjustedFeedback(ExpertFeedbackBase):
     """
-    基於風險調整指標的回饋：rolling Sharpe + delta drawdown。
-    reward = w1 * delta_rolling_sharpe(window=20) + w2 * (-delta_drawdown_ratio)
+    基於風險調整指標的回饋：per-step return + delta drawdown。
+    reward = w1 * per_step_return + w2 * (-delta_drawdown_ratio)
+    per_step_return = (pv_t - pv_{t-1}) / pv_{t-1}
     delta_drawdown > 0（加深）→ 懲罰；delta_drawdown < 0（恢復）→ 獎勵；持平 → 中性。
-    前 20 步 portfolio history 不足 window，reward 設為 0。
+    portfolio history 不足 2 筆時 reward 設為 0。
     """
-
-    SHARPE_WINDOW = 20
 
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
         self.w1 = hyperparameters.risk_sharpe_weight if hasattr(hyperparameters, 'risk_sharpe_weight') else 0.5
         self.w2 = hyperparameters.risk_drawdown_weight if hasattr(hyperparameters, 'risk_drawdown_weight') else 0.5
         self._portfolio_history: List[float] = []
-        self._prev_sharpe: float = 0.0
         self._peak: float = 0.0
         self._prev_drawdown_ratio: float = 0.0
         self._is_first_reward: bool = True
 
     def reset(self):
         self._portfolio_history = []
-        self._prev_sharpe = 0.0
         self._peak = 0.0
         self._prev_drawdown_ratio = 0.0
         self._is_first_reward = True
-
-    def _rolling_sharpe(self, history: List[float]) -> float:
-        if len(history) < 2:
-            return 0.0
-        arr = np.array(history[-self.SHARPE_WINDOW:], dtype=np.float64)
-        rets = np.diff(arr) / np.where(arr[:-1] != 0, arr[:-1], 1e-8)
-        std = rets.std()
-        if std < 1e-8:
-            return 0.0
-        return float(rets.mean() / std)
 
     def calculate_reward(
         self,
@@ -441,35 +428,26 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         elif current_value > 0:
             self._portfolio_history.append(current_value)
 
-        # 前 20 步不足 window
-        if len(self._portfolio_history) < self.SHARPE_WINDOW + 1:
-            return 0.0, {'risk_sharpe': 0.0, 'risk_drawdown': 0.0}
+        if len(self._portfolio_history) < 2:
+            return 0.0, {'risk_return': 0.0, 'risk_drawdown': 0.0}
 
-        # delta rolling Sharpe
-        curr_sharpe = self._rolling_sharpe(self._portfolio_history)
+        prev_pv = self._portfolio_history[-2]
+        curr_pv = self._portfolio_history[-1]
+        ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
 
-        # delta drawdown ratio（drawdown 加深時懲罰，恢復或持平時中性）
-        self._peak = max(self._peak, self._portfolio_history[-1])
-        if self._peak > 0:
-            drawdown_ratio = (self._peak - self._portfolio_history[-1]) / self._peak
-        else:
-            drawdown_ratio = 0.0
+        self._peak = max(self._peak, curr_pv)
+        drawdown_ratio = (self._peak - curr_pv) / self._peak if self._peak > 0 else 0.0
 
-        # 首次計算時以當前值初始化，避免從 0 基準線跳躍造成虛假大衝擊
         if self._is_first_reward:
-            self._prev_sharpe = curr_sharpe
             self._prev_drawdown_ratio = drawdown_ratio
             self._is_first_reward = False
-
-        delta_sharpe = curr_sharpe - self._prev_sharpe
-        self._prev_sharpe = curr_sharpe
 
         delta_drawdown = drawdown_ratio - self._prev_drawdown_ratio
         self._prev_drawdown_ratio = drawdown_ratio
         drawdown_reward = -delta_drawdown
 
-        reward = self.w1 * delta_sharpe + self.w2 * drawdown_reward
-        detail = {'risk_sharpe': float(self.w1 * delta_sharpe), 'risk_drawdown': float(self.w2 * drawdown_reward)}
+        reward = self.w1 * ret_reward + self.w2 * drawdown_reward
+        detail = {'risk_return': float(self.w1 * ret_reward), 'risk_drawdown': float(self.w2 * drawdown_reward)}
         return float(reward), detail
 
 
