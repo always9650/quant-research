@@ -61,7 +61,7 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
     """
     def __init__(self, observation_space: gym.Space, num_encoder_layers: int = 6,
                  d_model: int = 256, nhead: int = 8, dim_feedforward: int = 512,
-                 dropout_rate: float = 0.1, pooling_mode: str = "mean", norm_first: bool = False):
+                 dropout_rate: float = 0.1, pooling_mode: str = "mean", norm_first: bool = True):
         super().__init__(observation_space, features_dim=d_model)
 
         assert isinstance(observation_space, gym.spaces.Box), \
@@ -78,6 +78,7 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
         self.pooling_mode = pooling_mode
 
         self.input_projection = nn.Linear(feature_dim, d_model)
+        self.input_norm = nn.LayerNorm(d_model)
         cls_extra = 1 if pooling_mode == "cls" else 0
         self.positional_encoding = PositionalEncoding(d_model, max_len=n_step + cls_extra)
 
@@ -91,7 +92,7 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
             self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
 
     def forward(self, observations: torch.Tensor) -> torch.Tensor:
-        x = self.input_projection(observations)         # (B, T, d_model)
+        x = self.input_norm(self.input_projection(observations))  # (B, T, d_model)
         if self.pooling_mode == "cls":
             cls = self.cls_token.expand(x.shape[0], -1, -1)
             x = torch.cat([cls, x], dim=1)             # (B, T+1, d_model)
@@ -170,7 +171,7 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
         dropout_rate: float = 0.1,
         num_cross_layers: int = 2,
         pooling_mode: str = "mean",
-        norm_first: bool = False,
+        norm_first: bool = True,
     ):
         assert isinstance(observation_space, gym.spaces.Box), \
             "Transformer3DFeaturesExtractor 僅支持 Box 觀察空間。"
@@ -191,6 +192,7 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
 
         # Stage 1: temporal per-target
         self.input_projection = nn.Linear(F, d_model)
+        self.input_norm = nn.LayerNorm(d_model)
         cls_extra = 1 if pooling_mode == "cls" else 0
         self.positional_encoding = PositionalEncoding(d_model, max_len=T + cls_extra)
         temporal_layer = nn.TransformerEncoderLayer(
@@ -220,7 +222,7 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
 
         # Stage 1: (B*M, T, F) → (B*M, d_model) → (B, M, d_model)
         x = observations.view(B * M, T, F)
-        x = self.input_projection(x)              # (B*M, T, d_model)
+        x = self.input_norm(self.input_projection(x))  # (B*M, T, d_model)
         if self.pooling_mode == "cls":
             cls = self.cls_token.expand(B * M, -1, -1)
             x = torch.cat([cls, x], dim=1)        # (B*M, T+1, d_model)
