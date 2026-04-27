@@ -251,6 +251,7 @@ class BaseTradingEnv(gym.Env):
             'current_position': current_position,
             'hl_window': hl_window,
             'portfolio_history': self.portfolio_value_history,
+            'current_dt': self.datetime.iloc[self.current_step],
         }
 
         reward, expert_rewards = 0.0, {}
@@ -627,6 +628,7 @@ class MultiTargetEnv(BaseTradingEnv):
             'cash': multi_acc['cash'],
             'total_pnl': multi_acc['total_pnl'],
             'portfolio_history': self.portfolio_value_history,
+            'current_dt': self.datetime.iloc[self.current_step],
         }
         reward, expert_rewards = self.expert_feedback_module.calculate_reward(
             current_state=None,
