@@ -64,6 +64,12 @@ class DataConfig:
     kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})
+    train_segment_ratio: float = field(
+        default=0.3,
+        metadata={"說明": "train mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。1.0 = 使用全部資料（不切割，向下相容）。僅對 crypto_forex 生效。"})
+    valid_segment_ratio: float = field(
+        default=0.0833,
+        metadata={"說明": "valid mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。預設 ≈ 1/12，與舊行為相容。僅對 crypto_forex 生效。"})
 
     def __post_init__(self):
         if not (0.0 < self.train_valid_split_rate < 1.0):
@@ -72,6 +78,10 @@ class DataConfig:
             raise ValueError("symbols 不能為空。")
         if not (1 <= self.slide_window <= 120):
             raise ValueError("slide_window 必須在 1 到 120 之間。")
+        if not (0.0 < self.train_segment_ratio <= 1.0):
+            raise ValueError("train_segment_ratio 必須在 (0.0, 1.0] 之間。")
+        if not (0.0 < self.valid_segment_ratio <= 1.0):
+            raise ValueError("valid_segment_ratio 必須在 (0.0, 1.0] 之間。")
 
 
 @dataclass

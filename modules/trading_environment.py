@@ -468,13 +468,20 @@ class SingleTargetEnv(BaseTradingEnv):
         return self._apply_drop_columns(df), symbol
 
     def _select_crypto_forex(self, symbol: str) -> Tuple[pd.DataFrame, str]:
-        """crypto_forex：直接讀取（事先 processing），valid 模式隨機切段。"""
+        """crypto_forex：直接讀取（事先 processing），train/valid 可依 ratio 隨機切段。"""
         df = self.datas[symbol].copy()
         df.reset_index(drop=True, inplace=True)
 
         if self.mode == "valid":
+            ratio = getattr(self.hp.data, 'valid_segment_ratio', 1/12)
+        elif self.mode == "train":
+            ratio = getattr(self.hp.data, 'train_segment_ratio', 1.0)
+        else:
+            return self._apply_drop_columns(df), symbol
+
+        if ratio < 1.0:
             total = len(df)
-            seg = total // 12
+            seg = int(total * ratio)
             if seg < self.slide_window:
                 raise ValueError(f"數據片段長度 ({seg}) < 滑動窗口 ({self.slide_window})。")
             max_start = total - seg
