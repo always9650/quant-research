@@ -18,6 +18,10 @@
 | `--feedback.risk_drawdown_weight` | 0.1 ~ 0.7 | 0.3 | feedback=risk_adjusted / combined 時有效；0.3 最佳，0.5 過保守 |
 | `--feedback.drawdown_penalty_weight` | 0.0, 0.05, 0.1, 0.2, 0.3, 0.5 | 0.1 | **主要探索目標**；per-step 回撤懲罰；公式：`-w * (peak - portfolio_value) / peak` |
 | `--feedback.bankruptcy_penalty` | -5.0, -10.0, -20.0, -50.0 | -10.0 | 破產一次性懲罰強度；次要探索，先固定後再調整 |
+| `--feedback.risk_daily_sharpe_weight` | 0.0, 0.1, 0.3, 0.5, 1.0 | 0.0 | 每日收盤計算當日 intraday step returns 的 Sharpe 獎勵權重；0.0 = 停用 |
+| `--feedback.risk_weekly_sharpe_weight` | 0.0, 0.1, 0.3, 0.5, 1.0 | 0.0 | 每週最後一 bar 以本週日報酬序列計算 Sharpe 獎勵權重；0.0 = 停用 |
+| `--feedback.risk_monthly_sharpe_weight` | 0.0, 0.1, 0.3, 0.5, 1.0 | 0.0 | 每月最後一 bar 以本月日報酬序列計算 Sharpe 獎勵權重；0.0 = 停用 |
+| `--feedback.risk_sharpe_min_periods` | 3, 5, 10, 20 | 5 | 計算週期性 Sharpe 所需最少資料點數；不足時該週期返回 0.0 |
 
 ## 訓練指令範本
 
@@ -31,14 +35,18 @@ uv run python main.py \
   --feedback.risk_sharpe_weight {risk_sharpe_weight} \
   --feedback.risk_drawdown_weight {risk_drawdown_weight} \
   --feedback.drawdown_penalty_weight {drawdown_penalty_weight} \
-  --feedback.bankruptcy_penalty {bankruptcy_penalty}
+  --feedback.bankruptcy_penalty {bankruptcy_penalty} \
+  --feedback.risk_daily_sharpe_weight {risk_daily_sharpe_weight} \
+  --feedback.risk_weekly_sharpe_weight {risk_weekly_sharpe_weight} \
+  --feedback.risk_monthly_sharpe_weight {risk_monthly_sharpe_weight} \
+  --feedback.risk_sharpe_min_periods {risk_sharpe_min_periods}
 ```
 
 ## 結果記錄（feedback_results.tsv）
 
 TSV 欄位順序：
 ```
-trial  project_name  sharpe  drawdown  feedback_type  risk_sharpe_w  risk_drawdown_w  drawdown_penalty_w  bankruptcy_penalty  decision  diagnosis
+trial  project_name  sharpe  drawdown  feedback_type  risk_sharpe_w  risk_drawdown_w  drawdown_penalty_w  bankruptcy_penalty  daily_sharpe_w  weekly_sharpe_w  monthly_sharpe_w  sharpe_min_periods  decision  diagnosis
 ```
 
 > 所有指標取自 eval Sharpe 最高的訓練步（Best model），由 `read_metrics.py` 讀取。
