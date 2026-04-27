@@ -247,6 +247,8 @@ class BaseTradingEnv(gym.Env):
             'total_pnl': acc['total_pnl'],
             'per_unit_pnl': per_unit_pnl,
             'is_complete_trade': is_complete_trade,
+            'previous_position': prev_position,
+            'current_position': current_position,
             'hl_window': hl_window,
             'portfolio_history': self.portfolio_value_history,
         }

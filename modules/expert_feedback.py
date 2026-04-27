@@ -401,16 +401,19 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self.hp = hyperparameters
         self.w1 = hyperparameters.risk_sharpe_weight if hasattr(hyperparameters, 'risk_sharpe_weight') else 0.5
         self.w2 = hyperparameters.risk_drawdown_weight if hasattr(hyperparameters, 'risk_drawdown_weight') else 0.5
+        self._gate_on_close: bool = getattr(hyperparameters, 'enable_risk_reward_only_on_close', False)
         self._portfolio_history: List[float] = []
         self._peak: float = 0.0
         self._prev_drawdown_ratio: float = 0.0
         self._is_first_reward: bool = True
+        self._entry_pv: Optional[float] = None
 
     def reset(self):
         self._portfolio_history = []
         self._peak = 0.0
         self._prev_drawdown_ratio = 0.0
         self._is_first_reward = True
+        self._entry_pv = None
 
     def calculate_reward(
         self,
@@ -433,7 +436,25 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
 
         prev_pv = self._portfolio_history[-2]
         curr_pv = self._portfolio_history[-1]
-        ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+
+        if self._gate_on_close:
+            prev_position = account_info.get('previous_position', 0.0)
+            curr_position = account_info.get('current_position', 0.0)
+            is_complete_trade = account_info.get('is_complete_trade', False)
+
+            if prev_position == 0 and curr_position != 0:
+                self._entry_pv = curr_pv
+
+            if is_complete_trade:
+                if self._entry_pv is not None and self._entry_pv != 0:
+                    ret_reward = (curr_pv - self._entry_pv) / self._entry_pv
+                else:
+                    ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+                self._entry_pv = None
+            else:
+                ret_reward = 0.0
+        else:
+            ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
 
         self._peak = max(self._peak, curr_pv)
         drawdown_ratio = (self._peak - curr_pv) / self._peak if self._peak > 0 else 0.0

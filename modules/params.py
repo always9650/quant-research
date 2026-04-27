@@ -305,6 +305,10 @@ class FeedbackConfig:
     combined_alpha: float = field(
         default=0.5,
         metadata={"說明": "CombinedFeedback 中 kline 與 risk 混合比例。"})
+    enable_risk_reward_only_on_close: bool = field(
+        default=False,
+        metadata={"說明": "啟用後 RiskAdjustedFeedback 的 realized P&L 部分僅在 is_complete_trade=True 時計算為 "
+                  "(close_pv - entry_pv) / entry_pv；其他 step realized 部分為 0。drawdown 部分仍每 step 計算。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
