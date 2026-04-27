@@ -392,9 +392,13 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
     """
     基於風險調整指標的回饋：per-step return + delta drawdown。
     reward = w1 * per_step_return + w2 * (-delta_drawdown_ratio)
-    per_step_return = (pv_t - pv_{t-1}) / pv_{t-1}
-    delta_drawdown > 0（加深）→ 懲罰；delta_drawdown < 0（恢復）→ 獎勵；持平 → 中性。
-    portfolio history 不足 2 筆時 reward 設為 0。
+              + daily_sharpe_reward + weekly_sharpe_reward + monthly_sharpe_reward
+
+    週期性 Sharpe（可選）：
+      - 每日：以當日所有 step returns 計算 intraday Sharpe，在換日時給予獎勵。
+      - 每週：以本週每日報酬計算 Sharpe，在換週時給予獎勵。
+      - 每月：以本月每日報酬計算 Sharpe，在換月時給予獎勵。
+    三個 weight 預設皆為 0.0（停用），需透過 hp.feedback 啟用。
     """
 
     def __init__(self, hyperparameters: Hyperparameters):
@@ -408,12 +412,104 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self._is_first_reward: bool = True
         self._entry_pv: Optional[float] = None
 
+        # 週期性 Sharpe 參數
+        self._w_daily: float = getattr(hyperparameters, 'risk_daily_sharpe_weight', 0.0)
+        self._w_weekly: float = getattr(hyperparameters, 'risk_weekly_sharpe_weight', 0.0)
+        self._w_monthly: float = getattr(hyperparameters, 'risk_monthly_sharpe_weight', 0.0)
+        self._min_periods: int = getattr(hyperparameters, 'risk_sharpe_min_periods', 5)
+
+        # 週期狀態
+        self._step_returns_today: List[float] = []
+        self._daily_returns_this_week: List[float] = []
+        self._daily_returns_this_month: List[float] = []
+        self._last_date = None
+        self._last_week: Optional[tuple] = None
+        self._last_month: Optional[tuple] = None
+        self._day_start_pv: Optional[float] = None
+
     def reset(self):
         self._portfolio_history = []
         self._peak = 0.0
         self._prev_drawdown_ratio = 0.0
         self._is_first_reward = True
         self._entry_pv = None
+
+        self._step_returns_today = []
+        self._daily_returns_this_week = []
+        self._daily_returns_this_month = []
+        self._last_date = None
+        self._last_week = None
+        self._last_month = None
+        self._day_start_pv = None
+
+    def _sharpe(self, returns: List[float]) -> float:
+        if len(returns) < self._min_periods:
+            return 0.0
+        arr = np.array(returns, dtype=float)
+        std = float(np.std(arr))
+        if std < 1e-8:
+            return 0.0
+        return float(np.mean(arr) / std)
+
+    def _handle_period_boundary(self, curr_pv: float, current_dt) -> tuple:
+        """偵測日/週/月邊界，計算對應 Sharpe，返回 (extra_reward, detail_dict)。"""
+        if current_dt is None or not hasattr(current_dt, 'date'):
+            return 0.0, {}
+
+        current_date = current_dt.date()
+        iso = current_dt.isocalendar()
+        current_week = (int(iso[0]), int(iso[1]))
+        current_month = (current_dt.year, current_dt.month)
+
+        # 第一步初始化
+        if self._last_date is None:
+            self._last_date = current_date
+            self._last_week = current_week
+            self._last_month = current_month
+            self._day_start_pv = curr_pv
+            return 0.0, {}
+
+        extra_reward = 0.0
+        detail: Dict[str, float] = {}
+
+        is_new_day = (current_date != self._last_date)
+        if is_new_day:
+            # 當日 intraday Sharpe
+            daily_r = self._w_daily * self._sharpe(self._step_returns_today)
+            if daily_r != 0.0:
+                extra_reward += daily_r
+                detail['periodic_daily_sharpe'] = daily_r
+
+            # 計算昨日日報酬，推入週/月緩衝
+            day_return = (
+                (curr_pv - self._day_start_pv) / self._day_start_pv
+                if self._day_start_pv and self._day_start_pv != 0 else 0.0
+            )
+            self._daily_returns_this_week.append(day_return)
+            self._daily_returns_this_month.append(day_return)
+
+            # 重置日緩衝
+            self._step_returns_today = []
+            self._day_start_pv = curr_pv
+            self._last_date = current_date
+
+        if current_week != self._last_week:
+            weekly_r = self._w_weekly * self._sharpe(self._daily_returns_this_week)
+            if weekly_r != 0.0:
+                extra_reward += weekly_r
+                detail['periodic_weekly_sharpe'] = weekly_r
+            self._daily_returns_this_week = []
+            self._last_week = current_week
+
+        if current_month != self._last_month:
+            monthly_r = self._w_monthly * self._sharpe(self._daily_returns_this_month)
+            if monthly_r != 0.0:
+                extra_reward += monthly_r
+                detail['periodic_monthly_sharpe'] = monthly_r
+            self._daily_returns_this_month = []
+            self._last_month = current_month
+
+        return extra_reward, detail
 
     def calculate_reward(
         self,
@@ -469,6 +565,18 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
 
         reward = self.w1 * ret_reward + self.w2 * drawdown_reward
         detail = {'risk_return': float(self.w1 * ret_reward), 'risk_drawdown': float(self.w2 * drawdown_reward)}
+
+        # 週期性 Sharpe 獎勵（僅在任一 weight > 0 時執行）
+        # 先偵測邊界（使用前一日的 step returns 計算 Sharpe），再累積當前 step return，
+        # 確保跨夜報酬不污染前一日的 intraday Sharpe 計算。
+        if self._w_daily != 0.0 or self._w_weekly != 0.0 or self._w_monthly != 0.0:
+            current_dt = account_info.get('current_dt')
+            extra, extra_detail = self._handle_period_boundary(curr_pv, current_dt)
+            if prev_pv != 0:
+                self._step_returns_today.append((curr_pv - prev_pv) / prev_pv)
+            reward += extra
+            detail.update(extra_detail)
+
         return float(reward), detail
 
 

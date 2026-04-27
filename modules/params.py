@@ -309,6 +309,18 @@ class FeedbackConfig:
         default=False,
         metadata={"說明": "啟用後 RiskAdjustedFeedback 的 realized P&L 部分僅在 is_complete_trade=True 時計算為 "
                   "(close_pv - entry_pv) / entry_pv；其他 step realized 部分為 0。drawdown 部分仍每 step 計算。"})
+    risk_daily_sharpe_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每日收盤時以當日 intraday step returns 計算 Sharpe 並給予獎勵的權重。0.0 = 停用。"})
+    risk_weekly_sharpe_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每週最後一 bar 時以本週日報酬序列計算 Sharpe 並給予獎勵的權重。0.0 = 停用。"})
+    risk_monthly_sharpe_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每月最後一 bar 時以本月日報酬序列計算 Sharpe 並給予獎勵的權重。0.0 = 停用。"})
+    risk_sharpe_min_periods: int = field(
+        default=5,
+        metadata={"說明": "計算週期性 Sharpe 所需的最少資料點數；不足時該週期返回 0.0。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
