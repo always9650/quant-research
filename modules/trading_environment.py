@@ -185,6 +185,7 @@ class BaseTradingEnv(gym.Env):
 
         # 重置帳戶與日誌
         self.account.reset()
+        self.expert_feedback_module.reset()
         self.done = False
         self.trade_log = []
         self.portfolio_value_history = []
