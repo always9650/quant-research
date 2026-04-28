@@ -407,9 +407,6 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self.w2 = hyperparameters.risk_drawdown_weight if hasattr(hyperparameters, 'risk_drawdown_weight') else 0.5
         self._gate_on_close: bool = getattr(hyperparameters, 'enable_risk_reward_only_on_close', False)
         self._portfolio_history: List[float] = []
-        self._peak: float = 0.0
-        self._prev_drawdown_ratio: float = 0.0
-        self._is_first_reward: bool = True
         self._entry_pv: Optional[float] = None
 
         # 週期性 Sharpe 參數
@@ -429,9 +426,6 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
 
     def reset(self):
         self._portfolio_history = []
-        self._peak = 0.0
-        self._prev_drawdown_ratio = 0.0
-        self._is_first_reward = True
         self._entry_pv = None
 
         self._step_returns_today = []
@@ -552,16 +546,13 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         else:
             ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
 
-        self._peak = max(self._peak, curr_pv)
-        drawdown_ratio = (self._peak - curr_pv) / self._peak if self._peak > 0 else 0.0
-
-        if self._is_first_reward:
-            self._prev_drawdown_ratio = drawdown_ratio
-            self._is_first_reward = False
-
-        delta_drawdown = drawdown_ratio - self._prev_drawdown_ratio
-        self._prev_drawdown_ratio = drawdown_ratio
-        drawdown_reward = -delta_drawdown
+        # entry-relative unrealized PnL：進場後每步以「當前 PV 相對進場點」給出信號。
+        # 優於 delta_drawdown：開倉中性(=0)、獲利正向、虧損負向、對稱且無 peak 永不下降問題。
+        if self._entry_pv is not None and self._entry_pv > 0:
+            unrealized_pnl = (curr_pv - self._entry_pv) / self._entry_pv
+        else:
+            unrealized_pnl = 0.0
+        drawdown_reward = unrealized_pnl
 
         reward = self.w1 * ret_reward + self.w2 * drawdown_reward
         detail = {'risk_return': float(self.w1 * ret_reward), 'risk_drawdown': float(self.w2 * drawdown_reward)}
