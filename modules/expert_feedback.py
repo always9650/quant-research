@@ -406,6 +406,7 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
         self.w1 = hyperparameters.risk_sharpe_weight if hasattr(hyperparameters, 'risk_sharpe_weight') else 0.5
         self.w2 = hyperparameters.risk_drawdown_weight if hasattr(hyperparameters, 'risk_drawdown_weight') else 0.5
         self._gate_on_close: bool = getattr(hyperparameters, 'enable_risk_reward_only_on_close', False)
+        self._risk_return_scale: float = getattr(hyperparameters, 'risk_return_scale', 0.05)
         self._portfolio_history: List[float] = []
         self._entry_pv: Optional[float] = None
 
@@ -537,22 +538,26 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
 
             if is_complete_trade:
                 if self._entry_pv is not None and self._entry_pv != 0:
-                    ret_reward = (curr_pv - self._entry_pv) / self._entry_pv
+                    raw_return = (curr_pv - self._entry_pv) / self._entry_pv
                 else:
-                    ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+                    raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+                ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
                 self._entry_pv = None
             else:
                 ret_reward = 0.0
         else:
-            ret_reward = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+            raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+            ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
 
-        # entry-relative unrealized PnL：進場後每步以「當前 PV 相對進場點」給出信號。
-        # 優於 delta_drawdown：開倉中性(=0)、獲利正向、虧損負向、對稱且無 peak 永不下降問題。
-        if self._entry_pv is not None and self._entry_pv > 0:
-            unrealized_pnl = (curr_pv - self._entry_pv) / self._entry_pv
+        # delta form：持倉期間每步給「本步 PV 變化率」的 tanh 正規化信號。
+        # 解決 Trial 006 level form 的兩個缺陷：
+        #   (A) level form 累積 → 無界 reward；delta form 每步有界（∝ per-step return）
+        #   (B) level form 依賴 entry_pv（非馬可夫）；delta form 只依賴 prev/curr pv（馬可夫）
+        if self._entry_pv is not None and prev_pv != 0:
+            raw_delta = (curr_pv - prev_pv) / prev_pv
+            drawdown_reward = float(np.tanh(raw_delta / self._risk_return_scale))
         else:
-            unrealized_pnl = 0.0
-        drawdown_reward = unrealized_pnl
+            drawdown_reward = 0.0
 
         reward = self.w1 * ret_reward + self.w2 * drawdown_reward
         detail = {'risk_return': float(self.w1 * ret_reward), 'risk_drawdown': float(self.w2 * drawdown_reward)}

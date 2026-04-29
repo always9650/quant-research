@@ -44,3 +44,4 @@ feedback:
   expert_reward_hold_upperbound: 57600
   feedback_type: risk_adjusted
   enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05

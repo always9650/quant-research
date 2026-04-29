@@ -331,6 +331,11 @@ class FeedbackConfig:
     risk_sharpe_min_periods: int = field(
         default=5,
         metadata={"說明": "計算週期性 Sharpe 所需的最少資料點數；不足時該週期返回 0.0。"})
+    risk_return_scale: float = field(
+        default=0.05,
+        metadata={"說明": "tanh 正規化的 scale 參數，代表「一筆正常好交易的 portfolio 報酬率」。"
+                  "BTC 50x 建議 0.05（0.1% BTC 走勢 → 5% PV → tanh(1)≈0.76）；"
+                  "TSMC 1x 建議 0.005。固定此參數後 w1/w2 可跨資產使用，不需逐資產調整。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
