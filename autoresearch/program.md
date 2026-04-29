@@ -25,9 +25,12 @@
 |------|------------|---------|
 | prompt 含 `--network.*` 參數 | `@autoresearch/skills/network_research.md` | `network_results.tsv` |
 | prompt 含 `--feedback.*` 參數 | `@autoresearch/skills/feedback_research.md` | `feedback_results.tsv` |
+| prompt 含 `--debug` 或明確要求 bug 調查 | `@autoresearch/skills/debug.md` | `bugresearch/{CONFIG}/bug_log.tsv` |
 | 預設 | `@autoresearch/skills/ppo_research.md` | `results.tsv` |
 
 載入對應 skill 後，使用其定義的可探索參數範圍與曲線分析規則。
+
+> **Debug 研究類型**使用獨立流程 `@autoresearch/debug_program.md`（含人工確認 STOP），不走本檔案的主迴圈。
 
 ## 實驗命名
 
