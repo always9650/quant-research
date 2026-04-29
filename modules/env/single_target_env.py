@@ -1,0 +1,220 @@
+"""single_target_env.py
+
+SingleTargetEnv — 單標的物環境。
+
+支援模式：single_long / single_longShort / single_long_leverage / single_longShort_leverage
+
+資料選取策略由 hp.data flags 決定：
+  enable_data_augmentation or enable_data_process == True
+    → _select_with_processing()   訓練時增強＋處理，評估時快取處理（適合 1DAY 少量資料）
+  兩個 flag 皆為 False
+    → _select_without_processing() 直接讀取，可依 segment_ratio 隨機切段（適合 1MIN 大量資料）
+"""
+
+import numpy as np
+import pandas as pd
+from typing import Dict, Optional, List, Tuple
+
+from gymnasium import spaces
+
+from modules.env.base_trading_env import BaseTradingEnv, _LOG_KEYS
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SingleTargetEnv
+# ══════════════════════════════════════════════════════════════════════════════
+
+class SingleTargetEnv(BaseTradingEnv):
+    """單標的物環境，支援 single_long / single_longShort / *_leverage 模式。"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        has_leverage = 'leverage' in self.env_mode
+        if has_leverage:
+            n_lev = len(self.leverage_levels)
+            self.action_space = spaces.MultiDiscrete([3, n_lev])
+        else:
+            self.action_space = spaces.MultiDiscrete([3])
+
+    # ── 資料選取 ──────────────────────────────────────────────────────────────
+
+    def _select_data(self) -> Tuple[pd.DataFrame, str]:
+        if self._active_key:
+            symbol = self._active_key
+        else:
+            symbol = self.np_random.choice(list(self.datas.keys()))
+
+        needs_processing = (
+            getattr(self.hp, 'enable_data_augmentation', False)
+            or getattr(self.hp, 'enable_data_process', False)
+        )
+        if needs_processing:
+            return self._select_with_processing(symbol)
+        return self._select_without_processing(symbol)
+
+    def _select_with_processing(self, symbol: str) -> Tuple[pd.DataFrame, str]:
+        """訓練時增強＋處理，評估時快取處理（1DAY 少量資料適用）。"""
+        if self.mode == "train" and self.hp.enable_data_augmentation:
+            df = self.data_augmentation.augment_data(self.datas[symbol])
+            df = self.data_processor.process(df)
+        elif not self.hp.enable_data_process:
+            df = self.datas[symbol].copy()
+            df.reset_index(drop=True, inplace=True)
+        else:
+            if symbol in self._processed_data_cache:
+                df = self._processed_data_cache[symbol]
+            else:
+                df = self.data_processor.process(self.datas[symbol])
+                self._processed_data_cache[symbol] = df
+
+        return self._apply_drop_columns(df), symbol
+
+    def _select_without_processing(self, symbol: str) -> Tuple[pd.DataFrame, str]:
+        """直接讀取，train/valid 依 segment_ratio 隨機切段（1MIN 大量資料適用）。"""
+        df = self.datas[symbol].copy()
+        df.reset_index(drop=True, inplace=True)
+
+        if self.mode == "valid":
+            ratio = getattr(self.hp.data, 'valid_segment_ratio', 1 / 12)
+        elif self.mode == "train":
+            ratio = getattr(self.hp.data, 'train_segment_ratio', 1.0)
+        else:
+            return self._apply_drop_columns(df), symbol
+
+        if ratio < 1.0:
+            total = len(df)
+            seg = int(total * ratio)
+            if seg < self.slide_window:
+                raise ValueError(f"數據片段長度 ({seg}) < 滑動窗口 ({self.slide_window})。")
+            max_start = total - seg
+            start = np.random.randint(0, max_start + 1)
+            df = df.iloc[start:start + seg].reset_index(drop=True)
+
+        return self._apply_drop_columns(df), symbol
+
+    # ── action 解析 ───────────────────────────────────────────────────────────
+
+    def _parse_action(self, action) -> Tuple[int, int]:
+        if hasattr(action, '__len__') and len(action) >= 2:
+            return int(action[0]), int(action[1])
+        return int(action[0]) if hasattr(action, '__len__') else int(action), 0
+
+    # ── step ─────────────────────────────────────────────────────────────────
+
+    def step(self, action) -> Tuple[np.ndarray, float, bool, bool, dict]:
+        if self.done:
+            obs = self._get_observation().copy()
+            return obs, 0.0, True, False, {"message": "已結束，請呼叫 reset()。"}
+
+        if self.current_data is None:
+            raise ValueError("current_data 為空，請先呼叫 reset()。")
+
+        current_state = self.current_data.iloc[self.current_step]
+        prev_state = self.current_data.iloc[self.current_step - 1] if self.current_step > 0 else None
+        prev_prev_state = self.current_data.iloc[self.current_step - 2] if self.current_step > 1 else None
+
+        prev_realized_pnl = self.account.realized_pnl
+        prev_position = self.account.position
+
+        action_idx, leverage_idx = self._parse_action(action)
+        if 'leverage' in self.env_mode:
+            leverage = float(self.leverage_levels[leverage_idx])
+        else:
+            leverage = float(self.hp.leverage)
+
+        trade_success, trade_amount, action_type = self.broker_module.execute(
+            action_idx=action_idx,
+            current_price=current_state['Close'],
+            current_step=self.current_step,
+            leverage=leverage,
+        )
+
+        acc = self.broker_module.account_state(current_state['Close'])
+        current_position = acc['position']
+
+        step_realized_pnl = self.account.realized_pnl - prev_realized_pnl
+        is_complete_trade = (prev_position != 0 and current_position == 0)
+        per_unit_pnl = step_realized_pnl / abs(prev_position) if is_complete_trade and prev_position != 0 else 0.0
+
+        vol_window = getattr(self.hp, 'profit_factor_volatility_window', 60)
+        start = max(0, self.current_step - vol_window)
+        hl_window = (
+            self.current_data.iloc[start:self.current_step]['High'] -
+            self.current_data.iloc[start:self.current_step]['Low']
+        )
+
+        total_assets = acc['portfolio_value']
+        self.portfolio_value_history.append(total_assets)
+
+        account_info = {
+            'cash': self.account.cash,
+            'initial_balance': self.account.initial_cash,
+            'total_pnl': acc['total_pnl'],
+            'per_unit_pnl': per_unit_pnl,
+            'is_complete_trade': is_complete_trade,
+            'previous_position': prev_position,
+            'current_position': current_position,
+            'hl_window': hl_window,
+            'portfolio_history': self.portfolio_value_history,
+            'current_dt': self.datetime.iloc[self.current_step],
+        }
+
+        reward, expert_rewards = 0.0, {}
+        if trade_success:
+            reward, expert_rewards = self.expert_feedback_module.calculate_reward(
+                current_state=current_state,
+                action=action_idx,
+                account_info=account_info,
+                previous_state=prev_state,
+                previous_previous_state=prev_prev_state,
+            )
+            # hold 且無倉時覆寫 reward 為 0，消除無交易期累積干擾
+            # 仍呼叫 calculate_reward 以保持 drawdown 內部狀態同步
+            if action_idx == self.hold and current_position == 0.0:
+                reward, expert_rewards = 0.0, {}
+
+        episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
+        if episode_terminated:
+            pv = acc['portfolio_value']
+            proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
+            reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+
+        if abs(reward) < 1e-10:
+            reward = 0.0
+
+        self.current_step += 1
+        terminated = episode_terminated
+        truncated = self.current_step >= len(self.current_data)
+        self.done = terminated or truncated
+
+        new_obs = self._get_observation().copy()
+
+        step_data = {
+            "step": self.current_step,
+            "Date": current_state['Date'],
+            "predict_action": action_idx,
+            "reward": reward,
+            "action_type": action_type,
+            "trade_success": trade_success,
+            "trade_amount": trade_amount,
+            "current_cash": acc['cash'],
+            "current_position": acc['position'],
+            "current_price": current_state['Close'],
+            "total_pnl": acc['total_pnl'],
+            "total_assets": total_assets,
+        }
+        self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+
+        info = {**step_data, "expert_rewards": expert_rewards}
+        if self.mode == 'evaluate':
+            info["valid_actions"] = self.get_valid_actions()
+
+        if self.done:
+            if self.hp.mode == 'evaluate':
+                self.save_result()
+            info["final_trade_log"] = self.trade_log
+            info["final_portfolio_value_history"] = self.portfolio_value_history
+            info["final_dates"] = self.datetime
+
+        return new_obs, reward, terminated, truncated, info

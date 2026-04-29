@@ -11,9 +11,6 @@ class DataConfig:
     symbols: List[str] = field(
         default_factory=lambda: ['2330.TW'],
         metadata={"說明": "要載入的股票代碼列表。"})
-    data_from: Literal['SQL', 'npy'] = field(
-        default="SQL",
-        metadata={"說明": "資料載入渠道：'SQL','npy'。"})
     datapath: str = field(
         default="Datas/",
         metadata={"說明": "資料檔案路徑。"})
@@ -66,10 +63,10 @@ class DataConfig:
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})
     train_segment_ratio: float = field(
         default=0.3,
-        metadata={"說明": "train mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。1.0 = 使用全部資料（不切割，向下相容）。僅對 crypto_forex 生效。"})
+        metadata={"說明": "train mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。1.0 = 使用全部資料（不切割）。適用於 enable_data_augmentation=False AND enable_data_process=False 的策略。"})
     valid_segment_ratio: float = field(
         default=0.0833,
-        metadata={"說明": "valid mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。預設 ≈ 1/12，與舊行為相容。僅對 crypto_forex 生效。"})
+        metadata={"說明": "valid mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。預設 ≈ 1/12。適用於 enable_data_augmentation=False AND enable_data_process=False 的策略。"})
 
     def __post_init__(self):
         if not (0.0 < self.train_valid_split_rate < 1.0):
@@ -86,9 +83,6 @@ class DataConfig:
 
 @dataclass
 class TradeConfig:
-    asset_type: Literal["tw_stock", "crypto_forex"] = field(
-        default="tw_stock",
-        metadata={"說明": "資產類型。"})
     trading_direction: Literal["long", "long_short"] = field(
         default="long",
         metadata={"說明": "交易方向：'long' 做多，'long_short' 多空皆可。"})
@@ -443,10 +437,6 @@ class Hyperparameters:
         # 從 env_mode 自動推導 trading_direction（longShort 系列 → long_short）
         if "longShort" in self.network.env_mode:
             self.trade.trading_direction = "long_short"
-        # 向下相容：BTCUSDT → crypto_forex
-        if self.run.fit_model == "BTCUSDT" and self.trade.asset_type == "tw_stock":
-            self.trade.asset_type = "crypto_forex"
-
     def __getattr__(self, name: str):
         """向下相容：hp.learning_rate 代理至 hp.ppo.learning_rate。
 

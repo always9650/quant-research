@@ -12,7 +12,7 @@ from modules.data_augmentation import DataAugmentation
 from modules.processors.realtime_dataprocessor import RealTimeDataProcessor as DataProcessor
 from modules.trading_rules import TradingRules
 from modules.action_masks import ActionMasks
-from modules.trading_environment import SingleTargetEnv, MultiTargetEnv
+from modules.env import SingleTargetEnv, MultiTargetEnv
 from modules.expert_feedback import make_expert_feedback
 from modules.params import Hyperparameters
 from modules.recoder import Recoder

@@ -1,0 +1,278 @@
+"""base_trading_env.py
+
+BaseTradingEnv — 共用基礎邏輯：obs_buffer 優化、reset skeleton、action mask、save_result。
+
+子類別：
+  SingleTargetEnv  — single_long / single_longShort / *_leverage（single_target_env.py）
+  MultiTargetEnv   — multi_long / multi_longShort / *_leverage（multi_target_env.py）
+"""
+
+import numpy as np
+import pandas as pd
+from typing import Dict, Any, Optional, List, Tuple
+
+import gymnasium as gym
+from gymnasium import spaces
+
+
+# log 寫入 trade_log 的欄位子集（不含 expert_rewards 細項）
+_LOG_KEYS = (
+    "step", "Date", "predict_action", "reward",
+    "action_type", "trade_success", "trade_amount",
+    "current_cash", "current_position", "current_price",
+)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# BaseTradingEnv
+# ══════════════════════════════════════════════════════════════════════════════
+
+class BaseTradingEnv(gym.Env):
+    """共用邏輯：_select_data, obs_buffer 優化, save_result, reset skeleton。"""
+
+    _PRICE_COLS = ['Date', 'Open', 'High', 'Low', 'Close']
+
+    def __init__(
+        self,
+        account,
+        broker_module,
+        expert_feedback_module,
+        total_feature_dim: int,
+        buy: int,
+        sell: int,
+        hold: int,
+        hp,
+        initial_balance: float = 100000,
+        slide_window: int = 1,
+        mode: str = "train",
+        datas: Optional[Dict[str, pd.DataFrame]] = None,
+        data_processor=None,
+        data_augmentation=None,
+        recoder=None,
+        drop_column: Optional[List[str]] = None,
+        render_mode: Optional[str] = None,
+        action_masks=None,
+    ):
+        super().__init__()
+        self.render_mode = render_mode
+        self.account = account
+        self.broker_module = broker_module
+        self.expert_feedback_module = expert_feedback_module
+        self.total_feature_dim = total_feature_dim
+        self.slide_window = slide_window
+        self.initial_balance = initial_balance
+        self.mode = mode
+        self.buy = buy
+        self.sell = sell
+        self.hold = hold
+        self.hp = hp
+        self.data_processor = data_processor
+        self.data_augmentation = data_augmentation
+        self.recoder = recoder
+        self.drop_column = drop_column if drop_column is not None else []
+
+        self.env_mode: str = getattr(hp.network, 'env_mode', 'single_long') if hasattr(hp, 'network') else 'single_long'
+        self.trading_direction: str = getattr(hp.trade, 'trading_direction', 'long') if hasattr(hp, 'trade') else 'long'
+        self.leverage_levels: tuple = getattr(hp.trade, 'leverage_levels', (1,)) if hasattr(hp, 'trade') else (1,)
+        self.m_target: int = getattr(hp.network, 'm_target', 1) if hasattr(hp, 'network') else 1
+
+        # 運行時狀態
+        self.current_data: Optional[pd.DataFrame] = None
+        self.datetime: Optional[pd.Series] = None
+        self._active_key: Optional[str] = None
+        self.current_step = 0
+        self.done = False
+        self.trade_log: List[Dict[str, Any]] = []
+        self.portfolio_value_history: List[float] = []
+        self._processed_data_cache: Dict[str, pd.DataFrame] = {}
+
+        # numpy 加速用（reset() 時填充）
+        self._data_array: Optional[np.ndarray] = None   # (N_steps, F)
+        self._obs_buffer: Optional[np.ndarray] = None   # (slide_window, F)
+
+        # observation / action space 由子類別定義
+        self.observation_space = spaces.Box(
+            low=-np.inf, high=np.inf,
+            shape=(slide_window, total_feature_dim),
+            dtype=np.float32,
+        )
+        # 預設 action_space（子類別會覆寫）
+        self.action_space = spaces.MultiDiscrete([3])
+
+        if datas is not None:
+            self.set_datas(datas)
+
+        self._action_masks = action_masks
+
+    # ── 資料管理 ──────────────────────────────────────────────────────────────
+
+    def set_datas(self, datas: Dict[str, pd.DataFrame]):
+        if not datas:
+            raise ValueError("數據字典不能為空。")
+        self.datas = {k: v.copy() for k, v in datas.items()}
+
+    def set_active_data(self, symbol: str):
+        if not hasattr(self, 'datas') or self.datas is None or symbol not in self.datas:
+            raise ValueError(f"指定的鍵 '{symbol}' 不在數據字典中。")
+        self._active_key = symbol
+
+    def _select_data(self) -> Tuple[pd.DataFrame, str]:
+        """由子類別實作資料選取邏輯。"""
+        raise NotImplementedError
+
+    # ── 觀測生成（numpy buffer 優化）─────────────────────────────────────────
+
+    def _apply_drop_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        if self.drop_column:
+            cols = [c for c in self.drop_column if c in df.columns]
+            df = df.drop(columns=cols)
+        return df
+
+    def _build_feature_array(self, df: pd.DataFrame) -> np.ndarray:
+        """DataFrame → numpy feature array（排除 OHLC/Date 及 drop_column）。"""
+        price_cols = [c for c in self._PRICE_COLS if c in df.columns]
+        df = df.drop(columns=price_cols)
+        df = self._apply_drop_columns(df)
+        return df.to_numpy(dtype=np.float32)
+
+    def _initialize_obs_buffer(self):
+        """reset() 時預分配 obs_buffer 並填充前 slide_window 步。"""
+        feature_dim = self._data_array.shape[1]
+        self._obs_buffer = np.zeros((self.slide_window, feature_dim), dtype=np.float32)
+        for i in range(min(self.slide_window, len(self._data_array))):
+            self._obs_buffer[i] = self._data_array[i]
+
+    def _get_observation(self) -> np.ndarray:
+        """inplace roll + 加入當前步的特徵（比 deque+list+array 快 ~10×）。"""
+        if self._data_array is not None and self.current_step < len(self._data_array):
+            self._obs_buffer[:-1] = self._obs_buffer[1:]
+            self._obs_buffer[-1] = self._data_array[self.current_step]
+        return self._obs_buffer
+
+    # ── reset / step ──────────────────────────────────────────────────────────
+
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        if not hasattr(self, 'datas') or not self.datas:
+            raise ValueError("數據字典未設置或為空。")
+
+        self.current_data, symbol = self._select_data()
+
+        if len(self.current_data) < self.slide_window:
+            raise ValueError(
+                f"數據長度 ({len(self.current_data)}) < 滑動窗口 ({self.slide_window})。"
+            )
+
+        if isinstance(self.current_data.index, pd.DatetimeIndex):
+            self.datetime = self.current_data.index
+        elif 'Date' in self.current_data.columns:
+            self.datetime = self.current_data['Date']
+        else:
+            raise ValueError("數據中必須包含 DatetimeIndex 或 'Date' 欄。")
+        self.broker_module.set_datetime_series(self.datetime)
+
+        self._data_array = self._build_feature_array(self.current_data)
+        self._initialize_obs_buffer()
+        self.current_step = self.slide_window
+
+        self.account.reset()
+        self.expert_feedback_module.reset()
+        self.done = False
+        self.trade_log = []
+        self.portfolio_value_history = []
+
+        obs = self._obs_buffer.copy()
+        return obs, {"active_data_symbol": symbol}
+
+    def step(self, action) -> Tuple[np.ndarray, float, bool, bool, dict]:
+        raise NotImplementedError
+
+    def _parse_action(self, action) -> Tuple[int, int]:
+        """從 MultiDiscrete action array 解析 (action_idx, leverage_idx)。子類別實作。"""
+        raise NotImplementedError
+
+    # ── Action mask ───────────────────────────────────────────────────────────
+
+    def _get_mask_datetime(self):
+        if self.datetime is None:
+            return None
+        try:
+            return self.datetime.iloc[self.current_step]
+        except (IndexError, KeyError):
+            return None
+
+    def get_valid_actions(self) -> List[int]:
+        pos = self.account.position
+        valid = [self.hold]
+        td = self.trading_direction
+
+        if td == "long":
+            if pos == 0:
+                valid.append(self.buy)
+            elif pos > 0:
+                valid.append(self.sell)
+        else:  # long_short
+            if pos == 0:
+                valid.extend([self.buy, self.sell])
+            elif pos > 0:
+                valid.append(self.sell)
+            elif pos < 0:
+                valid.append(self.buy)
+
+        if self._action_masks is not None:
+            current_dt = self._get_mask_datetime()
+            entry_dt = getattr(self.broker_module, '_entry_datetime', None)
+            if current_dt is not None:
+                forbidden = self._action_masks.get_forbidden_actions(
+                    current_dt=current_dt,
+                    entry_dt=entry_dt,
+                    position=pos,
+                )
+                valid = [a for a in valid if a not in forbidden]
+
+        return list(set(valid)) or [self.hold]
+
+    def action_masks(self) -> List[bool]:
+        valid = self.get_valid_actions()
+        return self._build_flat_mask(valid)
+
+    def _build_flat_mask(self, valid_actions: List[int]) -> List[bool]:
+        """MultiDiscrete 的 flat mask 建構。子類別可覆寫。"""
+        mask = [False, False, False]  # [sell, buy, hold]
+        for a in valid_actions:
+            if 0 <= a < 3:
+                mask[a] = True
+        if hasattr(self.action_space, 'nvec') and len(self.action_space.nvec) > 1:
+            for dim_size in self.action_space.nvec[1:]:
+                mask.extend([True] * int(dim_size))
+        return mask
+
+    # ── 工具 ──────────────────────────────────────────────────────────────────
+
+    def get_datetime_series(self) -> pd.Series:
+        if self.datetime is None:
+            raise ValueError("請先呼叫 reset()。")
+        return self.datetime
+
+    def save_result(self):
+        trade_df = pd.DataFrame(self.trade_log)
+        start = self.slide_window
+        end = start + len(self.portfolio_value_history)
+        portfolio_df = pd.DataFrame({
+            'Date': self.datetime[start:end],
+            'Portfolio_Value': self.portfolio_value_history,
+        })
+        if 'Date' in trade_df.columns:
+            trade_df['Date'] = pd.to_datetime(trade_df['Date'])
+            portfolio_df['Date'] = pd.to_datetime(portfolio_df['Date'])
+            merged_df = pd.merge(portfolio_df, trade_df, on='Date', how='left')
+        else:
+            merged_df = portfolio_df
+        symbol_name = self._active_key or "result"
+        self.recoder.log_dataframe(merged_df, name=symbol_name)
+
+    def render(self):
+        pass
+
+    def close(self):
+        pass
