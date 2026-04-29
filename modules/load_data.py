@@ -38,11 +38,6 @@ class DataLoader:
     """
 
     def __init__(self, hyperparameters: Hyperparameters):
-        """
-        初始化數據載入器。
-        Args:
-            hyperparameters (Hyperparameters): 超參數實例，包含數據庫連接資訊和 kline_freq。
-        """
         load_dotenv()
         self.IP = os.getenv('psql_ip')
         self.PORT = os.getenv('psql_port')
@@ -53,61 +48,64 @@ class DataLoader:
         self.window_sizes = hyperparameters.window_sizes
         self.test_start_date = hyperparameters.test_start_date
         self.kline_freq = hyperparameters.kline_freq
-        self.data_from = hyperparameters.data_from
         self.datapath = hyperparameters.datapath
         self.env_mode: str = (
             hyperparameters.network.env_mode
             if hasattr(hyperparameters, 'network')
             else 'single_long'
         )
-        self.asset_type: str = (
-            hyperparameters.trade.asset_type
-            if hasattr(hyperparameters, 'trade')
-            else 'tw_stock'
-        )
-        self.npy_columns = []
-        
-        if self.data_from == 'npy':
-            try:
-                with open(os.path.join(self.datapath, 'processed_columns.txt'), 'r') as f:
-                    self.npy_columns = [line.strip() for line in f.readlines()]
-            except FileNotFoundError:
-                print(f"警告: 'processed_columns.txt' not found in {self.datapath}. npy loading might fail.")
 
-        if self.data_from == 'SQL':
-            self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
-            self.table_name_to_engine_map: Dict[str, str] = {}
-            self._initialize_table_names()
+        # DB 懶加載：第一次呼叫 _get_engine() 時才初始化
+        self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
+        self.table_name_to_engine_map: Dict[str, str] = {}
+        self._db_initialized = False
 
-    def _load_multi_target_npy(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[str]]:
+        # npy columns 懶加載：_load_from_npy() 第一次呼叫時載入
+        self._npy_columns: Optional[List[str]] = None
+
+    def _load_multi_target_npy(self, symbols: List[str]) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[str]]:
         """載入 MultiTargetEnv 所需的 (N, T, F) npy 並依日期切分為 train/valid/test。
 
+        自動掃描 datapath 中的 *_symbols.txt，找到包含 requested symbols 的群組檔案。
         回傳 (npy_train, npy_valid, npy_test, symbols)，shape 分別為 (N, T_*, F)。
         需要伴隨的 *_dates.npy 檔案（shape (T,)，unix timestamps in seconds）。
         """
-        if self.asset_type == 'tw_stock':
-            npy_path  = os.path.join(self.datapath, 'tw_stocks.npy')
-            sym_path  = os.path.join(self.datapath, 'tw_stocks_symbols.txt')
-            date_path = os.path.join(self.datapath, 'tw_stocks_dates.npy')
-        else:
-            npy_path  = os.path.join(self.datapath, 'crypto_forex.npy')
-            sym_path  = os.path.join(self.datapath, 'crypto_forex_symbols.txt')
-            date_path = os.path.join(self.datapath, 'crypto_forex_dates.npy')
-
-        for path in (npy_path, sym_path, date_path):
-            if not os.path.exists(path):
-                raise FileNotFoundError(
-                    f"MultiTargetEnv 需要預先處理好的檔案，但找不到 {path}。"
-                    "請先執行資料前處理。"
-                )
+        sym_path, npy_path, date_path = self._find_multi_target_group(symbols)
 
         npy_array = np.load(npy_path).astype(np.float32)   # (N, T, F)
         dates     = np.load(date_path)                      # (T,) unix seconds
         with open(sym_path) as f:
-            symbols = f.read().splitlines()
+            group_symbols = f.read().splitlines()
 
         npy_train, npy_valid, npy_test = self._split_npy_by_date(npy_array, dates)
-        return npy_train, npy_valid, npy_test, symbols
+        return npy_train, npy_valid, npy_test, group_symbols
+
+    def _find_multi_target_group(self, symbols: List[str]) -> Tuple[str, str, str]:
+        """掃描 datapath 找到包含 symbols 的 npy 群組，回傳 (sym_path, npy_path, date_path)。"""
+        if not os.path.isdir(self.datapath):
+            raise FileNotFoundError(f"datapath '{self.datapath}' 不存在。")
+
+        for filename in os.listdir(self.datapath):
+            if not filename.endswith('_symbols.txt'):
+                continue
+            sym_path = os.path.join(self.datapath, filename)
+            with open(sym_path) as f:
+                available = f.read().splitlines()
+            if any(s in available for s in symbols):
+                base = filename.replace('_symbols.txt', '')
+                npy_path  = os.path.join(self.datapath, f'{base}.npy')
+                date_path = os.path.join(self.datapath, f'{base}_dates.npy')
+                for path in (npy_path, date_path):
+                    if not os.path.exists(path):
+                        raise FileNotFoundError(
+                            f"MultiTargetEnv 找到 {sym_path} 但缺少對應檔案 {path}。"
+                        )
+                return sym_path, npy_path, date_path
+
+        raise FileNotFoundError(
+            f"在 '{self.datapath}' 中找不到包含 {symbols[:3]} 的 *_symbols.txt。"
+            "請先執行資料前處理。"
+        )
 
     def _split_npy_by_date(
         self,
@@ -147,20 +145,11 @@ class DataLoader:
         return create_engine(
             f'postgresql://{self.USER}:{self.PSWORD}@{self.IP}:{self.PORT}/{dataset}', echo=False)
 
-    def _get_engine(self, symbol: str) -> Optional[Engine]:
-        if symbol in self.table_name_to_engine_map:
-            engine_name = self.table_name_to_engine_map[symbol]
-            engine = self._connect_db(engine_name)
-        elif os.path.exists(symbol):
-            engine = None
-        else:
-            raise ValueError(f"Symbol '{symbol}' 不正確或未在任何資料庫中找到。")
-        return engine
-
-    def _initialize_table_names(self):
-        """
-        初始化從資料庫記錄所有 table name，並映射到所屬的 engine。
-        """
+    def _ensure_db_initialized(self):
+        """懶加載：第一次需要 SQL 時才掃描所有 DB table names。"""
+        if self._db_initialized:
+            return
+        self._db_initialized = True
         for engine_name in self.engines_name:
             try:
                 engine = self._connect_db(engine_name)
@@ -170,6 +159,17 @@ class DataLoader:
                     self.table_name_to_engine_map[table_name] = engine_name
             except Exception as e:
                 print(f"警告: 無法連接到資料庫 '{engine_name}' 或獲取表名: {e}")
+
+    def _get_engine(self, symbol: str) -> Optional[Engine]:
+        self._ensure_db_initialized()
+        if symbol in self.table_name_to_engine_map:
+            engine_name = self.table_name_to_engine_map[symbol]
+            engine = self._connect_db(engine_name)
+        elif os.path.exists(symbol):
+            engine = None
+        else:
+            raise ValueError(f"Symbol '{symbol}' 不正確或未在任何資料庫中找到。")
+        return engine
 
     def get_stock_OHLC(self, engine: Engine, stock: str) -> pd.DataFrame:
         """Fetches stock price from dataset. """
@@ -217,46 +217,64 @@ class DataLoader:
         query = f'SELECT * FROM public."{stock}"'
         return pd.read_sql(query, engine)
 
-    def _load_from_npy(self, symbol: str) -> Optional[pd.DataFrame]:
-        """從 .npy 檔案載入數據。"""
-        symbol_lower = symbol.lower()
+    def _load_npy_columns(self) -> List[str]:
+        """懶加載 npy 欄位定義。"""
+        if self._npy_columns is not None:
+            return self._npy_columns
+        col_path = os.path.join(self.datapath, 'processed_columns.txt')
         try:
-            for filename in os.listdir(self.datapath):
-                is_symbol = symbol_lower in filename.lower()
-                is_freq = self.kline_freq.lower() in filename.lower()
-                is_extension = filename.endswith('.npy')
-                if is_symbol and is_freq and is_extension:
-                    file_path = os.path.join(self.datapath, filename)
-                    data = np.load(file_path, allow_pickle=True)
-                    if not self.npy_columns:
-                        raise ValueError("NPY欄位名稱未載入，請檢查 'processed_columns.txt'。")
+            with open(col_path, 'r') as f:
+                self._npy_columns = [line.strip() for line in f.readlines()]
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                f"找不到 '{col_path}'，無法載入 npy 資料。請確認已執行資料前處理。"
+            )
+        return self._npy_columns
 
-                    df = pd.DataFrame(data, columns=self.npy_columns)
-                    
-                    # 將Unix時間戳（秒）轉換為datetime
-                    if 'Date' in df.columns:
-                        df['Date'] = pd.to_datetime(df['Date'], unit='s')
-                    
-                    return df
-            print(f"警告: 在 '{self.datapath}' 中找不到 '{symbol}' 的 .npy 檔案。")
-            return None
-        except Exception as e:
-            print(f"錯誤: 讀取 '{symbol}' 的 .npy 檔案時發生錯誤: {e}")
-            return None
+    def _load_from_npy(self, symbol: str) -> Optional[pd.DataFrame]:
+        """掃描 datapath（含子資料夾）找 {symbol}_{kline_freq}.npy，找到才載入。"""
+        symbol_lower = symbol.lower()
+        freq_lower = self.kline_freq.lower()
+
+        search_roots = [self.datapath]
+        try:
+            for entry in os.scandir(self.datapath):
+                if entry.is_dir():
+                    search_roots.append(entry.path)
+        except OSError:
+            pass
+
+        for root in search_roots:
+            try:
+                for filename in os.listdir(root):
+                    if (symbol_lower in filename.lower()
+                            and freq_lower in filename.lower()
+                            and filename.endswith('.npy')):
+                        file_path = os.path.join(root, filename)
+                        npy_columns = self._load_npy_columns()
+                        data = np.load(file_path, allow_pickle=True)
+                        df = pd.DataFrame(data, columns=npy_columns)
+                        if 'Date' in df.columns:
+                            df['Date'] = pd.to_datetime(df['Date'], unit='s')
+                        return df
+            except OSError:
+                continue
+
+        return None
 
     def load_stocks(self, symbols: list):
+        """npy-first：先嘗試從 Datas/ 找 npy，找不到才走 SQL。"""
         for symbol in symbols:
-            df = None
-            if self.data_from == 'npy':
-                df = self._load_from_npy(symbol)
-            
-            elif self.data_from == 'SQL':
+            df = self._load_from_npy(symbol)
+            from_npy = df is not None
+
+            if not from_npy:
                 symbol_lower = symbol.lower()
                 engine = self._get_engine(symbol_lower)
 
                 if symbol_lower.endswith("usdt"):
                     df = self.get_crypto_n_kline(engine, symbol_lower, self.kline_freq)
-                elif os.path.exists(symbol_lower): # 保持對 csv 的兼容
+                elif os.path.exists(symbol_lower):  # csv 相容
                     df = pd.read_csv(symbol_lower)
                 elif self.kline_freq == "1DAY":
                     df = self.get_stock_OHLC(engine, symbol_lower)
@@ -268,25 +286,22 @@ class DataLoader:
                     raise ValueError(
                         f"台股僅支援 kline_freq='1DAY' 或 '1MIN'，不支援 '{self.kline_freq}'。"
                     )
-            
+
             if df is None:
                 continue
 
             if 'ts' in df.columns:
                 df.rename(columns={'ts': 'Date'}, inplace=True)
             elif "open_time" in df.columns:
-                df.rename(columns={'open_time': 'Date', 'Hight': 'High', 'Base asset volume':"Volume"}, inplace=True)
-            
-            # 如果是從SQL來的，Date欄位需要特別處理
-            if self.data_from == 'SQL':
-                df['Date'] = df['Date'].apply(parse_date)
+                df.rename(columns={'open_time': 'Date', 'Hight': 'High', 'Base asset volume': "Volume"}, inplace=True)
 
-            # npy 資料已含預計算特徵，保留全部欄位；SQL 資料特徵由 processor 後續產生
-            if self.data_from != 'npy':
+            if not from_npy:
+                df['Date'] = df['Date'].apply(parse_date)
                 keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
                 extra = [c for c in df.columns if c not in keep_cols]
                 if extra:
                     df = df.drop(columns=extra)
+
             yield df, symbol
 
     def prepare_all_data(self, symbols) -> LoadedData:
@@ -298,7 +313,7 @@ class DataLoader:
         is_multi = self.env_mode.startswith('multi')
 
         if is_multi:
-            npy_train, npy_valid, npy_test, npy_symbols = self._load_multi_target_npy()
+            npy_train, npy_valid, npy_test, npy_symbols = self._load_multi_target_npy(symbols)
             print("Multi-target npy 資料已載入並切分完成。")
             return LoadedData(
                 train_datas={},

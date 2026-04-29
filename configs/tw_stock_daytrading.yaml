@@ -34,9 +34,9 @@ data:
   enable_data_process: false
   enable_hour_minute_features: true
   kline_freq: 1MIN #後續可調整參數，使其複用
+  train_segment_ratio: 1.0
 
 trade:
-  asset_type: tw_stock
   allow_day_trading: true          # 當沖策略：Rule A 接近收盤視窗觸發
   settlement_times: ["13:30"]      # 收盤時間點（非空） → 啟用 Rule A
   funding_rate_window_minutes: 15  # 收盤前 15 分鐘緩衝視窗
