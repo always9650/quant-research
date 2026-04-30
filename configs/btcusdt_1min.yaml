@@ -19,7 +19,8 @@ run:
   mode: train
   fit_model: BTCUSDT
   project_name: btcusdt_1min_PPO_Network3
-  enable_earlystop: false
+  enable_earlystop: true             # Trial 009+ 快速迭代：啟用 earlystop
+  earlystop_warmup_rate: 0.5         # warmup 提高至 50%（從 30%），後段才容許停止
   evaluation_interval: 10
 
 data:

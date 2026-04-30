@@ -389,6 +389,10 @@ class RunConfig:
     enable_earlystop: bool = field(
         default=True,
         metadata={"說明": "是否啟用 Early Stopping。"})
+    earlystop_warmup_rate: float = field(
+        default=0.3,
+        metadata={"說明": "Early Stopping warmup 比例（佔 total_timesteps）。"
+                  "在此比例之前不觸發提前停止；提高此值可延後 earlystop 啟動。"})
     enable_tqdm: bool = field(
         default=False,
         metadata={"說明": "是否啟用 tqdm。"})
