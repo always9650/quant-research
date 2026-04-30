@@ -2,9 +2,13 @@
 .DS_Store
 .python-version
 .env
-.clineignore 
+.clineignore
 .clinerules/
 .vscode/
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
 */*/*/__pycache__/
 */*/__pycache__/
 */__pycache__/
