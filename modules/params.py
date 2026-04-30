@@ -52,12 +52,39 @@ class DataConfig:
     window_sizes: List[int] = field(
         default_factory=lambda: [20, 50, 100],
         metadata={"說明": "技術指標窗口大小列表。"})
-    normalize_method: Literal["zscore", "minmax", "tanh"] = field(
+    normalize_method: Literal["zscore", "minmax", "tanh", "percentile_rank"] = field(
         default="zscore",
-        metadata={"說明": "數據標準化方法。"})
+        metadata={"說明": "數據標準化方法。'percentile_rank' 僅 V2 processor 支援（長視窗 rank scaling）。"})
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
+    processor_version: Literal["v1", "v2"] = field(
+        default="v1",
+        metadata={"說明": "資料處理器版本。'v1'=RealTimeDataProcessor（穩定基準）；"
+                  "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）。"})
+    clip_strategy: Literal["hard", "soft", "winsorize", "none"] = field(
+        default="hard",
+        metadata={"說明": "V2 processor 的尾部處理策略。'hard'=np.clip(-3,3) 與 V1 等價；"
+                  "'soft'=tanh-based 軟截斷保留排序；'winsorize'=99.5 percentile 截斷；'none'=不處理。"})
+    long_window_rank: int = field(
+        default=5000,
+        metadata={"說明": "V2 percentile_rank normalize 使用的長視窗 bar 數。"
+                  "1MIN 5000 ≈ 3.5 天；1DAY 5000 ≈ 20 年；應依資料頻率調整。"})
+    enable_regime_features: bool = field(
+        default=True,
+        metadata={"說明": "V2 processor 是否啟用 regime tag features（per window 雙軸 4 象限）。"})
+    enable_multi_scale_returns: bool = field(
+        default=True,
+        metadata={"說明": "V2 processor 是否啟用 multi-scale return features (1/5/30/240/1440-bar)。"})
+    enable_microstructure_features: bool = field(
+        default=True,
+        metadata={"說明": "V2 processor 是否啟用 microstructure features（Volume burst、OFI proxy 等；需有 Volume 欄位）。"})
+    multi_scale_return_periods: List[int] = field(
+        default_factory=lambda: [1, 5, 30, 240, 1440],
+        metadata={"說明": "V2 multi-scale return 週期列表（單位：bar 數）。"})
+    regime_atr_high_quantile: float = field(
+        default=0.66,
+        metadata={"說明": "V2 regime split 中將 ATR percentile 視為 high vol 的閾值。"})
     kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})
