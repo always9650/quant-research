@@ -549,13 +549,14 @@ class RiskAdjustedFeedback(ExpertFeedbackBase):
             raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
             ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
 
-        # delta form：持倉期間每步給「本步 PV 變化率」的 tanh 正規化信號。
-        # 解決 Trial 006 level form 的兩個缺陷：
-        #   (A) level form 累積 → 無界 reward；delta form 每步有界（∝ per-step return）
-        #   (B) level form 依賴 entry_pv（非馬可夫）；delta form 只依賴 prev/curr pv（馬可夫）
-        if self._entry_pv is not None and prev_pv != 0:
-            raw_delta = (curr_pv - prev_pv) / prev_pv
-            drawdown_reward = float(np.tanh(raw_delta / self._risk_return_scale))
+        # level form + tanh：持倉期間每步給「累積未實現損益」的 tanh 正規化信號。
+        # Trial 008 修正：回到 level form（Trial 006 已驗證 value func 可學，EV +0.51），
+        # 改用 tanh 解決 Trial 006 的無界累積問題；
+        # 非馬可夫問題透過將 [position_flag, unrealized_pnl_pct] 加入 obs 解決。
+        # Trial 007 delta form 失敗：每步 reward = 市場雜訊，value func 全程無法學習。
+        if self._entry_pv is not None and self._entry_pv > 0:
+            raw_unrealized = (curr_pv - self._entry_pv) / self._entry_pv
+            drawdown_reward = float(np.tanh(raw_unrealized / self._risk_return_scale))
         else:
             drawdown_reward = 0.0
 

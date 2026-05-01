@@ -427,7 +427,11 @@ def build_callbacks(
     if recorder is not None:
         cbs.append(RecorderSyncCallback(recorder=recorder, verbose=verbose))
     cbs += [
-        EarlyStoppingCallback(hp=hp, eval_ctx=eval_ctx, verbose=verbose),
+        EarlyStoppingCallback(
+            hp=hp, eval_ctx=eval_ctx,
+            warmup_rate=getattr(hp, 'earlystop_warmup_rate', 0.3),
+            verbose=verbose,
+        ),
         MaskableEvalCallback(
             eval_env=eval_env, train_env=train_env, hp=hp,
             performance_metrics=performance_metrics,

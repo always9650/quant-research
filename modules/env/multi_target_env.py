@@ -31,6 +31,8 @@ class MultiTargetEnv(BaseTradingEnv):
 
     def __init__(self, *args, npy_array: np.ndarray, symbols: List[str], **kwargs):
         super().__init__(*args, **kwargs)
+        # Trial 008: MultiTargetEnv 不引入 portfolio state obs（多倉語義複雜，留待後續）
+        self._POSITION_STATE_DIMS = 0
         m = self.m_target
         n_lev = len(self.leverage_levels)
         mode = self.env_mode

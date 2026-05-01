@@ -147,6 +147,12 @@ class SingleTargetEnv(BaseTradingEnv):
         total_assets = acc['portfolio_value']
         self.portfolio_value_history.append(total_assets)
 
+        # Trial 008: 追蹤進場 PV，用於 _build_position_state 計算 unrealized_pnl_pct
+        if prev_position == 0 and current_position != 0:
+            self._position_entry_pv = total_assets
+        elif current_position == 0:
+            self._position_entry_pv = None
+
         account_info = {
             'cash': self.account.cash,
             'initial_balance': self.account.initial_cash,
