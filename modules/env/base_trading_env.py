@@ -91,11 +91,16 @@ class BaseTradingEnv(gym.Env):
         self._obs_buffer: Optional[np.ndarray] = None   # (slide_window, F)
 
         # observation / action space 由子類別定義
+        # Trial 008: obs 額外加入 [position_flag, unrealized_pnl_pct] 兩維（解決 level reward 非馬可夫問題）
+        self._POSITION_STATE_DIMS = 2
         self.observation_space = spaces.Box(
             low=-np.inf, high=np.inf,
-            shape=(slide_window, total_feature_dim),
+            shape=(slide_window, total_feature_dim + self._POSITION_STATE_DIMS),
             dtype=np.float32,
         )
+
+        # 持倉進場時的 portfolio value（用於計算 unrealized_pnl_pct）
+        self._position_entry_pv: Optional[float] = None
         # 預設 action_space（子類別會覆寫）
         self.action_space = spaces.MultiDiscrete([3])
 
@@ -136,17 +141,39 @@ class BaseTradingEnv(gym.Env):
         return df.to_numpy(dtype=np.float32)
 
     def _initialize_obs_buffer(self):
-        """reset() 時預分配 obs_buffer 並填充前 slide_window 步。"""
+        """reset() 時預分配 obs_buffer 並填充前 slide_window 步。
+        Trial 008: 額外保留 _POSITION_STATE_DIMS 維給 [position_flag, unrealized_pnl_pct]。
+        warmup 期間（reset 後尚無持倉）position 維度全為 0。
+        """
         feature_dim = self._data_array.shape[1]
-        self._obs_buffer = np.zeros((self.slide_window, feature_dim), dtype=np.float32)
+        total_dim = feature_dim + self._POSITION_STATE_DIMS
+        self._obs_buffer = np.zeros((self.slide_window, total_dim), dtype=np.float32)
         for i in range(min(self.slide_window, len(self._data_array))):
-            self._obs_buffer[i] = self._data_array[i]
+            self._obs_buffer[i, :feature_dim] = self._data_array[i]
+        # position 維度（最後 _POSITION_STATE_DIMS 欄）保持 0（warmup 期無持倉）
+
+    def _build_position_state(self) -> np.ndarray:
+        """產生當前 [position_flag, unrealized_pnl_pct] 兩維 portfolio state。"""
+        pos = self.account.position
+        flag = float(np.sign(pos)) if pos != 0 else 0.0
+        if (self._position_entry_pv is not None and self._position_entry_pv > 0
+                and self.portfolio_value_history):
+            curr_pv = self.portfolio_value_history[-1]
+            pnl_pct = (curr_pv - self._position_entry_pv) / self._position_entry_pv
+        else:
+            pnl_pct = 0.0
+        return np.array([flag, pnl_pct], dtype=np.float32)
 
     def _get_observation(self) -> np.ndarray:
-        """inplace roll + 加入當前步的特徵（比 deque+list+array 快 ~10×）。"""
+        """inplace roll + 加入當前步的特徵（比 deque+list+array 快 ~10×）。
+        Trial 008: 最後 _POSITION_STATE_DIMS 維填入即時 portfolio state。
+        """
         if self._data_array is not None and self.current_step < len(self._data_array):
+            feature_dim = self._data_array.shape[1]
             self._obs_buffer[:-1] = self._obs_buffer[1:]
-            self._obs_buffer[-1] = self._data_array[self.current_step]
+            self._obs_buffer[-1, :feature_dim] = self._data_array[self.current_step]
+            if self._POSITION_STATE_DIMS > 0:
+                self._obs_buffer[-1, feature_dim:] = self._build_position_state()
         return self._obs_buffer
 
     # ── reset / step ──────────────────────────────────────────────────────────
@@ -180,6 +207,7 @@ class BaseTradingEnv(gym.Env):
         self.done = False
         self.trade_log = []
         self.portfolio_value_history = []
+        self._position_entry_pv = None  # Trial 008: 重置進場 PV 追蹤
 
         obs = self._obs_buffer.copy()
         return obs, {"active_data_symbol": symbol}

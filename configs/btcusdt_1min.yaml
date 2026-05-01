@@ -18,7 +18,9 @@
 run:
   mode: train
   fit_model: BTCUSDT
-  enable_earlystop: false
+  project_name: btcusdt_1min_PPO_Network3
+  enable_earlystop: true             # Trial 009+ 快速迭代：啟用 earlystop
+  earlystop_warmup_rate: 0.5         # warmup 提高至 50%（從 30%），後段才容許停止
   evaluation_interval: 10
 
 data:
@@ -37,6 +39,7 @@ ppo:
   n_epochs: 6
   batch_size: 2048
   n_steps: 16384
+  ent_coef: 0.05  # Trial 008: 從 0.02 提高至 0.05，延緩 entropy 崩潰（007 在 540K 即崩潰）
 
 feedback:
   expert_reward_hold_upperbound: 57600
