@@ -96,6 +96,14 @@ class RealTimeDataProcessorV2(DataProcessorBase):
 
         df_processed = df.copy()
 
+        # Coerce OHLCV to float — npy load via allow_pickle yields object dtype
+        # for mixed-type arrays, which breaks np.log / np.sign in V2 feature groups.
+        for col in ("Open", "High", "Low", "Close", "Volume"):
+            if col in df_processed.columns:
+                df_processed[col] = pd.to_numeric(
+                    df_processed[col], errors="coerce"
+                ).astype(float)
+
         # Volume-gated groups added dynamically
         feature_groups = list(self.feature_groups)
         if "Volume" in df_processed.columns:
