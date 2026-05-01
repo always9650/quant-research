@@ -66,7 +66,7 @@ def _load_pre_normalize_features(hp: Hyperparameters) -> pd.DataFrame:
     processor = build_processor(hp)
 
     raw_df = None
-    for df, sym in loader.load_stocks([hp.symbols[0]]):
+    for df, sym in loader.load_stocks([hp.symbols[0]], force_raw=True):
         if sym == hp.symbols[0] and not df.empty:
             raw_df = df
             break
