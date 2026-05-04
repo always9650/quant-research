@@ -50,12 +50,12 @@
 
 ## 實驗命名
 
-| 欄位 | 格式 | 範例 |
-|------|------|------|
-| `--run.project_name` | `data_{CONFIG}_{TRIAL_ID}` | `data_btcusdt_1min_001` |
-| `TRIAL_ID` | 三位數字（從 data_results.tsv 最後一筆推算） | `001`, `002` … |
-| 訓練報告 | `autoresearch/{CONFIG}/reports/data_{TRIAL_ID}.md` | 同上路徑下 |
-| 特徵診斷報告 | `autoresearch/feature_diag/{CONFIG}/data_{TRIAL_ID}.md` | 同上路徑下 |
+| 欄位                 | 格式                                                    | 範例                    |
+| -------------------- | ------------------------------------------------------- | ----------------------- |
+| `--run.project_name` | `data_{CONFIG}_{TRIAL_ID}`                              | `data_btcusdt_1min_001` |
+| `TRIAL_ID`           | 三位數字（從 data_results.tsv 最後一筆推算）            | `001`, `002` …          |
+| 訓練報告             | `autoresearch/{CONFIG}/reports/data_{TRIAL_ID}.md`      | 同上路徑下              |
+| 特徵診斷報告         | `autoresearch/feature_diag/{CONFIG}/data_{TRIAL_ID}.md` | 同上路徑下              |
 
 ## 階段管理
 
@@ -81,15 +81,25 @@ Baseline 在 `autoresearch/{CONFIG}/data_results.tsv` 末行，由最近一次 `
 
 ### Step 2 — Layer 1 特徵診斷
 
+**若本次探索的 `enable_data_volume=true`**，先確認 `_raw_vol.npy` 存在；若無，先產出：
+```bash
+uv run python tools/process2npy.py \
+  --config configs/{CONFIG}.yaml \
+  --data.enable_data_process false \
+  --data.enable_data_volume true
+```
+此步驟產出 `Datas/{SYMBOL}_{FREQ}_raw_vol.npy`（含 Volume 欄位的原始 cache），供 Layer 1 diagnostics 讀取。
+
 ```bash
 AUTORESEARCH_OUTPUT="autoresearch/feature_diag/{CONFIG}/data_{TRIAL_ID}.md" \
 uv run python tools/feature_diagnostics/run_all.py \
   --config configs/{CONFIG}.yaml \
   --data.processor_version v2 \
-  {本次探索的 V2 參數}
+  --data.enable_data_volume {enable_data_volume} \
+  {本次其他 V2 參數}
 ```
 
-> 內部已使用 `force_raw=True` 載入 `Datas/{SYMBOL}_{FREQ}_raw.npy`，避免重複處理。
+> 內部以 `force_raw=True` 載入 raw npy：`enable_data_volume=false` → `_raw.npy`；`enable_data_volume=true` → `_raw_vol.npy`（含 Volume 欄位，Volume 相關特徵才能正確計算 IC）。
 
 ### Step 2.5 ⏸ STOP — 與使用者確認
 
@@ -116,12 +126,15 @@ uv run python tools/process2npy.py \
   --config configs/{CONFIG}.yaml \
   --data.enable_data_process true \
   --data.processor_version v2 \
-  {本次探索的 V2 參數}
+  --data.enable_data_volume {enable_data_volume} \
+  {本次其他 V2 參數}
 ```
 
 產出：
-- `Datas/{SYMBOL}_{FREQ}_v2.npy`（資料陣列）
+- `Datas/{SYMBOL}_{FREQ}_v2.npy`（資料陣列，每 trial 覆蓋）
 - `Datas/{SYMBOL}_{FREQ}_v2.txt`（per-file 欄位清單，被 load_data 自動讀取）
+
+> `enable_data_volume=false`（基準）：`_v2.npy` 不含 Volume 特徵；`enable_data_volume=true`：`_v2.npy` 含 volume_features + microstructure（若已啟用），兩者 suffix 相同但內容不同，試驗間須確保 Step 3.5 與 Phase B 設定一致。
 
 > **這是 Phase A 的最後一步，也是 Phase A → Phase B 的唯一契約**。
 > 訓練時 `--data.processor_version v2` 會透過 `_load_from_npy` 的 `_v2` suffix 抓到此 cache。
@@ -160,9 +173,23 @@ uv run python main.py \
   --data.enable_data_process false \    # 確認 env 不重跑 process（與 yaml 一致）
   --run.seed 42 \
   --ppo.total_timesteps 500000 \
+  --run.enable_earlystop true \
+  --run.earlystop_warmup_rate {earlystop_warmup_rate} \
   --run.project_name data_{CONFIG}_{TRIAL_ID}_smoke \
   {從 summary.md 整合而得的 PPO/Network/Feedback 最佳值}
 ```
+
+#### 訓練監控迴圈（與 `program.md` Step 2 共用）
+
+煙霧測試以 background 啟動，agent 每 30 分鐘呼叫 monitor 檢查（500K timesteps 約 30~60 分鐘可能跑完，最多檢查 1~2 次）：
+
+```bash
+uv run python tools/monitor_training.py \
+  --run-dir runs/data_{CONFIG}_{TRIAL_ID}_smoke/${TRAINING_DIR} \
+  --total-timesteps 500000
+```
+
+`should_kill=true` → kill_shell + `decision=Crash`（`diagnosis=EarlyKill: <reasons>`），跳過後續 seed 訓練。
 
 **通過條件**：訓練不 crash，best_model Sharpe ≥ baseline × 0.9。
 失敗 → 記錄 `decision=Crash`，回上一穩定 V2 cache（重跑 Step 3.5 用上一組參數覆蓋）。
@@ -177,10 +204,14 @@ for SEED in 42 123 0; do
     --data.enable_data_process false \
     --run.seed $SEED \
     --ppo.total_timesteps {TOTAL_TIMESTEPS} \
+    --run.enable_earlystop true \
+    --run.earlystop_warmup_rate {earlystop_warmup_rate} \
     --run.project_name data_{CONFIG}_{TRIAL_ID}_seed${SEED} \
     {從 summary.md 整合而得的最佳參數}
 done
 ```
+
+> **每個 seed 訓練啟用監控迴圈**（同 Step 4，每 30 分鐘 `tools/monitor_training.py`）。任一 seed 觸發 EarlyKill → 該 seed 不納入 3-seed mean 計算（記錄 `seed_X_earlykill=true`）；若 ≥ 2 個 seed 被 EarlyKill，整體 trial 標記 `decision=Crash` 並跳過 Step 7-bis 階段檢查。
 
 ### Step 6 — 繪圖 + 讀取結果
 
@@ -201,15 +232,15 @@ improvement = 0.40×Δmean_Sharpe + 0.30×Δmean_Sortino
             + 0.20×(−Δmean_Drawdown) + 0.10×Δmean_WinRate
 ```
 
-| improvement | 連續狀況 | 決策 | 行動 |
-|---|---|---|---|
-| > 0 且 Δmean_Sharpe > 0 | — | **Keep** | 升級 baseline；檢查階段達標 |
-| > 0 但 Δmean_Sharpe ≤ 0 | — | **Noise** | 縮小步長換同維度另一值 |
-| ≤ 0 | 累計 < 3 | **Refine** | 換同維度另一值 |
-| ≤ 0 | 累計 ≥ 3 | **Saturate** | 標記飽和；移到下一維度 |
-| 全飽和 | — | **Converge** | Hold-out 驗證（Step 8） |
-| 訓練 crash | — | **Crash** | 重跑 Step 3.5 回上一穩定 cache |
-| Layer 1 fail | — | **GateFail** | 不訓練，回 Step 1 |
+| improvement             | 連續狀況 | 決策         | 行動                                                                                                                                        |
+| ----------------------- | -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| > 0 且 Δmean_Sharpe > 0 | —        | **Keep**     | 升級 baseline；檢查階段達標                                                                                                                 |
+| > 0 但 Δmean_Sharpe ≤ 0 | —        | **Noise**    | 縮小步長換同維度另一值                                                                                                                      |
+| ≤ 0                     | 累計 < 3 | **Refine**   | 換同維度另一值                                                                                                                              |
+| ≤ 0                     | 累計 ≥ 3 | **Saturate** | 標記飽和；移到下一維度                                                                                                                      |
+| 全飽和                  | —        | **Converge** | Hold-out 驗證（Step 8）                                                                                                                     |
+| 訓練 crash              | —        | **Crash**    | 重跑 Step 3.5 回上一穩定 cache。**含 EarlyKill 子類別**（由 `tools/monitor_training.py` 觸發），`diagnosis` 欄位填入 `EarlyKill: <reasons>` |
+| Layer 1 fail            | —        | **GateFail** | 不訓練，回 Step 1                                                                                                                           |
 
 ### Step 7-bis — 階段達標檢查
 

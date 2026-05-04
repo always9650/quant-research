@@ -24,6 +24,7 @@
 | `--run.enable_earlystop` | true | btcusdt_1min 50× 必要 |
 | `--data.processor_version` | **v2** | Phase A 用於選 V2 processor；Phase B 用於選 `_v2.npy` cache |
 | `--data.enable_data_process` | Phase A: **true**（Step 3.5）；Phase B: **false**（讀 cache） |
+| `--data.enable_data_volume` | Phase A: 本次探索值；Phase B: 與 Step 3.5 一致 | 控制 Volume 欄位進入 env 觀察；`false`=基準（無 Volume 特徵），`true`=啟用後比較 |
 
 > Network/PPO/Feedback 參數來源見 `data_program.md` 的「Phase B 訓練參數來源」段（從 summary.md 整合）。
 
@@ -43,7 +44,8 @@
 |------|------|------|
 | `--data.enable_regime_features` | true / false | per-window 4 象限 regime 標籤 |
 | `--data.enable_multi_scale_returns` | true / false | MS_Return_{1,5,30,240,1440} 有號 log return |
-| `--data.enable_microstructure_features` | true / false | Volume_Burst_Z / OFI_Proxy / Kyle_Lambda |
+| `--data.enable_data_volume` | false / true | Volume 欄位閘控：`false`=基準（無 Volume 特徵），`true`=啟用 volume_features + microstructure 依賴；先跑 `false` 基準，再跑 `true` 比較差距 |
+| `--data.enable_microstructure_features` | true / false | Volume_Burst_Z / OFI_Proxy / Kyle_Lambda；**需 `enable_data_volume=true` 才有效**，否則 V2 processor 略過 |
 | `--data.multi_scale_return_periods` | 例如 `1 5 30` 或 `1 5 30 240 1440` | 多選用空白分隔 |
 
 ### C. Window 結構
@@ -60,10 +62,20 @@ uv run python tools/process2npy.py \
   --config configs/{CONFIG}.yaml \
   --data.enable_data_process true \
   --data.processor_version v2 \
-  {本次探索的 V2 參數}
+  --data.enable_data_volume {enable_data_volume} \
+  {本次其他 V2 參數}
 ```
 
-產出 `Datas/{SYMBOL}_{FREQ}_v2.npy` + `Datas/{SYMBOL}_{FREQ}_v2.txt`（每 trial 覆蓋）。
+**不同參數組合對應的輸出 suffix**：
+
+| `enable_data_process` | `enable_data_volume` | 輸出檔名 | 用途 |
+|---|---|---|---|
+| false | false | `_raw.npy` | Layer 1 diagnostics 標準輸入（無 Volume 欄位） |
+| false | true | `_raw_vol.npy` | Layer 1 diagnostics with Volume（診斷 Volume 相關特徵） |
+| true（v2）| false | `_v2.npy` | Phase B 訓練 cache（不含 Volume 特徵） |
+| true（v2）| true | `_v2.npy` | Phase B 訓練 cache（含 Volume 特徵，內容不同但 suffix 相同） |
+
+> 注意：`enable_data_volume=true` 時，Step 2 Layer 1 diagnostics 需要 `_raw_vol.npy`——若尚未產出，先執行一次 `enable_data_process=false --data.enable_data_volume true` 的 process2npy（見 `data_program.md` Step 2）。
 
 > **不要在訓練命令裡帶 V2 data 參數**。Phase B 訓練命令範本見 `data_program.md` Step 4/5
 > （只用 `--data.processor_version v2` 觸發 cache 載入，PPO/Network/Feedback 從 summary.md 整合）。
@@ -74,7 +86,7 @@ TSV 欄位順序：
 ```
 trial  project_name  sharpe  drawdown  cagr  win_rate  sortino  \
 processor_version  normalize_method  clip_strategy  long_window_rank  \
-enable_regime  enable_multi_scale  enable_micro  multi_scale_periods  \
+enable_data_volume  enable_regime  enable_multi_scale  enable_micro  multi_scale_periods  \
 window_sizes  regime_atr_q  decision  diagnosis
 ```
 
@@ -88,9 +100,10 @@ window_sizes  regime_atr_q  decision  diagnosis
 2. **normalize_method**：zscore → percentile_rank（最關鍵，跨 regime 穩定）
 3. **enable_regime_features**：在已選好 normalize 後加上
 4. **enable_multi_scale_returns**：在已選好 regime 後加上
-5. **enable_microstructure_features**：在 regime + multi_scale 之後加上
-6. **multi_scale_return_periods**：在啟用後再 fine-tune 週期組合
-7. **long_window_rank** / **regime_atr_high_quantile**：細調
+5. **enable_data_volume**：false（基準）→ true（啟用 Volume 特徵群，比較 alpha 差距）
+6. **enable_microstructure_features**：需 `enable_data_volume=true` 才有意義，在步驟 5 確認 volume 有效後加上
+7. **multi_scale_return_periods**：在啟用後再 fine-tune 週期組合
+8. **long_window_rank** / **regime_atr_high_quantile**：細調
 
 ## Pre-Training Layer 1 Gate
 

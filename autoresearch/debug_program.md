@@ -69,10 +69,24 @@ uv run python main.py \
   --run.project_name bug_{CONFIG}_{BUG_ID}
 ```
 
+> **`earlystop_warmup_rate` 說明**：debug 模式固定 `enable_earlystop=false`，確保訓練跑完完整 500K steps 產出真實 trade_log，`earlystop_warmup_rate` 在此流程不生效。修正後重新訓練（Step 5 → Step 2）才需考慮 `earlystop_warmup_rate` 設定（見 Step 5 修正後驗證設定）。
+
 訓練完成後記錄 Training 目錄：
 ```bash
 TRAINING_DIR=$(ls -td runs/bug_{CONFIG}_{BUG_ID}/Training_* 2>/dev/null | head -1 | xargs basename)
 ```
+
+#### 訓練監控迴圈（與 `program.md` Step 2 共用）
+
+debug 短訓（500K timesteps，約 30~60 分鐘）以 background 啟動，agent 每 30 分鐘呼叫 monitor 檢查（最多檢查 1~2 次）：
+
+```bash
+uv run python tools/monitor_training.py \
+  --run-dir runs/bug_{CONFIG}_{BUG_ID}/${TRAINING_DIR} \
+  --total-timesteps 500000
+```
+
+`should_kill=true` → kill_shell；本身的 EarlyKill 訊號（reward 不收斂、value_loss 爆炸等）即可作為 bug 假設的早期線索（見 Step 4-A）。
 
 ### Step 3 — 評估
 
@@ -103,6 +117,8 @@ uv run python tools/analyze_trade_log.py \
 
 輸出 JSON 異常統計 + 前 50 筆表格。
 依 `debug.md` skill 的「異常類別定義」解讀各計數，決定本次調查重點。
+
+> **若訓練被 EarlyKill**：讀 `runs/bug_{CONFIG}_{BUG_ID}/${TRAINING_DIR}/.monitor_state.json` 取得終止原因（`reasons` 欄位）作為 bug 假設輔助訊號 — 例如 `c_value_loss_explosion` 指向 critic / reward scaling 問題；`a_reward_stagnation` 指向特徵或 action mask 異常。trade_log 與監控訊號可交叉驗證。
 
 **4-B 閱讀相關程式碼**：
 
@@ -140,6 +156,7 @@ uv run python tools/analyze_trade_log.py \
 4. **將 commit hash 與修改摘要寫入報告底部的「修正紀錄」區段**，使修改可追溯
 5. 更新 `bug_log.tsv`，`fix_applied=true`
 6. 回到 Step 2 重新訓練，驗證修正效果
+   > **修正後驗證設定**：返回 Step 2 重新訓練時，將 `--run.earlystop_warmup_rate` 從預設 0.3 降至 `0.05~0.1`（debug 流程仍維持 `enable_earlystop=false` 取得完整 trade_log，但若驗證階段需切回 `enable_earlystop=true`，低 warmup_rate 可在 5%~10% timesteps 就介入，快速暴露修正破壞學習的情形）。
 7. 若該異常計數歸零或明顯減少，標記 `status=fixed`
 8. 若無改善，標記 `status=failed`，分析新假設
 
