@@ -53,15 +53,21 @@ def build_processor(hp: Hyperparameters):
 def load_and_process_symbol(
     hp: Hyperparameters, symbol: str
 ) -> Optional[Splits]:
-    """Load a single symbol from configured source, split, and process.
+    """Load RAW data for a single symbol, split, then run the configured processor.
 
-    Returns None if no data found.
+    `force_raw=True` is mandatory here — diagnostics must run on raw OHLC
+    so the processor can compute features cleanly. Without this, when
+    `enable_data_process=False` is set in the config (default for btcusdt_1min),
+    the loader would return already-processed cache and `processor.process()`
+    would double-process / crash on the wrong column schema.
+
+    Returns None if no raw data found.
     """
     loader = DataLoader(hp)
     processor = build_processor(hp)
 
     raw_df: Optional[pd.DataFrame] = None
-    for df, sym in loader.load_stocks([symbol]):
+    for df, sym in loader.load_stocks([symbol], force_raw=True):
         if sym == symbol and not df.empty:
             raw_df = df
             break

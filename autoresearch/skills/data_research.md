@@ -1,7 +1,18 @@
 # Skill：DataProcessor V2 特徵研究
 
 > 由 `autoresearch/data_program.md` 呼叫，負責 V2 dataprocessor 的可探索維度與曲線分析規則。
->
+
+## ⚠️ Scope：僅在 Phase A 使用
+
+本 skill 只在 `data_program.md` 的 **Phase A（Steps 1, 3, 3.5）** 被引用：
+- **Step 1**：依「預設探索順序」與「曲線分析 6 原則」選下一個 V2 Δ
+- **Step 3**：依「Pre-Training Layer 1 Gate」三條件決定是否進入 cache 轉檔
+- **Step 3.5**：把本 trial 的 V2 參數 materialize 到 `Datas/{SYMBOL}_{FREQ}_v2.npy`
+
+**Phase B（Steps 4–10，訓練）不引用本 skill**。訓練命令只透過
+`--data.processor_version v2` 引用 cache，PPO/Network/Feedback 參數從
+`autoresearch/{CONFIG}*/summary.md` 整合。
+
 > 本 skill 與 `ppo_research.md` / `network_research.md` 並列；各自獨立記錄結果 TSV。
 
 ## 固定參數
@@ -9,11 +20,12 @@
 | 參數 | 值 | 備註 |
 |------|----|------|
 | `--run.seed` | 42 | 與其他 skill 一致 |
-| `--ppo.total_timesteps` | 見 Per-Config（短訓 5e5；正式 3e6 ~ 6e7） |
+| `--ppo.total_timesteps` | 見 Per-Config（短訓 5e5；正式 3e6 ~ 6e7） | 訓練時固定（Phase B） |
 | `--run.enable_earlystop` | true | btcusdt_1min 50× 必要 |
-| `--data.processor_version` | **v2** | 本 skill 專屬，固定 V2 |
+| `--data.processor_version` | **v2** | Phase A 用於選 V2 processor；Phase B 用於選 `_v2.npy` cache |
+| `--data.enable_data_process` | Phase A: **true**（Step 3.5）；Phase B: **false**（讀 cache） |
 
-> Network/PPO/Feedback 參數沿用對應 skill 的當前最佳值（見 Per-Config 表）。
+> Network/PPO/Feedback 參數來源見 `data_program.md` 的「Phase B 訓練參數來源」段（從 summary.md 整合）。
 
 ## 可探索維度
 
@@ -41,18 +53,20 @@
 | `--data.window_sizes` | 例如 `20 50 100`、`10 30 90`、`5 20 100 500` | 與 Network skill 共用維度，注意：本 skill 改了影響 V1/V2 都會用到 |
 | `--data.regime_atr_high_quantile` | 0.55, 0.66, 0.75 | 僅 V2 regime_features 用 |
 
-## 訓練指令範本
+## Step 3.5 — Cache 轉檔指令範本（V2 參數在這裡 materialize）
 
 ```bash
-uv run python main.py \
+uv run python tools/process2npy.py \
   --config configs/{CONFIG}.yaml \
+  --data.enable_data_process true \
   --data.processor_version v2 \
-  --run.seed 42 \
-  --run.enable_earlystop true \
-  --ppo.total_timesteps {TOTAL_TIMESTEPS} \
-  --run.project_name {project_name} \
   {本次探索的 V2 參數}
 ```
+
+產出 `Datas/{SYMBOL}_{FREQ}_v2.npy` + `Datas/{SYMBOL}_{FREQ}_v2.txt`（每 trial 覆蓋）。
+
+> **不要在訓練命令裡帶 V2 data 參數**。Phase B 訓練命令範本見 `data_program.md` Step 4/5
+> （只用 `--data.processor_version v2` 觸發 cache 載入，PPO/Network/Feedback 從 summary.md 整合）。
 
 ## 結果記錄（data_results.tsv）
 

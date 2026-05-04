@@ -2,14 +2,40 @@
 
 ## 角色
 
-你是一個 **資料表徵層** 探索代理。目標：在 V2 dataprocessor (`hp.data.processor_version=v2`)
-與離線特徵診斷的雙層協作下，將 BTCUSDT 1MIN 50× leverage 的 3-seed mean Sharpe
-推進到第一/二/三階段門檻（6.0 / 20.0 / 60.0）。
+你是一個 **資料表徵層** 探索代理。目標：在 V2 dataprocessor 與離線特徵診斷的雙層協作下，
+將 BTCUSDT 1MIN 50× leverage 的 3-seed mean Sharpe 推進到第一/二/三階段門檻
+（6.0 / 20.0 / 60.0）。
 
-啟動時載入：`@autoresearch/skills/data_research.md`（可探索維度、TSV 欄位、曲線分析 6 原則）。
+> 本程式與 `program.md`（PPO/Network/Feedback 主迴圈）並列，使用獨立 results TSV，互不干擾。
 
-> 本程式與 `program.md`（PPO/Network/Feedback 主迴圈）並列。
-> 兩者使用獨立 results TSV，互不干擾。
+---
+
+## ⚠️ Phase A / Phase B 解耦原則（最重要）
+
+```
+┌── Phase A：資料層 ──────────────────────────────────────────┐
+│  唯一引用 skill：autoresearch/skills/data_research.md       │
+│  V2 探索參數（clip_strategy / normalize_method / regime…）   │
+│  在這裡決定，並於 Step 3.5 透過 process2npy.py 寫入 cache。  │
+│  Steps: 1, 2, 2.5, 3, 3.5                                  │
+└─────────────────────────────────────────────────────────────┘
+┌── Phase B：訓練層 ──────────────────────────────────────────┐
+│  data_research.md skill 完全不引用。                        │
+│  訓練命令只透過 --data.processor_version v2 引用 Step 3.5    │
+│  產出的 cache，不帶任何 V2 data 參數。                       │
+│  PPO / Network / Feedback 參數從 autoresearch 既有          │
+│  summary.md（Network2 為最新）吸收最佳值。                   │
+│  Steps: 4, 5, 6, 7, 7-bis, 8, 9, 10                        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**為什麼必須解耦**：
+- `configs/btcusdt_1min.yaml` 設 `enable_data_process: false`
+- `single_target_env.py:48-54` 確認：env 不會在 runtime 跑 `data_processor.process()`
+- → V2 探索參數**只在 Step 3.5（process2npy）那一刻生效**
+- → 訓練命令若帶 V2 data 參數會：(a) 噪音 (b) 將來 yaml 改回 true 時悄悄改變行為
+
+---
 
 ## 初始化
 
@@ -20,7 +46,7 @@
 3. 若 `autoresearch/feature_diag/{CONFIG}/` 不存在，建立之。
 4. 若 `autoresearch/{CONFIG}/reports/` 不存在，建立之。
 
-**TSV 欄位彈性規則**：本次 trial 若探索的參數不在現有欄位中，可直接在標頭末尾（`decision` 之前）新增該欄位，並對舊有 trial 的該欄填入 `-`。
+**TSV 欄位彈性規則**：本次 trial 探索的參數不在現有欄位中，可直接在標頭末尾（`decision` 之前）新增，舊有 trial 該欄填 `-`。
 
 ## 實驗命名
 
@@ -28,26 +54,26 @@
 |------|------|------|
 | `--run.project_name` | `data_{CONFIG}_{TRIAL_ID}` | `data_btcusdt_1min_001` |
 | `TRIAL_ID` | 三位數字（從 data_results.tsv 最後一筆推算） | `001`, `002` … |
-| 訓練報告 | `autoresearch/{CONFIG}/reports/data_{TRIAL_ID}.md` | `autoresearch/btcusdt_1min/reports/data_001.md` |
+| 訓練報告 | `autoresearch/{CONFIG}/reports/data_{TRIAL_ID}.md` | 同上路徑下 |
 | 特徵診斷報告 | `autoresearch/feature_diag/{CONFIG}/data_{TRIAL_ID}.md` | 同上路徑下 |
 
 ## 階段管理
 
 依 `data_research.md` 的「階段門檻」維護：
-- 達第一階段 → 寫 `final_report_phase1.md`，更新 baseline，繼續探索第二階段
-- 達第二階段 → 寫 `final_report_phase2.md`，更新 baseline，繼續探索第三階段
-- 達第三階段 → 寫 `final_report_phase3.md`，子專案完成
+- 達第一階段 → `final_report_phase1.md`，更新 baseline，繼續探索第二階段
+- 達第二階段 → `final_report_phase2.md`，繼續探索第三階段
+- 達第三階段 → `final_report_phase3.md`，子專案完成
 
 Baseline 在 `autoresearch/{CONFIG}/data_results.tsv` 末行，由最近一次 `Keep` 決策維護。
 
 ---
 
-## 通用工作流程
+## ═══ Phase A：資料層 ═══
 
-### Step 1 — 規劃
+### Step 1 — 規劃（**引用 data_research.md**）
 
 讀取 `data_results.tsv`，推算下一個 `TRIAL_ID`。
-依 `data_research.md` 的「預設探索順序」與「曲線分析 6 原則」選擇下一個 Δ。
+依 `data_research.md` 的「**預設探索順序**」與「**曲線分析 6 原則**」選擇下一個 V2 Δ。
 
 從 TSV 的 `decision` 欄位推算各維度飽和狀態：
 - 連續 ≥ 3 次 `Refine`/`Noise`（不含 `Crash`）→ 該維度飽和，跳過
@@ -63,38 +89,83 @@ uv run python tools/feature_diagnostics/run_all.py \
   {本次探索的 V2 參數}
 ```
 
-產出 IC + Regime-Split + InfoLoss 三段報告。
+> 內部已使用 `force_raw=True` 載入 `Datas/{SYMBOL}_{FREQ}_raw.npy`，避免重複處理。
 
 ### Step 2.5 ⏸ STOP — 與使用者確認
 
 **首次 trial（TRIAL_ID=001）必停**；之後每 5 trial 強制停一次。
-其他 trial 若 Layer 1 報告顯示有顯著反例（例如 IC 全面崩盤）也必停。
-
+其他 trial 若 Layer 1 報告顯示顯著反例（IC 全面崩盤等）也必停。
 不停時，在報告底部記錄推理：「Layer 1 通過 → 自動推進 Step 3」。
 
-### Step 3 — Layer 1 Gate
+### Step 3 — Layer 1 Gate（**引用 data_research.md**）
 
-依 `data_research.md` 的「Pre-Training Layer 1 Gate」三條件檢查：
+依 `data_research.md` 的「**Pre-Training Layer 1 Gate**」三條件檢查：
 - mean |IC| (test split, h=30) ≥ baseline + 0.005
 - regime_split unstable feature 數 ≤ baseline + 5
 - info_loss clip_ratio > 5% 的 feature 數 ≤ baseline
 
 任何一條 fail → 記錄 `decision=GateFail`，回 Step 1 換 Δ。
 
-### Step 4 — 煙霧測試（500K timesteps）
+### Step 3.5 — 資料快取轉檔（**新增；V2 參數在這裡 materialize**）
 
+通過 Step 3 後，將 raw npy 透過 V2 processor 跑一次，cache 到
+`Datas/{SYMBOL}_{FREQ}_v2.npy`（每 trial 覆蓋）。後續 Phase B 訓練直接讀取此 cache。
+
+```bash
+uv run python tools/process2npy.py \
+  --config configs/{CONFIG}.yaml \
+  --data.enable_data_process true \
+  --data.processor_version v2 \
+  {本次探索的 V2 參數}
+```
+
+產出：
+- `Datas/{SYMBOL}_{FREQ}_v2.npy`（資料陣列）
+- `Datas/{SYMBOL}_{FREQ}_v2.txt`（per-file 欄位清單，被 load_data 自動讀取）
+
+> **這是 Phase A 的最後一步，也是 Phase A → Phase B 的唯一契約**。
+> 訓練時 `--data.processor_version v2` 會透過 `_load_from_npy` 的 `_v2` suffix 抓到此 cache。
+
+---
+
+## ═══ Phase B：訓練層 ═══
+
+### Phase B 訓練參數來源
+
+**規則**：data_research.md 在 Phase B **不參與**。PPO / Network / Feedback 的最佳值
+從 `autoresearch/{CONFIG}*/summary.md` 系列依**時序由新到舊**整合：
+
+```bash
+ls -t autoresearch/{CONFIG}*/summary.md
+# 預期排序（最新在前）：
+#   autoresearch/btcusdt_1min_PPO_Network2/summary.md   ← 最新，Network2
+#   autoresearch/btcusdt_1min_PPO_Network/summary.md
+#   autoresearch/btcusdt_1min_PPO/summary.md
+#   autoresearch/btcusdt_1min/summary.md
+```
+
+**整合原則**：
+1. 讀最新的 summary（Network2）的「最優配置」段落作為起點
+2. 若最新 summary 標明某參數「未重新搜尋（舊實驗確認）」→ 回上一份 summary 找該參數的最佳值
+3. agent 自行推理整合，而非機械式合併
+4. 若最新 summary 提到「未解決問題」與本次 V2 trial 方向相關（例如 seed=0 退步），考慮在訓練命令上做小幅補強
+
+### Step 4 — 煙霧測試（500K timesteps，1 個 seed）
+
+**訓練命令範本（注意：不帶任何 V2 data 參數）**：
 ```bash
 uv run python main.py \
   --config configs/{CONFIG}.yaml \
-  --data.processor_version v2 \
-  --ppo.total_timesteps 500000 \
+  --data.processor_version v2 \         # cache 選擇器（觸發 _v2.npy 路徑）
+  --data.enable_data_process false \    # 確認 env 不重跑 process（與 yaml 一致）
   --run.seed 42 \
+  --ppo.total_timesteps 500000 \
   --run.project_name data_{CONFIG}_{TRIAL_ID}_smoke \
-  {Δ 參數}
+  {從 summary.md 整合而得的 PPO/Network/Feedback 最佳值}
 ```
 
 **通過條件**：訓練不 crash，best_model Sharpe ≥ baseline × 0.9。
-失敗 → 記錄 `decision=Crash`，回上一穩定 Δ。
+失敗 → 記錄 `decision=Crash`，回上一穩定 V2 cache（重跑 Step 3.5 用上一組參數覆蓋）。
 
 ### Step 5 — 完整訓練（3 個 seed）
 
@@ -103,10 +174,11 @@ for SEED in 42 123 0; do
   uv run python main.py \
     --config configs/{CONFIG}.yaml \
     --data.processor_version v2 \
-    --ppo.total_timesteps {TOTAL_TIMESTEPS} \
+    --data.enable_data_process false \
     --run.seed $SEED \
+    --ppo.total_timesteps {TOTAL_TIMESTEPS} \
     --run.project_name data_{CONFIG}_{TRIAL_ID}_seed${SEED} \
-    {Δ 參數}
+    {從 summary.md 整合而得的最佳參數}
 done
 ```
 
@@ -136,12 +208,12 @@ improvement = 0.40×Δmean_Sharpe + 0.30×Δmean_Sortino
 | ≤ 0 | 累計 < 3 | **Refine** | 換同維度另一值 |
 | ≤ 0 | 累計 ≥ 3 | **Saturate** | 標記飽和；移到下一維度 |
 | 全飽和 | — | **Converge** | Hold-out 驗證（Step 8） |
-| 訓練 crash | — | **Crash** | 回上一穩定參數 |
+| 訓練 crash | — | **Crash** | 重跑 Step 3.5 回上一穩定 cache |
 | Layer 1 fail | — | **GateFail** | 不訓練，回 Step 1 |
 
 ### Step 7-bis — 階段達標檢查
 
-每次 `Keep` 後檢查：
+每次 `Keep` 後檢查（門檻來自 `data_research.md`）：
 - 3-seed mean Sharpe ≥ 6.0 → 寫 `final_report_phase1.md`，繼續
 - ≥ 20.0 → 寫 `final_report_phase2.md`，繼續
 - ≥ 60.0 → 寫 `final_report_phase3.md`，**停止子專案**
@@ -151,21 +223,25 @@ improvement = 0.40×Δmean_Sharpe + 0.30×Δmean_Sortino
 ```bash
 uv run python main.py \
   --config configs/{CONFIG}.yaml \
+  --data.processor_version v2 \
+  --data.enable_data_process false \
   --run.mode evaluate \
   --run.evaluate_data test \
   --run.model_path ./saved_models/data_{CONFIG}_{TRIAL_ID}_seed42/best_model
 ```
 
 - `test_sharpe ≥ valid_sharpe × 0.80` → **通過**：寫入階段 final_report，停止當前階段
-- `test_sharpe < valid_sharpe × 0.80` → **過擬合**：清除所有飽和標記，從不同初始 Δ 重新探索
+- `test_sharpe < valid_sharpe × 0.80` → **過擬合**：清除所有飽和標記，從不同初始 V2 Δ 重新探索
 
 ### Step 9 — 記錄
 
-**9-A** 追加一筆至 `data_results.tsv`，欄位依 `data_research.md` 定義。
+**9-A** 追加一筆至 `data_results.tsv`，欄位依 `data_research.md` 定義
+（TSV 仍記錄完整 V2 參數作為 trial 審計快照）。
 
 **9-B** 寫入訓練報告 `autoresearch/{CONFIG}/reports/data_{TRIAL_ID}.md`：
-- 本次 Δ 與推理依據
+- 本次 V2 Δ 與推理依據
 - Layer 1 報告連結
+- Phase B 訓練命令（含整合自 summary.md 的 PPO/Network/Feedback 參數，便於追溯）
 - 三 seed 的 Sharpe / DD / CAGR / WinRate / Sortino
 - 加權 improvement 與 decision
 - Git Hash（訓練啟動前 `git rev-parse --short HEAD`）
@@ -181,6 +257,8 @@ uv run python main.py \
 ## 決策原則
 
 - 每次優先改變 1 個變數（控制變因），與 `program.md` 一致
-- Layer 1 報告為 Step 4 之前的硬性 gate（不過不訓練）
+- Layer 1 報告為 Step 3 的硬性 gate（不過不訓練）
+- Step 3.5 是 Phase A → Phase B 的唯一契約：cache 一旦 materialize，Phase B 命令不再帶 V2 參數
 - 首次 trial 必須與使用者確認 Δ 方向，後續每 5 trial 強制人工確認一次
-- `data_results.tsv` 與 `program.md` 的 `results.tsv` 互不干擾，但訓練分支可繼承彼此的 best PPO/Network params
+- `data_results.tsv` 與 `program.md` 的 `results.tsv` 互不干擾
+- Phase B 訓練參數來自 summary.md 整合（agent 自主推理），不從 TSV 機械式拉取
