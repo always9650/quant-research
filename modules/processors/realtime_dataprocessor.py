@@ -43,6 +43,11 @@ class RealTimeDataProcessor(DataProcessorBase):
         
         # The legacy processor's `num_columns` did not account for volume
         # features dynamically. We replicate that here for consistency.
+        # Known limitation: if source data has a Volume column, V1's process() adds
+        # VolumeFeatures (~8 cols) dynamically but they are uncounted here.
+        # The env-side fix (_PRICE_COLS includes 'Volume') drops raw Volume before
+        # observation, but V1's derived VolumeFeatures remain uncounted — do NOT use
+        # V1 with OHLCV data. V1 is the stable baseline; do not modify its behavior.
         
         # Remove duplicates and set the count
         self.num_columns = len(list(dict.fromkeys(all_feature_names)))
