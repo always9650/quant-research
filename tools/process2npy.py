@@ -22,7 +22,8 @@ def _build_processor_and_suffix(hp):
       enable_data_process=True, processor_version='v2' → (V2, '_v2')     # Step 3.5 cache
     """
     if not hp.data.enable_data_process:
-        return None, "_raw"
+        suffix = "_raw_vol" if getattr(hp.data, "enable_data_volume", False) else "_raw"
+        return None, suffix
     if getattr(hp.data, "processor_version", "v1") == "v2":
         return RealTimeDataProcessorV2(hp=hp), "_v2"
     return RealTimeDataProcessor(hp=hp), ""

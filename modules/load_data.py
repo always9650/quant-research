@@ -260,9 +260,10 @@ class DataLoader:
         processor_version='v2'       → '_v2'   (Step 3.5 產出的 V2 cache)
         其他                         → ''      (V1 processed cache，現行檔名)
         """
-        if force_raw:
-            return "_raw"
         data_cfg = getattr(self.hp, 'data', None)
+        if force_raw:
+            enable_volume = getattr(data_cfg, "enable_data_volume", False)
+            return "_raw_vol" if enable_volume else "_raw"
         if getattr(data_cfg, 'enable_data_process', False):
             return "_raw"
         if getattr(data_cfg, 'processor_version', 'v1') == 'v2':
@@ -344,6 +345,8 @@ class DataLoader:
             if not from_npy:
                 df['Date'] = df['Date'].apply(parse_date)
                 keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
+                if getattr(getattr(self.hp, 'data', None), 'enable_data_volume', False):
+                    keep_cols.append('Volume')
                 extra = [c for c in df.columns if c not in keep_cols]
                 if extra:
                     df = df.drop(columns=extra)
