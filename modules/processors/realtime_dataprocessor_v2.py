@@ -77,13 +77,18 @@ class RealTimeDataProcessorV2(DataProcessorBase):
     def _calculate_num_columns(self):
         """Pre-compute feature count for env observation_space sizing.
 
-        Mirrors V1 behavior: excludes Volume-gated groups (VolumeFeatures,
-        MicrostructureFeatures). They are added dynamically in `process()`.
+        Volume-gated groups (VolumeFeatures, MicrostructureFeatures) are
+        included only when enable_data_volume=True, keeping num_columns
+        deterministic regardless of whether the data has a Volume column.
         """
         names: list[str] = []
         for group in self.feature_groups:
             names.extend(group.get_feature_definitions(self.hp))
         names.extend(self.get_feature_definitions(self.hp))
+        if getattr(self.hp.data, "enable_data_volume", False):
+            names.extend(VolumeFeatures().get_feature_definitions(self.hp))
+            if getattr(self.hp.data, "enable_microstructure_features", True):
+                names.extend(MicrostructureFeatures().get_feature_definitions(self.hp))
         self.num_columns = len(list(dict.fromkeys(names)))
 
     def process(
@@ -104,9 +109,10 @@ class RealTimeDataProcessorV2(DataProcessorBase):
                     df_processed[col], errors="coerce"
                 ).astype(float)
 
-        # Volume-gated groups added dynamically
+        # Volume-gated groups: only added when enable_data_volume=True AND Volume column present
+        enable_vol = getattr(self.hp.data, "enable_data_volume", False)
         feature_groups = list(self.feature_groups)
-        if "Volume" in df_processed.columns:
+        if "Volume" in df_processed.columns and enable_vol:
             feature_groups.append(VolumeFeatures())
             if getattr(self.hp.data, "enable_microstructure_features", True):
                 feature_groups.append(MicrostructureFeatures())
@@ -160,8 +166,8 @@ class RealTimeDataProcessorV2(DataProcessorBase):
             if instance:
                 ordered.extend(instance.get_feature_definitions(self.hp))
 
-        # Volume-gated (only when present in df)
-        if "Volume" in df_processed.columns:
+        # Volume-gated (only when enable_data_volume=True and Volume column present)
+        if "Volume" in df_processed.columns and enable_vol:
             ordered.extend(VolumeFeatures().get_feature_definitions(self.hp))
             if getattr(self.hp.data, "enable_microstructure_features", True):
                 ordered.extend(MicrostructureFeatures().get_feature_definitions(self.hp))
@@ -177,7 +183,7 @@ class RealTimeDataProcessorV2(DataProcessorBase):
 
         # Filter df to OHLC(V) + feature_columns (matching V1 output schema)
         keep = ["Date", "Open", "High", "Low", "Close"]
-        if "Volume" in df.columns:
+        if "Volume" in df.columns and enable_vol:
             keep.append("Volume")
         keep.extend([c for c in self.feature_columns if c in df_processed.columns])
         keep = [c for c in keep if c in df_processed.columns]

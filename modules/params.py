@@ -79,6 +79,11 @@ class DataConfig:
     enable_microstructure_features: bool = field(
         default=True,
         metadata={"說明": "V2 processor 是否啟用 microstructure features（Volume burst、OFI proxy 等；需有 Volume 欄位）。"})
+    enable_data_volume: bool = field(
+        default=False,
+        metadata={"說明": "V2 processor 是否啟用 Volume-gated 特徵群組（VolumeFeatures + MicrostructureFeatures）。"
+                  "True 時 num_columns 包含 Volume 群組，obs_space 自動擴充。"
+                  "預設 False 與無 Volume 欄的 raw npy 相容，避免 obs_space mismatch 導致 PPO crash。"})
     multi_scale_return_periods: List[int] = field(
         default_factory=lambda: [1, 5, 30, 240, 1440],
         metadata={"說明": "V2 multi-scale return 週期列表（單位：bar 數）。"})
