@@ -1,0 +1,186 @@
+"""Shared helpers for Layer 1 feature diagnostics."""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Dict, Iterable, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+
+# Ensure project root is on the import path
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from modules.load_data import (  # noqa: E402
+    DataLoader,
+    split_df_by_date,
+    split_df_by_rate,
+)
+from modules.params import Hyperparameters  # noqa: E402
+from modules.processors.realtime_dataprocessor import RealTimeDataProcessor  # noqa: E402
+from modules.processors.realtime_dataprocessor_v2 import (  # noqa: E402
+    RealTimeDataProcessorV2,
+)
+
+
+SplitKey = str  # 'Train' | 'Validation' | 'Test'
+
+
+@dataclass(frozen=True)
+class Splits:
+    train: pd.DataFrame
+    validation: pd.DataFrame
+    test: pd.DataFrame
+
+    def items(self) -> Iterable[Tuple[SplitKey, pd.DataFrame]]:
+        yield "Train", self.train
+        yield "Validation", self.validation
+        yield "Test", self.test
+
+
+def build_processor(hp: Hyperparameters):
+    """Instantiate processor based on hp.data.processor_version."""
+    version = getattr(hp.data, "processor_version", "v1")
+    if version == "v2":
+        return RealTimeDataProcessorV2(hp)
+    return RealTimeDataProcessor(hp)
+
+
+def load_and_process_symbol(
+    hp: Hyperparameters, symbol: str
+) -> Optional[Splits]:
+    """Load RAW data for a single symbol, split, then run the configured processor.
+
+    `force_raw=True` is mandatory here — diagnostics must run on raw OHLC
+    so the processor can compute features cleanly. Without this, when
+    `enable_data_process=False` is set in the config (default for btcusdt_1min),
+    the loader would return already-processed cache and `processor.process()`
+    would double-process / crash on the wrong column schema.
+
+    Returns None if no raw data found.
+    """
+    loader = DataLoader(hp)
+    processor = build_processor(hp)
+
+    raw_df: Optional[pd.DataFrame] = None
+    for df, sym in loader.load_stocks([symbol], force_raw=True):
+        if sym == symbol and not df.empty:
+            raw_df = df
+            break
+    if raw_df is None:
+        return None
+
+    train_part = split_df_by_date(
+        raw_df, end=hp.train_end_date, column_name="Date"
+    )
+    train_df, valid_df = split_df_by_rate(train_part, hp.train_valid_split_rate)
+    test_df = split_df_by_date(
+        raw_df, start=hp.test_start_date, column_name="Date"
+    )
+
+    train_proc = processor.process(train_df.copy())
+    valid_proc = processor.process(valid_df.copy())
+    test_proc = processor.process(test_df.copy())
+
+    return Splits(train=train_proc, validation=valid_proc, test=test_proc)
+
+
+def feature_columns_of(df: pd.DataFrame) -> List[str]:
+    """Identify feature columns: drop OHLCV + Date."""
+    skip = {"Date", "Open", "High", "Low", "Close", "Volume"}
+    return [c for c in df.columns if c not in skip]
+
+
+def compute_log_returns(close: pd.Series, horizon: int) -> pd.Series:
+    """Future log return horizon bars ahead — log(close_{t+h} / close_t)."""
+    future = close.shift(-horizon)
+    ratio = future / close.replace(0, np.nan)
+    return np.log(ratio).replace([np.inf, -np.inf], np.nan)
+
+
+def spearman_ic(feature: pd.Series, target: pd.Series) -> float:
+    """Spearman rank correlation; NaN-safe; returns 0.0 if degenerate."""
+    s = pd.concat([feature, target], axis=1).dropna()
+    if len(s) < 30:
+        return 0.0
+    ranks = s.rank()
+    # Pearson on ranks == Spearman
+    x = ranks.iloc[:, 0].values
+    y = ranks.iloc[:, 1].values
+    if x.std() == 0 or y.std() == 0:
+        return 0.0
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def rolling_spearman_ic(
+    feature: pd.Series, target: pd.Series, window: int = 1000
+) -> pd.Series:
+    """Rolling Spearman IC, NaN-padded for rows < window."""
+    s = pd.concat([feature, target], axis=1)
+    s.columns = ["x", "y"]
+    out = s["x"].rolling(window).corr(s["y"])
+    return out
+
+
+def mutual_information(
+    x: np.ndarray, y: np.ndarray, bins: int = 20
+) -> float:
+    """Histogram-based MI estimate (no sklearn dependency)."""
+    mask = np.isfinite(x) & np.isfinite(y)
+    x, y = x[mask], y[mask]
+    if len(x) < 30:
+        return 0.0
+    if x.std() == 0 or y.std() == 0:
+        return 0.0
+    hist_xy, _, _ = np.histogram2d(x, y, bins=bins)
+    hist_x = hist_xy.sum(axis=1)
+    hist_y = hist_xy.sum(axis=0)
+    total = hist_xy.sum()
+    if total == 0:
+        return 0.0
+    p_xy = hist_xy / total
+    p_x = hist_x / total
+    p_y = hist_y / total
+
+    nz = p_xy > 0
+    px_py = np.outer(p_x, p_y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_term = np.where(nz & (px_py > 0), np.log(p_xy / px_py), 0.0)
+    return float(np.sum(p_xy * log_term))
+
+
+def write_report_section(
+    output_path: str, section_md: str, append: bool = False
+) -> None:
+    """Write or append a markdown section to the report file."""
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    mode = "a" if append and os.path.exists(output_path) else "w"
+    with open(output_path, mode, encoding="utf-8") as f:
+        if mode == "w":
+            f.write(f"# Feature Diagnostics Report\n\n")
+            f.write(f"_Generated at: {datetime.now().isoformat(timespec='seconds')}_\n\n")
+        f.write(section_md)
+        if not section_md.endswith("\n"):
+            f.write("\n")
+
+
+def default_horizons() -> List[int]:
+    """Forecast horizons (in bars) for IC computation."""
+    return [1, 5, 30, 60, 240]
+
+
+def auto_report_path(
+    config_name: str, output: Optional[str], default_basename: str
+) -> str:
+    """Resolve output path. If output is None, auto-pick under autoresearch/."""
+    if output:
+        return output
+    base = os.path.join(
+        PROJECT_ROOT, "autoresearch", "feature_diag", config_name
+    )
+    os.makedirs(base, exist_ok=True)
+    return os.path.join(base, default_basename)

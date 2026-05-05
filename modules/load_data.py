@@ -39,6 +39,7 @@ class DataLoader:
 
     def __init__(self, hyperparameters: Hyperparameters):
         load_dotenv()
+        self.hp = hyperparameters
         self.IP = os.getenv('psql_ip')
         self.PORT = os.getenv('psql_port')
         self.USER = os.getenv('psql_user')
@@ -218,54 +219,100 @@ class DataLoader:
         return pd.read_sql(query, engine)
 
     def _load_npy_columns(self) -> List[str]:
-        """懶加載 npy 欄位定義。"""
+        """懶加載 npy 欄位定義（後備：當 per-file `{stem}.txt` 不存在時使用）。"""
         if self._npy_columns is not None:
             return self._npy_columns
         col_path = os.path.join(self.datapath, 'processed_columns.txt')
         try:
             with open(col_path, 'r') as f:
-                self._npy_columns = [line.strip() for line in f.readlines()]
+                self._npy_columns = [line.strip() for line in f.readlines() if line.strip()]
         except FileNotFoundError:
             raise FileNotFoundError(
                 f"找不到 '{col_path}'，無法載入 npy 資料。請確認已執行資料前處理。"
             )
         return self._npy_columns
 
-    def _load_from_npy(self, symbol: str) -> Optional[pd.DataFrame]:
-        """掃描 datapath（含子資料夾）找 {symbol}_{kline_freq}.npy，找到才載入。"""
-        symbol_lower = symbol.lower()
-        freq_lower = self.kline_freq.lower()
-
-        search_roots = [self.datapath]
+    def _search_roots(self) -> List[str]:
+        """datapath 與其一層子資料夾。"""
+        roots = [self.datapath]
         try:
             for entry in os.scandir(self.datapath):
                 if entry.is_dir():
-                    search_roots.append(entry.path)
+                    roots.append(entry.path)
         except OSError:
             pass
+        return roots
 
-        for root in search_roots:
+    def _load_npy_columns_for(self, stem: str) -> List[str]:
+        """優先讀 per-file `{stem}.txt`；找不到則 fallback `processed_columns.txt`。"""
+        for root in self._search_roots():
+            path = os.path.join(root, f"{stem}.txt")
+            if os.path.exists(path):
+                with open(path, 'r') as f:
+                    return [line.strip() for line in f.readlines() if line.strip()]
+        return self._load_npy_columns()
+
+    def _resolve_npy_suffix(self, force_raw: bool) -> str:
+        """依 hp 與 force_raw 決定 cache 檔名 suffix。
+
+        force_raw=True               → '_raw'  (process2npy / feature_diagnostics 用)
+        enable_data_process=True     → '_raw'  (env runtime 會自行處理)
+        processor_version='v2'       → '_v2'   (Step 3.5 產出的 V2 cache)
+        其他                         → ''      (V1 processed cache，現行檔名)
+        """
+        data_cfg = getattr(self.hp, 'data', None)
+        if force_raw:
+            enable_volume = getattr(data_cfg, "enable_data_volume", False)
+            return "_raw_vol" if enable_volume else "_raw"
+        if getattr(data_cfg, 'enable_data_process', False):
+            return "_raw"
+        if getattr(data_cfg, 'processor_version', 'v1') == 'v2':
+            return "_v2"
+        return ""
+
+    def _load_from_npy(
+        self, symbol: str, force_raw: bool = False
+    ) -> Optional[pd.DataFrame]:
+        """精確匹配 `{symbol}_{kline_freq}{suffix}.npy`。
+
+        suffix 由 `_resolve_npy_suffix(force_raw)` 決定。回傳 None 代表無對應 cache，
+        呼叫端會 fallback 到 SQL 路徑。
+        """
+        suffix = self._resolve_npy_suffix(force_raw)
+        stem = f"{symbol.upper()}_{self.kline_freq.lower()}{suffix}"
+        target_npy = f"{stem.lower()}.npy"
+
+        for root in self._search_roots():
             try:
                 for filename in os.listdir(root):
-                    if (symbol_lower in filename.lower()
-                            and freq_lower in filename.lower()
-                            and filename.endswith('.npy')):
-                        file_path = os.path.join(root, filename)
-                        npy_columns = self._load_npy_columns()
-                        data = np.load(file_path, allow_pickle=True)
-                        df = pd.DataFrame(data, columns=npy_columns)
-                        if 'Date' in df.columns:
-                            df['Date'] = pd.to_datetime(df['Date'], unit='s')
-                        return df
+                    if filename.lower() != target_npy:
+                        continue
+                    file_path = os.path.join(root, filename)
+                    npy_columns = self._load_npy_columns_for(
+                        os.path.splitext(filename)[0]
+                    )
+                    data = np.load(file_path, allow_pickle=True)
+                    df = pd.DataFrame(data, columns=npy_columns)
+                    if 'Date' in df.columns:
+                        s = df['Date']
+                        if pd.api.types.is_numeric_dtype(s):
+                            df['Date'] = pd.to_datetime(s, unit='s')
+                        elif not pd.api.types.is_datetime64_any_dtype(s):
+                            df['Date'] = pd.to_datetime(s)
+                    return df
             except OSError:
                 continue
 
         return None
 
-    def load_stocks(self, symbols: list):
-        """npy-first：先嘗試從 Datas/ 找 npy，找不到才走 SQL。"""
+    def load_stocks(self, symbols: list, force_raw: bool = False):
+        """npy-first：先嘗試從 Datas/ 找 npy，找不到才走 SQL。
+
+        force_raw=True 時：強制讀 `_raw.npy`（給 process2npy 與 Layer 1 診斷用），
+        即使 hp 配置指向 v1/v2 cache 也忽略。
+        """
         for symbol in symbols:
-            df = self._load_from_npy(symbol)
+            df = self._load_from_npy(symbol, force_raw=force_raw)
             from_npy = df is not None
 
             if not from_npy:
@@ -298,6 +345,8 @@ class DataLoader:
             if not from_npy:
                 df['Date'] = df['Date'].apply(parse_date)
                 keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
+                if getattr(getattr(self.hp, 'data', None), 'enable_data_volume', False):
+                    keep_cols.append('Volume')
                 extra = [c for c in df.columns if c not in keep_cols]
                 if extra:
                     df = df.drop(columns=extra)

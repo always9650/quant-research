@@ -21,12 +21,12 @@
 
 ## 研究類型選擇
 
-| 條件 | 載入 Skill | 結果檔案 |
-|------|------------|---------|
-| prompt 含 `--network.*` 參數 | `@autoresearch/skills/network_research.md` | `network_results.tsv` |
-| prompt 含 `--feedback.*` 參數 | `@autoresearch/skills/feedback_research.md` | `feedback_results.tsv` |
-| prompt 含 `--debug` 或明確要求 bug 調查 | `@autoresearch/skills/debug.md` | `bugresearch/{CONFIG}/bug_log.tsv` |
-| 預設 | `@autoresearch/skills/ppo_research.md` | `results.tsv` |
+| 條件                                    | 載入 Skill                                  | 結果檔案                           |
+| --------------------------------------- | ------------------------------------------- | ---------------------------------- |
+| prompt 含 `--network.*` 參數            | `@autoresearch/skills/network_research.md`  | `network_results.tsv`              |
+| prompt 含 `--feedback.*` 參數           | `@autoresearch/skills/feedback_research.md` | `feedback_results.tsv`             |
+| prompt 含 `--debug` 或明確要求 bug 調查 | `@autoresearch/skills/debug.md`             | `bugresearch/{CONFIG}/bug_log.tsv` |
+| 預設                                    | `@autoresearch/skills/ppo_research.md`      | `results.tsv`                      |
 
 載入對應 skill 後，使用其定義的可探索參數範圍與曲線分析規則。
 
@@ -34,20 +34,22 @@
 
 ## 實驗命名
 
-| 研究類型 | `--run.project_name` | 範例 | TRIAL_ID 來源 | 結果 TSV |
-|---------|---------------------|------|--------------|---------|
-| PPO | `{CONFIG}_{TRIAL_ID}` | `btcusdt_1min_001` | `results.tsv` 最後一筆推算 | `results.tsv` |
-| Network | `net_{CONFIG}`（固定，不含 trial 編號） | `net_btcusdt_1min` | `network_results.tsv` 最後一筆推算 | `network_results.tsv` |
-| Feedback | `fb_{CONFIG}_{TRIAL_ID}` | `fb_btcusdt_1min_001` | `feedback_results.tsv` 最後一筆推算 | `feedback_results.tsv` |
+| 研究類型 | `--run.project_name`                    | 範例                  | TRIAL_ID 來源                       | 結果 TSV               |
+| -------- | --------------------------------------- | --------------------- | ----------------------------------- | ---------------------- |
+| PPO      | `{CONFIG}_{TRIAL_ID}`                   | `btcusdt_1min_001`    | `results.tsv` 最後一筆推算          | `results.tsv`          |
+| Network  | `net_{CONFIG}`（固定，不含 trial 編號） | `net_btcusdt_1min`    | `network_results.tsv` 最後一筆推算  | `network_results.tsv`  |
+| Feedback | `fb_{CONFIG}_{TRIAL_ID}`                | `fb_btcusdt_1min_001` | `feedback_results.tsv` 最後一筆推算 | `feedback_results.tsv` |
 
 TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動遞增 `Training_N`，trial 編號不放入 project_name，但 TSV 的 `trial` 欄位仍照序遞增。
 
 ## Per-Config 設定
 
-| 項目 | btcusdt_1min | tw_stock |
-|------|-------------|---------|
-| Config | `configs/btcusdt_1min.yaml` | `configs/tw_stock.yaml` |
-| total_timesteps | 3e6 ~ 6e7 | 3e6 ~ 6e7 |
+| 項目                    | btcusdt_1min                             | tw_stock                |
+| ----------------------- | ---------------------------------------- | ----------------------- |
+| Config                  | `configs/btcusdt_1min.yaml`              | `configs/tw_stock.yaml` |
+| total_timesteps         | 3e6 ~ 6e7                                | 3e6 ~ 6e7               |
+| `enable_earlystop`      | true（必要）                             | true                    |
+| `earlystop_warmup_rate` | 預設 0.3；程式碼修改後降至 0.05~0.1 驗證 | 同左                    |
 
 ## 優化指標
 
@@ -67,14 +69,39 @@ TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動�
 - 飽和區段（≥ 3 次）跳過，優先探索未飽和區段
 - 若所有區段皆飽和，本次規劃改為執行 Hold-out 驗證（見 Step 7-D）
 
+> **程式碼修改驗證建議**：若本次 trial 是在**程式碼修改後**（debug 修正、模組重構、特徵 pipeline 變動）的首次訓練，建議將 `--run.earlystop_warmup_rate` 從預設 0.3 降至 `0.05~0.1`，讓 earlystop 能在訓練前 5%~10% timesteps 內就介入。若程式碼修改破壞訓練（reward 不收斂），可更早觸發終止避免浪費 budget；若修改正確，後續正常 earlystop 或不使用 earlystop 執行完整訓練。
+
 ### Step 2 — 訓練
 依 skill 中的訓練指令範本執行訓練（`--run.project_name` 使用不含 trial 編號的基礎名稱，如 `net_{CONFIG}`）。
 
-訓練結束後，偵測本次 SB3 自動建立的 Training_N 目錄：
+訓練指令須包含 earlystop 設定（程式碼修改後可依 Step 1 建議調低 `earlystop_warmup_rate`）：
 ```bash
-TRAINING_DIR=$(ls -td runs/net_{CONFIG}/Training_* 2>/dev/null | head -1 | xargs basename)
-# 例：Training_3
+  --run.enable_earlystop {enable_earlystop} \
+  --run.earlystop_warmup_rate {earlystop_warmup_rate} \
 ```
+
+#### 訓練監控迴圈（每 30 分鐘檢查）
+
+訓練以 background 模式啟動，agent 每 30 分鐘呼叫 `tools/monitor_training.py` 檢查狀態，必要時主動終止訓練（避免明顯失敗的 run 浪費 budget）。
+
+1. **啟動訓練（background）**：使用 Bash tool `run_in_background=true` 取得 shell_id，並記錄。
+2. **偵測 Training_N 目錄**（首次啟動後 ~1 分鐘可見）：
+   ```bash
+   TRAINING_DIR=$(ls -td runs/{PROJECT}/Training_* 2>/dev/null | head -1 | xargs basename)
+   ```
+3. **每 30 分鐘執行一次監控**（透過 `ScheduleWakeup delaySeconds=1800` 自動排程）：
+   ```bash
+   uv run python tools/monitor_training.py \
+     --run-dir runs/{PROJECT}/${TRAINING_DIR} \
+     --total-timesteps {TOTAL_TIMESTEPS}
+   ```
+4. **判斷監控輸出 JSON**：
+   - `should_kill=false`：繼續睡 30 分鐘，回到步驟 3
+   - `should_kill=true`：透過 BashOutput 的 `kill_shell` 終止訓練，並進入 Step 7 直接記錄 `decision=Crash`，`diagnosis=EarlyKill: <reasons>`（從輸出 JSON 的 `reasons` 欄位帶入），跳過 Steps 3~6
+5. **訓練自然完成**（BashOutput 顯示 process exit）：進入 Step 3 繪圖、Step 4 分析、Step 5 讀取結果、Step 6 記錄、Step 7 決策
+
+> Claude Code 限制：每小時必須 wake up 一次。30 分鐘監控間隔在限制內，且能讓條件 a/b/c（連續 3 次 = 90 分鐘記憶）的判斷邏輯運作。
+> Monitor 工具的 4 條件詳見 `tools/monitor_training.py` 的 docstring。
 
 ### Step 3 — 繪圖
 ```bash
@@ -124,22 +151,22 @@ improvement = 0.40 × ΔSharpe + 0.30 × ΔSortino + 0.20 × (−ΔDrawdown) + 0
 
 **7-B 決策分支**
 
-| improvement | 連續狀況 | 決策 | 行動 |
-|---|---|---|---|
-| > 0 且 ΔSharpe > 0 | — | **Keep** | 更新最佳參數；執行合成輪（見 7-C） |
-| > 0 但 ΔSharpe ≤ 0 | — | **Noise** | 方向雜訊，縮小步長繼續探索同參數；no_improve_count +1 |
-| ≤ 0 | 累計 < 3 次 | **Refine** | 記錄原因；換同區段另一個參數；no_improve_count +1 |
-| ≤ 0 | 累計 ≥ 3 次 | **Saturate** | 標記此參數區段飽和；移到下一未飽和區段；重置 no_improve_count |
-| 所有區段皆飽和 | — | **Converge** | 執行 Hold-out 驗證（見 7-D）後停止循環 |
-| crash / 異常 | — | **Crash** | 回到上一組穩定參數；no_improve_count 不計入 |
+| improvement        | 連續狀況    | 決策         | 行動                                                                                                                                                                               |
+| ------------------ | ----------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| > 0 且 ΔSharpe > 0 | —           | **Keep**     | 更新最佳參數；執行合成輪（見 7-C）                                                                                                                                                 |
+| > 0 但 ΔSharpe ≤ 0 | —           | **Noise**    | 方向雜訊，縮小步長繼續探索同參數；no_improve_count +1                                                                                                                              |
+| ≤ 0                | 累計 < 3 次 | **Refine**   | 記錄原因；換同區段另一個參數；no_improve_count +1                                                                                                                                  |
+| ≤ 0                | 累計 ≥ 3 次 | **Saturate** | 標記此參數區段飽和；移到下一未飽和區段；重置 no_improve_count                                                                                                                      |
+| 所有區段皆飽和     | —           | **Converge** | 執行 Hold-out 驗證（見 7-D）後停止循環                                                                                                                                             |
+| crash / 異常       | —           | **Crash**    | 回到上一組穩定參數；no_improve_count 不計入。**含 EarlyKill 子類別**（由 `tools/monitor_training.py` 觸發），`diagnosis` 欄位填入 `EarlyKill: <reasons>` 區分自然 crash 與主動終止 |
 
 **參數區段**（各自獨立維護 no_improve_count，從 TSV decision 欄位推算）：
 
-| 研究類型 | 區段 A | 區段 B | 區段 C | 區段 D |
-|---|---|---|---|---|
-| PPO | `learning_rate` | `batch_size / n_steps` | `gamma / gae_lambda` | `ent_coef / clip_range` |
-| Network | `model_type / layers` | `hidden_dim / heads` | `dropout / lr` | `window_sizes` |
-| Feedback | `feedback_type` | `reward weights` | `expert_rules` | — |
+| 研究類型 | 區段 A                | 區段 B                 | 區段 C               | 區段 D                  |
+| -------- | --------------------- | ---------------------- | -------------------- | ----------------------- |
+| PPO      | `learning_rate`       | `batch_size / n_steps` | `gamma / gae_lambda` | `ent_coef / clip_range` |
+| Network  | `model_type / layers` | `hidden_dim / heads`   | `dropout / lr`       | `window_sizes`          |
+| Feedback | `feedback_type`       | `reward weights`       | `expert_rules`       | —                       |
 
 **7-C 合成輪（Synthesize Round）**
 

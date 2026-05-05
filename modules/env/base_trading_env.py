@@ -30,7 +30,7 @@ _LOG_KEYS = (
 class BaseTradingEnv(gym.Env):
     """共用邏輯：_select_data, obs_buffer 優化, save_result, reset skeleton。"""
 
-    _PRICE_COLS = ['Date', 'Open', 'High', 'Low', 'Close']
+    _PRICE_COLS = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
 
     def __init__(
         self,
@@ -134,7 +134,7 @@ class BaseTradingEnv(gym.Env):
         return df
 
     def _build_feature_array(self, df: pd.DataFrame) -> np.ndarray:
-        """DataFrame → numpy feature array（排除 OHLC/Date 及 drop_column）。"""
+        """DataFrame → numpy feature array（排除 OHLCV/Date 及 drop_column）。"""
         price_cols = [c for c in self._PRICE_COLS if c in df.columns]
         df = df.drop(columns=price_cols)
         df = self._apply_drop_columns(df)
@@ -146,6 +146,12 @@ class BaseTradingEnv(gym.Env):
         warmup 期間（reset 後尚無持倉）position 維度全為 0。
         """
         feature_dim = self._data_array.shape[1]
+        if feature_dim != self.total_feature_dim:
+            raise ValueError(
+                f"_data_array width ({feature_dim}) != total_feature_dim ({self.total_feature_dim}). "
+                f"A raw column (e.g. Volume) may not have been stripped by _build_feature_array. "
+                f"Check _PRICE_COLS and the processor's keep list."
+            )
         total_dim = feature_dim + self._POSITION_STATE_DIMS
         self._obs_buffer = np.zeros((self.slide_window, total_dim), dtype=np.float32)
         for i in range(min(self.slide_window, len(self._data_array))):

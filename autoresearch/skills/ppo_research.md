@@ -9,6 +9,7 @@
 | `--run.seed` | 42 |
 | `--ppo.total_timesteps` | 見 Per-Config（3e6 ~ 6e7） |
 | `--run.enable_earlystop` | true（btcusdt_1min 必要條件，50x 槓桿下不啟用必然後期崩潰） |
+| `--run.earlystop_warmup_rate` | 0.3（預設）；**程式碼修改後**首次訓練改 0.05~0.1 快速驗證，見 `program.md` Step 1 說明。**不是探索參數**，不入 results.tsv |
 
 ## 可探索參數
 
