@@ -35,8 +35,8 @@
 | Bug 類型 | 需閱讀的模組 |
 |---------|------------|
 | `defense_triggered`（第二道防線頻繁觸發） | `modules/action_masks.py`, `modules/trading_rules.py`, `modules/broker.py` |
-| `reward_outliers`（Reward 初始化 / 年化因子） | `modules/expert_feedback.py`（`RiskAdjustedFeedback._prev_sharpe`、`ANNUALIZE_FACTOR`） |
-| `hold_no_pos_positive_reward`（Hold+無倉正向 reward） | `modules/expert_feedback.py`（rolling Sharpe 計算、`_prev_sharpe` 初始值） |
+| `reward_outliers`（Reward 初始化 / 年化因子） | `modules/feedback/risk_adjusted.py`（`_BaseRiskAdjusted.calculate_reward` tanh / scale；sortino 變體共用同基類） |
+| `hold_no_pos_positive_reward`（Hold+無倉正向 reward） | `modules/feedback/risk_adjusted.py`（`_handle_period_boundary` 與 `_metric()`；sortino 變體於 `risk_adjusted_sortino.py`） |
 | `float_noise`（Float 精度殘餘） | `modules/trading_environment.py`（`step()` 的 clamp 邏輯） |
 | `trade_inconsistency`（Trade 狀態不一致） | `modules/broker.py`, `modules/account.py` |
 | mask 規則錯誤 | `modules/action_masks.py`（Rule A / Rule C `get_forbidden_actions`） |

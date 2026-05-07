@@ -206,7 +206,10 @@ class LogResultsCallback(BaseCallback):
         self.hp = hp
         self.eval_ctx = eval_ctx
         self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.n_steps
-        self._primary_key = METRIC_DISPLAY_NAMES.get(self.hp.metric_for_best_model, 'Sharpe Ratio')
+        self._primary_key = METRIC_DISPLAY_NAMES.get(
+            self.hp.metric_for_best_model,
+            METRIC_DISPLAY_NAMES["sharpe_ratio"],
+        )
 
     def _on_step(self) -> bool:
         if self.hp.mode not in ["train", "tune", "retrain"]:
@@ -259,7 +262,10 @@ class SaveBestModelCallback(BaseCallback):
         self.best_model_save_path = self.hp.model_dir
         self.best_model_timesteps = 0
         self.interval_steps = interval_steps if interval_steps > 0 else self.hp.evaluation_interval * self.hp.n_steps
-        self._primary_key = METRIC_DISPLAY_NAMES.get(self.hp.metric_for_best_model, 'Sharpe Ratio')
+        self._primary_key = METRIC_DISPLAY_NAMES.get(
+            self.hp.metric_for_best_model,
+            METRIC_DISPLAY_NAMES["sharpe_ratio"],
+        )
 
     def _init_callback(self) -> None:
         if self.best_model_save_path is not None:

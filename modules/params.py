@@ -280,9 +280,13 @@ class PPOConfig:
 
 @dataclass
 class FeedbackConfig:
-    feedback_type: Literal["kline", "risk_adjusted", "combined"] = field(
+    feedback_type: Literal[
+        "kline", "risk_adjusted", "combined",
+        "risk_adjusted_sortino", "combined_sortino",
+    ] = field(
         default="kline",
-        metadata={"說明": "獎勵函數類型。"})
+        metadata={"說明": "獎勵函數類型。kline=K線規則；risk_adjusted=Sharpe-based；combined=kline+Sharpe；"
+                  "risk_adjusted_sortino=Sortino-based（僅懲罰下行波動）；combined_sortino=kline+Sortino。"})
     expert_reward_weight_profit_factor: float = field(
         default=1.0,
         metadata={"說明": "盈虧因子獎勵權重。"})
@@ -357,6 +361,21 @@ class FeedbackConfig:
     risk_sharpe_min_periods: int = field(
         default=5,
         metadata={"說明": "計算週期性 Sharpe 所需的最少資料點數；不足時該週期返回 0.0。"})
+    risk_sortino_weight: float = field(
+        default=1.0,
+        metadata={"說明": "RiskAdjustedSortinoFeedback 中 per-step return 獎勵的權重（鏡射 risk_sharpe_weight）。"})
+    risk_daily_sortino_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每日收盤計算當日 intraday step returns 的 Sortino 獎勵權重；0.0 = 停用。"})
+    risk_weekly_sortino_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每週最後一 bar 以本週日報酬序列計算 Sortino 獎勵權重；0.0 = 停用。"})
+    risk_monthly_sortino_weight: float = field(
+        default=0.0,
+        metadata={"說明": "每月最後一 bar 以本月日報酬序列計算 Sortino 獎勵權重；0.0 = 停用。"})
+    risk_sortino_min_periods: int = field(
+        default=5,
+        metadata={"說明": "計算週期性 Sortino 所需的最少資料點數；不足時該週期返回 0.0。"})
     risk_return_scale: float = field(
         default=0.05,
         metadata={"說明": "tanh 正規化的 scale 參數，代表「一筆正常好交易的 portfolio 報酬率」。"
@@ -400,9 +419,9 @@ class RunConfig:
     checkpoint_interval: int = field(
         default=int(1e4),
         metadata={"說明": "每隔多少 timesteps 保存一次檢查點。"})
-    metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor"] = field(
+    metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor", "sortino_ratio"] = field(
         default="sharpe_ratio",
-        metadata={"說明": "判斷最佳模型的指標。"})
+        metadata={"說明": "判斷最佳模型的指標。sortino_ratio 僅懲罰下行波動，適合搭配 risk_adjusted_sortino feedback。"})
     log_dir: Optional[str] = field(
         default=None,
         metadata={"說明": "訓練日誌目錄（預設：logs/{project_name}）。"})

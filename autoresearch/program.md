@@ -69,6 +69,8 @@ TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動�
 - **primary**：sharpe_ratio（保留 / 捨棄依據）
 - **參考**：max_drawdown（不作為決策依據）
 
+> 當 trial 設 `--run.metric_for_best_model sortino_ratio` 時，best-model 選擇與 EarlyStop 改以 Sortino 為主，但 7-A 加權決策分數的 ΔSharpe 仍保留為主訊號（Sortino 對下行偏態敏感，配合 ΔSortino 權重 0.30 可彌補）。
+
 ---
 
 ## 通用工作流程
