@@ -30,5 +30,5 @@ tools/
 saved_models*/
 logs*/
 runs*/
-
+tests/
 */btcusdt_1min*/*
