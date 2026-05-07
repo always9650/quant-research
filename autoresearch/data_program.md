@@ -8,6 +8,18 @@
 
 > 本程式與 `program.md`（PPO/Network/Feedback 主迴圈）並列，使用獨立 results TSV，互不干擾。
 
+## 必讀參考
+
+啟動或規劃 V2 Δ **之前**先讀以下兩份共用文件：
+
+| 檔案                                                | 用途                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [databackground.md](./databackground.md)            | 切分契約與各 config 的 train/valid/test kline 數量；計算 Phase B `total_timesteps` 預算用 |
+| [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) | Decision Graph 維護格式（與 PPO/Network/Feedback 共用同一格式，但獨立檔案）                 |
+
+- Layer 1 IC 計算的 split 範圍**就是 databackground.md 定義的 train/valid/test**。若懷疑診斷結果異常，先確認切分尺寸與該檔記錄的數字一致。
+- 規劃下一個 V2 Δ 前必先掃 `data_research_tree.md` 的廢棄分支與 Lesson 索引。
+
 ---
 
 ## ⚠️ Phase A / Phase B 解耦原則（最重要）
@@ -45,6 +57,7 @@
 2. 若 `autoresearch/{CONFIG}/data_results.tsv` 不存在，依 `data_research.md` 的 TSV 欄位建立。
 3. 若 `autoresearch/feature_diag/{CONFIG}/` 不存在，建立之。
 4. 若 `autoresearch/{CONFIG}/reports/` 不存在，建立之。
+5. 若 `autoresearch/{CONFIG}/data_research_tree.md` 不存在，依 `reseach_tree_exmaple.md` 範本建立空樹（Tree 與 PPO 主迴圈的 `research_tree.md` 分離，避免混淆 Phase A 與 Phase B 的決策脈絡）。
 
 **TSV 欄位彈性規則**：本次 trial 探索的參數不在現有欄位中，可直接在標頭末尾（`decision` 之前）新增，舊有 trial 該欄填 `-`。
 
@@ -73,6 +86,13 @@ Baseline 在 `autoresearch/{CONFIG}/data_results.tsv` 末行，由最近一次 `
 ### Step 1 — 規劃（**引用 data_research.md**）
 
 讀取 `data_results.tsv`，推算下一個 `TRIAL_ID`。
+**先讀** `autoresearch/{CONFIG}/data_research_tree.md`：
+- 列出 ⌛ Active / ⏸ Pending 的 V2 Δ，避免重啟同方向
+- 掃 ✗ Abandoned 與 Lesson 索引，跳過已知 GateFail / Crash 的維度組合
+- 規劃時 Phase A 與 Phase B 的觸發鏈在 Tree 上同節點記錄（Layer 1 通過 → Phase B 跑 → 結果是否 Keep），以追溯整條因果鏈
+
+讀取 [databackground.md](./databackground.md) 確認 Phase B 的 `total_timesteps` 預算對 train 段是合理的 epoch 數。
+
 依 `data_research.md` 的「**預設探索順序**」與「**曲線分析 6 原則**」選擇下一個 V2 Δ。
 
 從 TSV 的 `decision` 欄位推算各維度飽和狀態：
@@ -276,6 +296,12 @@ uv run python main.py \
 - 三 seed 的 Sharpe / DD / CAGR / WinRate / Sortino
 - 加權 improvement 與 decision
 - Git Hash（訓練啟動前 `git rev-parse --short HEAD`）
+
+**9-C** 依 [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) 更新 `autoresearch/{CONFIG}/data_research_tree.md`：
+- 新節點掛在引發本次 Δ 的 parent 節點下，記錄觸發來源（Layer 1 異常 / 上一節點觀察 / summary.md 整合）
+- Step 7 決策後填回 Status：`Keep` → ✓；`Crash`/`GateFail` → ✗ 並填**廢棄理由**
+- `GateFail` 屬高價值教訓（不訓練即排除），務必提煉為 Lesson 寫入索引表
+- 階段達標時在當前分支末端標記階段邊界（`✓ Phase 1 達標`），下一階段從新根節點延伸
 
 ### Step 10 — 循環
 

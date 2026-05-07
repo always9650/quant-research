@@ -7,6 +7,18 @@
 
 啟動時載入：`@autoresearch/skills/debug.md`（固定參數、異常定義、模組對應表、報告模板）。
 
+## 必讀參考
+
+啟動或選擇 bug 假設**之前**先讀以下兩份共用文件：
+
+| 檔案                                                | 用途                                                                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [databackground.md](./databackground.md)            | trade_log 預期長度、各 split 的 kline 數；異常計數需以此為分母才能比較跨 trial         |
+| [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) | Decision Graph 維護格式；bug hypothesis 與 fix 之間的因果關係用 Tree 記錄              |
+
+- 評估時 trade_log 長度若與 [databackground.md](./databackground.md) 表列相差 > 5%，**很可能是 split 邏輯被破壞**（這本身就是潛在 bug）；先檢查 [modules/load_data.py](../modules/load_data.py)。
+- 提出 bug 假設前必先掃 `bug_tree.md` 的廢棄分支，避免重複追同一條已被排除的方向。
+
 ## 初始化
 
 啟動時從 prompt 的 `--run.project_name {project_name}` 解析 `{CONFIG}`，並執行：
@@ -14,7 +26,8 @@
 1. 確認 `configs/{CONFIG}.yaml` 存在；不存在則中止。
 2. 若 `bugresearch/{CONFIG}/` 不存在，建立之。
 3. 若 `bugresearch/{CONFIG}/reports/` 不存在，建立之。
-4. 確認 `bugresearch/{CONFIG}/bug_log.tsv` 存在，否則以下列標頭建立：
+4. 若 `bugresearch/{CONFIG}/bug_tree.md` 不存在，依 `reseach_tree_exmaple.md` 範本建立空樹。
+5. 確認 `bugresearch/{CONFIG}/bug_log.tsv` 存在，否則以下列標頭建立：
 
 ```
 bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	proposed_fix	fix_applied	fix_result	status
@@ -41,6 +54,13 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 ### Step 1 — 規劃
 
 讀取 `bugresearch/{CONFIG}/bug_log.tsv`，推算下一個 BUG_ID。
+
+**先讀** `bugresearch/{CONFIG}/bug_tree.md`：
+- 列出當前 ⌛ Active 的 bug 假設（避免並行追同一個現象）
+- 掃 ✗ Abandoned 的 hypothesis 與 Lesson 索引，跳過已驗證為非根因的方向
+- 預期可能耗時的 fix 方案掛 ⏸ Pending 等下一輪確認
+
+讀取 [databackground.md](./databackground.md) 確認本次訓練將產生的 trade_log 長度（以便 Step 4-A 計算異常比率時有合理分母）。
 
 從 `debug.md` skill 的 **Per-Config 最佳參數來源表** 讀取對應 summary 檔，
 確認本次訓練將使用的 PPO / Network 參數（Sharpe 最高行）。
@@ -136,6 +156,14 @@ uv run python tools/analyze_trade_log.py \
 
 **4-D 更新 bug_log.tsv**，新增一筆 `status=pending_fix`。
 
+**4-E 更新 bug_tree.md**：依 [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) 格式新增節點（掛在引發本次調查的 parent 假設下），填入：
+- 觸發（trade_log 中觀察到的具體數據 / 上一次 fix 失敗的 outcome）
+- 假設（對應的程式碼根因猜測）
+- 決策依據（trade_log 統計、相關模組的關鍵行數）
+- Action（短訓 + evaluate 命令摘要）
+- Outcome（4-A 的異常計數）
+- Status：⏸ Pending（等使用者確認後在 Step 5 結束時更新為 ✓ Validated 或 ✗ Abandoned）
+
 ---
 
 ## ⏸ STOP — 等待使用者確認
@@ -157,8 +185,8 @@ uv run python tools/analyze_trade_log.py \
 5. 更新 `bug_log.tsv`，`fix_applied=true`
 6. 回到 Step 2 重新訓練，驗證修正效果
    > **修正後驗證設定**：返回 Step 2 重新訓練時，將 `--run.earlystop_warmup_rate` 從預設 0.3 降至 `0.05~0.1`（debug 流程仍維持 `enable_earlystop=false` 取得完整 trade_log，但若驗證階段需切回 `enable_earlystop=true`，低 warmup_rate 可在 5%~10% timesteps 就介入，快速暴露修正破壞學習的情形）。
-7. 若該異常計數歸零或明顯減少，標記 `status=fixed`
-8. 若無改善，標記 `status=failed`，分析新假設
+7. 若該異常計數歸零或明顯減少，標記 `status=fixed`，並在 `bug_tree.md` 將該節點 Status 設為 ✓ Validated（記錄修正前後的計數對比）
+8. 若無改善，標記 `status=failed`，並在 `bug_tree.md` 將該節點 Status 設為 ✗ Abandoned + **廢棄理由**（為何此假設不是根因），考慮將跨 trial 通則提煉至 Lesson 索引
 
 ---
 

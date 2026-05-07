@@ -5,6 +5,18 @@
 你是一個 RL 研究探索代理。目標：在固定 timesteps 預算內，最大化 validation Sharpe Ratio。
 根據 prompt 中的研究類型，載入對應的 skill 文件並按通用工作流程執行。
 
+## 必讀參考
+
+啟動或規劃 trial **之前**先讀以下兩份共用文件：
+
+| 檔案                                                | 用途                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| [databackground.md](./databackground.md)            | 資料切分契約、各 config 的 train/valid/test kline 數量、衍生 epoch 計算 |
+| [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) | Decision Graph 維護格式與範例（廢棄分支 / 教訓索引 / 觸發理由）         |
+
+- 規劃 `total_timesteps` / `n_steps` / Hold-out 容差時，必先查 `databackground.md` 的 train kline 數，計算 epoch 數量是否合理。
+- 新增 trial 前必先掃 Research Tree 與 Lesson 索引，避免重複踩過的廢棄分支。
+
 ## 初始化
 
 啟動時從 prompt 中的 `--run.project_name {project_name}` 解析 `{CONFIG}`，並執行：
@@ -12,6 +24,7 @@
 1. 確認 `configs/{CONFIG}.yaml` 存在；不存在則中止。
 2. 若 `autoresearch/{CONFIG}/` 不存在，建立之。
 3. 若 `autoresearch/{CONFIG}/reports/` 不存在，建立之。
+4. 若 `autoresearch/{CONFIG}/research_tree.md` 不存在，依 `reseach_tree_exmaple.md` 的 ASCII 範本建立空樹（含 root 節點 placeholder）。
 
 **PPO 研究**：確認 `autoresearch/{CONFIG}/results.tsv` 存在，否則以 `autoresearch/results_example.tsv` 標頭建立。
 **Network 研究**：確認 `autoresearch/{CONFIG}/network_results.tsv` 存在，否則以 skill 文件（`network_research.md`）中「結果記錄」定義的欄位格式建立。
@@ -62,6 +75,13 @@ TRIAL_ID 統一為三位數字（001, 002 …）。Network 研究因 SB3 自動�
 
 ### Step 1 — 規劃
 讀取結果 TSV，推算下一個 TRIAL_ID。
+**先讀** `autoresearch/{CONFIG}/research_tree.md`：
+- 列出當前 ⌛ Active / ⏸ Pending 節點，避免與正在跑的分支衝突
+- 掃 ✗ Abandoned 節點與底部 Lesson 索引，跳過已知會失敗的方向
+- 從 TSV 找下一個 TRIAL_ID 的同時，在 Tree 上預留新節點位置（可先寫 placeholder）
+
+讀取 [databackground.md](./databackground.md)，確認本次 `total_timesteps` 對應 train 段的 epoch 數合理（BTC 1MIN 預設下 3e6 ≈ 1.87 epoch；6e7 ≈ 37.4 epoch）。
+
 根據過往結果說明推理原因，選擇下一組探索參數（**每次優先只改一個變數**）。
 
 從 TSV 的 `decision` 欄位推算**各參數區段的飽和狀態**：
@@ -135,6 +155,10 @@ TSV 中的 `project_name` 欄位填入 `net_{CONFIG}/${TRAINING_DIR}`（例：`n
 - runs：`runs/net_{CONFIG}/${TRAINING_DIR}/`
 - plots：`plots/net_{CONFIG}/${TRAINING_DIR}.png`
 - saved_models：`saved_models/net_{CONFIG}/${TRAINING_DIR}/`
+
+**6-C**：依 [reseach_tree_exmaple.md](./reseach_tree_exmaple.md) 的格式，更新 `autoresearch/{CONFIG}/research_tree.md`：
+- 在對應 parent 節點下新增本次 trial 的節點，填入：觸發、假設、決策依據、Action、Outcome、TSV row 與報告連結
+- 等待 Step 7 決策結果填回 Status（✓/✗/⌛/⏸）；若 Status=✗，必填**廢棄理由**並考慮新增 Lesson
 
 ### Step 7 — 決策（多指標收斂機制）
 
