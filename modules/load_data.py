@@ -113,28 +113,30 @@ class DataLoader:
         npy_array: np.ndarray,
         dates: np.ndarray,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """依 train_end_date / test_start_date 將 (N, T, F) array 切分為三段。
+        """先依時間切 train_full / test，再從 train_full 內依 train_valid_split_rate
+        切時間順序的 train / valid（三段互斥，不重疊）。
 
-        切分邏輯與 prepare_all_data 的 single-target 切分保持一致：
-          - train : dates < train_end_date
-          - valid : valid_start_date <= dates < test_start_date  (含 warmup)
-          - test  : dates >= test_start_date
+          - train_full : dates <  train_end_date
+          - test       : dates >= test_start_date
+          - train      : train_full[:int(T_full * rate)]
+          - valid      : train_full[int(T_full * rate):]
         """
         timestamps = pd.to_datetime(dates, unit='s')
+        train_end  = pd.to_datetime(self.train_end_date)
+        test_start = pd.to_datetime(self.test_start_date)
+        rate       = self.hp.train_valid_split_rate
 
-        train_end    = pd.to_datetime(self.train_end_date)
-        test_start   = pd.to_datetime(self.test_start_date)
-        warmup       = pd.Timedelta(days=2 * max(self.window_sizes))
-        valid_start  = pd.to_datetime('2020-08-20') - warmup
+        train_full_mask = timestamps < train_end
+        test_mask       = timestamps >= test_start
 
-        train_mask = timestamps < train_end
-        valid_mask = (timestamps >= valid_start) & (timestamps < test_start)
-        test_mask  = timestamps >= test_start
+        train_full_arr = npy_array[:, train_full_mask, :]
+        test_arr       = npy_array[:, test_mask, :]
 
+        n_train = int(train_full_arr.shape[1] * rate)
         return (
-            npy_array[:, train_mask, :],
-            npy_array[:, valid_mask, :],
-            npy_array[:, test_mask,  :],
+            train_full_arr[:, :n_train, :],
+            train_full_arr[:, n_train:, :],
+            test_arr,
         )
 
     def _connect_db(self, dataset: str) -> Engine:
@@ -374,15 +376,15 @@ class DataLoader:
                 symbols=npy_symbols,
             )
 
-        # Single-target：保持原有 DataFrame 載入邏輯
+        # Single-target：先按時間切 train_full / test，再從 train_full 內按
+        # train_valid_split_rate 切時間順序的 train / valid（三段互斥，不重疊）。
         all_stock_files = {symbol: df for df, symbol in self.load_stocks(symbols)}
         all_symbols = list(all_stock_files.keys())
 
         train_datas, valid_datas, test_datas = {}, {}, {}
-        train_end_date   = pd.to_datetime(self.train_end_date)
-        warmup_period    = pd.Timedelta(days=2 * max(self.window_sizes))
-        valid_start_date = pd.to_datetime('2020-08-20') - warmup_period
-        test_start_date  = pd.to_datetime(self.test_start_date)
+        train_end_date  = pd.to_datetime(self.train_end_date)
+        test_start_date = pd.to_datetime(self.test_start_date)
+        rate            = self.hp.train_valid_split_rate
 
         for symbol in all_symbols:
             df = all_stock_files[symbol]
@@ -390,9 +392,15 @@ class DataLoader:
                 print(f"警告: 股票 {symbol} 數據為空，已跳過。")
                 continue
 
-            train_df = split_df_by_date(df, end=train_end_date, column_name="Date")
-            valid_df = split_df_by_date(df, start=valid_start_date, end=test_start_date, column_name="Date")
-            test_df  = split_df_by_date(df, start=test_start_date, column_name="Date")
+            df = df.sort_values("Date").reset_index(drop=True)
+
+            train_full = df[df["Date"] < train_end_date]
+            test_df    = df[df["Date"] >= test_start_date]
+
+            train_size = int(len(train_full) * rate)
+            train_df = train_full.iloc[:train_size].reset_index(drop=True)
+            valid_df = train_full.iloc[train_size:].reset_index(drop=True)
+            test_df  = test_df.reset_index(drop=True)
 
             if not train_df.empty:
                 train_datas[symbol] = train_df
@@ -436,39 +444,40 @@ def split_df_by_rate(df: pd.DataFrame, rate: float) -> tuple[pd.DataFrame, pd.Da
 
     return df_train , df_test
 
-def split_train_valid_test_data(df: pd.DataFrame, train_start_date: str, train_end_date: str, test_start_date: str, test_end_date: str, train_valid_split_rate: float, slide_window: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def split_train_valid_test_data(
+    df: pd.DataFrame,
+    train_end_date: str,
+    test_start_date: str,
+    train_valid_split_rate: float,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
-    將數據分割為訓練、驗證和測試集。
+    將數據按時間切為訓練 / 驗證 / 測試集（三段互斥，不重疊）。
+
+    切分規則：
+      1. train_full = df[Date <  train_end_date]
+      2. test       = df[Date >= test_start_date]
+      3. train      = train_full[:int(T_full * train_valid_split_rate)]
+      4. valid      = train_full[int(T_full * train_valid_split_rate):]
 
     Args:
-        df (pd.DataFrame): 原始數據，必須包含 'Date' 列。
-        train_start_date (str): 訓練數據的開始日期。
-        train_end_date (str): 訓練數據的結束日期（也是驗證數據的結束日期）。
-        test_start_date (str): 測試數據的開始日期。
-        test_end_date (str): 測試數據的結束日期。
-        train_valid_split_rate (float): 訓練數據中訓練部分的比例（剩餘部分為驗證）。
-        slide_window (int): 滑動窗口大小，用於 valid 和 test 數據的前推天數。
+        df: 原始數據，必須包含 'Date' 欄位。
+        train_end_date: 訓練資料的結束日期（不含）。
+        test_start_date: 測試資料的開始日期（含）。
+        train_valid_split_rate: train_full 中 train 段比例（剩餘為 valid）。
 
     Returns:
-        tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: 訓練、驗證、測試數據。
+        (train_df, valid_df, test_df)
     """
-    # 1. 訓練數據的完整範圍（從 train_start_date 到 train_end_date）
-    df_train_full = split_df_by_date(df, start=train_start_date, end=train_end_date, column_name="Date")
-    # 2. 將訓練數據按比例分割為訓練和驗證（內部驗證）
-    train_size = int(len(df_train_full) * train_valid_split_rate)
-    df_train = df_train_full.iloc[:train_size]
-    df_valid_internal = df_train_full.iloc[train_size:]  # 內部驗證，用於調整超參數
+    train_end_date  = pd.to_datetime(train_end_date)
+    test_start_date = pd.to_datetime(test_start_date)
 
-    # 3. 計算驗證數據的實際範圍（往前推移 slide_window）
-    #    注意：這裡的驗證數據是用於評估模型在訓練期間的最後一段時間
-    valid_start_date_adjusted = pd.to_datetime(train_end_date) - pd.Timedelta(days=slide_window)
-    valid_start_date_adjusted = max(valid_start_date_adjusted, df['Date'].min())
-    df_valid = split_df_by_date(df, start=valid_start_date_adjusted, end=train_end_date, column_name="Date")
+    df = df.sort_values("Date").reset_index(drop=True)
+    train_full = df[df["Date"] < train_end_date]
+    df_test    = df[df["Date"] >= test_start_date].reset_index(drop=True)
 
-    # 4. 計算測試數據的實際範圍（往前推移 slide_window）
-    test_start_date_adjusted = pd.to_datetime(test_start_date) - pd.Timedelta(days=slide_window)
-    test_start_date_adjusted = max(test_start_date_adjusted, df['Date'].min())
-    df_test = split_df_by_date(df, start=test_start_date_adjusted, end=test_end_date, column_name="Date")
+    train_size = int(len(train_full) * train_valid_split_rate)
+    df_train = train_full.iloc[:train_size].reset_index(drop=True)
+    df_valid = train_full.iloc[train_size:].reset_index(drop=True)
 
     return df_train, df_valid, df_test
 
@@ -542,7 +551,12 @@ if __name__ == "__main__":
     }
     df_raw = pd.DataFrame(data)
 
-    train_df, valid_df, test_df = split_train_valid_test_data(df_raw, '2022-01-01', '2022-01-01', 0.7)
+    train_df, valid_df, test_df = split_train_valid_test_data(
+        df_raw,
+        train_end_date='2021-03-01',
+        test_start_date='2021-03-01',
+        train_valid_split_rate=0.7,
+    )
     print(f"訓練數據形狀: {train_df.shape}")
     print(f"驗證數據形狀: {valid_df.shape}")
     print(f"測試數據形狀: {test_df.shape}")
