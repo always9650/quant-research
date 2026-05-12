@@ -27,8 +27,11 @@
 | `--feedback.risk_weekly_sortino_weight` | 0.0, 0.1, 0.3, 0.5, 1.0 | 0.0 | 每週日報酬序列的 Sortino 獎勵權重；0.0 = 停用 |
 | `--feedback.risk_monthly_sortino_weight` | 0.0, 0.1, 0.3, 0.5, 1.0 | 0.0 | 每月日報酬序列的 Sortino 獎勵權重；0.0 = 停用 |
 | `--feedback.risk_sortino_min_periods` | 3, 5, 10, 20 | 5 | 計算週期性 Sortino 所需最少資料點數；不足時該週期返回 0.0 |
+| `--feedback.risk_hold_decay` | 0.5 ~ 0.99 | 0.7 | 僅 `risk_adjusted_sortino` 使用；hold-streak EMA 衰減 r1（r2=1-r1）。r1↓ 短線 profit-taking，r1↑ 趨勢跟隨 |
 
 > **Sharpe 與 Sortino 系列獨立：** 切換到 `risk_adjusted_sortino` / `combined_sortino` 時，sharpe 系列權重不生效；反之亦然。`risk_drawdown_weight` 由所有 risk_adjusted 變體共用。
+>
+> **hold-streak EMA（僅 sortino）：** 持倉中且非開倉、非平倉的 step 改用 `un_norman(t) = r1·un_norman(t-1) + (1-r1)·per_step_return_norm`、`ret_reward = tanh(un_norman)`，讓 reward 反映整段持倉成果並對「無新成果的 hold」自動衰減；sell-step 仍走 per-step path 以保留 hold/sell 鑑別度。
 
 ## 訓練指令範本
 
@@ -51,7 +54,8 @@ uv run python main.py \
   --feedback.risk_daily_sortino_weight {risk_daily_sortino_weight} \
   --feedback.risk_weekly_sortino_weight {risk_weekly_sortino_weight} \
   --feedback.risk_monthly_sortino_weight {risk_monthly_sortino_weight} \
-  --feedback.risk_sortino_min_periods {risk_sortino_min_periods}
+  --feedback.risk_sortino_min_periods {risk_sortino_min_periods} \
+  --feedback.risk_hold_decay {risk_hold_decay}
 ```
 
 > 當 `feedback_type` 不為 sortino 變體時，sortino flags 維持預設值（1.0 / 0.0 / 5）；不影響 reward 計算。反之亦然。
