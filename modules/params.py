@@ -376,6 +376,11 @@ class FeedbackConfig:
     risk_sortino_min_periods: int = field(
         default=5,
         metadata={"說明": "計算週期性 Sortino 所需的最少資料點數；不足時該週期返回 0.0。"})
+    risk_hold_decay: float = field(
+        default=0.7,
+        metadata={"說明": "RiskAdjustedSortinoFeedback hold-streak EMA 的衰減常數 r1（r2 = 1 - r1）。"
+                  "持倉中 hold step 用 un_norman(t) = r1·un_norman(t-1) + r2·per_step_return_norm(t)；"
+                  "r1↓ 短線 profit-taking；r1↑ 趨勢跟隨。建議探索範圍 [0.5, 0.99]。"})
     risk_return_scale: float = field(
         default=0.05,
         metadata={"說明": "tanh 正規化的 scale 參數，代表「一筆正常好交易的 portfolio 報酬率」。"
