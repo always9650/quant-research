@@ -53,6 +53,7 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         self._w_monthly: float = getattr(hp, 'risk_monthly_sortino_weight', 0.0)
         self._min_periods: int = getattr(hp, 'risk_sortino_min_periods', 5)
         self._hold_decay: float = float(getattr(hp, 'risk_hold_decay', 0.7))
+        self._lock_in_bonus: float = float(getattr(hp, 'risk_lock_in_bonus', 0.2))
 
     def reset(self):
         super().reset()
@@ -110,6 +111,8 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                 else:
                     realized = raw_return
                 ret_reward = float(np.tanh(realized / self._risk_return_scale))
+                if realized > 0:
+                    ret_reward += self._lock_in_bonus
                 self._entry_pv = None
                 self._hold_un_norman = 0.0
             else:

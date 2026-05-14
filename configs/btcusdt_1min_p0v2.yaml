@@ -1,0 +1,40 @@
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_p0v2_500k
+  enable_earlystop: false
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  processor_version: v2
+  enable_data_volume: false
+  enable_microstructure_features: false
+  enable_regime_features: true
+  enable_multi_scale_returns: true
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+
+trade:
+  leverage: 10.0
+  allow_day_trading: True
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.01
+  total_timesteps: 500000
+
+feedback:
+  expert_reward_hold_upperbound: 57600
+  feedback_type: risk_adjusted_sortino
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0
+  risk_lock_in_bonus: 0.2
+  bankruptcy_penalty: -1.0
+  drawdown_penalty_weight: 0.0

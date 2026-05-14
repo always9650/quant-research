@@ -189,12 +189,12 @@ class SingleTargetEnv(BaseTradingEnv):
         if abs(reward) < 1e-10:
             reward = 0.0
 
+        new_obs = self._get_observation().copy()
+
         self.current_step += 1
         terminated = episode_terminated
         truncated = self.current_step >= len(self.current_data)
         self.done = terminated or truncated
-
-        new_obs = self._get_observation().copy()
 
         step_data = {
             "step": self.current_step,

@@ -130,6 +130,7 @@ class MultiTargetEnv(BaseTradingEnv):
         )
 
         self.prev_symbol = current_symbol
+        obs = self._get_multi_observation()
         self.current_step += 1
 
         multi_acc = self.broker_module.account_state(current_price)
@@ -171,7 +172,6 @@ class MultiTargetEnv(BaseTradingEnv):
         }
         self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
 
-        obs = self._get_multi_observation()
         info = {
             "current_step": self.current_step,
             "current_symbol": current_symbol,
