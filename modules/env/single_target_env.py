@@ -17,7 +17,7 @@ from typing import Dict, Optional, List, Tuple
 
 from gymnasium import spaces
 
-from modules.env.base_trading_env import BaseTradingEnv, _LOG_KEYS
+from modules.env.base_trading_env import BaseTradingEnv, _LOG_KEYS, LIQUIDATION_ACTION_TYPE
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -123,12 +123,40 @@ class SingleTargetEnv(BaseTradingEnv):
         else:
             leverage = float(self.hp.leverage)
 
+        # ── Isolated margin: step 起點先扣 funding fee，再以 bar low/high 判定 intra-bar 強平 ──
+        funding_fee = 0.0
+        liquidation_triggered = False
+        liq_reward_adj = 0.0
+        margin_mode = getattr(self.hp.trade, 'margin_mode', 'cross')
+
+        if margin_mode == "isolated":
+            # 同步 leverage 給 broker（liq 計算需要）
+            self.broker_module.account.leverage = leverage
+            current_dt = self.datetime.iloc[self.current_step]
+
+            funding_fee = self.broker_module.apply_funding_fee(
+                current_dt, float(current_state['Close']),
+            )
+
+            if getattr(self.hp.trade, 'enable_intra_bar_liquidation', True):
+                liq_price = self.broker_module.check_intra_bar_liquidation(
+                    float(current_state['Low']), float(current_state['High']),
+                )
+                if liq_price is not None:
+                    self.broker_module.force_liquidate(liq_price)
+                    liquidation_triggered = True
+                    liq_reward_adj = float(self.hp.feedback.liquidation_penalty)
+
         trade_success, trade_amount, action_type = self.broker_module.execute(
             action_idx=action_idx,
             current_price=current_state['Close'],
             current_step=self.current_step,
             leverage=leverage,
         )
+
+        # 本 step 發生強平時，覆寫 action_type 標記（predict_action 仍保留 RL 原本預測）
+        if liquidation_triggered:
+            action_type = LIQUIDATION_ACTION_TYPE
 
         acc = self.broker_module.account_state(current_state['Close'])
         current_position = acc['position']
@@ -180,11 +208,19 @@ class SingleTargetEnv(BaseTradingEnv):
             if action_idx == self.hold and current_position == 0.0:
                 reward, expert_rewards = 0.0, {}
 
-        episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
+        # Isolated 模式下不以 is_bankrupt 結束 episode；強平已處理該倉，cash 仍保留
+        if margin_mode == "isolated":
+            episode_terminated = False
+        else:
+            episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
+
         if episode_terminated:
             pv = acc['portfolio_value']
             proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
             reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+
+        # Isolated 強平的 reward 懲罰（episode 不終止）
+        reward += liq_reward_adj
 
         if abs(reward) < 1e-10:
             reward = 0.0
@@ -209,6 +245,8 @@ class SingleTargetEnv(BaseTradingEnv):
             "current_price": current_state['Close'],
             "total_pnl": acc['total_pnl'],
             "total_assets": total_assets,
+            "liquidation_triggered": liquidation_triggered,
+            "funding_fee": funding_fee,
         }
         self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
 

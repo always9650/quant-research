@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass
 class PositionState:
-    """純狀態容器：持倉量、加權均價、已實現損益。"""
+    """純狀態容器：持倉量、加權均價、已實現損益、isolated margin。"""
     current_position: float = 0.0
     realized_pnl: float = 0.0
 
@@ -19,6 +19,10 @@ class PositionState:
     _total_short_revenue: float = 0.0
     _average_short_price: float = 0.0
 
+    # Isolated margin（顯式追蹤目前鎖在 position 內的保證金）
+    # 等於進場時 cost / leverage 的累加；平倉時按比例釋放。
+    _current_isolated_margin: float = 0.0
+
     def reset(self):
         self.current_position = 0.0
         self.realized_pnl = 0.0
@@ -28,12 +32,14 @@ class PositionState:
         self._total_short_amount = 0.0
         self._total_short_revenue = 0.0
         self._average_short_price = 0.0
+        self._current_isolated_margin = 0.0
 
     # ── 多頭均價 ──
 
-    def record_buy(self, amount: float, cost: float):
+    def record_buy(self, amount: float, cost: float, margin: float = 0.0):
         self._total_buy_amount += amount
         self._total_buy_cost += cost
+        self._current_isolated_margin += margin
         self._average_buy_price = (
             self._total_buy_cost / self._total_buy_amount
             if self._total_buy_amount > 0 else 0.0
@@ -41,22 +47,29 @@ class PositionState:
 
     def unwind_buy(self, amount: float):
         cost_removed = self._average_buy_price * amount
+        proportion = (
+            amount / self._total_buy_amount if self._total_buy_amount > 0 else 0.0
+        )
+        margin_released = self._current_isolated_margin * proportion
         self._total_buy_amount -= amount
         self._total_buy_cost -= cost_removed
+        self._current_isolated_margin -= margin_released
         if self._total_buy_amount < 1e-9:
             self._total_buy_amount = 0.0
             self._total_buy_cost = 0.0
+            self._current_isolated_margin = 0.0
         self._average_buy_price = (
             self._total_buy_cost / self._total_buy_amount
             if self._total_buy_amount > 0 else 0.0
         )
-        return cost_removed
+        return cost_removed, margin_released
 
     # ── 空頭均價 ──
 
-    def record_short(self, amount: float, revenue: float):
+    def record_short(self, amount: float, revenue: float, margin: float = 0.0):
         self._total_short_amount += amount
         self._total_short_revenue += revenue
+        self._current_isolated_margin += margin
         self._average_short_price = (
             self._total_short_revenue / self._total_short_amount
             if self._total_short_amount > 0 else 0.0
@@ -64,16 +77,22 @@ class PositionState:
 
     def unwind_short(self, amount: float):
         revenue_removed = self._average_short_price * amount
+        proportion = (
+            amount / self._total_short_amount if self._total_short_amount > 0 else 0.0
+        )
+        margin_released = self._current_isolated_margin * proportion
         self._total_short_amount -= amount
         self._total_short_revenue -= revenue_removed
+        self._current_isolated_margin -= margin_released
         if self._total_short_amount < 1e-9:
             self._total_short_amount = 0.0
             self._total_short_revenue = 0.0
+            self._current_isolated_margin = 0.0
         self._average_short_price = (
             self._total_short_revenue / self._total_short_amount
             if self._total_short_amount > 0 else 0.0
         )
-        return revenue_removed
+        return revenue_removed, margin_released
 
     # ── 公開均價存取 ──
 
@@ -84,6 +103,10 @@ class PositionState:
     @property
     def average_short_price(self) -> float:
         return self._average_short_price
+
+    @property
+    def current_isolated_margin(self) -> float:
+        return self._current_isolated_margin
 
     def add_realized_pnl(self, pnl: float):
         self.realized_pnl += pnl
@@ -133,7 +156,7 @@ class AccountManager:
         fee = total_cost * self.trading_cost_rate
         self.cash -= margin + fee
         self._pos.current_position += amount
-        self._pos.record_buy(amount, total_cost)
+        self._pos.record_buy(amount, total_cost, margin)
         self._pos.add_realized_pnl(-fee)
         return True
 
@@ -142,13 +165,12 @@ class AccountManager:
         if amount <= 0 or price <= 0:
             return False
         cost_of_assets = self._pos.average_buy_price * amount
-        initial_margin = cost_of_assets / self.leverage
         revenue = amount * price
         pnl = revenue - cost_of_assets
         fee = revenue * self.trading_cost_rate
-        self.cash += initial_margin + pnl - fee
+        _, margin_released = self._pos.unwind_buy(amount)
+        self.cash += margin_released + pnl - fee
         self._pos.current_position -= amount
-        self._pos.unwind_buy(amount)
         self._pos.add_realized_pnl(pnl - fee)
         return True
 
@@ -161,7 +183,7 @@ class AccountManager:
         fee = total_revenue * self.trading_cost_rate
         self.cash -= margin_required + fee
         self._pos.current_position -= amount
-        self._pos.record_short(amount, total_revenue)
+        self._pos.record_short(amount, total_revenue, margin_required)
         self._pos.add_realized_pnl(-fee)
         return True
 
@@ -170,12 +192,18 @@ class AccountManager:
         if amount <= 0 or price <= 0:
             return False
         original_revenue = self._pos.average_short_price * amount
-        initial_margin = original_revenue / self.leverage
         cover_cost = amount * price
         pnl = original_revenue - cover_cost
         fee = cover_cost * self.trading_cost_rate
-        self.cash += initial_margin + pnl - fee
+        _, margin_released = self._pos.unwind_short(amount)
+        self.cash += margin_released + pnl - fee
         self._pos.current_position += amount
-        self._pos.unwind_short(amount)
         self._pos.add_realized_pnl(pnl - fee)
         return True
+
+    def charge_funding_fee(self, fee: float):
+        """扣 funding rate 費用（不影響 position；扣 cash + 記 realized_pnl）。"""
+        if fee <= 0:
+            return
+        self.cash -= fee
+        self._pos.add_realized_pnl(-fee)

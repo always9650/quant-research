@@ -40,3 +40,5 @@ trade:
   allow_day_trading: false         # 波段策略：Rule A 不觸發；Rule C 跨日後觸發
   settlement_times: ["13:30"]      # 收盤時間點（非空） → 啟用 Rule C 跨日強制平倉
   funding_rate_window_minutes: 30  # Rule A 視窗（本設定不觸發 Rule A，預留）
+  margin_mode: cross               # 台股現貨：沿用 bankruptcy 終止行為
+  enable_funding_rate: false       # 台股無 funding fee
