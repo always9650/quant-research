@@ -191,9 +191,9 @@ class SingleTargetEnv(BaseTradingEnv):
 
         new_obs = self._get_observation().copy()
 
-        self.current_step += 1
+        next_step = self.current_step + 1
         terminated = episode_terminated
-        truncated = self.current_step >= len(self.current_data)
+        truncated = next_step >= len(self.current_data)
         self.done = terminated or truncated
 
         step_data = {
@@ -211,6 +211,8 @@ class SingleTargetEnv(BaseTradingEnv):
             "total_assets": total_assets,
         }
         self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+
+        self.current_step = next_step
 
         info = {**step_data, "expert_rewards": expert_rewards}
         if self.mode == 'evaluate':

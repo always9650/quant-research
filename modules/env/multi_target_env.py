@@ -131,7 +131,6 @@ class MultiTargetEnv(BaseTradingEnv):
 
         self.prev_symbol = current_symbol
         obs = self._get_multi_observation()
-        self.current_step += 1
 
         multi_acc = self.broker_module.account_state(current_price)
         portfolio_value = multi_acc['portfolio_value']
@@ -154,8 +153,9 @@ class MultiTargetEnv(BaseTradingEnv):
             proportional_loss = (portfolio_value - self.account.initial_cash) / self.account.initial_cash
             reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
 
+        next_step = self.current_step + 1
         terminated = episode_terminated
-        truncated = self.current_step >= self._npy_array.shape[1]
+        truncated = next_step >= self._npy_array.shape[1]
         self.done = terminated or truncated
 
         step_data = {
@@ -171,6 +171,8 @@ class MultiTargetEnv(BaseTradingEnv):
             "current_price": current_price,
         }
         self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+
+        self.current_step = next_step
 
         info = {
             "current_step": self.current_step,
