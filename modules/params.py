@@ -346,8 +346,11 @@ class FeedbackConfig:
         default=60,
         metadata={"說明": "利潤因子波動率窗口。"})
     enable_log_expert_rewards: bool = field(
-        default=False,
-        metadata={"說明": "是否記錄詳細獎勵。"})
+        default=True,
+        metadata={"說明": "是否記錄 expert_rewards 分量至 TensorBoard（scalar + histogram）。"})
+    save_expert_rewards_csv: bool = field(
+        default=True,
+        metadata={"說明": "evaluate 模式下，是否將 expert_rewards 分量欄位寫入 trade_log CSV。"})
     bankruptcy_penalty: float = field(
         default=-10.0,
         metadata={"說明": "episode 因破產終止時的一次性懲罰，疊加在最後一步的 reward 上。"})

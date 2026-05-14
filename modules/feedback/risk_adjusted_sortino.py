@@ -45,6 +45,8 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
     def __init__(self, hyperparameters: Hyperparameters):
         super().__init__(hyperparameters)
         self._hold_un_norman: float = 0.0
+        self._lock_in_hit_count: int = 0
+        self._complete_trade_count: int = 0
 
     def _load_weights(self, hp: Hyperparameters) -> None:
         self.w1 = getattr(hp, 'risk_sortino_weight', 1.0)
@@ -58,6 +60,8 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
     def reset(self):
         super().reset()
         self._hold_un_norman = 0.0
+        self._lock_in_hit_count = 0
+        self._complete_trade_count = 0
 
     def _metric(self, returns: List[float]) -> float:
         if len(returns) < self._min_periods:
@@ -111,8 +115,10 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                 else:
                     realized = raw_return
                 ret_reward = float(np.tanh(realized / self._risk_return_scale))
+                self._complete_trade_count += 1
                 if realized > 0:
                     ret_reward += self._lock_in_bonus
+                    self._lock_in_hit_count += 1
                 self._entry_pv = None
                 self._hold_un_norman = 0.0
             else:
@@ -139,6 +145,8 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         detail = {
             'risk_return': float(self.w1 * ret_reward),
             'risk_drawdown': float(self.w2 * drawdown_reward),
+            'lock_in_hit_count': float(self._lock_in_hit_count),
+            'complete_trade_count': float(self._complete_trade_count),
         }
 
         if self._w_daily != 0.0 or self._w_weekly != 0.0 or self._w_monthly != 0.0:
