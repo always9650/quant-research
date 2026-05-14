@@ -165,6 +165,21 @@ class TradeConfig:
     funding_rate_window_minutes: int = field(
         default=15,
         metadata={"說明": "距離資金費率結算時間多少分鐘內視為接近結算，預設 15 分鐘。"})
+    margin_mode: Literal["cross", "isolated"] = field(
+        default="isolated",
+        metadata={"說明": "保證金模式。isolated=逐倉（強平該倉，cash 保留，episode 續行）；"
+                  "cross=全倉（沿用 is_bankrupt → episode terminate 舊行為）。"})
+    enable_intra_bar_liquidation: bool = field(
+        default=True,
+        metadata={"說明": "isolated 模式下，是否用 bar low/high 即時判定強平（True 仿 Binance mark price）。"
+                  "False = 僅以 step 收盤價判定。"})
+    funding_rate: float = field(
+        default=0.0001,
+        metadata={"說明": "永續合約 funding rate。每命中 settlement_times 時點，"
+                  "扣 abs(position)*price*funding_rate 至 realized_pnl。"})
+    enable_funding_rate: bool = field(
+        default=True,
+        metadata={"說明": "是否啟用 funding rate 扣費（非永續合約如台股應設 False）。"})
     num_action_space: int = field(
         default=3,
         metadata={"說明": "動作空間數量（2 或 3）。"})
@@ -176,6 +191,10 @@ class TradeConfig:
             raise ValueError("position_ratio 必須在 0.0 到 1.0 之間。")
         if not (1 <= self.funding_rate_window_minutes <= 120):
             raise ValueError("funding_rate_window_minutes 必須在 1 到 120 分鐘之間。")
+        if self.margin_mode not in ("cross", "isolated"):
+            raise ValueError("margin_mode 必須為 'cross' 或 'isolated'。")
+        if self.funding_rate < 0:
+            raise ValueError("funding_rate 不可為負。")
         if self.settlement_times:
             for time_str in self.settlement_times:
                 try:
@@ -332,6 +351,10 @@ class FeedbackConfig:
     bankruptcy_penalty: float = field(
         default=-10.0,
         metadata={"說明": "episode 因破產終止時的一次性懲罰，疊加在最後一步的 reward 上。"})
+    liquidation_penalty: float = field(
+        default=-2.0,
+        metadata={"說明": "isolated 模式下單次強平的 reward 懲罰（episode 不終止，較 bankruptcy 輕）。"
+                  "建議探索範圍 [-5.0, -0.5]。"})
     drawdown_penalty_weight: float = field(
         default=0.1,
         metadata={"說明": "每 step 的最大回撤連續懲罰係數。0.0 = 不啟用。"

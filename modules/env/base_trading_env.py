@@ -20,7 +20,11 @@ _LOG_KEYS = (
     "step", "Date", "predict_action", "reward",
     "action_type", "trade_success", "trade_amount",
     "current_cash", "current_position", "current_price",
+    "liquidation_triggered", "funding_fee",
 )
+
+# action_type 值：0/1/2 由子類別 buy/sell/hold 設定；3 為強平事件標記
+LIQUIDATION_ACTION_TYPE = 3
 
 
 # ══════════════════════════════════════════════════════════════════════════════

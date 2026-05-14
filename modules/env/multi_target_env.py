@@ -169,6 +169,9 @@ class MultiTargetEnv(BaseTradingEnv):
             "current_cash": multi_acc['cash'],
             "current_position": multi_acc['position'],
             "current_price": current_price,
+            # Multi env 暫不支援 isolated 強平 / funding fee
+            "liquidation_triggered": False,
+            "funding_fee": 0.0,
         }
         self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
 

@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from typing import Tuple, Union
+from typing import Tuple, Union, Optional
 
 from modules.account import AccountManager
 from modules.trading_rules import TradingRules
@@ -104,6 +104,93 @@ class Broker:
             "is_bankrupt": bankrupt,
             "is_unable_to_trade": self._last_open_rejected,
         }
+
+    # ── Isolated margin liquidation ───────────────────────────────────────────
+
+    def _isolated_liq_price(self) -> Optional[float]:
+        """Isolated 模式下的強平價（Binance maintenance margin 公式）。
+
+        多倉：P_liq = avg * (1 - 1/L) / (1 - MMR)
+        空倉：P_liq = avg * (1 + 1/L) / (1 + MMR)
+        """
+        pos = self.account._pos
+        L = self.account.leverage
+        mmr = self.account.margin_ratio
+        if L <= 0 or mmr >= 1.0:
+            return None
+        if pos.current_position > 0 and pos._average_buy_price > 0:
+            return pos._average_buy_price * (1.0 - 1.0 / L) / (1.0 - mmr)
+        if pos.current_position < 0 and pos._average_short_price > 0:
+            return pos._average_short_price * (1.0 + 1.0 / L) / (1.0 + mmr)
+        return None
+
+    def check_intra_bar_liquidation(
+        self, bar_low: float, bar_high: float,
+    ) -> Optional[float]:
+        """若 bar 內 wick 穿透強平價，回傳 liq_price；否則 None。"""
+        if self.account.position == 0:
+            return None
+        liq = self._isolated_liq_price()
+        if liq is None:
+            return None
+        if self.account.position > 0 and bar_low <= liq:
+            return liq
+        if self.account.position < 0 and bar_high >= liq:
+            return liq
+        return None
+
+    def force_liquidate(self, liq_price: float) -> dict:
+        """以 liq_price 強平該倉；episode 不終止。返回事件資訊。"""
+        is_long = self.account.position > 0
+        pos_before = self.account.position
+        success, amount, _ = self._close(is_long, liq_price)
+        self._entry_datetime = None
+        if self.verbose and success:
+            print(f"[{self._get_current_datetime()}] LIQUIDATED @ {liq_price:.4f}，"
+                  f"position={pos_before:.4f} → 0")
+        return {
+            "liquidated": bool(success),
+            "liq_price": liq_price,
+            "position_before": pos_before,
+            "amount": amount,
+        }
+
+    # ── Funding rate ──────────────────────────────────────────────────────────
+
+    def apply_funding_fee(self, current_dt, price: float) -> float:
+        """若當前 bar 命中 settlement_times 且持有部位，扣 funding fee。
+
+        fee = abs(position) * price * funding_rate；多空雙向皆付（保守模擬）。
+        返回實扣金額（0.0 = 未扣）。
+        """
+        hp = self.hyperparameters
+        if not getattr(hp.trade, 'enable_funding_rate', False):
+            return 0.0
+        if self.account.position == 0 or price <= 0:
+            return 0.0
+        if not self._is_settlement_bar(current_dt):
+            return 0.0
+        rate = float(hp.trade.funding_rate)
+        if rate <= 0:
+            return 0.0
+        fee = abs(self.account.position) * float(price) * rate
+        self.account.charge_funding_fee(fee)
+        if self.verbose:
+            print(f"[{current_dt}] funding fee 扣 {fee:.4f}（rate={rate}）")
+        return fee
+
+    def _is_settlement_bar(self, current_dt) -> bool:
+        """current_dt 的 HH:MM 是否精確命中 settlement_times（不是 window）。"""
+        if current_dt is None or not hasattr(current_dt, 'time'):
+            return False
+        settlement_times = self.hyperparameters.trade.settlement_times
+        if not settlement_times:
+            return False
+        try:
+            cur_hm = current_dt.time().strftime("%H:%M")
+        except Exception:
+            return False
+        return cur_hm in settlement_times
 
     # ── 工具 ──────────────────────────────────────────────────────────────────
 

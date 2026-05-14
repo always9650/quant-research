@@ -40,3 +40,5 @@ trade:
   allow_day_trading: true          # 當沖策略：Rule A 接近收盤視窗觸發
   settlement_times: ["13:30"]      # 收盤時間點（非空） → 啟用 Rule A
   funding_rate_window_minutes: 15  # 收盤前 15 分鐘緩衝視窗
+  margin_mode: cross               # 台股現貨：沿用 bankruptcy 終止行為
+  enable_funding_rate: false       # 台股無 funding fee

@@ -54,3 +54,5 @@ trade:
   allow_day_trading: false         # 長線策略：Rule A/C 皆不觸發
   settlement_times: []             # 空陣列 → 無規則觸發；覆寫 crypto 預設
   funding_rate_window_minutes: 30  # 預留（本設定不觸發任何規則）
+  margin_mode: cross               # 台股現貨：沿用 bankruptcy 終止行為（非永續合約）
+  enable_funding_rate: false       # 台股無 funding fee
