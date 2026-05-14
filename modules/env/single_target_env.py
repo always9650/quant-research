@@ -208,18 +208,18 @@ class SingleTargetEnv(BaseTradingEnv):
             if action_idx == self.hold and current_position == 0.0:
                 reward, expert_rewards = 0.0, {}
 
-        # Isolated 模式下不以 is_bankrupt 結束 episode；強平已處理該倉，cash 仍保留
-        if margin_mode == "isolated":
-            episode_terminated = False
-        else:
-            episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
+        # 兩種模式皆檢查 is_bankrupt — 作為預算底線（budget floor）：
+        # 累積虧損超過 bankruptcy_threshold 即提前結束 episode，避免無止盡學習錯誤策略。
+        # 分工：liquidation = Binance 交易規定（per-event reward 懲罰，本身不終止 episode）
+        #       is_bankrupt = 預算護欄（PV 跌破閾值才終止）。兩者可同步觸發。
+        episode_terminated = acc['is_bankrupt'] or acc['is_unable_to_trade']
 
         if episode_terminated:
             pv = acc['portfolio_value']
             proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
             reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
 
-        # Isolated 強平的 reward 懲罰（episode 不終止）
+        # Isolated 強平的 reward 懲罰（強平本身不終止 episode；若同步觸發 is_bankrupt 則疊加）
         reward += liq_reward_adj
 
         if abs(reward) < 1e-10:
