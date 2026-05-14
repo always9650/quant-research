@@ -294,6 +294,10 @@ class BaseTradingEnv(gym.Env):
 
     def save_result(self):
         trade_df = pd.DataFrame(self.trade_log)
+        # expert_rewards 分量欄位於空 dict 步驟缺值 → 補 0.0（與 reward 語意一致）
+        extra_cols = [c for c in trade_df.columns if c not in _LOG_KEYS]
+        if extra_cols:
+            trade_df[extra_cols] = trade_df[extra_cols].fillna(0.0)
         start = self.slide_window
         end = start + len(self.portfolio_value_history)
         portfolio_df = pd.DataFrame({

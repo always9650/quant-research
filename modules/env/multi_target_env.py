@@ -173,7 +173,10 @@ class MultiTargetEnv(BaseTradingEnv):
             "liquidation_triggered": False,
             "funding_fee": 0.0,
         }
-        self.trade_log.append({k: step_data[k] for k in _LOG_KEYS})
+        log_row = {k: step_data[k] for k in _LOG_KEYS}
+        if getattr(self.hp.feedback, 'save_expert_rewards_csv', False) and expert_rewards:
+            log_row.update(expert_rewards)
+        self.trade_log.append(log_row)
 
         self.current_step = next_step
 

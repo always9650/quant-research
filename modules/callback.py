@@ -29,6 +29,7 @@ class EvalContext:
     best_metric: float = float('-inf')
     early_stop_timesteps: float = float('inf')
     aggregated_metrics: Dict[str, Dict[str, List[float]]] = field(default_factory=dict)
+    expert_rewards: Dict[str, Dict[str, List[float]]] = field(default_factory=dict)
 
 class PerformanceMetricCollector(BaseCallback):
     """
@@ -194,6 +195,17 @@ class MaskableEvalCallback(EventCallback):
             self.locals[f'aggregated_metrics_{tag}'] = aggregated
             self.locals[f'symbol_names_{tag}'] = symbol_names
 
+            # expert_rewards 跨 episode 合併（key → 全 step list）
+            if self.enable_log_expert_rewards:
+                merged_er: Dict[str, List[float]] = {}
+                for res in all_results:
+                    for key, vals in res.get("expert_rewards", {}).items():
+                        merged_er.setdefault(key, []).extend(vals)
+                if merged_er:
+                    if self.eval_ctx is not None:
+                        self.eval_ctx.expert_rewards[tag] = merged_er
+                    self.locals[f'expert_rewards_{tag}'] = merged_er
+
 class LogResultsCallback(BaseCallback):
     """
     A callback to log the evaluation results to TensorBoard.
@@ -244,8 +256,50 @@ class LogResultsCallback(BaseCallback):
                         self.eval_ctx.latest_metric = latest
                     self.locals['latest_eval_metric'] = latest
 
+                self._log_expert_rewards(tag)
+
             self.logger.dump(self.num_timesteps)
         return True
+
+    def _log_expert_rewards(self, tag: str) -> None:
+        """寫 expert_rewards 分量 scalar（mean/nonzero_mean/nonzero_ratio/max/final）+ histogram。"""
+        if not getattr(self.hp, 'enable_log_expert_rewards', False):
+            return
+        er = (
+            self.eval_ctx.expert_rewards.get(tag)
+            if self.eval_ctx is not None
+            else self.locals.get(f'expert_rewards_{tag}')
+        )
+        if not er:
+            return
+
+        # 取得 SB3 TB writer 供 histogram 寫入（scalar 走 self.logger）
+        tb_writer = None
+        for fmt in self.logger.output_formats:
+            if isinstance(fmt, TensorBoardOutputFormat):
+                tb_writer = fmt.writer
+                break
+
+        for key, values in er.items():
+            if not values:
+                continue
+            arr = np.asarray(values, dtype=np.float32)
+            is_counter = key.endswith('_count')
+            if is_counter:
+                # 累積計數器：取最終值（episode 末端 = max）
+                self.logger.record(f"{tag}/feedback/{key}_final", float(arr.max()))
+            else:
+                nonzero = arr[arr != 0.0]
+                nz_ratio = float(len(nonzero)) / float(len(arr))
+                nz_mean = float(nonzero.mean()) if len(nonzero) > 0 else 0.0
+                self.logger.record(f"{tag}/feedback/{key}_mean", float(arr.mean()))
+                self.logger.record(f"{tag}/feedback/{key}_nonzero_mean", nz_mean)
+                self.logger.record(f"{tag}/feedback/{key}_nonzero_ratio", nz_ratio)
+                self.logger.record(f"{tag}/feedback/{key}_max", float(arr.max()))
+                if tb_writer is not None and len(nonzero) > 0:
+                    tb_writer.add_histogram(
+                        f"{tag}/feedback/{key}_hist", nonzero, self.num_timesteps
+                    )
 
 
 class SaveBestModelCallback(BaseCallback):
