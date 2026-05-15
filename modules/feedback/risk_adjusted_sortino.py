@@ -2,18 +2,21 @@
 
 Sortino Ratio 版的風險調整 reward shaping。
 
-與 RiskAdjustedFeedback 結構對稱：
-  - 共用 _BaseRiskAdjusted 90% 邏輯（period boundary、tanh return、drawdown）
-  - 僅 _metric() 改為 mean / downside_std
-  - 權重欄位讀取 hp.risk_*_sortino_weight 系列（與 sharpe 系列獨立）
-  - 額外：hold-streak EMA reward（一階線性記憶，r1=hp.risk_hold_decay）
+繼承 _BaseRiskAdjusted 並僅 override 差異點：
+  - _metric()            → mean / downside_std（取代 Sharpe 的 mean / std）
+  - _load_weights()      → 讀取 hp.risk_*_sortino_weight 系列（與 sharpe 系列獨立）
+  - _compute_ret_reward()→ 注入 hold-streak EMA + lock-in bonus（見下）
+  - _extra_detail()      → 額外輸出 lock_in / complete_trade 計數器
+
+portfolio history、period boundary、drawdown、reward/detail 組裝等 90% 共用
+邏輯全部沿用 base.calculate_reward()，本檔不再重寫該方法。
 
 設計動機：
   Sharpe 用整體 std 懲罰所有波動，包含上行；Sortino 僅對下行波動敏感，
   在策略已有 stop-loss / drawdown_penalty 機制時能更精準地獎勵「穩健獲利」。
 
-hold-streak EMA：
-  原本 ret_reward = tanh((PV[t]-PV[t-1])/PV[t-1]/scale) 只看相鄰兩步，
+hold-streak EMA（_compute_ret_reward override）：
+  base 的 ret_reward = tanh((PV[t]-PV[t-1])/PV[t-1]/scale) 只看相鄰兩步，
   hold vs sell 在 mark-to-market 下 reward 幾乎相同，policy 無法分辨鎖利與續抱。
   改為對「持倉中且非開倉、非平倉」的 step：
     un_norman(t) = r1·un_norman(t-1) + (1-r1)·per_step_return_norm(t)
@@ -77,27 +80,11 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
             return 0.0
         return mean / downside_std
 
-    def calculate_reward(
-        self,
-        current_state,
-        action: int,
-        account_info: Dict[str, Any],
-        previous_state=None,
-        previous_previous_state=None,
-    ) -> tuple:
-        portfolio_history = list(account_info.get('portfolio_history', []))
-        current_value = account_info.get('cash', 0.0) + account_info.get('total_pnl', 0.0)
+    def _compute_ret_reward(self, prev_pv: float, curr_pv: float, account_info: Dict[str, Any]) -> float:
+        """Sortino 版 ret_reward：gate path 加 lock-in bonus，非 gate path 用 hold-streak EMA。
 
-        if portfolio_history:
-            self._portfolio_history = portfolio_history
-        elif current_value > 0:
-            self._portfolio_history.append(current_value)
-
-        if len(self._portfolio_history) < 2:
-            return 0.0, {'risk_return': 0.0, 'risk_drawdown': 0.0}
-
-        prev_pv = self._portfolio_history[-2]
-        curr_pv = self._portfolio_history[-1]
+        負責設定與清空 self._entry_pv（供 base 的 drawdown_reward 讀取）。
+        """
         raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
         per_step_return_norm = raw_return / self._risk_return_scale
 
@@ -133,28 +120,10 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                 # 進場（0→≠0）/ 平倉（≠0→0）/ 無倉 hold（0→0）皆走 per-step path
                 self._hold_un_norman = 0.0
                 ret_reward = float(np.tanh(per_step_return_norm))
+        return ret_reward
 
-        # tanh-normalized unrealized PnL（持倉期間每步累積；僅 gate_on_close 路徑會設 _entry_pv）
-        if self._entry_pv is not None and self._entry_pv > 0:
-            raw_unrealized = (curr_pv - self._entry_pv) / self._entry_pv
-            drawdown_reward = float(np.tanh(raw_unrealized / self._risk_return_scale))
-        else:
-            drawdown_reward = 0.0
-
-        reward = self.w1 * ret_reward + self.w2 * drawdown_reward
-        detail = {
-            'risk_return': float(self.w1 * ret_reward),
-            'risk_drawdown': float(self.w2 * drawdown_reward),
+    def _extra_detail(self) -> Dict[str, float]:
+        return {
             'lock_in_hit_count': float(self._lock_in_hit_count),
             'complete_trade_count': float(self._complete_trade_count),
         }
-
-        if self._w_daily != 0.0 or self._w_weekly != 0.0 or self._w_monthly != 0.0:
-            current_dt = account_info.get('current_dt')
-            extra, extra_detail = self._handle_period_boundary(curr_pv, current_dt)
-            if prev_pv != 0:
-                self._step_returns_today.append((curr_pv - prev_pv) / prev_pv)
-            reward += extra
-            detail.update(extra_detail)
-
-        return float(reward), detail

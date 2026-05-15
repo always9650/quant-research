@@ -59,6 +59,41 @@ class _BaseRiskAdjusted(ExpertFeedbackBase):
         """設定 self.w1 / self._w_daily / self._w_weekly / self._w_monthly / self._min_periods。"""
         raise NotImplementedError
 
+    # ── 子類可 override 的 hook ────────────────────────────────────────────────
+
+    def _compute_ret_reward(self, prev_pv: float, curr_pv: float, account_info: Dict[str, Any]) -> float:
+        """計算 per-step / per-trade 的 return reward。
+
+        預設實作：gate_on_close 時於平倉計 realized return，否則計每步 return。
+        負責設定與清空 self._entry_pv（供後續 drawdown_reward 讀取）。
+        子類可 override 以注入額外記憶（如 hold-streak EMA、lock-in bonus）。
+        """
+        if self._gate_on_close:
+            prev_position = account_info.get('previous_position', 0.0)
+            curr_position = account_info.get('current_position', 0.0)
+            is_complete_trade = account_info.get('is_complete_trade', False)
+
+            if prev_position == 0 and curr_position != 0:
+                self._entry_pv = curr_pv
+
+            if is_complete_trade:
+                if self._entry_pv is not None and self._entry_pv != 0:
+                    raw_return = (curr_pv - self._entry_pv) / self._entry_pv
+                else:
+                    raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+                ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
+                self._entry_pv = None
+            else:
+                ret_reward = 0.0
+        else:
+            raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
+            ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
+        return ret_reward
+
+    def _extra_detail(self) -> Dict[str, float]:
+        """子類可 override 以加入額外的 detail key（如計數器）。預設無。"""
+        return {}
+
     # ── 共用邏輯 ───────────────────────────────────────────────────────────────
 
     def reset(self):
@@ -151,26 +186,7 @@ class _BaseRiskAdjusted(ExpertFeedbackBase):
         prev_pv = self._portfolio_history[-2]
         curr_pv = self._portfolio_history[-1]
 
-        if self._gate_on_close:
-            prev_position = account_info.get('previous_position', 0.0)
-            curr_position = account_info.get('current_position', 0.0)
-            is_complete_trade = account_info.get('is_complete_trade', False)
-
-            if prev_position == 0 and curr_position != 0:
-                self._entry_pv = curr_pv
-
-            if is_complete_trade:
-                if self._entry_pv is not None and self._entry_pv != 0:
-                    raw_return = (curr_pv - self._entry_pv) / self._entry_pv
-                else:
-                    raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
-                ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
-                self._entry_pv = None
-            else:
-                ret_reward = 0.0
-        else:
-            raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
-            ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
+        ret_reward = self._compute_ret_reward(prev_pv, curr_pv, account_info)
 
         # tanh-normalized unrealized PnL（持倉期間每步累積）
         if self._entry_pv is not None and self._entry_pv > 0:
@@ -184,6 +200,7 @@ class _BaseRiskAdjusted(ExpertFeedbackBase):
             'risk_return': float(self.w1 * ret_reward),
             'risk_drawdown': float(self.w2 * drawdown_reward),
         }
+        detail.update(self._extra_detail())
 
         # 週期性指標獎勵：先偵測邊界（用前一日資料計算），再累積本 step return
         if self._w_daily != 0.0 or self._w_weekly != 0.0 or self._w_monthly != 0.0:
