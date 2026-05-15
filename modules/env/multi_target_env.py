@@ -151,7 +151,9 @@ class MultiTargetEnv(BaseTradingEnv):
         episode_terminated = multi_acc['is_bankrupt'] or multi_acc['is_unable_to_trade']
         if episode_terminated:
             proportional_loss = (portfolio_value - self.account.initial_cash) / self.account.initial_cash
-            reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+            bankruptcy_penalty_value = self.hp.feedback.bankruptcy_penalty + proportional_loss
+            reward += bankruptcy_penalty_value
+            expert_rewards['bankruptcy_penalty'] = float(bankruptcy_penalty_value)
 
         next_step = self.current_step + 1
         terminated = episode_terminated

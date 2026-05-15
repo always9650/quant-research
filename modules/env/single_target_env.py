@@ -217,10 +217,14 @@ class SingleTargetEnv(BaseTradingEnv):
         if episode_terminated:
             pv = acc['portfolio_value']
             proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
-            reward += self.hp.feedback.bankruptcy_penalty + proportional_loss
+            bankruptcy_penalty_value = self.hp.feedback.bankruptcy_penalty + proportional_loss
+            reward += bankruptcy_penalty_value
+            expert_rewards['bankruptcy_penalty'] = float(bankruptcy_penalty_value)
 
         # Isolated 強平的 reward 懲罰（強平本身不終止 episode；若同步觸發 is_bankrupt 則疊加）
         reward += liq_reward_adj
+        if liquidation_triggered:
+            expert_rewards['liquidation_penalty'] = float(liq_reward_adj)
 
         if abs(reward) < 1e-10:
             reward = 0.0
