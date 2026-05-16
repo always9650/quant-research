@@ -7,7 +7,8 @@
 .vscode/
 
 # Claude Code
-.claude/
+.claude/*
+!.claude/settings.json
 memory/
 */*/*/__pycache__/
 */*/__pycache__/
