@@ -16,6 +16,10 @@ from modules.performance_metrics import METRIC_DISPLAY_NAMES
 from modules.recoder import RecorderOutputFormat
 
 
+# 這些 expert_rewards 分量的 scalar 對分析無幫助，不累積也不記錄（節省記憶體）
+SKIP_EXPERT_REWARD_KEYS = {'bankruptcy_penalty', 'liquidation_penalty'}
+
+
 # ── EvalContext ───────────────────────────────────────────────────────────────
 
 @dataclass
@@ -55,6 +59,8 @@ class PerformanceMetricCollector(BaseCallback):
         if self.log_expert_rewards:
             current_expert_rewards = info.get("expert_rewards", {})
             for key, val in current_expert_rewards.items():
+                if key in SKIP_EXPERT_REWARD_KEYS:
+                    continue
                 if key not in self.accumulated_expert_rewards:
                     self.accumulated_expert_rewards[key] = []
                 self.accumulated_expert_rewards[key].append(val)
@@ -281,7 +287,7 @@ class LogResultsCallback(BaseCallback):
                 break
 
         for key, values in er.items():
-            if not values:
+            if not values or key in SKIP_EXPERT_REWARD_KEYS:
                 continue
             arr = np.asarray(values, dtype=np.float32)
             is_counter = key.endswith('_count')
