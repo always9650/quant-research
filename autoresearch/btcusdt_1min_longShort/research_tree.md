@@ -150,6 +150,37 @@ Phase 2b — 三參數內解訓練停滯（用戶 2026-05-15 指示；2M+ timest
    → 詳見 summary.md「Phase 2 結案」段
 ```
 
+═══════════════════════════════════════════════════════════════════════════
+Phase 3 — Dense Reward 驗證（用戶 2026-05-18 指示）
+═══════════════════════════════════════════════════════════════════════════
+
+> 新假設：L11/F-P2-4 的「reward 雙峰稀疏」結構根因，其實不需改碼即可解——
+> `enable_risk_reward_only_on_close` 本身就是參數（預設 false）。Phase 2 全程
+> 以 `=true`（return reward 僅平倉計算 ~1-6% step）跑，造成 critic 無 dense 訊號。
+> 改為 `=false` 後 return reward 每 step 計算 `tanh(per_step_return/scale)`，理論上
+> 為 dense。本 trial 先 1M 短訓驗證「only_on_close=false 是否真的非稀疏」。
+
+```
+[013 only_on_close=false dense-reward 驗證]                       △ Partial（驗證成功，揭露新瓶頸）
+ │  觸發：F-P2-4 指認 reward 雙峰稀疏（only_on_close=true）為訓練停滯結構根因
+ │  假設：only_on_close=false → return reward 每 step dense → critic 有可學訊號
+ │  Action：trial=013
+ │    enable_risk_reward_only_on_close=false（vs Phase 2 全程 true）
+ │    risk_return_scale=1.0 / risk_drawdown_weight=0.5 / risk_lock_in_bonus=0.5
+ │    （沿用 010-012 中段探索值）；bankruptcy_penalty=-2；total_timesteps=1M
+ │  程式碼確認（risk_adjusted.py:88-90）：_gate_on_close=false 走每-step 分支，
+ │    return reward 機制上 dense（非 sparse）
+ │  Outcome（1M，6 次 eval）：
+ │    ✅ risk_return_nonzero_ratio 0.999-1.000 → return reward 確認 dense（非稀疏）
+ │       對比 Phase 2 only_on_close=true 的 ~1-6% → 稀疏問題解除
+ │    ❌ risk_return_nonzero_mean ±0.0007 → dense 但量級極小、平均近零（訊號太弱）
+ │       scale=1.0 對 1 分K 微小 per-step return → tanh 輸出趨零（即 L09 弱訊號端）
+ │    ❌ eval CAGR mean -0.5~0 / Sharpe=0 → 1M 內無策略突破
+ │    ⚠ risk_drawdown_nonzero_ratio 全程 0.000，但 eval Max Drawdown 實際 0.83-0.96
+ │       → drawdown reward 分量疑似未正常觸發，待查
+ │  學到 → L12
+```
+
 說明圖示：
 - `✓` Validated / Keep
 - `✗` Abandoned
@@ -173,3 +204,4 @@ Phase 2b — 三參數內解訓練停滯（用戶 2026-05-15 指示；2M+ timest
 | L09       | tanh 有**雙向張力**：`risk_return_scale` 太小（0.05）→ tanh 飽和成 ±1 常數、無梯度（Phase 1）；太大（2.5）→ tanh 近線性但輸出趨零、reward~0.02 訊號太弱、critic 無從學（Phase 2 停滯）。dd_w↑ 無法救（010 dd_w=0.5 仍 drawdown_nonzero_mean=0.02）。須找中間 scale 讓 tanh 輸出有意義散佈於 (-1,1)。用戶原計畫 scale=0.05×leverage=2.5 overshot                                                                                                                 | 010      |
 | L10       | scale 兩端（2.5 輸出弱 / 0.5 又飽和 return_max=1.29）EV 皆負——單調掃 scale 無法打通訊號鏈。drawdown_nonzero_mean 無論 scale 皆 ±0.02（unrealized PnL 跨 hold-step 平均近零，是結構性而非 scale 問題）。暗示停滯根因可能不在 3 參數空間內                                                                                                                                                                                                                        | 011      |
 | L11       | **Phase 2b 結構性結論**：訓練停滯（critic EV 恆負、approx_kl 恆<0.01）在 {risk_return_scale, risk_drawdown_weight, risk_lock_in_bonus} 三參數空間內**無解**。根因：(1) reward 雙峰稀疏（return 僅 on-close ~1-6% step，dense drawdown 跨 hold 平均≈0）；(2) 42.5× 曝險下 episode 結局（liquidate/否）對 observable state 近隨機 → value function 不可學。任何 scalar 權重/scale 調整都無法讓 critic 學會。結構修正需改 reward 為每-step dense（Route B/C 改碼） | 012      |
+| L12       | **L11「需改碼才能 dense」結論修正**：`enable_risk_reward_only_on_close=false`（現成參數，非改碼）即可讓 return reward 每 step dense——Trial 013 實測 nonzero_ratio 0.999-1.000（vs only_on_close=true 的 ~1-6%）。但 dense 不等於有效訊號：scale=1.0 下 per-step return reward nonzero_mean 僅 ±0.0007，量級過小（1 分K per-step return 本就微小，tanh 輸出趨零）。瓶頸從「稀疏」轉為「dense 但訊號過弱」——需重新校準 scale 使 per-step tanh 輸出有意義散佈（與 L09 的飽和端相反方向）。另：only_on_close=false 下 risk_drawdown 分量觀測全 0（待查是否 bug） | 013      |

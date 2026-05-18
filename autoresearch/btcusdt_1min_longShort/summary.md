@@ -225,3 +225,52 @@ Trial 008 後訓練停滯：`explained_variance` 恆負、`approx_kl` 恆 <0.01�
 | L09 | tanh 雙向張力：scale 太小飽和成常數、太大輸出趨零 |
 | L10 | scale 兩端 EV 皆負；drawdown_nonzero_mean 恆±0.02（結構性）|
 | L11 | 訓練停滯在 3 參數空間內**無解**（9 trial 證據）；結構根因 = reward 雙峰稀疏 + 42.5× 曝險下結局近隨機；需改碼或降曝險 |
+
+---
+---
+
+# Phase 3 — Dense Reward 驗證（Trial 013，進行中）
+
+> 用戶 2026-05-18 指示。重新檢視 F-P2-4：L11 把「reward 雙峰稀疏」歸為需改碼的結構根因，
+> 但 `enable_risk_reward_only_on_close` 其實是現成參數（預設 false）。Phase 2 全程以
+> `=true` 跑（return reward 僅平倉計算 ~1-6% step）；改 `=false` 即可不改碼讓 return
+> reward 每 step dense 化。本 trial 先 1M 短訓驗證「only_on_close=false 是否真的非稀疏」。
+
+## Phase 3 Trial 概覽
+
+| Trial | Δ | timesteps | return_nonzero_ratio | Decision |
+|---|---|---|---:|---|
+| 013 | enable_risk_reward_only_on_close true→**false**；scale=1.0 / dd_w=0.5 / lock_in=0.5（沿用 010-012）；bp=-2 | 1M | **0.999–1.000** | Partial（驗證成功） |
+
+## 程式碼機制確認（risk_adjusted.py `_compute_ret_reward`）
+
+- `_gate_on_close=false`（本 trial）→ 走 `risk_adjusted.py:88-90`：**每 step** 計算
+  `tanh(per_step_return / scale)` → return reward 機制上 **dense（非 sparse）**。
+- `_gate_on_close=true`（Phase 2 全程）→ 走 `risk_adjusted.py:71-87`：僅 `is_complete_trade=True`
+  才給 return reward，其餘 step 為 0 → 即 L11 描述的稀疏狀況。drawdown 分量兩者皆每 step 計算。
+
+## 驗證結果（Trial 013，1M，6 次 eval）
+
+| 指標 | 值 | 判讀 |
+|---|---|---|
+| `risk_return_nonzero_ratio` | 0.999–1.000 | ✅ return reward **每 step dense（非稀疏）**，假設成立 |
+| `risk_return_nonzero_mean` | ±0.0007 | ❌ dense 但量級極小、平均近零（訊號太弱） |
+| `risk_return_max` | 0.06–0.24 | 偶有大值但被稀釋 |
+| `risk_drawdown_nonzero_ratio` | 0.000（全程） | ⚠ drawdown 分量未觸發，但 eval Max Drawdown 實際 0.83–0.96 → 待查 |
+| eval CAGR / Sharpe | mean -0.5~0 / 0 | 1M 內無策略突破 |
+
+對比 Phase 2 全程 `only_on_close=true`（return reward 僅 ~1-6% step 非零）：
+**only_on_close=false 確認解除 reward 稀疏問題**。
+
+### F-P3-1. L11「需改碼才能 dense」結論被修正
+
+L11 把「reward 雙峰稀疏」當成需 Route B/C 改碼的結構根因，但 `enable_risk_reward_only_on_close`
+是現成參數——`=false` 即不改碼讓 return reward dense（實測 nonzero_ratio≈1.0）。
+
+### F-P3-2. 瓶頸從「稀疏」轉為「dense 但訊號過弱」
+
+scale=1.0 下 1 分K 的微小 per-step return 經 `tanh(x/1.0)` 輸出趨零，
+nonzero_mean 僅 ±0.0007。dense ≠ 有效訊號。下一步需重新校準 `risk_return_scale`
+（往**小**的方向，與 L09 飽和端相反），使 per-step tanh 輸出有意義散佈於 (-1,1)。
+
+> 教訓 L12（見 research_tree.md 教訓索引）。
