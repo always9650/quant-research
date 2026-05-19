@@ -24,7 +24,7 @@ hold-streak EMA（_compute_ret_reward override）：
   進場時重置 un_norman=0；平倉時亦重置，sell-step 仍走原 per-step path 以保留鑑別度。
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
 
@@ -50,8 +50,6 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         self._hold_un_norman: float = 0.0
         self._lock_in_hit_count: int = 0
         self._complete_trade_count: int = 0
-        # T2：開倉步暫存 pre-fee 基準，次一步才提升為 _entry_pv（見 _compute_ret_reward）
-        self._pending_entry_pv: Optional[float] = None
 
     def _load_weights(self, hp: Hyperparameters) -> None:
         self.w1 = getattr(hp, 'risk_sortino_weight', 1.0)
@@ -67,7 +65,6 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         self._hold_un_norman = 0.0
         self._lock_in_hit_count = 0
         self._complete_trade_count = 0
-        self._pending_entry_pv = None
 
     def _metric(self, returns: List[float]) -> float:
         if len(returns) < self._min_periods:
@@ -87,15 +84,6 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         """Sortino 版 ret_reward：gate path 加 lock-in bonus，非 gate path 用 hold-streak EMA。
 
         負責設定與清空 self._entry_pv（供 base 的 drawdown_reward 讀取）。
-
-        T1（開倉步中性化）：開倉步 ret_reward 與 drawdown_reward 皆 0——開倉動作
-          本身無好壞，不該帶 reward；取代原 Mode B（only_on_close=false）的
-          tanh(-entry_fee/scale) ≈ -0.40 尖刺，避免其變成「Buy 是壞動作」的偏置。
-        T2（手續費歸因整筆交易）：開倉時將「開倉前 PV」(prev_pv, pre-fee) 暫存於
-          self._pending_entry_pv，於開倉「次一步」（首個持倉或平倉 step）才提升為
-          self._entry_pv。如此開倉步 _entry_pv 仍 None → drawdown=0（配合 T1）；
-          而持倉 drawdown 與平倉 realized 皆以 pre-fee 為基準 → 自動含 round-trip
-          雙邊手續費，agent 須靠價格賺回手續費才得正 reward。
         """
         raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
         per_step_return_norm = raw_return / self._risk_return_scale
@@ -103,21 +91,11 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
         prev_position = account_info.get('previous_position', 0.0)
         curr_position = account_info.get('current_position', 0.0)
         in_hold_streak = (prev_position != 0) and (curr_position != 0)
-        is_open = (prev_position == 0) and (curr_position != 0)
-        is_close = (prev_position != 0) and (curr_position == 0)
-
-        # T2：開倉次一步才把 pre-fee 基準提升為 _entry_pv（使開倉步 drawdown=0）
-        if self._pending_entry_pv is not None and not is_open:
-            self._entry_pv = self._pending_entry_pv
-            self._pending_entry_pv = None
-
-        # T2：開倉時暫存「開倉前 PV」(pre-fee)；_entry_pv 維持 None → 開倉步 drawdown=0
-        if is_open:
-            self._entry_pv = None
-            self._pending_entry_pv = prev_pv
 
         if self._gate_on_close:
             is_complete_trade = account_info.get('is_complete_trade', False)
+            if prev_position == 0 and curr_position != 0:
+                self._entry_pv = curr_pv
             if is_complete_trade:
                 if self._entry_pv is not None and self._entry_pv != 0:
                     realized = (curr_pv - self._entry_pv) / self._entry_pv
@@ -129,10 +107,8 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                     ret_reward += self._lock_in_bonus
                     self._lock_in_hit_count += 1
                 self._entry_pv = None
-                self._pending_entry_pv = None
                 self._hold_un_norman = 0.0
             else:
-                # 開倉 / 持倉中 / 無倉 hold 皆不計 ret（保持 gate 稀疏語意）
                 ret_reward = 0.0
         else:
             if in_hold_streak:
@@ -140,17 +116,10 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                 r2 = 1.0 - r1
                 self._hold_un_norman = r1 * self._hold_un_norman + r2 * per_step_return_norm
                 ret_reward = float(np.tanh(self._hold_un_norman))
-            elif is_open:
-                # T1：開倉步中性化（原為 tanh(-entry_fee/scale) ≈ -0.40 尖刺）
-                self._hold_un_norman = 0.0
-                ret_reward = 0.0
             else:
-                # 平倉（≠0→0）/ 無倉 hold（0→0）走 per-step path
+                # 進場（0→≠0）/ 平倉（≠0→0）/ 無倉 hold（0→0）皆走 per-step path
                 self._hold_un_norman = 0.0
                 ret_reward = float(np.tanh(per_step_return_norm))
-                if is_close:
-                    self._entry_pv = None
-                    self._pending_entry_pv = None
         return ret_reward
 
     def _extra_detail(self) -> Dict[str, float]:
