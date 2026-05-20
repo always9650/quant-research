@@ -3,6 +3,8 @@ fit_model:
     drop_column: []
 
   - Design_for: "BTCUSDT"
+    # Trial 017 實測 drop_column 32 欄（60→28 features）無 FPS / EV / Sharpe 效益，
+    # 還原為原始 7 欄；詳見 research_tree.md L16
     drop_column:
       [
         "BB_Width_100",

@@ -2,9 +2,10 @@
 
 > 子專案路徑：`autoresearch/btcusdt_1min_longShort/`
 > 起跑日：2026-05-14
-> 結案日：2026-05-15
 > Git 起點：d2c555e（含 merge conflicts，由 5f33ed2 修復）
-> 結案狀態：**子專案結束（用戶裁示 D）**
+> 最近更新：2026-05-20（Phase 4 + A1 horizon 診斷 + B2 建議）
+> 當前狀態：reward shaping 軸窮盡；015 為最佳 baseline（Sharpe +1.1 / CAGR −1）；
+>   pending 用戶裁示是否進 B2（min-holding-period=30，由 A1 直接推導）
 
 ---
 
@@ -274,3 +275,172 @@ nonzero_mean 僅 ±0.0007。dense ≠ 有效訊號。下一步需重新校準 `r
 （往**小**的方向，與 L09 飽和端相反），使 per-step tanh 輸出有意義散佈於 (-1,1)。
 
 > 教訓 L12（見 research_tree.md 教訓索引）。
+
+## Phase 3 後續（Trial 014–016，T1+T2 修正與驗證）
+
+### Trial 014（only_on_close 回 true + scale/dd_w/lock_in 重校，3M）
+
+`only_on_close=true` 復活 dense drawdown 訊號（nonzero_ratio 0.000→0.84-0.87）
+且量級充足（nonzero_mean ~0.30），但 EV 全程恆負、Sharpe 18 eval 全 0。當時
+L13 據此誤判「reward 密度/量級皆非瓶頸、徹底坐實 L11 結構性」。**後被 015 推翻**
+（見下）。
+
+### Trial 015（only_on_close=false + scale 1.0→0.05，3M）— 訓練軸首次突破
+
+`scale` 回 config 設計值 0.05（013 用 1.0 偏離 20×）後，**子專案首次打破訓練停滯**：
+- EV 由恆負轉 **+0.142**、approx_kl 首次 >0.01、ep_rew −27→−9
+- Sharpe_mean 末段轉正 0.80–1.19、Sharpe_max **4.06**
+- ❌ 但 CAGR_mean 仍 −1.0（liquidation 未解）、profit_factor<1
+
+**L14**：L11/L13 的「結構性無解」結論大幅修正——「critic EV 恆負」substantially 是
+reward-scale 校錯（013/014 偏離設計值 4-20×）；scale 校回 0.05 後 critic 立即有可
+學訊號。剩餘瓶頸由「reward shaping 軸」轉移到「exposure 軸」（50× 槓桿尾端風險）。
+
+### Trial 016（015 + T1/T2 程式碼修正 commit 4e2b31d）
+
+稽核 broker.py / account.py 發現：手續費經 `add_realized_pnl(-fee)` 已隱式進
+PV→reward，risk_adjusted_sortino 不需重算；但 Mode B 開倉步把 entry fee
+（leverage 50 × position_ratio 0.85 × cost 0.0005 = 2.1% PV）當 tanh 尖刺
+**−0.40** 砸在 Buy 動作上 → 反交易偏置 + 信用分配錯置。修正：
+
+- **T1**：開倉步 ret_reward=0（兩模式統一），移除 −0.40 尖刺
+- **T2**：`_entry_pv` 改記 pre-fee（prev_pv），經 `_pending_entry_pv` 暫存、開倉
+  次一步才提升 → 開倉步 drawdown 仍 0；持倉/平倉的 drawdown 與 realized 皆含
+  round-trip fee
+
+Outcome（vs 015）：
+- ✅ Total Trades 0→13.5 變 36→40（一開始就活躍，hold-collapse 決定性解除）
+- ✅ entropy 維持 −0.79（不再提前崩潰）、Mode B drawdown 復活
+- ✅ CAGR −1.0 → 0.0（不再 liquidation）
+- ❌ EV +0.14 → −0.21、Sharpe_mean/max 全 0
+
+**L15**：015 的 EV+ 部分是假象（critic 學預測開倉確定性尖刺 + 熵崩潰確定性 policy）。
+016 移除尖刺後 EV 退負屬正常。失敗模式由「槓桿爆倉」轉「過度交易手續費失血」
+（40 筆/ep × 4.25% round-trip fee → 純費用失血 ~80%），兩者皆 ~−80% PV。
+T1+T2 為正確修正應保留。
+
+---
+
+# Phase 4 — 特徵剪枝、Combined kline shaping、Horizon 診斷（2026-05-19~20）
+
+> 用戶 2026-05-19 指示三件套：(a) revert T1+T2（commit d808a50）；(b) drop_column
+> 特徵剪枝；(c) 改 CombinedSortino（kline shaping bootstrap + risk_adjusted）。
+
+## Phase 4 Trial 概覽
+
+| Trial | Δ | timesteps | FPS / EV / Sharpe_mean | Decision |
+|---|---|---|---:|---|
+| 017 | Fit_Model.yaml drop_column 7 → 32 欄（依 baseline.md no_power 清單，60→28 features）| 3M | 544 / +0.12 / 末 **−4.52** | **Abandoned**（無效益） |
+| 018 | feedback_type → combined_sortino, alpha=0.5 | 3M | — / +0.09 / **−33~−138** | Abandoned（災難） |
+| 019 | combined_alpha 0.5 → 0.1（補完掃描）| 3M | — / +0.11 / 0/−17.9/0 | **Abandoned**（軸結案） |
+
+## Phase 4 核心發現
+
+### F-P4-1. drop_column 無效益（L16）
+
+依 `feature_diag/btcusdt_1min_tagV2_5_1_baseline/baseline.md` 的 no_power 清單
+（n=35，扣除 V2-only Regime_VolHigh×3 = 32 欄）剪到 28 features：
+- FPS 547→544（**無增益**）— FPS 瓶頸在 env 模擬非 network 輸入維度
+- EV/entropy 略差、Sharpe_mean 末段退至 −4.52、行為更震盪
+
+→ `no_power`（單變數 |IC|<閾值）特徵 RL 仍可能組合利用其微弱訊號，一次性大量剪枝
+反丟邊際訊號。特徵剪枝不是有效的 lever。Fit_Model.yaml 已還原原始 7 欄。
+
+### F-P4-2. Combined kline shaping 任何 alpha 皆有害（L17/L18）
+
+| alpha | Total Trades | Sharpe_mean | Sharpe_max |
+|---:|---:|---:|---:|
+| 0（015，純 risk）| 13.5 | **+1.1** | **4.06** |
+| 0.1（019）| 1–6.5（更少）| 0/−17.9/0 | 0/−5.6/0 |
+| 0.5（018）| 3–10 | −33~−138 | 0 |
+
+非單調——α=0.1 的 Total Trades 比 α=0.5 還更低、Sharpe 皆 ≤0。**任何 kline 劑量
+都觸發低活動度崩潰**，只有 α=0 能活躍交易並達正 Sharpe。
+
+TB 分量證據：risk_return 仍有效（max 0.97）；kline 各分量（rsi/macd/candlestick）
+nonzero_mean 僅 ±0.02–0.09、極稀疏無結構；hold_incentive 全 0。kline 型態訊號
+（RSI/MACD/K 線）在 BTC 1MIN **無預測力**（呼應 p0v2「方向<random」）→ 疊加它
+等於注入噪音。alpha=0.5 把唯一有效訊號 risk_return 砍半 + 摻 50% 噪音 → 退化。
+
+→ Combined / kline shaping 軸正式結案。原計畫的「之後 anneal」一併取消（對無 edge
+訊號做 anneal 無意義）。
+
+### F-P4-3. A1 Horizon 診斷指認訊號甜蜜點（2026-05-20）
+
+74 features × 5 horizons × 3 splits 完整 IC 計算（`feature_diag/btcusdt_1min/`
+ic_long.csv + horizon_analysis.md）：
+
+| horizon | mean \|IC\| | n≥0.02 | n≥0.05 | Train→Test 穩定度 |
+|---|---:|---:|---:|---:|
+| 1 min | 0.0063 | **1** | 0 | 0.32（接近隨機） |
+| 5 min | 0.0119 | 18 | 0 | 0.51 |
+| **30 min** | **0.0130** | 16 | **3** | **0.57** |
+| 60 min | 0.0118 | 14 | 3 | 0.50 |
+| 240 min | 0.0067 | 6 | 0 | 0.41 |
+
+- **h1 純噪音**：只 1 feature ≥0.02、Train→Test 穩定度 0.32
+- **h30 訊號甜蜜點**：mean/p90/max IC、穩定度、≥0.05 數量全部最高。Top trend/regime
+  特徵（RSI/Regime_Trend/Regime_Quadrant/MS_Return）皆在 h30–h60 峰值
+- **經濟對齊**：50× 槓桿下 1 分 BTC ~0.05% 走勢 ≈ 2.5% PV，不到 round-trip fee
+  4.25% 的一半（必虧）；30 分 走勢 ~0.3–0.6% → 15–30% PV，覆蓋手續費 3–7 倍
+
+---
+
+# 子專案結論（更新版）
+
+| 議題 | 結論 |
+|---|---|
+| reward shaping 軸 | **徹底窮盡**：Phase 1/2b/3、T1/T2、Combined 全失敗或飽和 |
+| Trial 015（純 risk_adjusted_sortino, only_on_close=false, scale=0.05） | **最佳 baseline**：Sharpe_mean +1.1 / max 4.06，但 CAGR −1 |
+| Trial 016（015 + T1/T2 commit 4e2b31d，後 revert 為 d808a50） | T1/T2 修正開倉信用分配與 fee 歸因，但仍 ~−80% PV；T1/T2 仍正確、保留為設計教訓 |
+| 真正瓶頸 | **alpha/訊號品質**——多軸一致證實；reward 設計已不是瓶頸 |
+| 失敗模式（已釐清） | 015 槓桿爆倉 / 016 過度交易手續費失血，**兩者皆源於每分鐘交易 = h1 噪音層**（A1 證實） |
+
+---
+
+# 重啟建議（依優先序，2026-05-20 更新）
+
+## ① B2 — min-holding-period（強建議，由 A1 直接推導）
+
+**新增** `hp.trade.min_holding_bars: int = 30`，`action_masks.py` 加 Rule D：
+position≠0 且 held < min_holding_bars 時 mask 平倉動作（hold 仍允許）。優先序
+低於 Rule A（結算強平）。
+
+**設計依據**（雙重證據）：
+1. A1：h30 是 IC 甜蜜點（mean 0.013、max 0.058、穩定度 0.57）
+2. 經濟性：30 分 BTC 走勢可覆蓋 round-trip fee 3–7 倍
+
+**直接打中**：016 的「過度交易手續費失血」失敗模式（40 筆/ep 在 h1 噪音層交易）。
+強制 30 min hold → 交易頻率上限 ~4-5 筆/小時、每筆對齊訊號最強 horizon。
+
+**改動**：`params.py` + `action_masks.py` + `make_env.py` 三檔小修。
+
+## ② 降曝險（次要，原 summary 已建議）
+
+`trade.position_ratio` 0.85 → 0.5（有效曝險 42.5×→25×）。Phase 1 的舊建議；但
+p0v2 報告（leverage 10 vs 50 收斂同點）顯示降曝險不解 alpha 問題，只降失血速度。
+若 B2 仍不夠可再試。
+
+## ③ 真實 microstructure 資料（重投入）
+
+OFI / Kyle / Volume_Burst 目前皆為 OHLCV proxy；接 trade-level / order book 資料
+才可能讓 IC 有質變。成本最高，視資源決定。
+
+## ④ 結案子專案
+
+reward / feedback 軸已徹底窮盡，alpha 限制非本子專案範圍可解。若不採 ①/②/③ 則
+015 為最終 baseline，子專案收尾。
+
+---
+
+## 學到（教訓 L12~L18 累積）
+
+| Lesson | 通則 |
+|---|---|
+| L12 | `enable_risk_reward_only_on_close=false` 即可（不需改碼）讓 return reward dense；但 dense ≠ 有效訊號（013 nonzero_mean ±0.0007 過弱） |
+| L13 | drawdown_reward 依賴 `_entry_pv`，僅 only_on_close=true 分支設定它；=false 時 drawdown 恆 0（設計非 bug）。**註：L13 過早結論被 L14 推翻** |
+| L14 | 015 證實 reward-scale 校錯是訓練停滯主因——scale 0.05 打破 EV 恆負（轉 +0.14）、Sharpe_mean 轉正 1.1。L11/L13「結構性無解」substantially 不成立 |
+| L15 | T1+T2（commit 4e2b31d）修正開倉信用分配與 fee 歸因；hold-collapse 決定性解除（Total Trades 0→13 變 36→40）、不再 liquidation。但 015 的 EV+ 部分是假象，016 EV 退負屬正常。失敗模式由槓桿爆倉轉手續費失血 |
+| L16 | drop_column 特徵剪枝（baseline.md no_power 32 欄）無 FPS 亦無品質效益；FPS 瓶頸在 env 模擬非輸入維度；no_power 特徵 RL 仍可能組合利用其微弱訊號 |
+| L17 | Combined kline shaping ＝噪音注入：kline 型態訊號在 BTC 1MIN 無 edge，alpha=0.5 把 risk_return 砍半 + 摻噪音 → Sharpe 災難性退化 |
+| L18 | alpha 掃描（015/019/018 = α 0/0.1/0.5）非單調——任何 kline 劑量都觸發崩潰；Combined 軸結案、anneal 計畫取消 |
