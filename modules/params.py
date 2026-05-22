@@ -313,11 +313,12 @@ class PPOConfig:
 class FeedbackConfig:
     feedback_type: Literal[
         "kline", "risk_adjusted", "combined",
-        "risk_adjusted_sortino", "combined_sortino",
+        "risk_adjusted_sortino", "combined_sortino", "combined_v2",
     ] = field(
         default="kline",
         metadata={"說明": "獎勵函數類型。kline=K線規則；risk_adjusted=Sharpe-based；combined=kline+Sharpe；"
-                  "risk_adjusted_sortino=Sortino-based（僅懲罰下行波動）；combined_sortino=kline+Sortino。"})
+                  "risk_adjusted_sortino=Sortino-based（僅懲罰下行波動）；combined_sortino=kline+Sortino；"
+                  "combined_v2=RSI shaping + Sortino 交易品質評估的四桶式組合。"})
     expert_reward_weight_profit_factor: float = field(
         default=1.0,
         metadata={"說明": "盈虧因子獎勵權重。"})
@@ -428,6 +429,30 @@ class FeedbackConfig:
         default=0.2,
         metadata={"說明": "RiskAdjustedSortinoFeedback 中平倉獲利時的額外獎勵，"
                   "鼓勵獲利了結；僅在 realized > 0 時加成。0.0 = 停用。"})
+    # ── combined_v2（RSI shaping + Sortino 四桶式）專用 ──────────────────────
+    combined_v2_w_open: float = field(
+        default=0.6,
+        metadata={"說明": "combined_v2 OPEN 桶（開多/開空）reward 權重；reward 全由 RSI 提供。"})
+    combined_v2_w_hold_pos: float = field(
+        default=0.3,
+        metadata={"說明": "combined_v2 HOLD_POS 桶（有部位 hold）reward 權重；rsi 與 sortino EMA 疊加。"})
+    combined_v2_w_hold_flat: float = field(
+        default=0.1,
+        metadata={"說明": "combined_v2 HOLD_FLAT 桶（無部位 hold）reward 權重；rsi 與影子多單疊加。"})
+    combined_v2_w_close: float = field(
+        default=1.0,
+        metadata={"說明": "combined_v2 CLOSE 桶（平多/平空）reward 權重；rsi 與整筆 realized 疊加。"
+                  "手續費在 sell 結算 → 設計上應為四桶最大。"})
+    combined_v2_rsi_ratio: float = field(
+        default=0.5,
+        metadata={"說明": "combined_v2 混合桶（HOLD_POS/HOLD_FLAT/CLOSE）中 rsi 佔比 ρ；"
+                  "sortino 佔比為 (1-ρ)。建議探索範圍 [0.3, 0.7]。"})
+    combined_v2_rsi_oversold: float = field(
+        default=0.30,
+        metadata={"說明": "combined_v2 RSI 超賣門檻（raw RSI_20）；低於此值視為 buy 訊號。"})
+    combined_v2_rsi_overbought: float = field(
+        default=0.70,
+        metadata={"說明": "combined_v2 RSI 超買門檻（raw RSI_20）；高於此值視為 sell 訊號。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
