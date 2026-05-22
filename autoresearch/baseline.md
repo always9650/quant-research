@@ -1,0 +1,252 @@
+# Autoresearch Baseline — Per-Config 冠軍參數 / 飽和軸 / 教訓彙整
+
+> 被 `program.md` / `data_program.md` / `debug_program.md` 在「規劃 / 繼承」階段引用。
+> **唯一事實來源**：新 campaign 的 baseline trial、debug、data Phase B 一律從本檔套用參數，
+> 不再逐一翻歷史 campaign 資料夾。
+>
+> 歷史 campaign 資料夾（`btcusdt_1min_PPO*`、`btcusdt_1min_realtime_dataprocessor_v2*` 等）
+> **保留為審計存檔**，僅作細節追溯；本檔每列附「來源」欄指回原資料夾。
+
+---
+
+## 如何使用本檔
+
+| 使用者 | 動作 |
+|--------|------|
+| 新 `program.md` campaign | 讀對應 config「§A 冠軍參數」→ 繼承為固定背景 → 只探索自己維度（單變因原則） |
+| 新 `data_program.md`（Phase B） | 讀「§A 冠軍參數」整合 PPO/Network/Feedback；低信心維度可列候選微調 |
+| `debug_program.md` | 讀「§A 冠軍參數」作短訓基準配置 |
+| 規劃任何 trial 前 | 讀「§B 飽和軸」避免重複探索、「§C Lesson 索引」避免踩坑 |
+
+**維護規則**：任何 campaign 出現 `Keep` 級突破、軸飽和判定、或新 Lesson 時，
+**同步更新本檔對應 config 區段**（與更新該 campaign 的 summary/research_tree 同一步）。
+
+---
+---
+
+# ═══════════ btcusdt_1min ═══════════
+
+> Config：`configs/btcusdt_1min.yaml`　|　最後彙整：2026-05-22（涵蓋 8 個歷史 campaign）
+
+## ⚠️ 結構性結論（規劃任何 trial 前先讀）
+
+```
+trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×
+margin call 邊界 = 1 / 42.5 ≈ 2.35% 反向移動
+BTC 1MIN 在 1–3 分鐘內 ±2% 為高頻事件 → agent 開倉後 eval 起步分鐘內必 liquidation
+```
+
+6 個子專案（v2 / fix_data / tagV2_5_1 / p0v2 / longShort / Network3）**一致確認**：
+
+> **現有 yaml 配置（leverage 50）下，無任何 PPO / Network / Feedback / Data 參數組合
+> 能達成穩健的 trading-real `CAGR > 0`。** read_metrics Sharpe 會漂亮（liquidation 後
+> 稀疏報酬使 Sharpe 公式虛高），但 CAGR ≤ 0、DD ≈ 1（L-D09 / L-D10）。
+
+破局必須動下列**之一**（皆非 reward / PPO / Network 層）：
+1. 降曝險 — `trade.position_ratio` 0.85 → 0.5（leverage 由用戶鎖定不可動，position_ratio 未鎖）
+2. action 層 — 新增 min-holding-period（Rule D）/ cooldown（longShort B2 建議，需小改碼）
+3. 資料層 — 更高 timeframe（1H / 現貨）或真實 microstructure（order book / trade-level）
+
+→ 新 campaign 若沿用 leverage 50 + 不動上述任一，**請預期 trading-real 失敗**，
+campaign 目標應明確設為「診斷 / ablation」而非「達成正 CAGR」。
+
+---
+
+## §A 冠軍參數（新 campaign 繼承來源）
+
+**現行 standing baseline = fix_data Trial 002**（已鎖入 `configs/btcusdt_1min.yaml`，commit `7c599d6`）
+= V2 cache + Network3 PPO/Network + Sortino feedback。
+但 yaml **只鎖了部分參數**，冠軍 PPO/Network 值須由本檔補齊（見下表「在 yaml？」欄）。
+
+### A-1 PPO
+
+| 參數 | 冠軍值 | 在 yaml？ | 信心 | 來源 |
+|------|--------|:--------:|:----:|------|
+| `learning_rate` | `0.0003` | 否（default） | 高 | Network3（Trial 012 下調 5e-5 訓練癱瘓） |
+| `n_steps` | `16384` | ✓ | 高 | Network3 Trial 013 |
+| `batch_size` | `2048` | ✓ | 高 | Network3 Trial 013（Trial 017 4096 退步；L-D08） |
+| `n_epochs` | `6` | ✓ | 中 | Network3 baseline |
+| `gamma` | `0.99` | 否（default） | 高 | PPO Trial 018（0.97 短視退步） |
+| `gae_lambda` | `0.95` | 否（default） | 高 | Network3 Trial 015/016 雙向退步 → 飽和 |
+| `clip_range` | `0.10` | **否（須補）** | 高 | Network3 Trial 013 ⭐ 關鍵突破（default 0.2） |
+| `ent_coef` | `0.05` | ✓ | 中 | Network3 Trial 008（0.03/0.04 下方向飽和） |
+| `vf_coef` | `0.3` | **否（須補）** | 高 | Network3 Trial 011 ⭐ 關鍵（default 0.5） |
+| `max_grad_norm` | `0.5` | 否（default） | 中 | PPO Trial 013（0.2 削弱學習） |
+
+### A-2 Network（Transformer）
+
+| 參數 | 冠軍值 | 在 yaml？ | 信心 | 來源 |
+|------|--------|:--------:|:----:|------|
+| `transformer_hidden_dim` | `128` | 否（default） | **低** | Network3 未在當前 reward regime 重搜；見「待解問題」 |
+| `transformer_num_heads` | `4` | 否（default） | 高 | Network / Network3 一致 |
+| `transformer_num_layers` | `2` | 否（default） | 高 | Network / Network3 一致（1 容量不足、3 無收益） |
+| `transformer_dim_feedforward` | `256` | **否（須補）** | 中 | Network3 Trial 009（default 512） |
+| `transformer_dropout_rate` | `0.2` | **否（須補）** | 中 | Network3 Trial 010（default 0.1；dropout 軸飽和） |
+| `pooling_mode` | `mean` | 否（default） | 中 | Network3 Trial 023（last/cls 未測） |
+| `transformer_norm_first` | `false` | 否（default） | 中 | Network3 Trial 022（Pre-LN 退步） |
+
+### A-3 Feedback
+
+| 參數 | 冠軍值 | 在 yaml？ | 信心 | 來源 |
+|------|--------|:--------:|:----:|------|
+| `feedback_type` | `risk_adjusted_sortino` | ✓ | 中 | fix_data Trial 002（vs Sharpe marginally 勝；兩者 trading-real 皆失敗） |
+| `enable_risk_reward_only_on_close` | `true` | ✓ | 中 | yaml 預設（longShort 線曾測 false，見「待解問題」） |
+| `risk_return_scale` | `0.05` | ✓ | 高 | config 設計值；longShort L14 證實偏離即訓練停滯 |
+| `risk_sortino_weight` | `1.0` | ✓ | 中 | fix_data Trial 002 |
+| `risk_drawdown_weight` | `1.0` | ✓ | 高 | fix_data Trial 006 證實 ↑3.0 破壞 critic（L-D11） |
+
+### A-4 Data（processor）
+
+| 參數 | 冠軍值 | 在 yaml？ | 信心 | 來源 |
+|------|--------|:--------:|:----:|------|
+| `processor_version` | `v2` | 否（CLI 帶 `--data.processor_version v2`） | 中 | fix_data；v3 為新版尚無 campaign |
+| `normalize_method` | `zscore` | 否（default） | 高 | v2 Trial 003（percentile_rank 退步、破壞 fat-tail） |
+| `clip_strategy` | `soft` | 否（default `hard`） | 高 | v2 Trial 002 ⭐（hard/winsorize 皆失效 → 飽和） |
+| `enable_data_volume` | `false` | 否（default） | **低** | v2 Trial 005 in-flight 未結；未驗證 |
+| `enable_regime_features` | `true` | 否（default） | 中 | v2 default；未單獨 ablation |
+| `enable_multi_scale_returns` | `true` | 否（default） | 中 | v2 default；未單獨 ablation |
+
+### A-5 Run
+
+| 參數 | 冠軍值 | 信心 | 來源 / 備註 |
+|------|--------|:----:|------|
+| `metric_for_best_model` | `sortino_ratio` | 高 | 必與 `feedback_type=*_sortino` 配對（memory: sortino_metric_pairing） |
+| `total_timesteps` | `3000000` | 高 | 標準完整訓練（databackground）；短訓不可作結構結論（L-V04） |
+| `enable_earlystop` | 視情況 | 中 | Network3 用 `true`+warmup 0.5；v2/fix_data 用 noES 跑滿觀察完整軌跡 |
+| `seed` | `[42, 123, 0]` | 高 | 多 seed 必要；單 seed Keep 不可信（L-D06 高 seed sensitivity） |
+
+### 冠軍 CLI（複製即用 — V2 線 standing baseline）
+
+yaml 已提供 `ent_coef / batch_size / n_steps / n_epochs / feedback / metric`；
+以下 CLI 補齊本檔標「須補」的冠軍值：
+
+```bash
+uv run python main.py \
+  --config configs/btcusdt_1min.yaml \
+  --data.processor_version v2 \
+  --data.enable_data_process false \
+  --run.seed 42 \
+  --ppo.learning_rate 0.0003 \
+  --ppo.clip_range 0.10 \
+  --ppo.vf_coef 0.3 \
+  --ppo.gae_lambda 0.95 \
+  --ppo.max_grad_norm 0.5 \
+  --network.transformer_dim_feedforward 256 \
+  --network.transformer_dropout_rate 0.2 \
+  --ppo.total_timesteps 3000000
+```
+
+> 多 seed 完整驗證請對 `seed ∈ {42,123,0}` 各跑一次（見 `data_program.md` Step 5）。
+
+---
+
+## §B 飽和軸（不要重複探索）
+
+下表的軸已多值掃描確認飽和或最佳值唯一；新 campaign **不應**重探，除非上游 reward 訊號已改變
+（見 `_common.md §9` 失效傳播）。
+
+| 軸 | 已測值 | 結論 | 來源 |
+|----|--------|------|------|
+| `ppo.clip_range` | 0.10 / 0.15 / 0.20 | 0.10 唯一甜蜜點 | Network3 Trial 013/014 |
+| `ppo.gae_lambda` | 0.90 / 0.95 / 0.97 | 0.95 唯一（雙向退步） | Network3 Trial 015/016 |
+| `ppo.vf_coef` | 0.3 / 0.5 | 0.3 best | Network3 Trial 011；fix_data Trial 004 |
+| `ppo.batch_size` | 2048 / 4096 | 4096 退步 | Network3 Trial 017；fix_data Trial 003（L-D08） |
+| `ppo.ent_coef` | 0.03 / 0.04 / 0.05 | 下方向飽和（0.05 best；上方向 0.07/0.10 未測） | Network3 Trial 018/021 |
+| `ppo.learning_rate` | 5e-5 / 3e-4 | 下方向飽和（5e-5 訓練癱瘓） | Network3 Trial 012 |
+| `network.transformer_dropout_rate` | 0.1 / 0.2 / 0.3 | 飽和（兩端皆退步，0.2 best） | Network3 Trial 009/010 |
+| `network.transformer_norm_first` | false / true | Pre-LN 退步 | Network3 Trial 022 |
+| `data.clip_strategy` | hard / soft / winsorize | **soft 唯一可用**（hard/winsorize 摧毀 fat-tail） | v2 Trial 002/004 |
+| `data.normalize_method` | zscore / percentile_rank | zscore 唯一（percentile_rank 破壞分布形狀） | v2 Trial 003 |
+| `feedback_type` | risk_adjusted / risk_adjusted_sortino | 兩者皆無 trading-real positive（reward 形式維度飽和） | fix_data Trial 001/002（L-D07） |
+| reward shaping 全軸 | bp / drawdown_weight / lock_in_bonus / return_scale / combined_alpha | **徹底窮盡**——皆無法破 trap | longShort Phase 1–4（L01–L18） |
+| `trade.leverage` | 10 / 50 | 同收斂終態 $1995；**且用戶鎖定不可調** | p0v2；memory: leverage_off_limits |
+| `drop_column` 特徵剪枝 | 7 → 32 欄 | 無 FPS 亦無品質效益 | longShort Trial 017（L16） |
+| Combined kline shaping | alpha 0 / 0.1 / 0.5 | 任何劑量皆有害（kline 訊號在 BTC 1MIN 無 edge） | longShort Trial 018/019（L17/L18） |
+
+**仍未飽和、可探索的方向**：`ppo.ent_coef` 上方向、`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
+`network.pooling_mode` last/cls、`data.enable_data_volume` true、processor `v3`、`trade.position_ratio` ↓、action 層 min-holding-period。
+
+---
+
+## §C Lesson 索引（進場前必讀）
+
+跨 campaign 可重用的 meta-lesson。各 campaign 的完整 Lesson 清單見其 summary / research_tree。
+
+### C-1 結構性 / 失敗模式
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L-D10 | 42.5× 曝險 → deterministic liquidation；對策**不在** reward/PPO/Network/metric，而在曝險或 action 層 | fix_data |
+| L-D09 | read_metrics 取 best-Sharpe step 回填全部指標，liquidation 後 Sharpe 虛高；**真實表現必須交叉看 `total_assets_max` 時序 + CAGR + DD** | fix_data |
+| L-D06 | clean valid 下 V2+50×+Sharpe 是 universal Sharpe-trap（3/3 seeds），**非** seed sensitivity | fix_data |
+| L-D11 | reward 信號層介入（drawdown_weight↑）會破壞 critic（value_loss 爆炸）且不繞過物理上限 | fix_data |
+| p0v2 | $1995 是「過擬合方向錯誤 + 高曝險」的策略性虧損終態，與 leverage 解耦（leverage 10 同收斂）；失敗根因 = 方向預測 win rate 0.36 < random | p0v2 診斷 |
+
+### C-2 Reward / Feedback 設計
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L-D07 | Sortino feedback 修訓練動態（穩定度、entropy 衰減）但**不修 trading-real CAGR**；reward 形式維度飽和 | fix_data |
+| L14 | `risk_return_scale` 校錯（偏離設計值 0.05 達 4–20×）是訓練停滯主因；校回 0.05 即打破 EV 恆負 | longShort |
+| L09 | tanh 雙向張力：`risk_return_scale` 太小飽和成常數、太大輸出趨零 | longShort |
+| L17/L18 | Combined kline shaping = 噪音注入；kline 型態（RSI/MACD/K線）在 BTC 1MIN 無 edge；alpha 掃描非單調 | longShort |
+| L01 | `bankruptcy_penalty` 強度必須與 `rollout/ep_rew_mean` 量級對齊 | longShort |
+
+### C-3 Best-model / Metric
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L-V01 | `metric_for_best_model=sortino_ratio` + 50× 下，0-trade Hold model 機械式擊敗任何 negative trading Sortino → best-model selection 結構偏 Hold-bias | tagV2_5_1 |
+| L-V03 | `risk_hold_decay` 在 yaml `enable_risk_reward_only_on_close=true` 下為 **dead code**（EMA 分支永不執行） | tagV2_5_1 |
+
+### C-4 訓練方法 / 流程
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L-V04 | 短訓 EarlyStop warmup 0.1（~327K，20 PPO updates）**不適合**作 baseline / 結構性結論——full 3M 軌跡顯著不同 | tagV2_5_1 |
+| L-V02 | 「Lucky-early-breakthrough」（best 必在 step 163K）在 clean split + full 3M 下**部分推翻**——seed=0 best 可在 2.29M | tagV2_5_1 |
+| L-D08 | playbook 的「batch 4096 > 2048」等結論**不跨 context 轉移**；skill 推薦需在新 reward/data context 重新驗證 | fix_data |
+| L-D05 | 任何 commit `< 59cc184` 的 valid_sharpe 為 leak 數字（舊 valid 100% 是 train 子集）→ 舊 V2 baseline 全須丟棄 | fix_data |
+
+### C-5 特徵 / 資料
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L16 | `drop_column` 大量特徵剪枝無 FPS 亦無品質效益；`no_power`（單變數 \|IC\|<閾值）特徵 RL 仍可能組合利用 | longShort |
+| A1 | h30（30 分）是 BTC 1MIN 的 IC 訊號甜蜜點（mean\|IC\| 0.013、Train→Test 穩定度 0.57）；h1 純噪音 | longShort A1 horizon 診斷 |
+| v2-F1 | V2 含 Skew/Kurt/Hurst/Regime 等 fat-tail 統計量 → `clip_strategy` 設計直接決定特徵是否可用 | v2 子專案 |
+
+---
+
+## §D Campaign 時間線與資料夾地圖
+
+| # | 資料夾 | 期間 | 範圍 | 最佳 | 狀態 |
+|---|--------|------|------|------|------|
+| 1 | `btcusdt_1min_PPO` | 04-15~19 | PPO Trial 003–020 | Trial 015 Sharpe 2.662 | 已被 #3 取代（combined regime） |
+| 2 | `btcusdt_1min_PPO_Network` | 04-23 | Network 架構 Trial 001–015 | hidden=256 Sharpe 8.116 | ⚠ combined regime，已失效（見待解問題） |
+| 3 | `btcusdt_1min_PPO_Network3` | 04-27~05-04 | Network+PPO Trial 001–023 | Trial 013 CAGR 4.185 | ⭐ **V1 線最新權威**（PPO/Network 冠軍來源） |
+| 4 | `btcusdt_1min_realtime_dataprocessor_v2` | 05-05~07 | V2 data Trial 001–005 | Trial 002 | ⚠ 已失效（valid leak，L-D05） |
+| 5 | `..._v2_fix_data` | 05-07~10 | V2 clean split Trial 001–006 | Trial 002（**yaml 鎖定**） | 結案：結構性失敗（L-D05~D11） |
+| 6 | `btcusdt_1min_tagV2_5_1_baseline` | 05-12~13 | baseline 重建 Trial 001–010 | — | 結案：確認 #5 結論（L-V01~V04） |
+| 7 | `btcusdt_1min_p0v2` | 05-14 | P0 obs fix + V2 診斷 | — | 診斷：$1995 slow-bleed |
+| 8 | `btcusdt_1min_longShort` | 05-14~20 | long_short Trial 001–019 | Trial 015 Sharpe +1.1 / CAGR −1 | 結案：reward 軸窮盡（L01~L18） |
+
+---
+
+## 待解 / 開放問題
+
+| 問題 | 說明 |
+|------|------|
+| Network arch 矛盾 | #2 Network 找到 `hidden=256 / ff=1024 / dropout=0.1`（combined+Sharpe regime），#3 Network3 卻用 `hidden=128 / ff=256 / dropout=0.2`（risk_adjusted+cagr regime）。reward 訊號改變使前者失效（`_common.md §9`）。**`hidden_dim` 在當前 reward regime 從未重搜**——A-2 標低信心，是合理的探索方向。 |
+| only_on_close 分歧 | yaml 鎖 `enable_risk_reward_only_on_close=true`（long-only 線）；longShort Phase 3 在 long_short 線測 `false` + scale 0.05 曾打破訓練停滯（Trial 015）。long-only 線是否該重測 false 待評估。 |
+| Trial 008 未評 test | tagV2_5_1 Trial 008 best model（Sortino 10.72 @ 2.29M）尚未在 test split 評估，指令見該 final_report。 |
+| memory 時效 | memory `project_network3_regression.md` 描述 Network3 **Phase 1**（Trial 001–005 always-hold collapse）；Network3 後續經 reward 重設計於 Trial 013 突破，該 memory 不反映 campaign 終態。 |
+
+---
+---
+
+# ═══════════ tw_stock / tw_stock_swing / tw_stock_daytrading ═══════════
+
+> 尚無 autoresearch campaign。首次對該 config 啟動 campaign 時，於此新增對應區段
+> （§A 冠軍參數 / §B 飽和軸 / §C Lesson / §D 時間線），格式同上。
+> 不同 config 資料特性不同，Lesson **不互通**。

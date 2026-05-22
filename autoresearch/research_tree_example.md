@@ -30,7 +30,7 @@ Research Tree 是「**決策圖**」（Decision Graph），不是 BFS / DFS 的�
 
 ```
 [001 baseline]                                                   ✓ 基準
- │  Network2 summary 最佳值複現；用作 improvement 計算錨
+ │  baseline.md §A 冠軍參數複現；用作 improvement 計算錨
  │
  ├── [002 lr 3e-4 → 1e-4]                                        ✗ 廢棄
  │     │  觸發：001 的 entropy_loss 偏低，懷疑 lr 過大震盪
@@ -85,9 +85,9 @@ Research Tree 是「**決策圖**」（Decision Graph），不是 BFS / DFS 的�
 | --------------- | ------------------------------------------------------- |
 | Status          | ✓ Validated baseline                                    |
 | Parent          | —（根節點）                                             |
-| 觸發            | autoresearch 起點，Network2 summary 標明 sharpe=4.2     |
+| 觸發            | autoresearch 起點，baseline.md §A 標明既有冠軍 sharpe=4.2 |
 | 假設            | 既有最佳組合可複現                                      |
-| 決策依據        | `autoresearch/btcusdt_1min_PPO_Network2/summary.md` 末段 |
+| 決策依據        | `autoresearch/baseline.md`「§A 冠軍參數」對應 config 區段 |
 | Action          | trial=001，PPO/Network 用 summary 最佳值                |
 | Outcome         | sharpe=4.18, dd=0.31, mean_ret=0.0024                   |
 | 學到            | 可重現；後續 improvement 以此為錨                       |
