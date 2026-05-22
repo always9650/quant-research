@@ -2,7 +2,7 @@
 
 > 子專案：`autoresearch/btcusdt_1min_realtime_dataprocessor_v2/`
 > 協調器：[autoresearch/data_program.md](../data_program.md)
-> Skill：[autoresearch/skills/data_research.md](../skills/data_research.md)
+> Skill：[autoresearch/playbook/data_research.md](../playbook/data_research.md)
 > 起跑日：2026-05-05；最後更新：2026-05-07
 > Baseline（V1）：Network3 Trial 013 — Sharpe 1.186 / CAGR 4.185 / DD 0.243
 > Phase 1 / 2 / 3 門檻：3-seed mean Sharpe ≥ 6.0 / 20.0 / 60.0
