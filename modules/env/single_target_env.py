@@ -205,7 +205,10 @@ class SingleTargetEnv(BaseTradingEnv):
             )
             # hold 且無倉時覆寫 reward 為 0，消除無交易期累積干擾
             # 仍呼叫 calculate_reward 以保持 drawdown 內部狀態同步
-            if action_idx == self.hold and current_position == 0.0:
+            # 例外：combined_v2 的 HOLD_FLAT 桶刻意對無倉 hold 給 reward，不覆寫
+            feedback_type = getattr(self.hp.feedback, 'feedback_type', '')
+            if (action_idx == self.hold and current_position == 0.0
+                    and feedback_type != 'combined_v2'):
                 reward, expert_rewards = 0.0, {}
 
         # 兩種模式皆檢查 is_bankrupt — 作為預算底線（budget floor）：

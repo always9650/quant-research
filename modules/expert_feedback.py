@@ -11,6 +11,7 @@ from modules.feedback import (
     RiskAdjustedSortinoFeedback,
     CombinedFeedback,
     CombinedSortinoFeedback,
+    CombinedV2Feedback,
     make_expert_feedback,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "RiskAdjustedSortinoFeedback",
     "CombinedFeedback",
     "CombinedSortinoFeedback",
+    "CombinedV2Feedback",
     "make_expert_feedback",
 ]

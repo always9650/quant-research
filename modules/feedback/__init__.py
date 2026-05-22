@@ -7,6 +7,7 @@
   RiskAdjustedSortinoFeedback    # Sortino-based 風險調整
   CombinedFeedback               # kline + Sharpe
   CombinedSortinoFeedback        # kline + Sortino
+  CombinedV2Feedback             # RSI shaping + Sortino 四桶式
   make_expert_feedback(hp)       # factory，依 hp.feedback_type 派發
 """
 
@@ -16,6 +17,7 @@ from modules.feedback.kline import ExpertFeedback
 from modules.feedback.risk_adjusted import RiskAdjustedFeedback
 from modules.feedback.risk_adjusted_sortino import RiskAdjustedSortinoFeedback
 from modules.feedback.combined import CombinedFeedback, CombinedSortinoFeedback
+from modules.feedback.combined_v2 import CombinedV2Feedback
 
 
 _FEEDBACK_REGISTRY = {
@@ -24,6 +26,7 @@ _FEEDBACK_REGISTRY = {
     'combined': CombinedFeedback,
     'risk_adjusted_sortino': RiskAdjustedSortinoFeedback,
     'combined_sortino': CombinedSortinoFeedback,
+    'combined_v2': CombinedV2Feedback,
 }
 
 
@@ -31,7 +34,8 @@ def make_expert_feedback(hp: Hyperparameters) -> ExpertFeedbackBase:
     """根據 hp.feedback.feedback_type 建立對應 reward 模組。
 
     支援的 feedback_type：
-      kline | risk_adjusted | combined | risk_adjusted_sortino | combined_sortino
+      kline | risk_adjusted | combined | risk_adjusted_sortino
+      | combined_sortino | combined_v2
 
     未知值 fallback 至 ExpertFeedback (kline)。
     """
@@ -47,5 +51,6 @@ __all__ = [
     "RiskAdjustedSortinoFeedback",
     "CombinedFeedback",
     "CombinedSortinoFeedback",
+    "CombinedV2Feedback",
     "make_expert_feedback",
 ]
