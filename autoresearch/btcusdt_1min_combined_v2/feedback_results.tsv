@@ -1,0 +1,2 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	feedback_type	w_open	w_hold_pos	w_hold_flat	w_close	rsi_ratio	rsi_oversold	rsi_overbought	decision	diagnosis
+001	btcusdt_1min_combined_v2/Training_1	2.740	3.394	-1.0	0.980	1.0	25	combined_v2	0.6	0.3	0.1	1.0	0.5	0.30	0.70	Baseline	50x liquidation trap, trading-real fail as expected (L-D10); reward no dead-zone (nonzero 0.975) but RSI sparse (0.124)
