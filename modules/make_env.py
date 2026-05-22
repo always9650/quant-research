@@ -11,6 +11,7 @@ from modules.broker import Broker
 from modules.data_augmentation import DataAugmentation
 from modules.processors.realtime_dataprocessor import RealTimeDataProcessor
 from modules.processors.realtime_dataprocessor_v2 import RealTimeDataProcessorV2
+from modules.processors.realtime_dataprocessor_v3 import RealTimeDataProcessorV3
 from modules.trading_rules import TradingRules
 from modules.action_masks import ActionMasks
 from modules.env import SingleTargetEnv, MultiTargetEnv
@@ -40,7 +41,9 @@ def make_env(
 
     def _init():
         processor_version = getattr(hp.data, "processor_version", "v1")
-        if processor_version == "v2":
+        if processor_version == "v3":
+            data_processor = RealTimeDataProcessorV3(hp)
+        elif processor_version == "v2":
             data_processor = RealTimeDataProcessorV2(hp)
         else:
             data_processor = RealTimeDataProcessor(hp)

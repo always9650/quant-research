@@ -58,10 +58,13 @@ class DataConfig:
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
-    processor_version: Literal["v1", "v2"] = field(
+    processor_version: Literal["v1", "v2", "v3"] = field(
         default="v1",
         metadata={"說明": "資料處理器版本。'v1'=RealTimeDataProcessor（穩定基準）；"
-                  "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）。"})
+                  "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）；"
+                  "'v3'=RealTimeDataProcessorV3（V2 + 新增 OHL-augmented 平行通道，"
+                  "TechnicalIndicators/Statistical/SMA/BB 增 HLC3 typical price 版，"
+                  "新增 MultiScaleRange 通道；需要含 Volume 與 OHL 完整欄位的 raw cache）。"})
     clip_strategy: Literal["hard", "soft", "winsorize", "none"] = field(
         default="hard",
         metadata={"說明": "V2 processor 的尾部處理策略。'hard'=np.clip(-3,3) 與 V1 等價；"
@@ -90,6 +93,15 @@ class DataConfig:
     regime_atr_high_quantile: float = field(
         default=0.66,
         metadata={"說明": "V2 regime split 中將 ATR percentile 視為 high vol 的閾值。"})
+    enable_hlc3_indicators: bool = field(
+        default=True,
+        metadata={"說明": "V3 processor 是否啟用 HLC3 typical price 版的 BB_Width/BB_Position/RSI。"})
+    enable_hlc3_statistical: bool = field(
+        default=True,
+        metadata={"說明": "V3 processor 是否啟用 HLC3 報酬版的 Skew/Kurt/Autocorr 狀態特徵。"})
+    enable_hl_range_returns: bool = field(
+        default=True,
+        metadata={"說明": "V3 processor 是否啟用 MultiScaleRange (HL range / body ratio) 通道。"})
     kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})

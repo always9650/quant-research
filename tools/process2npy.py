@@ -11,20 +11,26 @@ from modules.params import Hyperparameters
 from modules.load_data import DataLoader
 from modules.processors.realtime_dataprocessor import RealTimeDataProcessor
 from modules.processors.realtime_dataprocessor_v2 import RealTimeDataProcessorV2
+from modules.processors.realtime_dataprocessor_v3 import RealTimeDataProcessorV3
 
 
 def _build_processor_and_suffix(hp):
     """依 hp.data.enable_data_process 與 hp.data.processor_version 分派。
 
     Return (processor_or_None, suffix):
-      enable_data_process=False                        → (None, '_raw')
-      enable_data_process=True, processor_version='v1' → (V1, '')        # 與既有檔名相容
-      enable_data_process=True, processor_version='v2' → (V2, '_v2')     # Step 3.5 cache
+      enable_data_process=False, enable_data_volume=True → (None, '_OHLCV')
+      enable_data_process=False                          → (None, '_raw')
+      enable_data_process=True, processor_version='v1'   → (V1, '')        # 既有檔名
+      enable_data_process=True, processor_version='v2'   → (V2, '_v2')     # V2 cache
+      enable_data_process=True, processor_version='v3'   → (V3, '_v3')     # V3 cache
     """
     if not hp.data.enable_data_process:
-        suffix = "_raw_vol" if getattr(hp.data, "enable_data_volume", False) else "_raw"
+        suffix = "_OHLCV" if getattr(hp.data, "enable_data_volume", False) else "_raw"
         return None, suffix
-    if getattr(hp.data, "processor_version", "v1") == "v2":
+    version = getattr(hp.data, "processor_version", "v1")
+    if version == "v3":
+        return RealTimeDataProcessorV3(hp=hp), "_v3"
+    if version == "v2":
         return RealTimeDataProcessorV2(hp=hp), "_v2"
     return RealTimeDataProcessor(hp=hp), ""
 

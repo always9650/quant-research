@@ -257,18 +257,23 @@ class DataLoader:
     def _resolve_npy_suffix(self, force_raw: bool) -> str:
         """依 hp 與 force_raw 決定 cache 檔名 suffix。
 
-        force_raw=True               → '_raw'  (process2npy / feature_diagnostics 用)
-        enable_data_process=True     → '_raw'  (env runtime 會自行處理)
-        processor_version='v2'       → '_v2'   (Step 3.5 產出的 V2 cache)
-        其他                         → ''      (V1 processed cache，現行檔名)
+        force_raw=True + enable_data_volume=True → '_OHLCV'
+        force_raw=True                            → '_raw'
+        enable_data_process=True                  → '_raw'   (env runtime 自行處理)
+        processor_version='v3'                    → '_v3'    (Step 3.5 V3 cache)
+        processor_version='v2'                    → '_v2'    (Step 3.5 V2 cache)
+        其他                                       → ''       (V1 processed cache)
         """
         data_cfg = getattr(self.hp, 'data', None)
         if force_raw:
             enable_volume = getattr(data_cfg, "enable_data_volume", False)
-            return "_raw_vol" if enable_volume else "_raw"
+            return "_OHLCV" if enable_volume else "_raw"
         if getattr(data_cfg, 'enable_data_process', False):
             return "_raw"
-        if getattr(data_cfg, 'processor_version', 'v1') == 'v2':
+        version = getattr(data_cfg, 'processor_version', 'v1')
+        if version == 'v3':
+            return "_v3"
+        if version == 'v2':
             return "_v2"
         return ""
 

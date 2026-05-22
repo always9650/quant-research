@@ -80,6 +80,14 @@ def _load_pre_normalize_features(hp: Hyperparameters) -> pd.DataFrame:
     train_df = train_df.copy()
     train_df.columns = [c.capitalize() for c in train_df.columns]
 
+    # Mirror V2 process()'s OHLCV float coercion — npy load via allow_pickle yields
+    # object dtype, which makes 0/0 raise ZeroDivisionError instead of returning NaN.
+    for col in ("Open", "High", "Low", "Close", "Volume"):
+        if col in train_df.columns:
+            train_df[col] = pd.to_numeric(
+                train_df[col], errors="coerce"
+            ).astype(float)
+
     processor._precompute_shared_indicators(train_df)
     feature_groups = list(processor.feature_groups)
     if "Volume" in train_df.columns:

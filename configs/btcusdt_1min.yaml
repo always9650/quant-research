@@ -18,10 +18,15 @@
 run:
   mode: train
   fit_model: BTCUSDT
-  project_name: btcusdt_1min_PPO_Network3
-  enable_earlystop: true             # Trial 009+ 快速迭代：啟用 earlystop
-  earlystop_warmup_rate: 0.5         # warmup 提高至 50%（從 30%），後段才容許停止
+  # fix_data 子專案：Trial 001 (Sharpe) vs Trial 002 (Sortino) → Sortino 勝（marginal）
+  #   訓練穩定度：seed=42 Sortino 跑滿 3M / Sharpe 1.67M EarlyKill；eval Sharpe 上限 8.08 vs 5.55
+  #   trading-real：兩者皆 3/3 CAGR≤0、DD≥0.96（Sharpe-trap 是策略/槓桿層級問題，非 reward 形式）
+  # Trial 003+ 沿用 Sortino feedback，下個 Δ 候選：trade.leverage 50→20、ent_coef schedule、risk_drawdown_weight↑
+  project_name: btcusdt_1min_realtime_dataprocessor_v2_fix_data_003
+  enable_earlystop: false            # V2 子專案：earlystop 在 327K 即觸發，禁用以觀察完整 3M 軌跡
+  earlystop_warmup_rate: 0.1         # 保留欄位（earlystop disabled 時不生效）
   evaluation_interval: 10
+  metric_for_best_model: sortino_ratio  # 與 feedback.feedback_type 配對（必同步切換，見 memory）
 
 data:
   symbols: [BTCUSDT]
@@ -43,6 +48,8 @@ ppo:
 
 feedback:
   expert_reward_hold_upperbound: 57600
-  feedback_type: risk_adjusted
+  feedback_type: risk_adjusted_sortino   # fix_data Trial 002 勝出（marginal）：訓練穩定度 +、trading-real 持平
   enable_risk_reward_only_on_close: true
   risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0

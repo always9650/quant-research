@@ -100,6 +100,33 @@ def _flag_unstable(per_feature: pd.DataFrame) -> str:
     return "ok"
 
 
+def _df_to_md(df: pd.DataFrame, float_fmt: str = "{:.4f}") -> str:
+    """Render a DataFrame (single- or multi-index columns) as a GFM table.
+
+    Avoids the optional `tabulate` dependency required by `pd.to_markdown()`.
+    """
+    if isinstance(df.columns, pd.MultiIndex):
+        col_labels = ["/".join(str(p) for p in tup) for tup in df.columns]
+    else:
+        col_labels = [str(c) for c in df.columns]
+    index_label = df.index.name or ""
+    headers = [index_label] + col_labels
+
+    def _fmt(v):
+        if isinstance(v, (int, np.integer)):
+            return str(int(v))
+        if isinstance(v, float) and not np.isnan(v):
+            return float_fmt.format(v)
+        return str(v)
+
+    lines = ["| " + " | ".join(headers) + " |"]
+    lines.append("|" + "|".join(["---"] * len(headers)) + "|")
+    for idx, row in df.iterrows():
+        cells = [str(idx)] + [_fmt(v) for v in row.values]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def to_markdown_section(
     df: pd.DataFrame, window_sizes: List[int], symbol: str
 ) -> str:
@@ -114,7 +141,7 @@ def to_markdown_section(
     counts = (
         df.groupby(["window", "quadrant"])["n_bars"].first().unstack(fill_value=0)
     )
-    md.append(counts.to_markdown())
+    md.append(_df_to_md(counts, float_fmt="{:.0f}"))
     md.append("\n")
 
     # Per-feature flag aggregation across all windows
@@ -151,7 +178,7 @@ def to_markdown_section(
     )
     pivot["range"] = pivot.max(axis=1) - pivot.min(axis=1)
     top20 = pivot.sort_values("range", ascending=False).head(20).drop(columns="range")
-    md.append(top20.round(4).to_markdown())
+    md.append(_df_to_md(top20.round(4), float_fmt="{:.4f}"))
     md.append("\n")
 
     return "".join(md) + "\n"

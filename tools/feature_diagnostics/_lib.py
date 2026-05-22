@@ -25,6 +25,9 @@ from modules.processors.realtime_dataprocessor import RealTimeDataProcessor  # n
 from modules.processors.realtime_dataprocessor_v2 import (  # noqa: E402
     RealTimeDataProcessorV2,
 )
+from modules.processors.realtime_dataprocessor_v3 import (  # noqa: E402
+    RealTimeDataProcessorV3,
+)
 
 
 SplitKey = str  # 'Train' | 'Validation' | 'Test'
@@ -45,6 +48,8 @@ class Splits:
 def build_processor(hp: Hyperparameters):
     """Instantiate processor based on hp.data.processor_version."""
     version = getattr(hp.data, "processor_version", "v1")
+    if version == "v3":
+        return RealTimeDataProcessorV3(hp)
     if version == "v2":
         return RealTimeDataProcessorV2(hp)
     return RealTimeDataProcessor(hp)
