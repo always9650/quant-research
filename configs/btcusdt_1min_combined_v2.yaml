@@ -1,0 +1,72 @@
+# combined_v2 campaign 配置 — BTCUSDT 1min，long_short
+#
+# 衍生自 configs/btcusdt_1min.yaml（fix_data Trial 002 standing baseline），
+# 改用 feedback_type=combined_v2（RSI shaping + Sortino 四桶式 reward）。
+#
+# PPO / Network 背景繼承 autoresearch/baseline.md §A 冠軍參數（含「須補」項：
+# clip_range 0.10 / vf_coef 0.3 / transformer_dim_feedforward 256 /
+# transformer_dropout_rate 0.2）。
+#
+# 啟動命令：
+#   uv run python main.py --config configs/btcusdt_1min_combined_v2.yaml \
+#     --run.project_name btcusdt_1min_combined_v2 \
+#     --network.env_mode single_longShort \
+#     --trade.allow_short_selling true --trade.trading_direction long_short \
+#     --data.processor_version v2
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_combined_v2
+  enable_earlystop: false            # 跑滿完整 3M 軌跡，觀察 reward 分佈
+  earlystop_warmup_rate: 0.1
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  enable_data_process: false
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+  processor_version: v2
+
+trade:
+  leverage: 50.0
+  allow_day_trading: True
+  allow_short_selling: true
+  trading_direction: long_short
+
+network:
+  env_mode: single_longShort
+  # baseline.md §A-2 冠軍（須補項）
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+  total_timesteps: 3000000
+  # baseline.md §A-1 冠軍（須補項）
+  clip_range: 0.10
+  vf_coef: 0.3
+
+feedback:
+  feedback_type: combined_v2
+  bankruptcy_penalty: -2
+  expert_reward_hold_upperbound: 57600
+  # combined_v2 內部沿用的 sortino 參數
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_lock_in_bonus: 0.2
+  risk_hold_decay: 0.7
+  # combined_v2 四桶權重（探索維度；預設滿足 |flat|<|pos|<|open|<|close|）
+  combined_v2_w_open: 0.6
+  combined_v2_w_hold_pos: 0.3
+  combined_v2_w_hold_flat: 0.1
+  combined_v2_w_close: 1.0
+  combined_v2_rsi_ratio: 0.5
+  combined_v2_rsi_oversold: 0.30
+  combined_v2_rsi_overbought: 0.70
