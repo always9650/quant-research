@@ -91,10 +91,21 @@
   │              50× trap 對 penalty 強度不敏感；penalty 只累加 liquidation 損失。
   │     Status：✗ Noise（penalty -5 廢棄；-2 仍最佳）
   │
-  └─⌛ Trial 009 — weights 軸：combined_v2_w_hold_pos 0.3 → 0.5
-        觸發：penalty 軸近飽和；轉至 bucket weights 軸
-        假設：提高 HOLD_POS 權重 → agent 持獲利倉更久 → 累積邊際優勢、可能突破 T006 局部 optimum
-        Action：還原 penalty -2、band 0.49/0.51、rsi_ratio 0.5 + --feedback.combined_v2_w_hold_pos 0.5
+  ├─✓ Trial 009 — weights 軸：combined_v2_w_hold_pos 0.3 → 0.5
+  │     觸發：penalty 軸近飽和；轉至 bucket weights 軸
+  │     假設：提高 HOLD_POS 權重 → agent 持獲利倉更久、突破 T006 局部 optimum
+  │     Action：固定 band/ratio/penalty sweet spot + --feedback.combined_v2_w_hold_pos 0.5
+  │     Outcome：**ep_rew_mean +2.64→+8.43 mean (×3.2，超過名目 scaling ×1.67)**、末 +11.40 (×2.4)；
+  │              total_nonzero_mean 0.0265→0.0410（+55%）；三 reward 子模組末段全部正向；
+  │              **max_dd 0.98→0.85 顯著改善**；best-model 8-14 trades（脫離 0-trade Hold）。
+  │              CAGR 仍 0（L-D10 結構 trap）。weights 為有效槓桿（×3 增益超線性）。
+  │     Status：✓ Keep（強信號；本 campaign 第二大突破）
+  │
+  └─⌛ Trial 010 — weights 軸 continue：w_hold_pos 0.5 → 0.7
+        觸發：Trial 009 證實 weights 為有效軸（×3 超線性增益）
+        假設：若 ep_rew_mean 進一步↑ 且 max_dd 持平/改善 → 仍未飽和；
+              若 ↓ → 0.5 為 sweet spot、轉軸至 w_open / w_close
+        Action：固定其他 sweet spot + --feedback.combined_v2_w_hold_pos 0.7
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -113,6 +124,8 @@
 | CV2-L08 | T005 達三 reward 子模組（rsi/risk/sortino_ema）末段同時正向：學習信號從單一 RSI 主導轉為三向協同 | Trial 005 |
 | CV2-L09 | RSI band 在 BTC 1min 結構飽和於 0.49/0.51（中性區僅 ~6%）；更窄已無物理意義 | Trial 006 |
 | CV2-L10 | bankruptcy_penalty 對 50× trap 不敏感（L-D10 證據）：加重至 -5 反而拖累 ep_rew、CAGR、EV，penalty -2 為當前最佳；T006 「低頻高勝率」mode 在更陡 penalty 下崩潰 | Trial 008 |
+| CV2-L11 | **`combined_v2_w_hold_pos` 為強有效槓桿**：0.3→0.5 名目 scaling ×1.67、實際 ep_rew ×3.2；差額 ×1.9 為 agent 真實行為移轉（增加 HOLD_POS 狀態停留時間） | Trial 009 |
+| CV2-L12 | weights 軸首次同時改善 reward 與 risk profile：max_dd 0.98→0.85；best-model 由 0-trade Hold 轉為 8-14 trades 活躍策略（雖仍 trap-bound） | Trial 009 |
 
 ## Abandoned 分支
 
