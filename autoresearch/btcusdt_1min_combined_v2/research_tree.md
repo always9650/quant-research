@@ -111,10 +111,22 @@
   │              agent 學到「hold-anything-for-big-reward」偽策略。
   │     Status：✗ Noise（overshoot）；**w_hold_pos = 0.5 為 sweet spot**
   │
-  └─⌛ Trial 011 — weights 軸 transverse：w_open 0.6 → 1.0
-        觸發：w_hold_pos 已確定 sweet spot；轉至同軸其他子鈕
-        假設：提高 OPEN 桶權重（純 RSI 訊號）→ 強化 entry 對應、可能提升 Win Rate / profit_factor
-        Action：w_hold_pos 還原 0.5（sweet spot）+ --feedback.combined_v2_w_open 1.0
+  ├─◐ Trial 011 — weights transverse：w_open 0.6 → 1.0
+  │     觸發：w_hold_pos sweet spot 鎖定；轉至同軸其他子鈕
+  │     假設：提高 OPEN 桶權重 → 強化 entry 對應、品質指標 ↑
+  │     Action：w_hold_pos 還原 0.5 + --feedback.combined_v2_w_open 1.0
+  │     Outcome：ep_rew 持平（+9.15 mean / +10.65 last 約等 T009 基線）；
+  │              **品質指標全面↑**：Win Rate 0.43→0.70、profit_factor 1.98→inf、
+  │              Avg Holding ×5（0.006→0.031d）、max_dd 0.85→0.82；
+  │              **EV 0.36 中段峰值 / 0.069 mean 為全 campaign 最佳**；
+  │              risk/sortino_ema 末段轉負但伴隨真實品質改善（非 T010 偽策略）。
+  │     Status：◐ Refine（reward 持平、品質與 value learning 突破；w_open=1.0 留用）
+  │
+  └─⌛ Trial 012 — weights 軸：w_close 1.0 → 1.5
+        觸發：w_open 已 Refine；剩餘 weights 子鈕僅 w_close 與 w_hold_flat
+        假設：放大 CLOSE（含手續費 + realized）→ 強化退場決策；
+              若 reward / 品質↑ → 有效軸；若 max_dd 變差 → overshoot
+        Action：固定 sweet spot（band/ratio/penalty/w_hold_pos 0.5/w_open 1.0）+ --feedback.combined_v2_w_close 1.5
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -136,6 +148,7 @@
 | CV2-L11 | **`combined_v2_w_hold_pos` 為強有效槓桿**：0.3→0.5 名目 scaling ×1.67、實際 ep_rew ×3.2；差額 ×1.9 為 agent 真實行為移轉（增加 HOLD_POS 狀態停留時間） | Trial 009 |
 | CV2-L12 | weights 軸首次同時改善 reward 與 risk profile：max_dd 0.98→0.85；best-model 由 0-trade Hold 轉為 8-14 trades 活躍策略（雖仍 trap-bound） | Trial 009 |
 | CV2-L13 | **w_hold_pos = 0.5 為 sweet spot**（0.7 overshoot）：reward 接近名目 scaling 但 max_dd / Win Rate / profit_factor / risk-sortino_ema 全面退步；agent 學「hold-anything」偽策略。判斷 weights overshoot 的訊號 = 行為紅利消失 + 多重 risk metric 同向退步 | Trial 010 |
+| CV2-L14 | **在 weights 軸上，品質指標（Win Rate / profit_factor / Avg Holding / max_dd / EV）才是真信號**，ep_rew_mean 可能持平甚至略降但行為品質顯著躍升（w_open 0.6→1.0 即此例） | Trial 011 |
 
 ## Abandoned 分支
 
