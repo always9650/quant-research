@@ -101,11 +101,20 @@
   │              CAGR 仍 0（L-D10 結構 trap）。weights 為有效槓桿（×3 增益超線性）。
   │     Status：✓ Keep（強信號；本 campaign 第二大突破）
   │
-  └─⌛ Trial 010 — weights 軸 continue：w_hold_pos 0.5 → 0.7
-        觸發：Trial 009 證實 weights 為有效軸（×3 超線性增益）
-        假設：若 ep_rew_mean 進一步↑ 且 max_dd 持平/改善 → 仍未飽和；
-              若 ↓ → 0.5 為 sweet spot、轉軸至 w_open / w_close
-        Action：固定其他 sweet spot + --feedback.combined_v2_w_hold_pos 0.7
+  ├─✗ Trial 010 — weights 軸 overshoot：w_hold_pos 0.5 → 0.7
+  │     觸發：Trial 009 證實 weights 為有效軸
+  │     假設：若 reward ↑ 且 max_dd 持平/改善 → 仍未飽和；否則 overshoot
+  │     Action：w_hold_pos 0.7（其他 sweet spot）
+  │     Outcome：ep_rew_mean ×1.70（mean +8.43→+14.30）接近名目 ×1.40，無 T009 行為紅利；
+  │              **max_dd 0.85→0.95、Win Rate 0.43→0.29、profit_factor 1.98→0.67、
+  │              total_assets 1499-1711（vs 1848-1997）、risk/sortino_ema 末段轉負、EV 轉負**。
+  │              agent 學到「hold-anything-for-big-reward」偽策略。
+  │     Status：✗ Noise（overshoot）；**w_hold_pos = 0.5 為 sweet spot**
+  │
+  └─⌛ Trial 011 — weights 軸 transverse：w_open 0.6 → 1.0
+        觸發：w_hold_pos 已確定 sweet spot；轉至同軸其他子鈕
+        假設：提高 OPEN 桶權重（純 RSI 訊號）→ 強化 entry 對應、可能提升 Win Rate / profit_factor
+        Action：w_hold_pos 還原 0.5（sweet spot）+ --feedback.combined_v2_w_open 1.0
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -126,6 +135,7 @@
 | CV2-L10 | bankruptcy_penalty 對 50× trap 不敏感（L-D10 證據）：加重至 -5 反而拖累 ep_rew、CAGR、EV，penalty -2 為當前最佳；T006 「低頻高勝率」mode 在更陡 penalty 下崩潰 | Trial 008 |
 | CV2-L11 | **`combined_v2_w_hold_pos` 為強有效槓桿**：0.3→0.5 名目 scaling ×1.67、實際 ep_rew ×3.2；差額 ×1.9 為 agent 真實行為移轉（增加 HOLD_POS 狀態停留時間） | Trial 009 |
 | CV2-L12 | weights 軸首次同時改善 reward 與 risk profile：max_dd 0.98→0.85；best-model 由 0-trade Hold 轉為 8-14 trades 活躍策略（雖仍 trap-bound） | Trial 009 |
+| CV2-L13 | **w_hold_pos = 0.5 為 sweet spot**（0.7 overshoot）：reward 接近名目 scaling 但 max_dd / Win Rate / profit_factor / risk-sortino_ema 全面退步；agent 學「hold-anything」偽策略。判斷 weights overshoot 的訊號 = 行為紅利消失 + 多重 risk metric 同向退步 | Trial 010 |
 
 ## Abandoned 分支
 
