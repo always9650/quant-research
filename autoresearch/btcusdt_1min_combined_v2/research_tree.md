@@ -73,12 +73,20 @@
   │              best-model 3-5 trades / Win Rate 1.0（低頻高品質）；CAGR 仍 0 trap。
   │     Status：◐ Keep + Saturate（價值仍↑、軸結構性飽和；下次轉軸）
   │
-  └─⌛ Trial 007 — 轉軸：rsi_ratio 0.5 → 0.3（RSI 高密度下重檢 CV2-L05）
-        觸發：Trial 006 確認 band 軸結構性飽和（RSI nonzero_ratio 0.944）
-        假設：CV2-L05（rsi_ratio 無效）在 RSI 稀疏下成立，在飽和密度下可能翻轉——
-              降低 rsi_ratio 釋放 sortino_ema/realized 影響力，agent 可同時依
-              「RSI 訊號 + 持倉/平倉品質」綜合決策。
-        Action：固定 band 0.49/0.51 + --feedback.combined_v2_rsi_ratio 0.3
+  ├─✗ Trial 007 — 轉軸：rsi_ratio 0.5 → 0.3（RSI 高密度下重檢 CV2-L05）
+  │     觸發：Trial 006 確認 band 軸結構性飽和（RSI nonzero_ratio 0.944）
+  │     假設：CV2-L05 在飽和密度下可能翻轉
+  │     Action：固定 band 0.49/0.51 + --feedback.combined_v2_rsi_ratio 0.3
+  │     Outcome：total_nonzero_mean 0.0265→0.0110 砍半；ep_rew_mean 末 +4.67→-0.84（-5.51）；
+  │              EV 0.14→0.10；sortino_ema 量級結構性太小（~0.02 vs RSI 0.14）無法承接權重移轉。
+  │              CV2-L05 升級為「密度條件無關之結構性通則」。
+  │     Status：✗ Noise（rsi_ratio 為穩定無效軸；瓶頸 = sortino_ema 量級）
+  │
+  └─⌛ Trial 008 — 轉軸：bankruptcy_penalty -2 → -5
+        觸發：Trial 007 證實 rsi_ratio 為廢棄軸；band 與 ratio 兩軸皆探索完畢
+        假設：增強 bankruptcy 一次性懲罰使模型更積極避險、可能讓 CAGR 跨入正值；
+              若 ep_rew_mean ↓ 或無變化 → 50× trap 對 penalty 強度不敏感，penalty 軸亦飽和
+        Action：還原 rsi_ratio 0.5 + 固定 band 0.49/0.51 + --feedback.bankruptcy_penalty -5
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -91,11 +99,16 @@
 | CV2-L02 | RSI shaping 在 BTC 1min 觸發率僅 ~12%（多數 bar RSI∈[0.30,0.70] 中性區）→ 稀疏強脈衝 | Trial 001 |
 | CV2-L03 | sortino EMA 在 1min per-step return 下訊號極弱（~0.004）；稠密但近零噪音 | Trial 001 |
 | CV2-L04 | 50× 曝險下 combined_v2 同樣無法突破 liquidation trap（CAGR 全負）——印證 baseline.md L-D10 | Trial 001 |
-| CV2-L05 | `rsi_ratio` 非有效槓桿（**RSI 稀疏條件下**）：觸發率 13% 結構性，混合比例只縮放分量 | Trial 002 |
+| CV2-L05 | **`rsi_ratio` 是穩定無效軸**（密度條件無關）：在稀疏（13%）與飽和（94%）密度下都失效；瓶頸 = sortino_ema 量級 ~0.02 太小無法承接權重 | Trial 002 + 007 |
 | CV2-L06 | **RSI band 是有效槓桿**（與 rsi_ratio 分屬獨立軸）：放寬 band 把觸發率 0.12→0.94，ep_rew_mean 由 -3.97 推至末 +4.67 | Trial 003-006 |
 | CV2-L07 | RSI 放寬 band 後 nonzero_mean 不降反升（0.094→0.157）：agent 學會在更稠密訊號中挑高品質 bar | Trial 004-006 |
 | CV2-L08 | T005 達三 reward 子模組（rsi/risk/sortino_ema）末段同時正向：學習信號從單一 RSI 主導轉為三向協同 | Trial 005 |
 | CV2-L09 | RSI band 在 BTC 1min 結構飽和於 0.49/0.51（中性區僅 ~6%）；更窄已無物理意義 | Trial 006 |
+
+## Abandoned 分支
+
+- **`combined_v2_rsi_ratio` 軸**（CV2-L05 強化）：在 BTC 1min 任何 RSI 密度下都無效；
+  瓶頸是 sortino_ema 訊號量級 (~0.02)，要改需動 `risk_return_scale`（非本 campaign 範疇）。
 
 ## Abandoned 分支
 
