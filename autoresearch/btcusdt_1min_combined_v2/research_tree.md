@@ -63,11 +63,22 @@
   │              邊際收益遞減（T003→T004 +3.86、T004→T005 +0.82）。
   │     Status：✓ Keep（連續第三 Keep；sweet spot 接近）
   │
-  └─⌛ Trial 006 — RSI 門檻 band 極限測試（0.475/0.525 → 0.49/0.51）
-        觸發：Trial 005 邊際收益快速遞減、RSI nonzero_ratio 0.861 趨近飽和
-        假設：若 ep_rew_mean 仍↑ → 未飽和、續推；若 ↓ → 0.475/0.525 確定為 sweet spot，
-              轉軸探索 `rsi_ratio` 在高 RSI 密度下是否仍無效（CV2-L05 重檢）
-        Action：--feedback.combined_v2_rsi_oversold 0.49 --feedback.combined_v2_rsi_overbought 0.51
+  ├─◐ Trial 006 — RSI 門檻 band 極限測試（0.475/0.525 → 0.49/0.51）
+  │     觸發：Trial 005 邊際收益快速遞減、RSI nonzero_ratio 0.861 趨近飽和
+  │     假設：若 ep_rew_mean 仍↑ → 未飽和、續推；若 ↓ → 0.475/0.525 為 sweet spot
+  │     Action：--feedback.combined_v2_rsi_oversold 0.49 --feedback.combined_v2_rsi_overbought 0.51
+  │     Outcome：RSI nonzero_ratio 0.944（結構性飽和）；nonzero_mean 0.157（仍↑）；
+  │              ep_rew_mean 末 +4.67 為五 trial 最佳，但平均 +2.64 ~= T005 +2.55（邊際耗盡）；
+  │              EV 0.14 為五 trial 最佳（value head 顯著改善）；
+  │              best-model 3-5 trades / Win Rate 1.0（低頻高品質）；CAGR 仍 0 trap。
+  │     Status：◐ Keep + Saturate（價值仍↑、軸結構性飽和；下次轉軸）
+  │
+  └─⌛ Trial 007 — 轉軸：rsi_ratio 0.5 → 0.3（RSI 高密度下重檢 CV2-L05）
+        觸發：Trial 006 確認 band 軸結構性飽和（RSI nonzero_ratio 0.944）
+        假設：CV2-L05（rsi_ratio 無效）在 RSI 稀疏下成立，在飽和密度下可能翻轉——
+              降低 rsi_ratio 釋放 sortino_ema/realized 影響力，agent 可同時依
+              「RSI 訊號 + 持倉/平倉品質」綜合決策。
+        Action：固定 band 0.49/0.51 + --feedback.combined_v2_rsi_ratio 0.3
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -80,10 +91,11 @@
 | CV2-L02 | RSI shaping 在 BTC 1min 觸發率僅 ~12%（多數 bar RSI∈[0.30,0.70] 中性區）→ 稀疏強脈衝 | Trial 001 |
 | CV2-L03 | sortino EMA 在 1min per-step return 下訊號極弱（~0.004）；稠密但近零噪音 | Trial 001 |
 | CV2-L04 | 50× 曝險下 combined_v2 同樣無法突破 liquidation trap（CAGR 全負）——印證 baseline.md L-D10 | Trial 001 |
-| CV2-L05 | `rsi_ratio` 非有效槓桿：RSI 觸發率 ~13% 是結構性的，調混合比例只縮放分量、不改稀疏節奏 | Trial 002 |
-| CV2-L06 | **RSI band 是有效槓桿**（與 rsi_ratio 分屬獨立軸）：放寬 band 把觸發率 0.12→0.86，ep_rew_mean 由 -3.97 推至 +2.18 | Trial 003-005 |
-| CV2-L07 | RSI 放寬 band 後 nonzero_mean 不降反升（0.094→0.154）：agent 學會在更稠密訊號中挑高品質 bar | Trial 004-005 |
+| CV2-L05 | `rsi_ratio` 非有效槓桿（**RSI 稀疏條件下**）：觸發率 13% 結構性，混合比例只縮放分量 | Trial 002 |
+| CV2-L06 | **RSI band 是有效槓桿**（與 rsi_ratio 分屬獨立軸）：放寬 band 把觸發率 0.12→0.94，ep_rew_mean 由 -3.97 推至末 +4.67 | Trial 003-006 |
+| CV2-L07 | RSI 放寬 band 後 nonzero_mean 不降反升（0.094→0.157）：agent 學會在更稠密訊號中挑高品質 bar | Trial 004-006 |
 | CV2-L08 | T005 達三 reward 子模組（rsi/risk/sortino_ema）末段同時正向：學習信號從單一 RSI 主導轉為三向協同 | Trial 005 |
+| CV2-L09 | RSI band 在 BTC 1min 結構飽和於 0.49/0.51（中性區僅 ~6%）；更窄已無物理意義 | Trial 006 |
 
 ## Abandoned 分支
 
