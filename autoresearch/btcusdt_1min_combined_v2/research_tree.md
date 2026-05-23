@@ -82,11 +82,19 @@
   │              CV2-L05 升級為「密度條件無關之結構性通則」。
   │     Status：✗ Noise（rsi_ratio 為穩定無效軸；瓶頸 = sortino_ema 量級）
   │
-  └─⌛ Trial 008 — 轉軸：bankruptcy_penalty -2 → -5
-        觸發：Trial 007 證實 rsi_ratio 為廢棄軸；band 與 ratio 兩軸皆探索完畢
-        假設：增強 bankruptcy 一次性懲罰使模型更積極避險、可能讓 CAGR 跨入正值；
-              若 ep_rew_mean ↓ 或無變化 → 50× trap 對 penalty 強度不敏感，penalty 軸亦飽和
-        Action：還原 rsi_ratio 0.5 + 固定 band 0.49/0.51 + --feedback.bankruptcy_penalty -5
+  ├─✗ Trial 008 — penalty 軸：bankruptcy_penalty -2 → -5
+  │     觸發：Trial 007 證實 rsi_ratio 為廢棄軸；轉至 penalty 軸
+  │     假設：加重 penalty 使模型避險、可能跨入正 CAGR
+  │     Action：bankruptcy_penalty -5（其他保持 sweet spot）
+  │     Outcome：ep_rew_mean 末 +4.67→+1.19（-3.48）、平均 +2.64→-1.67；EV 0.14→-0.05；
+  │              CAGR 0→-0.5；T006 「低頻高品質」mode 消失（trades 3.5→15.5、win_rate 1.0→0.43）。
+  │              50× trap 對 penalty 強度不敏感；penalty 只累加 liquidation 損失。
+  │     Status：✗ Noise（penalty -5 廢棄；-2 仍最佳）
+  │
+  └─⌛ Trial 009 — weights 軸：combined_v2_w_hold_pos 0.3 → 0.5
+        觸發：penalty 軸近飽和；轉至 bucket weights 軸
+        假設：提高 HOLD_POS 權重 → agent 持獲利倉更久 → 累積邊際優勢、可能突破 T006 局部 optimum
+        Action：還原 penalty -2、band 0.49/0.51、rsi_ratio 0.5 + --feedback.combined_v2_w_hold_pos 0.5
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -104,6 +112,7 @@
 | CV2-L07 | RSI 放寬 band 後 nonzero_mean 不降反升（0.094→0.157）：agent 學會在更稠密訊號中挑高品質 bar | Trial 004-006 |
 | CV2-L08 | T005 達三 reward 子模組（rsi/risk/sortino_ema）末段同時正向：學習信號從單一 RSI 主導轉為三向協同 | Trial 005 |
 | CV2-L09 | RSI band 在 BTC 1min 結構飽和於 0.49/0.51（中性區僅 ~6%）；更窄已無物理意義 | Trial 006 |
+| CV2-L10 | bankruptcy_penalty 對 50× trap 不敏感（L-D10 證據）：加重至 -5 反而拖累 ep_rew、CAGR、EV，penalty -2 為當前最佳；T006 「低頻高勝率」mode 在更陡 penalty 下崩潰 | Trial 008 |
 
 ## Abandoned 分支
 
