@@ -42,11 +42,20 @@
   │              entropy/EV 學習健康；trading-real CAGR -0.50 仍全負（L-D10 結構性）。
   │     Status：✓ Keep（insight-Keep：band 是真正的有效槓桿）
   │
-  └─⌛ Trial 004 — RSI 門檻 band 再放寬（0.40/0.60 → 0.45/0.55）
-        觸發：Trial 003 確認 band 是有效軸，需驗證觸發率對學習信號的單調性
-        假設：觸發率繼續上升至 ~65-70%；若 ep_rew_mean 改善則 0.45/0.55 更佳，
-              否則 RSI 訊號開始稀釋（nonzero_mean 下降）、0.40/0.60 已是 sweet spot
-        Action：--feedback.combined_v2_rsi_oversold 0.45 --feedback.combined_v2_rsi_overbought 0.55
+  ├─✓ Trial 004 — RSI 門檻 band 再放寬（0.40/0.60 → 0.45/0.55）
+  │     觸發：Trial 003 確認 band 是有效軸，需驗證觸發率對學習信號的單調性
+  │     假設：觸發率繼續上升；若 ep_rew_mean 改善則仍未飽和、否則 0.40/0.60 已 sweet spot
+  │     Action：--feedback.combined_v2_rsi_oversold 0.45 --feedback.combined_v2_rsi_overbought 0.55
+  │     Outcome：RSI nonzero_ratio 0.471→0.713；nonzero_mean 0.108→0.142（密度↑強度↑）；
+  │              combined_v2_total nonzero_mean 0.0178（四 trial 最高 ×2.7 vs T001）；
+  │              **ep_rew_mean +1.36 首次轉正**；entropy/EV 健康；trading-real CAGR -0.50 trap。
+  │     Status：✓ Keep（insight-Keep；CV2-L06 加強，未飽和）
+  │
+  └─⌛ Trial 005 — RSI 門檻 band 推極窄（0.45/0.55 → 0.475/0.525）
+        觸發：Trial 004 達 ep_rew_mean 首次轉正，未飽和；需測試 sweet spot 是否在 0.45/0.55
+        假設：觸發率 ~80%+；若 ep_rew_mean 進一步↑ → 未飽和、續推；
+              若 ep_rew_mean ↓ → 0.45/0.55 為 sweet spot、轉軸探索 rsi_ratio
+        Action：--feedback.combined_v2_rsi_oversold 0.475 --feedback.combined_v2_rsi_overbought 0.525
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -60,7 +69,8 @@
 | CV2-L03 | sortino EMA 在 1min per-step return 下訊號極弱（~0.004）；稠密但近零噪音 | Trial 001 |
 | CV2-L04 | 50× 曝險下 combined_v2 同樣無法突破 liquidation trap（CAGR 全負）——印證 baseline.md L-D10 | Trial 001 |
 | CV2-L05 | `rsi_ratio` 非有效槓桿：RSI 觸發率 ~13% 是結構性的，調混合比例只縮放分量、不改稀疏節奏 | Trial 002 |
-| CV2-L06 | **RSI band 是有效槓桿**（與 rsi_ratio 分屬獨立軸）：0.30/0.70 → 0.40/0.60 將觸發率推至 47%（×3.8），ep_rew_mean / total_nonzero_mean 全面最佳 | Trial 003 |
+| CV2-L06 | **RSI band 是有效槓桿**（與 rsi_ratio 分屬獨立軸）：放寬 band 把觸發率 0.12→0.71，ep_rew_mean 由 -3.97 推至首次轉正 +1.36 | Trial 003-004 |
+| CV2-L07 | RSI 放寬 band 後 nonzero_mean 不降反升（0.094→0.142）：agent 學會在更稠密訊號中挑高品質 bar，密度與強度雙提升 | Trial 004 |
 
 ## Abandoned 分支
 
