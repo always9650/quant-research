@@ -122,11 +122,20 @@
   │              risk/sortino_ema 末段轉負但伴隨真實品質改善（非 T010 偽策略）。
   │     Status：◐ Refine（reward 持平、品質與 value learning 突破；w_open=1.0 留用）
   │
-  └─⌛ Trial 012 — weights 軸：w_close 1.0 → 1.5
-        觸發：w_open 已 Refine；剩餘 weights 子鈕僅 w_close 與 w_hold_flat
-        假設：放大 CLOSE（含手續費 + realized）→ 強化退場決策；
-              若 reward / 品質↑ → 有效軸；若 max_dd 變差 → overshoot
-        Action：固定 sweet spot（band/ratio/penalty/w_hold_pos 0.5/w_open 1.0）+ --feedback.combined_v2_w_close 1.5
+  ├─◐ Trial 012 — weights 軸：w_close 1.0 → 1.5
+  │     觸發：w_open 已 Refine；測 w_close
+  │     假設：放大 CLOSE → 強化退場決策；若 max_dd 變差 → overshoot
+  │     Action：固定 sweet spot + --feedback.combined_v2_w_close 1.5
+  │     Outcome：ep_rew +9.15→+10.20 mean；**Win Rate 0.70→0.94（全 campaign 最佳）**、profit_factor inf；
+  │              **但 max_dd 0.82→0.93 退步**、holding ×0.5（縮回 T009 中頻）、trades 11-16。
+  │              Close 訊號放大讓平倉時機更精準，但 hold 期間 risk 控制反退步。
+  │     Status：◐ Refine（條件最佳：追 Win Rate 用 1.5；追 max_dd 用 1.0）
+  │
+  └─⌛ Trial 013 — weights 軸完結：w_hold_flat 0.1 → 0.3
+        觸發：w_open/w_close/w_hold_pos 皆已測；w_hold_flat 為最後子鈕
+        假設：提高「無倉 hold」reward → 鼓勵 agent 等待訊號、避免 forced trades；
+              若 max_dd ↓ 且 Win Rate 持平 → 等待策略有效；若 ep_rew 大降 → 干擾 entry
+        Action：固定 w_close 1.0（回退至基準）+ 其他 sweet spot + --feedback.combined_v2_w_hold_flat 0.3
         Outcome：（待訓練完成）
         Status：⌛ Active
 ```
@@ -149,6 +158,7 @@
 | CV2-L12 | weights 軸首次同時改善 reward 與 risk profile：max_dd 0.98→0.85；best-model 由 0-trade Hold 轉為 8-14 trades 活躍策略（雖仍 trap-bound） | Trial 009 |
 | CV2-L13 | **w_hold_pos = 0.5 為 sweet spot**（0.7 overshoot）：reward 接近名目 scaling 但 max_dd / Win Rate / profit_factor / risk-sortino_ema 全面退步；agent 學「hold-anything」偽策略。判斷 weights overshoot 的訊號 = 行為紅利消失 + 多重 risk metric 同向退步 | Trial 010 |
 | CV2-L14 | **在 weights 軸上，品質指標（Win Rate / profit_factor / Avg Holding / max_dd / EV）才是真信號**，ep_rew_mean 可能持平甚至略降但行為品質顯著躍升（w_open 0.6→1.0 即此例） | Trial 011 |
+| CV2-L15 | w_close 1.0→1.5 為條件性最佳：**Win Rate 0.70→0.94（campaign 最佳）但 max_dd 0.82→0.93 退步**；trade-off 軸——追 Win 用 1.5、追 max_dd 用 1.0 | Trial 012 |
 
 ## Abandoned 分支
 
