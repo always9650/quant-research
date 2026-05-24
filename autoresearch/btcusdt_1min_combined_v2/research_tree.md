@@ -131,13 +131,22 @@
   │              Close 訊號放大讓平倉時機更精準，但 hold 期間 risk 控制反退步。
   │     Status：◐ Refine（條件最佳：追 Win Rate 用 1.5；追 max_dd 用 1.0）
   │
-  └─⌛ Trial 013 — weights 軸完結：w_hold_flat 0.1 → 0.3
-        觸發：w_open/w_close/w_hold_pos 皆已測；w_hold_flat 為最後子鈕
-        假設：提高「無倉 hold」reward → 鼓勵 agent 等待訊號、避免 forced trades；
-              若 max_dd ↓ 且 Win Rate 持平 → 等待策略有效；若 ep_rew 大降 → 干擾 entry
-        Action：固定 w_close 1.0（回退至基準）+ 其他 sweet spot + --feedback.combined_v2_w_hold_flat 0.3
+  ├─✗ Trial 013 — weights 軸完結：w_hold_flat 0.1 → 0.3
+  │     觸發：weights 軸最後子鈕
+  │     假設：HOLD_FLAT 鼓勵等待 → max_dd ↓；若 ep_rew 大降 → 干擾 entry
+  │     Action：固定 w_close 1.0 + 其他 sweet spot + w_hold_flat 0.3
+  │     Outcome：ep_rew -1.21 mean、EV 0.069→0.032 (mean) / 0.14→-0.02 (末)；
+  │              **max_dd 0.82→0.95 大幅惡化**、holding ×0.33（轉中頻）、trades ↑。
+  │              shadow_realized FOMO 機制反而 push 過早交易，喪失 T011 精選 entry 優勢。
+  │     Status：✗ Noise（w_hold_flat=0.1 確認最佳）
+  │
+  └─⌛ Trial 014 — Hold-out / cross-seed 驗證
+        觸發：所有探索軸（band/ratio/penalty/weights）已完整探索並飽和
+        假設：以 seed=123 重訓 T011 sweet spot（low-max_dd 配置：w_open 1.0、w_hold_pos 0.5、
+              w_hold_flat 0.1、w_close 1.0）；若跨 seed 穩健 → Converge、寫 final_report
+        Action：T011 sweet spot 配置 + --run.seed 123
         Outcome：（待訓練完成）
-        Status：⌛ Active
+        Status：⌛ Active（Hold-out 驗證）
 ```
 
 ## Lesson 索引
@@ -159,6 +168,8 @@
 | CV2-L13 | **w_hold_pos = 0.5 為 sweet spot**（0.7 overshoot）：reward 接近名目 scaling 但 max_dd / Win Rate / profit_factor / risk-sortino_ema 全面退步；agent 學「hold-anything」偽策略。判斷 weights overshoot 的訊號 = 行為紅利消失 + 多重 risk metric 同向退步 | Trial 010 |
 | CV2-L14 | **在 weights 軸上，品質指標（Win Rate / profit_factor / Avg Holding / max_dd / EV）才是真信號**，ep_rew_mean 可能持平甚至略降但行為品質顯著躍升（w_open 0.6→1.0 即此例） | Trial 011 |
 | CV2-L15 | w_close 1.0→1.5 為條件性最佳：**Win Rate 0.70→0.94（campaign 最佳）但 max_dd 0.82→0.93 退步**；trade-off 軸——追 Win 用 1.5、追 max_dd 用 1.0 | Trial 012 |
+| CV2-L16 | w_hold_flat 0.1 為最佳（0.3 退步）：shadow_realized 反向 PnL 訊號在更高權重下變成 FOMO 機制，push agent 過早交易 → max_dd ↑、EV ↓、holding ↓ | Trial 013 |
+| CV2-L17 | **weights 軸完整探索結論**：w_open 1.0 + w_hold_pos 0.5 + w_hold_flat 0.1 + w_close 1.0/1.5（trade-off）為 BTC 1min 50× combined_v2 sweet spot；偏離 sweet spot 任一子鈕都導致 overshoot 或品質退步 | Trial 009-013 |
 
 ## Abandoned 分支
 
