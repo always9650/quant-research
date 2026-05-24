@@ -140,13 +140,20 @@
   │              shadow_realized FOMO 機制反而 push 過早交易，喪失 T011 精選 entry 優勢。
   │     Status：✗ Noise（w_hold_flat=0.1 確認最佳）
   │
-  └─⌛ Trial 014 — Hold-out / cross-seed 驗證
-        觸發：所有探索軸（band/ratio/penalty/weights）已完整探索並飽和
-        假設：以 seed=123 重訓 T011 sweet spot（low-max_dd 配置：w_open 1.0、w_hold_pos 0.5、
-              w_hold_flat 0.1、w_close 1.0）；若跨 seed 穩健 → Converge、寫 final_report
+  └─✓ Trial 014 — Hold-out / cross-seed 驗證（CONVERGE）
+        觸發：所有探索軸已完整探索並飽和
+        假設：以 seed=123 重訓 T011 sweet spot；若跨 seed 穩健 → Converge
         Action：T011 sweet spot 配置 + --run.seed 123
-        Outcome：（待訓練完成）
-        Status：⌛ Active（Hold-out 驗證）
+        Outcome：ep_rew +7.45 mean / +11.24 末（T011 +9.15/+10.65，±20% 內）；
+                 max_dd 0.84 vs T011 0.82（穩定）；Avg Holding 持平 0.029d；
+                 **EV peak 0.43 為 campaign 最高**；total_assets 1915-1937；
+                 CAGR 0 雙 seed 一致（L-D10 結構性確認）。Sweet spot 跨 seed 穩健。
+        Status：✓ Converge（campaign 正式結案；見 reports/final_report.md）
+```
+
+> **Campaign CONVERGE**：14 trials 完整探索 4 軸（band / ratio / penalty / weights），
+> sweet spot 跨 seed 驗證通過，結構限制歸因於 50× leverage（非 feedback design）。
+> 詳見 [reports/final_report.md](./reports/final_report.md)。
 ```
 
 ## Lesson 索引
