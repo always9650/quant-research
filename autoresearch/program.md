@@ -73,7 +73,7 @@ Network 因 SB3 自動遞增 `Training_N`，project_name 不含 trial 編號，�
 - 連續 ≥ 3 次 `Refine`/`Noise`（不含 `Crash`）→ 該區段飽和、跳過
 - 全部飽和 → 改執行 Hold-out 驗證（見 Step 7-D）
 
-選下一組探索參數時，明確說明推理依據（**每次優先只改一個變數**）。
+選下一組探索參數時，明確說明推理依據（**每次只改一個變數**；對稱參數對等合法耦合見 [_common.md §1.2](./_common.md)）。
 
 ### Step 2 — 訓練
 
@@ -93,11 +93,11 @@ EarlyKill 觸發 → `decision=Crash` + `diagnosis=EarlyKill: <reasons>`，跳�
 uv run python tools/plot_training_summary.py \
   --run-dir runs/{PROJECT}
 ```
-自動找最新 Training_N，輸出至 `plots/{PROJECT}/${TRAINING_DIR}.png`。
+自動找最新 Training_N，輸出至 `plots/{PROJECT}/${TRAINING_DIR}.png`（並期望同時輸出結構化指標 CSV/JSON 至同目錄）。
 
 ### Step 4 — 分析曲線
 
-讀 PNG，依 [_curve_analysis.md](./playbook/_curve_analysis.md) 的原則 1-5 與 playbook 中 skill 特有的「原則 6+」推理調整方向。
+**優先讀結構化指標**（CSV/JSON）做量化判讀，PNG 僅作備援視覺確認。依 [_curve_analysis.md](./playbook/_curve_analysis.md) 的原則 1-5 與 playbook「原則 6+」推理。所有判讀結論必須以數值佐證（不可僅憑「曲線看起來」）。
 
 ### Step 5 — 讀取結果
 
@@ -121,11 +121,14 @@ Git Hash 使用訓練啟動前 `git rev-parse --short HEAD`。
 
 ### Step 7 — 決策
 
-依 [_common.md §4](./_common.md) 計算加權 improvement、套用決策分支表（Keep / Noise / Refine / Saturate / Converge / Crash）。
+依 [_common.md §4](./_common.md) 計算**標準化** improvement、套用 noise-floor / seed-variance gate、再套決策分支表（Keep / Noise / Refine / Saturate / Converge / Crash）。
 
+**7-B** Seed sanity-check（Keep 必補）：見 [_common.md §4.3](./_common.md)。任一 Keep trial 必須立即補 1 個 seed（推薦 123 或 0）的短訓（≤500K）作 sanity；同向 improvement 才能保留 Keep 並進入合成輪。反向 → 改判 Noise，回 Step 1。
 **7-C** 合成輪：見 [_common.md §5](./_common.md)。
-**7-D** Hold-out 驗證（Converge 時）：見 [_common.md §6](./_common.md)。
-**7-E** 同步 [baseline.md](./baseline.md)：`Keep` 級突破 → 更新「§A 冠軍參數」對應維度與來源；`Saturate` → 更新「§B 飽和軸」；新 Lesson → 加入「§C Lesson 索引」。
+**7-D** Hold-out 驗證（Converge 時）：見 [_common.md §6](./_common.md)。**必須使用 test split**；用 valid 重訓不算 Hold-out。
+**7-E** 同步 [baseline.md](./baseline.md)：**Keep 確認的同一輪即更新**，不可遞延至 campaign 結束。`Keep` 級突破 → 更新「§A 冠軍參數」對應維度與來源（含當前 git hash）；`Saturate` → 更新「§B 飽和軸」；新 Lesson → 加入「§C Lesson 索引」。未更新 baseline.md 不得進入 Step 8。
+
+> **Campaign-level early-abort**：見 [_common.md §9](./_common.md)。連續 ≥ 3 trial 對 primary objective 無顯著差異且根因已在 baseline.md 標為結構性結論 → 強制 STOP，轉 debug / 結構層改動。
 
 ### Step 8 — 循環
 

@@ -69,6 +69,7 @@ Research Tree 是「**決策圖**」（Decision Graph），不是 BFS / DFS 的�
 說明圖示：
 - `✓` Validated / Keep — 已驗證並沿用
 - `✗` Abandoned — 廢棄；必須附廢棄理由
+- `◐` Refine / 條件性 — improvement ≤ 0 但有局部突破（例如 reward 持平、品質指標躍升）；非主路徑採納，作為條件性最佳記錄
 - `⌛` Active — 進行中
 - `⏸` Pending — 暫緩，待前置節點結束
 - `↳` 教訓索引指向
@@ -165,6 +166,15 @@ Research Tree 是「**決策圖**」（Decision Graph），不是 BFS / DFS 的�
 1. 只從 ✗ Abandoned 節點提煉（成功節點通常太具體，不能直接外推）
 2. 必須能描述「**什麼條件下不要做什麼**」（具備行動指引）
 3. 涵蓋至少 1 個觀察證據（避免 cherry-pick 個別 trial）
+
+**Lesson 衛生（避免索引膨脹）**：
+
+- **壓縮規則**：同一軸上 ≥ 3 個 sibling trial 產生的同類 lesson，應合併為**一條 cross-cutting lesson**，
+  不要逐 trial 各記一條。原 trial 編號保留在 lesson 的「來源」欄聚合（例：`Trial 011-013`）。
+- **狀態欄**：每條 lesson 標 `status: active | retracted | amended`。
+  - `retracted`：後續證據推翻；保留條目（不刪除），加註推翻來源 trial
+  - `amended`：條件變了但通則仍部分有效；補充新條件
+- 例：L-D10 在 baseline.md 已被 L-D12 推翻 → 標 `retracted`，不直接刪除——保留審計鏈。
 
 ---
 

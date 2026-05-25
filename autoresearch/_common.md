@@ -28,6 +28,7 @@
 |------|------|---------|
 | 硬性約束 | `hidden_dim` 與 `num_heads` 必須整除 | 程式直接報錯 |
 | 已驗證耦合 | `lr↑` 必須配 `batch↓`（維持 effective step） | research_tree Lesson（如 L02） |
+| 對稱參數對 | RSI `oversold` + `overbought` 對稱放寬／收緊（共同決定 band 寬度）；entry/exit 對稱閾值 | 參數語意上構成**單一邏輯維度**（band 寬度），不報就直接同調無意義 |
 
 無論點支撐的多參數同調**不允許**——會破壞 Research Tree 的因果歸因（無法判斷哪個參數造成改善/退步），且容易無效探索或不收斂。
 
@@ -67,24 +68,51 @@ Monitor 工具的 4 條件詳見 `tools/monitor_training.py` docstring。
 
 ## 4. 7-A 加權決策分數
 
+### 4.1 標準化 Δ（避免單位不齊）
+
+各指標量級不同（Sharpe ∈ 0.1–10、Drawdown ∈ [0,1]、WinRate ∈ [0,1]），原始 Δ 加權無意義。
+**所有 Δ 必須先除以 baseline 同指標的絕對值，再進入公式**：
+
 ```
-improvement = 0.40×ΔSharpe + 0.30×ΔSortino + 0.20×(−ΔDrawdown) + 0.10×ΔWinRate
+Δ̂(metric) = (metric_trial − metric_baseline) / max(|metric_baseline|, ε)
+ε = 0.05（避免 baseline 近 0 時爆炸）
 ```
 
-- ΔDrawdown 取負號：回撤縮小為正向改善
-- Trial 數 < 3 時僅以 ΔSharpe 決策
-- 切 `sortino_ratio` 為 best metric 時，公式不變；ΔSortino 權重 0.30 已內建下行偏態敏感性
+### 4.2 公式
 
-### 決策分支
+```
+improvement = 0.40×Δ̂Sharpe + 0.30×Δ̂Sortino + 0.20×(−Δ̂Drawdown) + 0.10×Δ̂WinRate
+```
 
-| improvement        | 連續狀況    | 決策         | 行動                                                              |
-| ------------------ | ----------- | ------------ | ----------------------------------------------------------------- |
-| > 0 且 ΔSharpe > 0 | —           | **Keep**     | 更新最佳參數；執行合成輪（見 §5）                                |
-| > 0 但 ΔSharpe ≤ 0 | —           | **Noise**    | 縮小步長繼續探索同參數；no_improve_count +1                       |
-| ≤ 0                | 累計 < 3 次 | **Refine**   | 換同區段另一個參數；no_improve_count +1                           |
-| ≤ 0                | 累計 ≥ 3 次 | **Saturate** | 標記區段飽和；移到下一未飽和區段；重置 no_improve_count           |
-| 所有區段皆飽和     | —           | **Converge** | 執行 Hold-out 驗證後停止循環                                      |
-| crash / 異常       | —           | **Crash**    | 回到上一組穩定參數；`diagnosis` 區分自然 crash 與 `EarlyKill: ...` |
+- Δ̂Drawdown 取負號：回撤縮小為正向改善
+- Trial 數 < 3 時僅以 Δ̂Sharpe 決策
+- 切 `sortino_ratio` 為 best metric 時，公式不變
+
+### 4.3 Noise floor / seed-variance gate（防 single-seed 假訊號）
+
+單一 seed 跑出 improvement > 0 **不直接視為 Keep**。必須滿足：
+
+```
+improvement > max(σ_seed_baseline, 0.05)
+```
+
+- `σ_seed_baseline` = 該 config 當前 baseline 跨 seed 的 improvement std；
+  尚無 cross-seed 估計時，預設 σ_seed_baseline = 0.10（保守）
+- 未過 noise floor 但 improvement > 0 → 強制改判 **Noise**（不可 Keep）
+- 任何 Keep trial **必須補 1 個 seed sanity-check**（≤500K 短訓即可）；
+  sanity-check 同向（improvement 同號）才完成 Keep；反向 → 回 Noise
+
+### 4.4 決策分支
+
+| improvement (標準化後)     | 連續狀況    | 決策         | 行動                                                              |
+| -------------------------- | ----------- | ------------ | ----------------------------------------------------------------- |
+| > noise_floor 且 Δ̂Sharpe > 0 | —           | **Keep**     | 更新最佳參數；補 seed sanity；同向則執行合成輪（見 §5）            |
+| > 0 但未過 noise_floor     | —           | **Noise**    | 縮小步長繼續探索同參數；no_improve_count +1                       |
+| > 0 但 Δ̂Sharpe ≤ 0          | —           | **Noise**    | 同上                                                              |
+| ≤ 0                        | 累計 < 3 次 | **Refine**   | 換同區段另一個參數；no_improve_count +1                           |
+| ≤ 0                        | 累計 ≥ 3 次 | **Saturate** | 標記區段飽和；移到下一未飽和區段；重置 no_improve_count           |
+| 所有區段皆飽和             | —           | **Converge** | 執行 Hold-out 驗證後停止循環                                      |
+| crash / 異常               | —           | **Crash**    | 回到上一組穩定參數；`diagnosis` 區分自然 crash 與 `EarlyKill: ...` |
 
 ---
 
@@ -99,13 +127,20 @@ improvement = 0.40×ΔSharpe + 0.30×ΔSortino + 0.20×(−ΔDrawdown) + 0.10×�
 
 ## 6. Hold-out 驗證
 
+**必須使用 test split**（非 validation 重訓）。Converge 宣告前未跑此步 = campaign 未完成。
+
 ```bash
 python main.py --mode evaluate --model_path ./saved_models/best_model \
   --run.evaluate_data test
 ```
 
-- `test_sharpe ≥ valid_sharpe × 0.80` → **通過**：寫 final report，停止循環
-- `test_sharpe < valid_sharpe × 0.80` → **過擬合**：清除所有飽和標記，從不同初始參數重新探索
+雙向 gate（test 過高也可疑，可能 test split 太簡單或有 leak）：
+
+| `test_sharpe / valid_sharpe` 範圍 | 判定 | 行動 |
+|---|---|---|
+| `[0.7, 1.3]` | **通過** | 寫 final report，停止循環 |
+| `< 0.7` | **過擬合** | 清除所有飽和標記，從不同初始參數重新探索 |
+| `> 1.3` | **異常** | 檢查 split 邏輯 / data leak；不通過、不過擬合，需 debug |
 
 ---
 
@@ -143,7 +178,19 @@ python main.py --mode evaluate --model_path ./saved_models/best_model \
 
 ---
 
-## 9. 程式碼修改的失效傳播
+## 9. Campaign-level early-abort（避免在不可贏的設定下耗算力）
+
+任何 campaign 若連續 ≥ 3 個 trial 對 **primary objective**（依 §8，預設 sharpe / 必要時加看 CAGR）
+與 baseline 無顯著差異（|Δ̂metric| < noise_floor），且**根因已被前序診斷歸納至 baseline.md 的結構性結論**——
+強制 STOP 並重新定義 campaign 目標，不可繼續累積同質 trial。
+
+例：BTC 1MIN 在 L-D12（direction-prediction collapse）未解前，feedback / weights 探索的
+CAGR 必然 ≤ 0；繼續跑 weight axis trials 只會產出大量同質 Lesson，對解 bug 無幫助。
+此時應切到 `debug_program.md` 流程或調整 leverage / position_ratio。
+
+---
+
+## 10. 程式碼修改的失效傳播
 
 改動程式碼後，判斷哪些既有 `summary.md` 失效、需要重訓哪些 campaign。
 
