@@ -151,10 +151,11 @@
         Status：✓ Converge（campaign 正式結案；見 reports/final_report.md）
 ```
 
-> **Campaign CONVERGE**：14 trials 完整探索 4 軸（band / ratio / penalty / weights），
-> sweet spot 跨 seed 驗證通過，結構限制歸因於 50× leverage（非 feedback design）。
-> 詳見 [reports/final_report.md](./reports/final_report.md)。
-```
+> **Campaign 程序未完成（2026-05-25 修訂）**：14 trials 完整探索 4 軸
+> （band / ratio / penalty / weights），sweet spot 跨 seed 穩健，
+> 但 `_common.md §6` 規定的 test-split Hold-out **尚未執行**——T014 為 valid 重訓非 test evaluate。
+> 結構性限制歸因 **由 leverage ceiling 改為 L-D12 direction-prediction collapse**
+> （baseline.md 2026-05-25 修訂）。詳見 [reports/final_report.md](./reports/final_report.md)。
 
 ## Lesson 索引
 
@@ -182,7 +183,12 @@
 
 - **`combined_v2_rsi_ratio` 軸**（CV2-L05 強化）：在 BTC 1min 任何 RSI 密度下都無效；
   瓶頸是 sortino_ema 訊號量級 (~0.02)，要改需動 `risk_return_scale`（非本 campaign 範疇）。
+- **`w_hold_pos > 0.5`**（CV2-L13）：overshoot，產生「hold-anything」偽策略。
+- **`bankruptcy_penalty < -2`**（CV2-L10）：加重至 -5 拖累所有指標。
+- **`w_hold_flat > 0.1`**（CV2-L16）：FOMO 機制 push agent 過早交易。
 
-## Abandoned 分支
-
-（無）
+> **重要修訂（2026-05-25）**：先前認定「reward shaping 全軸窮盡」的解釋
+> 在 baseline.md L-D12 更新後**重新歸因**——並非 reward 維度本身飽和，
+> 而是在 direction-prediction anti-signal 下任何 reward 改寫都無效。
+> sweet spot 仍是 combined_v2 在 anti-signal regime 下的局部最優，
+> 但「全軸窮盡」不應理解為 reward design 已徹底探索。

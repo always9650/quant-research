@@ -4,6 +4,9 @@
 
 RL 程式碼漏洞偵測代理。透過短時間訓練 + 評估 + trade_log 分析，找出程式碼或邏輯漏洞，提出修正計畫，**等待使用者確認後**再執行修正。
 
+> **自主研究模式例外**：debug 流程是 `feedback_autonomous_research` 模式的合法例外——
+> Step 4 後**必須**人工確認，因為 bug fix 不可逆且影響全鏈（_common.md §10）。
+
 啟動時載入 [playbook/debug.md](./playbook/debug.md)（固定參數、異常定義、模組對應表、報告模板）。
 
 ## 必讀參考
@@ -27,8 +30,11 @@ RL 程式碼漏洞偵測代理。透過短時間訓練 + 評估 + trade_log 分�
 4. 確認 `bugresearch/{CONFIG}/bug_log.tsv`，否則以下列標頭建立：
 
 ```
-bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	proposed_fix	fix_applied	fix_result	status
+bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	proposed_fix	fix_applied	fix_commit	fix_result	cross_seed_verified	status
 ```
+
+- `fix_commit`：bug fix 對應的 git commit short hash（Step 5 第 4 步後填入）
+- `cross_seed_verified`：true / false / na（修正後是否跑過 ≥ 2 seed 確認 fix 非 seed-偶然）
 
 ## 研究類型
 
@@ -111,6 +117,11 @@ uv run python tools/analyze_trade_log.py \
 
 **4-B 閱讀相關程式碼**：依 playbook「Bug 類型 → 閱讀模組對應表」。
 
+> **Layer 1 自動橋接**：若 `anomaly_type` ∈ {`direction_prediction_below_random`、`slow_bleed`、`win_rate_anti_signal`}，
+> 強制重跑 `tools/feature_diagnostics/run_all.py`，把當前 raw cache 的 IC / regime_split / info_loss
+> 結果附在 bug 報告。觀察 trade_log 與 IC 矩陣的對齊狀況——
+> 「IC 為正但 RL 行為反向」是 observation pipeline / reward 訊號 bug 的強指標（L-D12 即此模式）。
+
 **4-C 撰寫 Bug 報告**：依 playbook 模板寫入 `bugresearch/{CONFIG}/reports/bug_{BUG_ID}.md`。
 
 **4-D** 更新 `bug_log.tsv`，新增一筆 `status=pending_fix`。
@@ -133,11 +144,26 @@ uv run python tools/analyze_trade_log.py \
 2. 依報告修改程式碼
 3. **提交 commit**（訊息 `fix(bug_{BUG_ID}): <簡述>`，英文）
 4. **將 commit hash 與修改摘要寫入報告底部「修正紀錄」**
-5. 更新 `bug_log.tsv`，`fix_applied=true`
-6. 回 Step 2 重新訓練驗證修正效果
+5. 更新 `bug_log.tsv`，`fix_applied=true`、`fix_commit=<short hash>`
+6. 回 Step 2 重新訓練驗證修正效果——**多 seed 驗證強制**：
+   - 先跑 seed=42 短訓 500K，異常計數對比初訓
+   - 若異常顯著減少，**追加 seed=123 短訓 500K**確認 fix 非 seed-偶然
+   - 兩 seed 一致改善 → `cross_seed_verified=true`；只有 seed=42 改善而 seed=123 反退 → `cross_seed_verified=false`，視為 fix 失敗
    > 重訓時若切回 `enable_earlystop=true`，將 `earlystop_warmup_rate` 降至 0.05~0.1，可在 5~10% timesteps 即介入暴露修正破壞學習的情形
-7. 異常計數歸零或明顯減少 → `status=fixed`，`bug_tree.md` 該節點 ✓ Validated（記修正前後計數對比）
-8. 無改善 → `status=failed`，✗ Abandoned + **廢棄理由**，考慮提煉跨 trial 通則至 Lesson
+7. 異常計數歸零或明顯減少且 `cross_seed_verified=true` → `status=fixed`，`bug_tree.md` 該節點 ✓ Validated（記修正前後計數對比 + 兩 seed 結果）
+8. 無改善或 seed 不一致 → `status=failed`，✗ Abandoned + **廢棄理由**，考慮提煉跨 trial 通則至 Lesson
+
+---
+
+## Campaign Close-out
+
+debug campaign 沒有自然「Converge」概念，但仍應有終止條件，避免 bug_log 無限累積：
+
+| 狀況 | 動作 |
+|------|------|
+| 連續 3 個 bug fix 後，trade_log 主要異常計數（前 3 高 anomaly_type）皆 ≤ 期望閾值（見 playbook 異常定義） | 寫 `bugresearch/{CONFIG}/close_out.md`：列已修 bug、剩餘已知低嚴重度異常、移交回 `program.md` 主迴圈 |
+| 連續 5 個 bug 假設皆 `status=failed` | 視為 bug 假設庫耗盡，寫 close_out 並停止；移交人工重新審視 baseline.md「⚠️ 結構性結論」 |
+| 修正後出現 `_common.md §10` 情況 D（reward 訊號結構性改變） | 觸發全鏈重訓，stop debug，回 `program.md` PPO → Network → Feedback 順序 |
 
 ---
 
