@@ -88,6 +88,18 @@ improvement = 0.40×Δ̂Sharpe + 0.30×Δ̂Sortino + 0.20×(−Δ̂Drawdown) + 0
 - Trial 數 < 3 時僅以 Δ̂Sharpe 決策
 - 切 `sortino_ratio` 為 best metric 時，公式不變
 
+**強制使用工具**（不可手算/目視判斷）：
+
+```bash
+uv run python tools/compare_runs.py \
+  --baseline runs/{baseline_run}/Training_X \
+  --candidate runs/{candidate_run}/Training_Y \
+  --noise-floor {σ_seed_baseline}
+```
+
+工具輸出含 baseline / candidate 雙欄、各 metric Δ̂ 標準化值、權重貢獻、決策建議。
+報告中**附 markdown 表格 + decision 字串原文**，不重新人工複算（避免算錯或選擇性引用）。
+
 ### 4.3 Noise floor / seed-variance gate（防 single-seed 假訊號）
 
 單一 seed 跑出 improvement > 0 **不直接視為 Keep**。必須滿足：
