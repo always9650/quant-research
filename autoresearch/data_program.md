@@ -170,8 +170,13 @@ uv run python main.py \
 
 監控迴圈見 [_common.md §3](./_common.md)；EarlyKill → `decision=Crash` + `diagnosis=EarlyKill: <reasons>`。
 
-**通過條件**：訓練不 crash，best_model Sharpe ≥ baseline × 0.9。
-失敗 → 回上一穩定 cache（重跑 Step 3.5 用上一組參數覆蓋）。
+**通過條件（三指標聯合 gate，避免 L-D09 Sharpe 虛高）**：訓練不 crash，且滿足：
+- `best_model Sharpe ≥ baseline_Sharpe × 0.9`，**且**
+- `best_model CAGR ≥ baseline_CAGR − 0.2`（絕對差不超過 20pp），**且**
+- `best_model Win Rate ≥ baseline_WinRate − 0.05`
+
+任一不通過 → 回上一穩定 cache（重跑 Step 3.5 用上一組參數覆蓋）。
+> 在 BTC 1MIN 等已知 CAGR ≤ 0 的 config，僅 Sharpe gate 容易誤過——必加 CAGR/WinRate。
 
 ### Step 5 — 完整訓練（3 個 seed）
 
@@ -202,7 +207,7 @@ uv run python autoresearch/read_metrics.py --run-dir runs/data_{PV}_{CONFIG}_{TR
 
 ### Step 7 — 決策（沿用 [_common.md §4](./_common.md) 7-A 公式）
 
-計算 3-seed mean improvement，套用決策分支。額外子類別：
+計算 3-seed **median + std** improvement（median 對 outlier seed robust；mean 易被單個 EarlyKill seed 拉偏），記錄於 TSV 兩欄。套用決策分支：以 median 套 noise floor、std 作為下次 trial 的 σ_seed_baseline 估計來源。額外子類別：
 
 | 決策 | 觸發 | 行動 |
 |------|------|------|
@@ -245,7 +250,7 @@ uv run python main.py \
 - `GateFail` 屬高價值教訓（不訓練即排除），務必提煉為 Lesson
 - 階段達標時於分支末端標 `✓ Phase N 達標`，下階段從新根節點延伸
 
-**9-D** 同步 [baseline.md](./baseline.md)：`Keep` 級突破 → 更新對應 config「§A 冠軍參數」的 Data 維度與來源；軸飽和 → 更新「§B 飽和軸」；`GateFail` 等新 Lesson → 加入「§C Lesson 索引」。
+**9-D** 同步 [baseline.md](./baseline.md)（**Keep 同輪即更新，不可遞延**）：`Keep` 級突破 → 更新對應 config「§A 冠軍參數」的 Data 維度與來源；軸飽和 → 更新「§B 飽和軸」；`GateFail`／任何廢棄分支 → **強制**提煉 Lesson 加入「§C Lesson 索引」（GateFail 是不訓練即排除的高價值教訓，必須留檔）。
 
 ### Step 10 — 循環
 

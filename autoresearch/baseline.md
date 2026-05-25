@@ -30,29 +30,61 @@
 
 ## ⚠️ 結構性結論（規劃任何 trial 前先讀）
 
+> **2026-05-25 修訂**：先前「42.5× 曝險 = 物理 liquidation ceiling」的結論已被
+> [p0v2 診斷報告](./btcusdt_1min_p0v2/diagnostic_report.md) 反證。leverage 10
+> 與 leverage 50 在同 reward / data 配置下收斂到**相同**終態 ($1995-1997)，且：
+> - `reward < -5`（bankruptcy 事件）出現 **0 次**
+> - failed trades = **0**（無 margin call rejection）
+> - Min PV 落在最後一步 → slow-bleed 軌跡，**非 cliff-drop liquidation**
+>
+> 真實失敗模式是**方向預測 Win Rate ≈ 0.36 < random 0.50**——每筆平均虧損 ×
+> 高曝險 → 累積 -80% PV。這是**程式碼/訊號層的 bug**，不是物理上限。
+
 ```
-trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×
-margin call 邊界 = 1 / 42.5 ≈ 2.35% 反向移動
-BTC 1MIN 在 1–3 分鐘內 ±2% 為高頻事件 → agent 開倉後 eval 起步分鐘內必 liquidation
+trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×（不再視為 ceiling）
+真實瓶頸：agent 學到 direction prediction ≈ anti-signal
+         Win Rate 0.36 < 0.50（random）+ 滿倉曝險 → slow grind 至 ~$1995
 ```
 
-6 個子專案（v2 / fix_data / tagV2_5_1 / p0v2 / longShort / Network3）**一致確認**：
+過往 6 個子專案（v2 / fix_data / tagV2_5_1 / p0v2 / longShort / Network3）一致確認：
 
-> **現有 yaml 配置（leverage 50）下，無任何 PPO / Network / Feedback / Data 參數組合
-> 能達成穩健的 trading-real `CAGR > 0`。** read_metrics Sharpe 會漂亮（liquidation 後
-> 稀疏報酬使 Sharpe 公式虛高），但 CAGR ≤ 0、DD ≈ 1（L-D09 / L-D10）。
+> **現有配置下，無 PPO / Network / Feedback / Data 參數組合**能達成穩健 `CAGR > 0`。
+> 但根因**已重新歸因**——不是 leverage ceiling，是 direction-prediction collapse。
+> read_metrics Sharpe 仍可能因 liquidation 後稀疏報酬虛高（L-D09），決策必須交叉看
+> `total_assets_max` 時序 + CAGR + Win Rate。
 
-破局必須動下列**之一**（皆非 reward / PPO / Network 層）：
-1. 降曝險 — `trade.position_ratio` 0.85 → 0.5（leverage 由用戶鎖定不可動，position_ratio 未鎖）
-2. action 層 — 新增 min-holding-period（Rule D）/ cooldown（longShort B2 建議，需小改碼）
-3. 資料層 — 更高 timeframe（1H / 現貨）或真實 microstructure（order book / trade-level）
+**破局路徑（已重新排序，2026-05-25）**：
 
-→ 新 campaign 若沿用 leverage 50 + 不動上述任一，**請預期 trading-real 失敗**，
-campaign 目標應明確設為「診斷 / ablation」而非「達成正 CAGR」。
+1. **【最高優先】debug direction prediction** — 為何 Win Rate < random？
+   候選假設：(a) features 的 IC 雖通過 Layer 1 但 RL 組合後產生 anti-signal；
+   (b) observation pipeline 仍有未發現的 information bug；
+   (c) reward 訊號鼓勵 anti-trend 行為（如 lock_in_bonus 偏好早平倉）；
+   (d) action mask / position sizing 引入系統性偏差。
+   建議走 `debug_program.md` 流程，trade_log 對齊 K 線視覺檢查。
+2. **降曝險 ablation** — `trade.position_ratio` 0.85 → 0.5：用於確認失敗是否
+   隨曝險線性縮放；若 Win Rate 仍 < 0.5 則證實是訊號 bug 而非曝險放大器。
+3. **action 層 min-holding-period / cooldown**（longShort B2 建議）—— 強制降頻
+   讓 agent 無法用高頻 anti-signal 自殘。
+4. **資料層 microstructure / 高 timeframe** ——若信號量級不足以支持 1MIN 高頻，
+   退到 1H / order book 級別。
+
+→ 沿用現有配置 + 不動上述任一，**請預期 trading-real 失敗**；
+campaign 目標應設為「diagnose direction-prediction collapse」而非「正 CAGR」。
+
+> `trade.leverage` 由用戶鎖定不可調（memory: leverage_off_limits）；本檔對 leverage
+> 軸的「飽和」標註僅指**已驗證 10/50 同終態**，不代表 leverage 是瓶頸。
 
 ---
 
 ## §A 冠軍參數（新 campaign 繼承來源）
+
+> **使用語義（重要）**：本檔「冠軍參數」**是探索起點，不是最終真理**。
+> - 新 campaign 用它作為**固定背景**，並向**鄰域**做單變因探索（不局限於照抄）。
+> - 「信心」欄是判讀依據——**低信心**或「在 yaml？=否（須補）」的軸，
+>   優先列入鄰域探索；**高信心 + 飽和軸**才視為定錨。
+> - 上游 reward 訊號改變（_common.md §10 情況 C/D）時，本檔任何維度都應**重新驗證**，
+>   不因為它寫在這裡就免疫。
+> - 決策依據是 §4 加權 improvement + seed-variance 校驗，**不是**參數值符合本檔。
 
 **現行 standing baseline = fix_data Trial 002**（已鎖入 `configs/btcusdt_1min.yaml`，commit `7c599d6`）
 = V2 cache + Network3 PPO/Network + Sortino feedback。
@@ -143,7 +175,7 @@ uv run python main.py \
 ## §B 飽和軸（不要重複探索）
 
 下表的軸已多值掃描確認飽和或最佳值唯一；新 campaign **不應**重探，除非上游 reward 訊號已改變
-（見 `_common.md §9` 失效傳播）。
+（見 `_common.md §10` 失效傳播）。
 
 | 軸 | 已測值 | 結論 | 來源 |
 |----|--------|------|------|
@@ -158,8 +190,8 @@ uv run python main.py \
 | `data.clip_strategy` | hard / soft / winsorize | **soft 唯一可用**（hard/winsorize 摧毀 fat-tail） | v2 Trial 002/004 |
 | `data.normalize_method` | zscore / percentile_rank | zscore 唯一（percentile_rank 破壞分布形狀） | v2 Trial 003 |
 | `feedback_type` | risk_adjusted / risk_adjusted_sortino | 兩者皆無 trading-real positive（reward 形式維度飽和） | fix_data Trial 001/002（L-D07） |
-| reward shaping 全軸 | bp / drawdown_weight / lock_in_bonus / return_scale / combined_alpha | **徹底窮盡**——皆無法破 trap | longShort Phase 1–4（L01–L18） |
-| `trade.leverage` | 10 / 50 | 同收斂終態 $1995；**且用戶鎖定不可調** | p0v2；memory: leverage_off_limits |
+| reward shaping 全軸 | bp / drawdown_weight / lock_in_bonus / return_scale / combined_alpha | **皆無法破 trap**；但 L-D12 後重新理解為「在 anti-signal policy 下 reward 改寫無效」，非 reward 維度本身飽和 | longShort Phase 1–4（L01–L18） |
+| `trade.leverage` | 10 / 50 | 同收斂終態 $1995 → **印證 L-D12 direction-prediction bug**（非 leverage 飽和）；用戶鎖定不可調 | p0v2；memory: leverage_off_limits |
 | `drop_column` 特徵剪枝 | 7 → 32 欄 | 無 FPS 亦無品質效益 | longShort Trial 017（L16） |
 | Combined kline shaping | alpha 0 / 0.1 / 0.5 | 任何劑量皆有害（kline 訊號在 BTC 1MIN 無 edge） | longShort Trial 018/019（L17/L18） |
 
@@ -176,11 +208,11 @@ uv run python main.py \
 
 | ID | 通則 | 來源 |
 |----|------|------|
-| L-D10 | 42.5× 曝險 → deterministic liquidation；對策**不在** reward/PPO/Network/metric，而在曝險或 action 層 | fix_data |
-| L-D09 | read_metrics 取 best-Sharpe step 回填全部指標，liquidation 後 Sharpe 虛高；**真實表現必須交叉看 `total_assets_max` 時序 + CAGR + DD** | fix_data |
-| L-D06 | clean valid 下 V2+50×+Sharpe 是 universal Sharpe-trap（3/3 seeds），**非** seed sensitivity | fix_data |
-| L-D11 | reward 信號層介入（drawdown_weight↑）會破壞 critic（value_loss 爆炸）且不繞過物理上限 | fix_data |
-| p0v2 | $1995 是「過擬合方向錯誤 + 高曝險」的策略性虧損終態，與 leverage 解耦（leverage 10 同收斂）；失敗根因 = 方向預測 win rate 0.36 < random | p0v2 診斷 |
+| ~~L-D10~~ | ~~42.5× 曝險 → deterministic liquidation~~ **【已被 L-D12 推翻，2026-05-25】** | fix_data |
+| L-D12 | **$1995 終態不是 liquidation ceiling，是 direction-prediction collapse**：leverage 10 vs 50 收斂到同一點；bankruptcy/failed trades 為 0；Min PV 落在末步（slow-bleed），不是 cliff drop。真實瓶頸 = Win Rate 0.36 < random 0.50，每筆平均虧損 × 高曝險累積至 -80% PV。對策應走 **debug**（observation / feature / reward 訊號層），不是降曝險或改 action 層。 | p0v2 診斷 |
+| L-D09 | read_metrics 取 best-Sharpe step 回填全部指標，liquidation 後 Sharpe 虛高；**真實表現必須交叉看 `total_assets_max` 時序 + CAGR + DD + Win Rate** | fix_data |
+| L-D06 | clean valid 下 V2+50×+Sharpe 是 universal Sharpe-trap（3/3 seeds），**非** seed sensitivity；但根因為 L-D12 而非 L-D10 | fix_data + p0v2 |
+| L-D11 | reward 信號層介入（drawdown_weight↑）會破壞 critic（value_loss 爆炸）；過去歸因為「不繞過物理上限」，**重新歸因（2026-05-25）**：reward 層強化在 anti-signal policy 下放大錯誤訊號，與 L-D12 的方向預測 bug 互相加成 | fix_data |
 
 ### C-2 Reward / Feedback 設計
 
@@ -237,7 +269,7 @@ uv run python main.py \
 
 | 問題 | 說明 |
 |------|------|
-| Network arch 矛盾 | #2 Network 找到 `hidden=256 / ff=1024 / dropout=0.1`（combined+Sharpe regime），#3 Network3 卻用 `hidden=128 / ff=256 / dropout=0.2`（risk_adjusted+cagr regime）。reward 訊號改變使前者失效（`_common.md §9`）。**`hidden_dim` 在當前 reward regime 從未重搜**——A-2 標低信心，是合理的探索方向。 |
+| Network arch 矛盾 | #2 Network 找到 `hidden=256 / ff=1024 / dropout=0.1`（combined+Sharpe regime），#3 Network3 卻用 `hidden=128 / ff=256 / dropout=0.2`（risk_adjusted+cagr regime）。reward 訊號改變使前者失效（`_common.md §10`）。**`hidden_dim` 在當前 reward regime 從未重搜**——A-2 標低信心，是合理的探索方向。 |
 | only_on_close 分歧 | yaml 鎖 `enable_risk_reward_only_on_close=true`（long-only 線）；longShort Phase 3 在 long_short 線測 `false` + scale 0.05 曾打破訓練停滯（Trial 015）。long-only 線是否該重測 false 待評估。 |
 | Trial 008 未評 test | tagV2_5_1 Trial 008 best model（Sortino 10.72 @ 2.29M）尚未在 test split 評估，指令見該 final_report。 |
 | memory 時效 | memory `project_network3_regression.md` 描述 Network3 **Phase 1**（Trial 001–005 always-hold collapse）；Network3 後續經 reward 重設計於 Trial 013 突破，該 memory 不反映 campaign 終態。 |
