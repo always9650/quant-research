@@ -72,7 +72,7 @@ def read_metrics(run_dir: str) -> dict[str, float]:
     # Find the step with the highest eval Sharpe Ratio (best model step)
     best_step: Optional[int] = None
     sharpe_prefix = EVAL_METRICS["sharpe"]
-    for suffix in ("_max", "_mean", ""):
+    for suffix in ("_mean", ""):
         tag = f"{sharpe_prefix}{suffix}"
         if tag in available_tags:
             scalars = acc.Scalars(tag)
@@ -82,7 +82,7 @@ def read_metrics(run_dir: str) -> dict[str, float]:
 
     result: dict[str, float] = {}
     for key, tag_prefix in EVAL_METRICS.items():
-        for suffix in ("_max", "_mean", ""):
+        for suffix in ("_mean", ""):
             tag = f"{tag_prefix}{suffix}"
             if tag in available_tags:
                 scalars = acc.Scalars(tag)

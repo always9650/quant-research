@@ -250,11 +250,11 @@ class LogResultsCallback(BaseCallback):
 
                 for key, values in aggregated.items():
                     mean_val = float(np.mean(values))
-                    max_val = float(np.max(values))
+                    std_val = float(np.std(values)) if len(values) > 1 else 0.0
                     self.logger.record(f"{tag}/{key}_mean", mean_val)
-                    self.logger.record(f"{tag}/{key}_max", max_val)
+                    self.logger.record(f"{tag}/{key}_std", std_val)
                     if self.verbose > 0:
-                        print(f"{key}: Mean={mean_val:.3f}, Max={max_val:.3f}")
+                        print(f"{key}: Mean={mean_val:.3f}, Std={std_val:.3f}")
 
                 if 'valid' in tag:
                     latest = float(np.mean(aggregated.get(self._primary_key, [-np.inf])))
@@ -295,13 +295,13 @@ class LogResultsCallback(BaseCallback):
                 # 累積計數器：取最終值（episode 末端 = max）
                 self.logger.record(f"{tag}/feedback/{key}_final", float(arr.max()))
             else:
+                # Keep only signal-bearing aggregates: sparsity × intensity.
+                # Removed: _mean (derivable as nz_mean × nz_ratio), _max (single-point spike).
                 nonzero = arr[arr != 0.0]
                 nz_ratio = float(len(nonzero)) / float(len(arr))
                 nz_mean = float(nonzero.mean()) if len(nonzero) > 0 else 0.0
-                self.logger.record(f"{tag}/feedback/{key}_mean", float(arr.mean()))
                 self.logger.record(f"{tag}/feedback/{key}_nonzero_mean", nz_mean)
                 self.logger.record(f"{tag}/feedback/{key}_nonzero_ratio", nz_ratio)
-                self.logger.record(f"{tag}/feedback/{key}_max", float(arr.max()))
                 if tb_writer is not None and len(nonzero) > 0:
                     tb_writer.add_histogram(
                         f"{tag}/feedback/{key}_hist", nonzero, self.num_timesteps
