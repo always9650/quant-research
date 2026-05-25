@@ -197,13 +197,26 @@ done
 
 > 每 seed 啟用監控。任一 seed EarlyKill → 該 seed 不納入 3-seed mean（記 `seed_X_earlykill=true`）；≥ 2 seed EarlyKill → 整體 `decision=Crash` 並跳過 Step 7-bis。
 
-### Step 6 — 繪圖 + 讀取結果
+### Step 6 — 繪圖 + 讀取結果 + 對 baseline 比較
 
 ```bash
 uv run python tools/plot_training_summary.py --run-dir runs/data_{PV}_{CONFIG}_{TRIAL_ID}_seed42
 uv run python autoresearch/read_metrics.py --run-dir runs/data_{PV}_{CONFIG}_{TRIAL_ID}_seed42
 # 重複 seed 123, 0
 ```
+
+對 baseline 用 `compare_runs.py`（每個 seed 各跑一次，三組 markdown 表合併進報告）：
+
+```bash
+for SEED in 42 123 0; do
+  uv run python tools/compare_runs.py \
+    --baseline runs/{baseline_PROJECT}_seed${SEED}/Training_X \
+    --candidate runs/data_{PV}_{CONFIG}_{TRIAL_ID}_seed${SEED}/Training_Y \
+    --noise-floor {σ_seed_baseline}
+done
+```
+
+三 seed 各自輸出 improvement，Step 7 再對 improvement 取 **median + std**。
 
 ### Step 7 — 決策（沿用 [_common.md §4](./_common.md) 7-A 公式）
 

@@ -99,12 +99,26 @@ uv run python tools/plot_training_summary.py \
 
 **優先讀結構化指標**（CSV/JSON）做量化判讀，PNG 僅作備援視覺確認。依 [_curve_analysis.md](./playbook/_curve_analysis.md) 的原則 1-5 與 playbook「原則 6+」推理。所有判讀結論必須以數值佐證（不可僅憑「曲線看起來」）。
 
-### Step 5 — 讀取結果
+### Step 5 — 讀取結果 + 對 baseline 比較
+
+**5-A 讀絕對指標**：
 
 ```bash
 uv run python autoresearch/read_metrics.py --run-dir runs/{PROJECT}
 ```
-輸出 JSON：`sharpe`、`max_drawdown`、`cagr`、`win_rate`、`sortino`。
+
+**5-B 對 baseline 計算標準化 improvement**（不可手算）：
+
+```bash
+uv run python tools/compare_runs.py \
+  --baseline runs/{baseline_PROJECT}/Training_X \
+  --candidate runs/{PROJECT}/Training_Y \
+  --noise-floor {σ_seed_baseline} \
+  --output md
+```
+
+baseline = 上一個 Keep 的 trial（或本 campaign 第一個 trial 與 baseline.md §A 對應 run）。
+工具輸出的 markdown 表格與 decision 字串**原樣**貼入 Step 6-B 報告，作為 §4 的可審計依據。
 
 ### Step 6 — 記錄
 
@@ -121,9 +135,9 @@ Git Hash 使用訓練啟動前 `git rev-parse --short HEAD`。
 
 ### Step 7 — 決策
 
-依 [_common.md §4](./_common.md) 計算**標準化** improvement、套用 noise-floor / seed-variance gate、再套決策分支表（Keep / Noise / Refine / Saturate / Converge / Crash）。
+依 [_common.md §4](./_common.md) 計算**標準化** improvement、套用 noise-floor / seed-variance gate、再套決策分支表（Keep / Noise / Refine / Saturate / Converge / Crash）。**直接引用 Step 5-B 的 `compare_runs.py` decision 字串作為主決策**——同一個公式 LLM 重算容易出錯或選擇性援用。
 
-**7-B** Seed sanity-check（Keep 必補）：見 [_common.md §4.3](./_common.md)。任一 Keep trial 必須立即補 1 個 seed（推薦 123 或 0）的短訓（≤500K）作 sanity；同向 improvement 才能保留 Keep 並進入合成輪。反向 → 改判 Noise，回 Step 1。
+**7-B** Seed sanity-check（Keep 必補）：見 [_common.md §4.3](./_common.md)。任一 Keep trial 必須立即補 1 個 seed（推薦 123 或 0）的短訓（≤500K）作 sanity；訓完用 `compare_runs.py` 比 sanity run vs original Keep run（同向 → 保留 Keep；反向 → 改判 Noise，回 Step 1）。
 **7-C** 合成輪：見 [_common.md §5](./_common.md)。
 **7-D** Hold-out 驗證（Converge 時）：見 [_common.md §6](./_common.md)。**必須使用 test split**；用 valid 重訓不算 Hold-out。
 **7-E** 同步 [baseline.md](./baseline.md)：**Keep 確認的同一輪即更新**，不可遞延至 campaign 結束。`Keep` 級突破 → 更新「§A 冠軍參數」對應維度與來源（含當前 git hash）；`Saturate` → 更新「§B 飽和軸」；新 Lesson → 加入「§C Lesson 索引」。未更新 baseline.md 不得進入 Step 8。
