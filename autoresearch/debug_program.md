@@ -151,6 +151,7 @@ uv run python tools/analyze_trade_log.py \
    - 兩 seed 一致改善 → `cross_seed_verified=true`；只有 seed=42 改善而 seed=123 反退 → `cross_seed_verified=false`，視為 fix 失敗
    > 重訓時若切回 `enable_earlystop=true`，將 `earlystop_warmup_rate` 降至 0.05~0.1，可在 5~10% timesteps 即介入暴露修正破壞學習的情形
 7. 異常計數歸零或明顯減少且 `cross_seed_verified=true` → `status=fixed`，`bug_tree.md` 該節點 ✓ Validated（記修正前後計數對比 + 兩 seed 結果）
+   - 用 `tools/compare_runs.py --baseline <pre_fix_run> --candidate <post_fix_run>` 量化「fix 對標準化 improvement 的影響」，markdown 輸出附入 bug 報告底部；不可只看異常計數變化，因為 fix 可能異常減少但 trading 指標退步（reward shaping 副作用）
 8. 無改善或 seed 不一致 → `status=failed`，✗ Abandoned + **廢棄理由**，考慮提煉跨 trial 通則至 Lesson
 
 ---
