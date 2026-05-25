@@ -491,9 +491,9 @@ class RunConfig:
     checkpoint_interval: int = field(
         default=int(1e4),
         metadata={"說明": "每隔多少 timesteps 保存一次檢查點。"})
-    metric_for_best_model: Literal["total_assets", "sharpe_ratio", "profit_factor", "sortino_ratio"] = field(
+    metric_for_best_model: Literal["total_assets", "sharpe_ratio", "sortino_ratio", "calmar_ratio"] = field(
         default="sharpe_ratio",
-        metadata={"說明": "判斷最佳模型的指標。sortino_ratio 僅懲罰下行波動，適合搭配 risk_adjusted_sortino feedback。"})
+        metadata={"說明": "判斷最佳模型的指標。sortino_ratio 僅懲罰下行波動，適合搭配 risk_adjusted_sortino feedback；calmar_ratio = CAGR/MaxDD，槓桿策略適用。profit_factor 已於 2026-05-25 移除（訊號弱、與 Win Rate × AvgPnL 衍生關係冗餘）。"})
     log_dir: Optional[str] = field(
         default=None,
         metadata={"說明": "訓練日誌目錄（預設：logs/{project_name}）。"})

@@ -2,18 +2,24 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 from typing import Dict, Any, List
+from scipy.stats import spearmanr
 from modules.params import Hyperparameters
+from modules.env.base_trading_env import LIQUIDATION_ACTION_TYPE
 
 # ── Metric display name mapping (single definition, used by all callbacks) ──
 METRIC_DISPLAY_NAMES: Dict[str, str] = {
     "sharpe_ratio": "Sharpe Ratio",
     "total_assets": "total_assets",
-    "profit_factor": "profit_factor",
     "cagr": "CAGR",
     "max_drawdown": "Max Drawdown",
     "sortino_ratio": "Sortino Ratio",
     "win_rate": "Win Rate",
+    "calmar_ratio": "Calmar Ratio",
+    "ulcer_index": "Ulcer Index",
 }
+
+# Direction-diagnostic horizons (steps). h=5 = short-term, h=30 = trend.
+DIAGNOSTIC_HORIZONS = (5, 30)
 
 
 class PerformanceMetrics:
@@ -115,22 +121,102 @@ class PerformanceMetrics:
                     })
         return analyzed_trades
 
-    def _calculate_profit_loss_ratio(self, trade_analysis: List[Dict[str, Any]]) -> float:
-        if not trade_analysis:
-            return 0.0
-        profit = sum(t["profit_loss"] for t in trade_analysis if t["profit_loss"] > 0)
-        loss = sum(abs(t["profit_loss"]) for t in trade_analysis if t["profit_loss"] < 0)
-        return profit / loss if loss > 0 else (float('inf') if profit > 0 else 0.0)
-
     def _calculate_win_rate(self, trade_analysis: List[Dict[str, Any]]) -> float:
         if not trade_analysis:
             return 0.0
         return sum(1 for t in trade_analysis if t["is_win"]) / len(trade_analysis)
 
-    def _calculate_avg_holding_time(self, trade_analysis: List[Dict[str, Any]]) -> float:
-        if not trade_analysis:
+    # ── Slow-bleed / leverage diagnostics ─────────────────────────────────
+
+    def _calculate_ulcer_index(self, portfolio_history: np.ndarray) -> float:
+        """Ulcer Index = RMS of drawdown depths. Sensitive to long shallow DDs
+        (slow-bleed) that Max DD treats as just one number."""
+        if len(portfolio_history) < 2:
             return 0.0
-        return sum(t["holding_time_days"] for t in trade_analysis) / len(trade_analysis)
+        s = pd.Series(portfolio_history)
+        peak = s.expanding(min_periods=1).max()
+        underwater = (s - peak) / peak  # negative or 0
+        return float(np.sqrt((underwater ** 2).mean()))
+
+    def _calculate_calmar_ratio(self, cagr: float, max_dd: float) -> float:
+        """Calmar = CAGR / MaxDD (MaxDD as positive). Industry standard for leverage."""
+        if max_dd <= 1e-6:
+            return float('inf') if cagr > 0 else 0.0
+        return float(cagr / max_dd)
+
+    # ── L-D12 direction-prediction diagnostics ────────────────────────────
+
+    def _build_action_return_arrays(self, trade_log: List[Dict[str, Any]], h: int):
+        """Return (actions, future_returns, rewards) aligned at step t; future
+        return = (price[t+h] - price[t]) / price[t]. Last h steps dropped."""
+        if len(trade_log) <= h:
+            return None
+        actions = np.array([log["predict_action"] for log in trade_log], dtype=np.int32)
+        prices = np.array([log["current_price"] for log in trade_log], dtype=np.float64)
+        rewards = np.array([log["reward"] for log in trade_log], dtype=np.float64)
+        future_ret = (prices[h:] - prices[:-h]) / np.maximum(prices[:-h], 1e-9)
+        return actions[:-h], future_ret, rewards[:-h]
+
+    def _calculate_directional_accuracy(self, trade_log: List[Dict[str, Any]], h: int) -> float:
+        """Fraction of directional bets (Buy/Sell) whose sign matches realized return:
+        Buy correct if return_h > 0; Sell correct if return_h < 0. Hold excluded.
+        Output 0.5 = random; < 0.5 = anti-signal (L-D12 smoking gun)."""
+        arrays = self._build_action_return_arrays(trade_log, h)
+        if arrays is None:
+            return 0.5  # neutral when insufficient data
+        actions, future_ret, _ = arrays
+        directional_mask = (actions == self.Buy) | (actions == self.Sell)
+        if not directional_mask.any():
+            return 0.5
+        buy_correct = (actions == self.Buy) & (future_ret > 0)
+        sell_correct = (actions == self.Sell) & (future_ret < 0)
+        correct = buy_correct | sell_correct
+        return float(correct[directional_mask].mean())
+
+    def _calculate_action_conditional_returns(self, trade_log: List[Dict[str, Any]], h: int) -> Dict[str, float]:
+        """Median future return conditional on action. Anti-signal diagnostic:
+        if Buy_median < Hold_median, agent is betting against the trend."""
+        arrays = self._build_action_return_arrays(trade_log, h)
+        out = {"buy": 0.0, "sell": 0.0, "hold": 0.0}
+        if arrays is None:
+            return out
+        actions, future_ret, _ = arrays
+        for name, code in (("buy", self.Buy), ("sell", self.Sell), ("hold", self.Hold)):
+            mask = actions == code
+            if mask.any():
+                out[name] = float(np.median(future_ret[mask]))
+        return out
+
+    def _calculate_reward_return_correlation(self, trade_log: List[Dict[str, Any]], h: int) -> float:
+        """Spearman corr(reward_t, future_return_{t,t+h}). Negative = reward
+        shaping is Goodhart (rewards behavior that anti-correlates with returns)."""
+        arrays = self._build_action_return_arrays(trade_log, h)
+        if arrays is None:
+            return 0.0
+        _, future_ret, rewards = arrays
+        # Drop rows where reward is exactly zero (silent steps add noise to corr)
+        nz = rewards != 0.0
+        if nz.sum() < 30:
+            return 0.0
+        try:
+            rho, _ = spearmanr(rewards[nz], future_ret[nz])
+            return float(rho) if not np.isnan(rho) else 0.0
+        except Exception:
+            return 0.0
+
+    def _calculate_safety_override_rate(self, trade_log: List[Dict[str, Any]]) -> float:
+        """Fraction of steps where trading_rules.py (2nd defense) overrode the
+        agent's chosen action. High = action_masks (1st defense) failed to
+        constrain the policy and overnight/leverage guards are doing the work."""
+        if not trade_log:
+            return 0.0
+        pa = np.array([log["predict_action"] for log in trade_log], dtype=np.int32)
+        at = np.array([log["action_type"] for log in trade_log], dtype=np.int32)
+        # exclude liquidation events (action_type == 3) which are env-side, not override
+        valid = at != LIQUIDATION_ACTION_TYPE
+        if not valid.any():
+            return 0.0
+        return float((pa[valid] != at[valid]).mean())
 
     # ── Public API ───────────────────────────────────────────────────────────
 
@@ -145,20 +231,33 @@ class PerformanceMetrics:
 
         daily_returns = self._calculate_daily_returns(portfolio_history, dates) if len(dates) >= 2 else pd.Series([], dtype=float)
         trade_analysis = self._analyze_trades(trade_log)
+        cagr = self._calculate_cagr(portfolio_history, dates)
+        max_dd = self._calculate_max_drawdown(portfolio_history)
 
-        return {
-            "CAGR": self._calculate_cagr(portfolio_history, dates),
-            "Max Drawdown": self._calculate_max_drawdown(portfolio_history),
+        out: Dict[str, Any] = {
+            "CAGR": cagr,
+            "Max Drawdown": max_dd,
             "Sharpe Ratio": self._calculate_sharpe_ratio(daily_returns),
             "Sortino Ratio": self._calculate_sortino_ratio(daily_returns),
-            "profit_factor": self._calculate_profit_loss_ratio(trade_analysis),
             "Win Rate": self._calculate_win_rate(trade_analysis),
-            "Average Holding Time (Days)": self._calculate_avg_holding_time(trade_analysis),
             "Total Trades": len(trade_analysis),
             "total_assets": float(portfolio_history[-1]) if len(portfolio_history) > 0 else self.initial_cash,
+            # Slow-bleed / leverage diagnostics
+            "Ulcer Index": self._calculate_ulcer_index(portfolio_history),
+            "Calmar Ratio": self._calculate_calmar_ratio(cagr, max_dd),
+            # L-D12 direction-prediction diagnostics (scalar per horizon)
+            "Safety Override Rate": self._calculate_safety_override_rate(trade_log),
             "Daily returns": daily_returns,
             "Trade analysis": trade_analysis,
         }
+        for h in DIAGNOSTIC_HORIZONS:
+            out[f"Directional Accuracy h{h}"] = self._calculate_directional_accuracy(trade_log, h)
+            out[f"Reward-Return Corr h{h}"] = self._calculate_reward_return_correlation(trade_log, h)
+            cond = self._calculate_action_conditional_returns(trade_log, h)
+            out[f"ActCondRet h{h} Buy"] = cond["buy"]
+            out[f"ActCondRet h{h} Sell"] = cond["sell"]
+            out[f"ActCondRet h{h} Hold"] = cond["hold"]
+        return out
 
 # 範例使用
 if __name__ == "__main__":

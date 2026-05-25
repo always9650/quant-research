@@ -76,17 +76,26 @@ def plot_tensorboard_scalars(run_dir: str) -> None:
     ]
     plot_tags = [tag for tag in tags_to_plot if tag in available_tags]
 
-    # Section 2: eval_on_valid_set metrics (each shown as _max + _mean pair)
+    # Section 2: eval_on_valid_set metrics (each shown as _mean + _std band)
     eval_metrics = [
-        "Average Holding Time (Days)",
         "CAGR",
+        "Calmar Ratio",
         "Max Drawdown",
+        "Ulcer Index",
         "Sharpe Ratio",
         "Sortino Ratio",
-        "Total Trades",
         "Win Rate",
-        "profit_factor",
+        "Total Trades",
         "total_assets",
+        # L-D12 direction-prediction diagnostics
+        "Directional Accuracy h5",
+        "Directional Accuracy h30",
+        "Reward-Return Corr h5",
+        "Reward-Return Corr h30",
+        "Safety Override Rate",
+        "ActCondRet h5 Buy",
+        "ActCondRet h5 Sell",
+        "ActCondRet h5 Hold",
     ]
 
     if not plot_tags and not eval_metrics:
@@ -122,24 +131,27 @@ def plot_tensorboard_scalars(run_dir: str) -> None:
     for i in range(len(plot_tags), section1_rows * num_cols):
         axes[i].axis('off')
 
-    # --- Section 2: eval_on_valid_set ---
+    # --- Section 2: eval_on_valid_set (mean line + std band) ---
     section2_start = section1_rows * num_cols
+    import numpy as _np
     for j, metric in enumerate(eval_metrics):
         ax = axes[section2_start + j]
-        tag_max = f"eval_on_valid_set/{metric}_max"
         tag_mean = f"eval_on_valid_set/{metric}_mean"
+        tag_std = f"eval_on_valid_set/{metric}_std"
         has_data = False
 
-        if tag_max in available_tags:
-            scalars = event_acc.Scalars(tag_max)
-            ax.plot([s.step for s in scalars], [s.value for s in scalars],
-                    color='tab:blue', label='max')
-            has_data = True
-
         if tag_mean in available_tags:
-            scalars = event_acc.Scalars(tag_mean)
-            ax.plot([s.step for s in scalars], [s.value for s in scalars],
-                    color='tab:orange', label='mean')
+            mean_scalars = event_acc.Scalars(tag_mean)
+            steps = _np.array([s.step for s in mean_scalars])
+            means = _np.array([s.value for s in mean_scalars])
+            ax.plot(steps, means, color='tab:orange', label='mean')
+            if tag_std in available_tags:
+                std_scalars = event_acc.Scalars(tag_std)
+                # align by step (assume same cadence)
+                stds = _np.array([s.value for s in std_scalars])
+                if len(stds) == len(means):
+                    ax.fill_between(steps, means - stds, means + stds,
+                                    alpha=0.2, color='tab:orange', label='±1σ')
             has_data = True
 
         if has_data:
