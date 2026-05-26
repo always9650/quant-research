@@ -453,6 +453,11 @@ class FeedbackConfig:
     combined_v2_rsi_overbought: float = field(
         default=0.70,
         metadata={"說明": "combined_v2 RSI 超買門檻（raw RSI_20）；高於此值視為 sell 訊號。"})
+    combined_v2_rsi_invert: bool = field(
+        default=False,
+        metadata={"說明": "combined_v2 RSI shaping correct 邏輯反轉旗標。"
+                  "False=mean-revert（超賣利多 / 超買利空，預設）；"
+                  "True=trend-follow（超賣利空 / 超買利多）。bug_001 T04 假設驗證軸。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):

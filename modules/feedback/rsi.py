@@ -34,6 +34,7 @@ class RSIRewardShaping:
     def __init__(self, hyperparameters: Hyperparameters):
         self.oversold = float(getattr(hyperparameters, 'combined_v2_rsi_oversold', 0.30))
         self.overbought = float(getattr(hyperparameters, 'combined_v2_rsi_overbought', 0.70))
+        self.invert = bool(getattr(hyperparameters, 'combined_v2_rsi_invert', False))
 
     def reset(self):
         """無狀態，保留介面一致性。"""
@@ -75,28 +76,36 @@ class RSIRewardShaping:
             return 0.0
 
         # buy-zone（超賣）利多單；sell-zone（超買）利空單。
+        # invert=True：bug_001 T04 trend-follow 反向（超賣利空 / 超買利多）。
         if bucket == 'open':
             # 開多（pos_sign>0）：超賣為對；開空（pos_sign<0）：超買為對。
             correct = (zone == 'buy') if pos_sign > 0 else (zone == 'sell')
+            if self.invert:
+                correct = not correct
             return strength if correct else -strength
 
         if bucket == 'hold_pos':
             # 持多：超賣續抱為對；持空：超買續抱為對。
             correct = (zone == 'buy') if pos_sign > 0 else (zone == 'sell')
+            if self.invert:
+                correct = not correct
             return strength if correct else -strength
 
         if bucket == 'close':
             # 平多（pos_sign>0）：超買時平為對；平空（pos_sign<0）：超賣時平為對。
             correct = (zone == 'sell') if pos_sign > 0 else (zone == 'buy')
+            if self.invert:
+                correct = not correct
             return strength if correct else -strength
 
         if bucket == 'hold_flat':
             # 無倉：超賣有 buy 訊號卻 hold → 漏接，懲罰。
+            # invert=True：反向定義「漏接」—— 超賣應觀望、超買應觀望。
             if zone == 'buy':
-                return -strength
+                return strength if self.invert else -strength
             # 超買有 sell 訊號：long_short 可開空 → 漏接懲罰；long-only 無合法動作 → 0。
             if trading_direction == 'long_short':
-                return -strength
+                return strength if self.invert else -strength
             return 0.0
 
         return 0.0
