@@ -348,6 +348,16 @@ class SaveBestModelCallback(BaseCallback):
             if self.verbose > 0:
                 print(f"Current mean {self._primary_key}: {current_mean:.3f}  Best: {best:.3f}")
 
+            # L-V01-extended gate：要求 Total Trades_mean ≥ min_trades 才參與比較。
+            # 預設 min_trades=0（停用），bug_001 C 啟用。
+            min_trades = int(getattr(self.hp, 'best_model_min_trades', 0))
+            if min_trades > 0:
+                trades_mean = float(np.mean(aggregated.get('Total Trades', [0.0])))
+                if trades_mean < min_trades:
+                    if self.verbose > 0:
+                        print(f"  → gated out: Total Trades_mean={trades_mean:.1f} < {min_trades}")
+                    return True
+
             if current_mean > best:
                 if self.verbose > 0:
                     print("New best model found!")

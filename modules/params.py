@@ -499,6 +499,13 @@ class RunConfig:
     metric_for_best_model: Literal["total_assets", "sharpe_ratio", "sortino_ratio", "calmar_ratio"] = field(
         default="sharpe_ratio",
         metadata={"說明": "判斷最佳模型的指標。sortino_ratio 僅懲罰下行波動，適合搭配 risk_adjusted_sortino feedback；calmar_ratio = CAGR/MaxDD，槓桿策略適用。profit_factor 已於 2026-05-25 移除（訊號弱、與 Win Rate × AvgPnL 衍生關係冗餘）。"})
+    best_model_min_trades: int = field(
+        default=0,
+        metadata={"說明": "best-model selection 的 Total Trades 下限門檻；"
+                  "聚合後 Total Trades_mean < 此值的 eval step 不參與 best 比較。"
+                  "預設 0 = 停用（向後相容）。bug_001 L-V01-extended：ratio-type "
+                  "metric 在 CAGR<0 phase 會挑 0-trade Hold checkpoint，本 gate "
+                  "強制 best-model 必須有實際交易行為。"})
     log_dir: Optional[str] = field(
         default=None,
         metadata={"說明": "訓練日誌目錄（預設：logs/{project_name}）。"})
