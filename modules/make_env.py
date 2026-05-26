@@ -69,6 +69,7 @@ def make_env(
             funding_rate_settlement_times=env_trading_rules.funding_rate_settlement_times,
             funding_rate_window_minutes=env_trading_rules.funding_rate_window_minutes,
             allow_day_trading=env_trading_rules.allow_day_trading,
+            min_holding_period=getattr(hp.trade, 'min_holding_period', 0),
         )
         env_broker = Broker(
             account=env_account,

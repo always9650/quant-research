@@ -168,6 +168,11 @@ class TradeConfig:
     allow_day_trading: bool = field(
         default=False,
         metadata={"說明": "是否允許當日沖銷。True=當沖/crypto（觸發Rule A）；False=波段/長線（觸發Rule C）。"})
+    min_holding_period: int = field(
+        default=0,
+        metadata={"說明": "最少持倉步數（cooldown，bug_001 T08 / H-B3）。"
+                  "開倉後 N 步內 mask 平倉動作；預設 0 = 停用（向後相容）。"
+                  "對 1MIN k 線 = 分鐘數。"})
     allow_short_selling: bool = field(
         default=False,
         metadata={"說明": "是否做空。"})

@@ -69,6 +69,7 @@ class ActionMasks:
         funding_rate_settlement_times: Optional[List] = None,
         funding_rate_window_minutes: int = 15,
         allow_day_trading: bool = True,
+        min_holding_period: int = 0,
     ):
         self.buy_idx = buy_idx
         self.sell_idx = sell_idx
@@ -77,6 +78,7 @@ class ActionMasks:
         self.funding_rate_settlement_times = funding_rate_settlement_times
         self.funding_rate_window_minutes = funding_rate_window_minutes
         self.allow_day_trading = allow_day_trading
+        self.min_holding_period = min_holding_period
 
     def get_forbidden_actions(
         self,
@@ -127,6 +129,14 @@ class ActionMasks:
             forbidden.add(self.hold_idx)
             if is_long_short:
                 forbidden.add(same_direction_open)
+
+        # ── Rule D：min_holding_period cooldown（bug_001 T08 / H-B3）─────────
+        # 開倉後 N 步內 mask 平倉動作。1MIN k線下 N 等於分鐘數。
+        # 預設 min_holding_period=0 不觸發。
+        if self.min_holding_period > 0 and has_position and entry_dt is not None and closing_action is not None:
+            held_minutes = (current_dt - entry_dt).total_seconds() / 60.0
+            if held_minutes < self.min_holding_period:
+                forbidden.add(closing_action)
 
         return forbidden
 
