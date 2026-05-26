@@ -1,0 +1,2 @@
+bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	proposed_fix	fix_applied	fix_commit	fix_result	cross_seed_verified	status
+001	btcusdt_1min_combined_v2	500000	bug_btcusdt_1min_combined_v2_001	rsi_prior_inverted	15/15 OPEN active signals all negative (net -1.957)	H-B5(RSI silent) 推翻 → H-B6: RSI level mean-reversion prior 與 BTC 1MIN 50× policy 方向相反; WR 0.85→0.083	待用戶選擇 T03 ablation / T04 反向 / T05 換源	false		na	na	pending_fix
