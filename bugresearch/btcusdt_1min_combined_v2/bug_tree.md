@@ -203,5 +203,47 @@ Step 1 trade_log + cache 後處理引出 H-B5（RSI 靜默 → OPEN reward 結�
 | 新增 `combined_v2_rsi_invert: bool` flag | `modules/params.py`（FeedbackConfig） | T04 啟用 | ✓ 預設 False 不影響既有行為 |
 | invert 邏輯（4 個 bucket correct 反轉） | `modules/feedback/rsi.py:54-105` | T04 啟用 | ✓ flag-gated |
 | `bugresearch/btcusdt_1min_combined_v2/{bug_log.tsv, bug_tree.md, reports/bug_001.md}` | docs | T02–T04 紀錄 | 純報告，無功能影響 |
+| `best_model_min_trades` gate（RunConfig + SaveBestModelCallback） | `modules/params.py` + `modules/callback.py` | C 啟用 | ✓ 預設 0 不影響既有行為 |
+| `min_holding_period` cooldown（TradeConfig + ActionMasks Rule D + make_env） | `modules/params.py` + `modules/action_masks.py` + `modules/make_env.py` | T08 啟用 | ✓ 預設 0 不影響既有行為 |
 
 無 config（yaml）變更。
+
+---
+
+## ✓ bug_001 Final closure（2026-05-26）
+
+完整 11 trial + D1 + 3-seed 鏈：
+
+```
+LD12 cv2 baseline (parent)
+ → T02 RSI widening                              ✗ active 反向 prior
+ → T03 w_open=0 ablation                         ◐ 對照組，回 baseline
+ → T04 rsi_invert=True                           ◐ 機制確認 (OPEN +0.525) 但 L-V01 selection 受困
+   → B  + calmar_ratio metric                    ✗ ratio metric 共享邊界
+   → C  + min_trades=3 gate                      ◐ gate 機制 ✓ 但 standalone-eval 同質性 bug 浮現
+   → D1 standalone vs tfevents 同質性診斷        ✓ root cause = single_target_env.py mode-branched windowing
+   → T06 + lock_in_bonus=0                       ✓ tfevents 突破 Sortino +40，best config
+     → T07 + risk_return_scale 0.02              ✗ L14 cross-context（DA→0.5、value_loss↑）
+     → T08 + min_holding_period=5                ✗ critic 崩潰（explained_variance 0.17→0.008）
+     → T06 × 3M                                  ◐ DA 0.702 新高，但 CAGR 仍 ≤ 0；ceiling 確認
+       → seed=123                                ✗ Sortino +40 未重現
+       → seed=0                                  ✗ Sortino degenerate inf；CAGR best −0.30
+```
+
+**T06 = cv2 局部最佳（partial fix）**：
+- WR 0.65-0.80 跨 3 seed 穩定改善
+- ep_rew_mean 改善 ~10-30%（500K → 3M）
+- 但 **CAGR < 0 ceiling 跨 seed 穩定，未破**
+
+Lesson 累積 9 條：**L-CV2-D01**（RSI 反向 prior）、**D02**（validate 同質性）、**D03**（trial 比較用 tfevents）、**D04**（lock_in_bonus scalp 偏置）、**D05**（standalone eval mode-branched windowing）、**D06**（L14 cross-context）、**D07**（hard cooldown 破壞 critic）、**D08**（3M CAGR ceiling）、**D09**（多 seed Sortino +40 是 sub-window 隨機性）。
+
+bug_001 status：**`pending_fix → closed_partial_fix`**
+
+詳見 [reports/bug_001.md](reports/bug_001.md) §21。
+
+### 後續研究維度（不在 bug_001 範圍）
+
+- H-B4 shadow_reward 移除（唯一未測原始假設）
+- cv2 feedback module 結構性重設計
+- `trade.position_ratio` 降低風險（leverage 不可動，從 position 切入）
+- 換 symbol / 更低 leverage 跨 dataset 對照
