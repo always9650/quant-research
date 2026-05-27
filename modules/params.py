@@ -168,6 +168,11 @@ class TradeConfig:
     allow_day_trading: bool = field(
         default=False,
         metadata={"說明": "是否允許當日沖銷。True=當沖/crypto（觸發Rule A）；False=波段/長線（觸發Rule C）。"})
+    min_holding_period: int = field(
+        default=0,
+        metadata={"說明": "最少持倉步數（cooldown，bug_001 T08 / H-B3）。"
+                  "開倉後 N 步內 mask 平倉動作；預設 0 = 停用（向後相容）。"
+                  "對 1MIN k 線 = 分鐘數。"})
     allow_short_selling: bool = field(
         default=False,
         metadata={"說明": "是否做空。"})
@@ -453,6 +458,28 @@ class FeedbackConfig:
     combined_v2_rsi_overbought: float = field(
         default=0.70,
         metadata={"說明": "combined_v2 RSI 超買門檻（raw RSI_20）；高於此值視為 sell 訊號。"})
+    combined_v2_rsi_invert: bool = field(
+        default=False,
+        metadata={"說明": "combined_v2 RSI shaping correct 邏輯反轉旗標。"
+                  "False=mean-revert（超賣利多 / 超買利空，預設）；"
+                  "True=trend-follow（超賣利空 / 超買利多）。bug_001 T04 假設驗證軸。"})
+    # ── OPEN realized-forward-return shaping（方法 1，bug_001 後續實驗） ──
+    combined_v2_open_realized: bool = field(
+        default=False,
+        metadata={"說明": "True 時 OPEN bucket reward 改用 realized forward return；"
+                  "False=沿用 RSI shaping_score（既有行為）。lookahead 訊號僅用於"
+                  "reward shaping、不進 observation。"})
+    combined_v2_open_realized_horizon: int = field(
+        default=30,
+        metadata={"說明": "OPEN realized reward 的 lookahead bar 數；BTC 1MIN A1 horizon "
+                  "診斷顯示 h=30 為 IC 甜蜜點。reward 在 t+h 步發放（deferred）。"})
+    combined_v2_open_realized_cost: float = field(
+        default=0.0014,
+        metadata={"說明": "round-trip cost 在 price-return 空間的扣除門檻；預設 0.0014 = "
+                  "2 × (trading_cost 0.0005 + slippage 0.0002)。"})
+    combined_v2_open_realized_scale: float = field(
+        default=0.005,
+        metadata={"說明": "tanh 飽和尺度；對齊 BTC 30min 平均價格波幅 ~0.3-0.5%。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
@@ -494,6 +521,13 @@ class RunConfig:
     metric_for_best_model: Literal["total_assets", "sharpe_ratio", "sortino_ratio", "calmar_ratio"] = field(
         default="sharpe_ratio",
         metadata={"說明": "判斷最佳模型的指標。sortino_ratio 僅懲罰下行波動，適合搭配 risk_adjusted_sortino feedback；calmar_ratio = CAGR/MaxDD，槓桿策略適用。profit_factor 已於 2026-05-25 移除（訊號弱、與 Win Rate × AvgPnL 衍生關係冗餘）。"})
+    best_model_min_trades: int = field(
+        default=0,
+        metadata={"說明": "best-model selection 的 Total Trades 下限門檻；"
+                  "聚合後 Total Trades_mean < 此值的 eval step 不參與 best 比較。"
+                  "預設 0 = 停用（向後相容）。bug_001 L-V01-extended：ratio-type "
+                  "metric 在 CAGR<0 phase 會挑 0-trade Hold checkpoint，本 gate "
+                  "強制 best-model 必須有實際交易行為。"})
     log_dir: Optional[str] = field(
         default=None,
         metadata={"說明": "訓練日誌目錄（預設：logs/{project_name}）。"})

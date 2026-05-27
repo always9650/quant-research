@@ -61,14 +61,44 @@ class CombinedV2Feedback(ExpertFeedbackBase):
 
         self._trading_direction = getattr(hyperparameters, 'trading_direction', 'long')
 
+        # OPEN realized-forward-return shaping（方法 1）
+        self._open_realized_enabled = bool(
+            getattr(hyperparameters, 'combined_v2_open_realized', False))
+        self._open_realized_h = int(
+            getattr(hyperparameters, 'combined_v2_open_realized_horizon', 30))
+        self._open_realized_cost = float(
+            getattr(hyperparameters, 'combined_v2_open_realized_cost', 0.0014))
+        self._open_realized_scale = float(
+            getattr(hyperparameters, 'combined_v2_open_realized_scale', 0.005))
+
         # combined_v2 自行追蹤的狀態
         self._entry_pv = None            # pre-fee 進場 PV（CLOSE realized 用）
         self._shadow_entry_price = None  # 無倉影子多單進場價（HOLD_FLAT 用）
+        # (remaining_steps, entry_close, pos_sign) | None — OPEN deferred reward 用
+        self._open_pending = None
 
     def reset(self):
         self._sortino.reset()
         self._entry_pv = None
         self._shadow_entry_price = None
+        self._open_pending = None
+
+    def _deferred_open_reward(self, current_state) -> float:
+        """推進 _open_pending 計時器；歸零時計算 realized forward reward。"""
+        if self._open_pending is None:
+            return 0.0
+        remaining, entry_close, pos_sign = self._open_pending
+        remaining -= 1
+        if remaining > 0:
+            self._open_pending = (remaining, entry_close, pos_sign)
+            return 0.0
+        curr_close = current_state.get('Close') if hasattr(current_state, 'get') else None
+        self._open_pending = None
+        if curr_close is None or not np.isfinite(curr_close) or entry_close <= 0:
+            return 0.0
+        position_pnl = pos_sign * (float(curr_close) - entry_close) / entry_close
+        net_edge = position_pnl - self._open_realized_cost
+        return float(self.w_open * np.tanh(net_edge / self._open_realized_scale))
 
     # ── 子計算 ────────────────────────────────────────────────────────────────
 
@@ -126,9 +156,18 @@ class CombinedV2Feedback(ExpertFeedbackBase):
 
         if is_open:
             pos_sign = 1 if curr_position > 0 else -1
-            rsi_r = self._rsi.shaping_score(rsi, 'open', pos_sign, td)
-            risk_r = 0.0
-            total = self.w_open * rsi_r
+            if self._open_realized_enabled:
+                # 方法 1：OPEN 立即 reward = 0，於 t+h 步發放 realized forward reward。
+                rsi_r = 0.0
+                risk_r = 0.0
+                total = 0.0
+                entry_close = current_state.get('Close') if hasattr(current_state, 'get') else None
+                if entry_close is not None and np.isfinite(entry_close) and entry_close > 0:
+                    self._open_pending = (self._open_realized_h, float(entry_close), pos_sign)
+            else:
+                rsi_r = self._rsi.shaping_score(rsi, 'open', pos_sign, td)
+                risk_r = 0.0
+                total = self.w_open * rsi_r
             bucket = 0
             self._entry_pv = prev_pv          # pre-fee 進場基準
             self._shadow_entry_price = None
@@ -141,6 +180,8 @@ class CombinedV2Feedback(ExpertFeedbackBase):
             bucket = 3
             self._entry_pv = None
             self._shadow_entry_price = None
+            # 早於 t+h 平倉：取消 pending（CLOSE realized 已涵蓋此筆交易報酬）。
+            self._open_pending = None
 
         elif is_hold_pos:
             pos_sign = 1 if curr_position > 0 else -1
@@ -155,11 +196,18 @@ class CombinedV2Feedback(ExpertFeedbackBase):
             total = self.w_hold_flat * (self.rsi_ratio * rsi_r + (1.0 - self.rsi_ratio) * risk_r)
             bucket = 2
 
+        # Deferred OPEN realized reward（is_open 自己不發放，於 t+h 加總到該步 total）。
+        delayed_open = 0.0
+        if self._open_realized_enabled and not is_open:
+            delayed_open = self._deferred_open_reward(current_state)
+            total += delayed_open
+
         detail = {
             'combined_v2_total': float(total),
             'cv2_rsi': float(rsi_r),
             'cv2_risk': float(risk_r),
             'cv2_bucket': float(bucket),
             'cv2_sortino_ema': sortino_ema,
+            'cv2_open_delayed': float(delayed_open),
         }
         return float(total), detail
