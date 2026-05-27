@@ -70,6 +70,8 @@ class CombinedV2Feedback(ExpertFeedbackBase):
             getattr(hyperparameters, 'combined_v2_open_realized_cost', 0.0014))
         self._open_realized_scale = float(
             getattr(hyperparameters, 'combined_v2_open_realized_scale', 0.005))
+        self._open_realized_one_sided = bool(
+            getattr(hyperparameters, 'combined_v2_open_realized_one_sided', True))
 
         # combined_v2 自行追蹤的狀態
         self._entry_pv = None            # pre-fee 進場 PV（CLOSE realized 用）
@@ -98,6 +100,10 @@ class CombinedV2Feedback(ExpertFeedbackBase):
             return 0.0
         position_pnl = pos_sign * (float(curr_close) - entry_close) / entry_close
         net_edge = position_pnl - self._open_realized_cost
+        # bug_002 fix：單邊正分避免 L15 anti-trade bias（symmetric tanh + cost
+        # gate 結構性偏負，meth1 訊號 mean -0.47 → policy 學 hold-bias）。
+        if self._open_realized_one_sided and net_edge <= 0.0:
+            return 0.0
         return float(self.w_open * np.tanh(net_edge / self._open_realized_scale))
 
     # ── 子計算 ────────────────────────────────────────────────────────────────

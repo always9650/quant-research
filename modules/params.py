@@ -480,6 +480,11 @@ class FeedbackConfig:
     combined_v2_open_realized_scale: float = field(
         default=0.005,
         metadata={"說明": "tanh 飽和尺度；對齊 BTC 30min 平均價格波幅 ~0.3-0.5%。"})
+    combined_v2_open_realized_one_sided: bool = field(
+        default=True,
+        metadata={"說明": "True=單邊正分（net_edge<=0 → reward=0，避免 L15 anti-trade bias）；"
+                  "False=雙邊 tanh（method 1 預設，已知 anti-trade，僅作對照）。"
+                  "bug_002 fix：預設 True。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
