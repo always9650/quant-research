@@ -463,6 +463,23 @@ class FeedbackConfig:
         metadata={"說明": "combined_v2 RSI shaping correct 邏輯反轉旗標。"
                   "False=mean-revert（超賣利多 / 超買利空，預設）；"
                   "True=trend-follow（超賣利空 / 超買利多）。bug_001 T04 假設驗證軸。"})
+    # ── OPEN realized-forward-return shaping（方法 1，bug_001 後續實驗） ──
+    combined_v2_open_realized: bool = field(
+        default=False,
+        metadata={"說明": "True 時 OPEN bucket reward 改用 realized forward return；"
+                  "False=沿用 RSI shaping_score（既有行為）。lookahead 訊號僅用於"
+                  "reward shaping、不進 observation。"})
+    combined_v2_open_realized_horizon: int = field(
+        default=30,
+        metadata={"說明": "OPEN realized reward 的 lookahead bar 數；BTC 1MIN A1 horizon "
+                  "診斷顯示 h=30 為 IC 甜蜜點。reward 在 t+h 步發放（deferred）。"})
+    combined_v2_open_realized_cost: float = field(
+        default=0.0014,
+        metadata={"說明": "round-trip cost 在 price-return 空間的扣除門檻；預設 0.0014 = "
+                  "2 × (trading_cost 0.0005 + slippage 0.0002)。"})
+    combined_v2_open_realized_scale: float = field(
+        default=0.005,
+        metadata={"說明": "tanh 飽和尺度；對齊 BTC 30min 平均價格波幅 ~0.3-0.5%。"})
 
     def __post_init__(self):
         if self.expert_rules_json_path is not None and not os.path.exists(self.expert_rules_json_path):
