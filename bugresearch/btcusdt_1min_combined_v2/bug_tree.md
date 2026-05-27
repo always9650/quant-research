@@ -3,9 +3,10 @@
 > 對照 `autoresearch/btcusdt_1min_combined_v2/research_tree.md`（主 reward-shaping 探索）為兄弟檔。
 > 本檔為 **debug_program.md** 流程下的程式 / 邏輯漏洞探索決策圖。
 
-**Status**：`closed_partial_fix`（2026-05-26 主結案 + 2026-05-27 post-closure sweep 完成）
-**累積**：15 trial + D1 診斷 + 3-seed 跨 seed + 12 lesson
-**結論**：cv2 reward landscape 結構性瓶頸；T06 = 局部最佳 partial fix
+**Status**：bug_001 `closed_partial_fix`（2026-05-26 主結案 + 2026-05-27 post-closure sweep 完成）
+**bug_002 `pending_fix`**（2026-05-27 method 1 → anti-trade bias 發現；method 2 已提案）
+**累積**：15 trial + D1 診斷 + 3-seed 跨 seed + 12 lesson + bug_002 method 1 trial
+**結論**：cv2 reward landscape 結構性瓶頸；T06 = bug_001 局部最佳 partial fix
 
 ---
 
@@ -386,7 +387,41 @@ Step 1 trade_log + cache 後處理引出 H-B5（RSI 靜默 → OPEN reward 結�
 
 ---
 
-## ✓ Final closure（2026-05-26 主結案 + 2026-05-27 post-closure sweep）
+## bug_002 — OPEN realized-deferred reward 探索（2026-05-27 起）
+
+承 bug_001 closure：cv2 OPEN bucket RSI shaping「方向對但 edge 量級不足」。bug_002 探索結構性重設計——OPEN 訊號改用 realized forward return（lookahead h=30），不再用 RSI level prior。
+
+```
+[bug_001 closed_partial_fix]
+ │
+ └── method 1 (commit 9774722) — two-sided tanh on net_edge          ✗ Abandoned（anti-trade bias）
+      │ project_name: btcusdt_1min_cv2_open_realized_h30_ls
+      │ 3M timesteps, single_longShort, leverage 50
+      │ Outcome:
+      │   - cv2_open_delayed_nonzero_mean -0.47 (last) — 嚴重偏負
+      │   - eval Sortino best 0.0（vs T06 +40.44 退步）
+      │   - eval Total Trades last 5.0（vs T06 8.5）— hold-bias 嫌疑
+      │   - critic 未崩（EV +0.18）— 失敗模式只是 anti-trade
+      │ 廢棄理由：與 L15（commit 90de4f5 修掉的 entry-fee tanh 尖刺）同構，
+      │           只是把懲罰推延到 t+h 步；symmetric tanh + cost gate 結構
+      │           性偏負無解
+      │ 教訓候選：L-CV2-D13（後加）— deferred reward 若採雙邊 tanh 在
+      │           symmetric forward return + cost gate 下必偏負，等同 L15
+      │ → 引出 method 2
+      │
+      └── method 2 (pending) — one-sided positive-only                ⏸ Pending
+           Action：新增 flag `combined_v2_open_realized_one_sided=true`
+           設計：net_edge<=0 -> 0；>0 -> w_open*tanh(net_edge/scale)
+           訓練：500K（依 debug_program.md，3M 過大）
+           project_name: bug_btcusdt_1min_combined_v2_002
+           預期：cv2_open_delayed_nonzero_mean ≥ 0；Trades ≥ T06
+```
+
+> 修正紀錄與最終驗證見 [reports/bug_002.md](reports/bug_002.md)。
+
+---
+
+## ✓ bug_001 Final closure（2026-05-26 主結案 + 2026-05-27 post-closure sweep）
 
 **累積：15 trial + D1 診斷 + 3-seed 跨 seed + 12 lesson**
 
