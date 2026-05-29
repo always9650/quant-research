@@ -1,6 +1,6 @@
 # Summary — btcusdt_1min Bug Research
 
-本資料夾為 `configs/btcusdt_1min.yaml` 之 RL 程式碼漏洞調查紀錄。所有修正已 commit 於 `bugresearch` branch。
+本資料夾為 `configs/btcusdt_1min.yaml` 之 RL 程式碼漏洞調查紀錄。所有修正已 commit 於 `debug/btcusdt_1min` branch。
 
 ## Reports 一覽
 

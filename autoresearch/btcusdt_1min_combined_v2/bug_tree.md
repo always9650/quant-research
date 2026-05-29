@@ -379,7 +379,7 @@ Step 1 trade_log + cache 後處理引出 H-B5（RSI 靜默 → OPEN reward 結�
 |---|---|---|---|
 | 新增 `combined_v2_rsi_invert: bool` flag | `modules/params.py`（FeedbackConfig） | T04 啟用 | ✓ 預設 False 不影響既有行為 |
 | invert 邏輯（4 個 bucket correct 反轉） | `modules/feedback/rsi.py:54-105` | T04 啟用 | ✓ flag-gated |
-| `bugresearch/btcusdt_1min_combined_v2/{bug_log.tsv, bug_tree.md, reports/bug_001.md}` | docs | T02–T04 紀錄 | 純報告，無功能影響 |
+| `autoresearch/btcusdt_1min_combined_v2/{bug_log.tsv, bug_tree.md, reports/bug_001.md}` | docs | T02–T04 紀錄 | 純報告，無功能影響 |
 | `best_model_min_trades` gate（RunConfig + SaveBestModelCallback） | `modules/params.py` + `modules/callback.py` | C 啟用 | ✓ 預設 0 不影響既有行為 |
 | `min_holding_period` cooldown（TradeConfig + ActionMasks Rule D + make_env） | `modules/params.py` + `modules/action_masks.py` + `modules/make_env.py` | T08 啟用 | ✓ 預設 0 不影響既有行為 |
 
