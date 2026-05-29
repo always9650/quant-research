@@ -125,7 +125,9 @@ campaign 目標應設為「diagnose direction-prediction collapse」而非「正
 | `enable_risk_reward_only_on_close` | `true` | ✓ | 中 | yaml 預設（longShort 線曾測 false，見「待解問題」） |
 | `risk_return_scale` | `0.05` | ✓ | 高 | config 設計值；longShort L14 證實偏離即訓練停滯 |
 | `risk_sortino_weight` | `1.0` | ✓ | 中 | fix_data Trial 002 |
-| `risk_drawdown_weight` | `1.0` | ✓ | 高 | fix_data Trial 006 證實 ↑3.0 破壞 critic（L-D11） |
+| `risk_drawdown_weight` | `1.0` | ✓ | 高 | fix_data Trial 006 ↑3.0 + nocost Trial 004 ↓0.5 皆破壞 critic（L-D11 + L-NC04）→ 雙向飽和 |
+| `risk_lock_in_bonus` | `0.2` | 否（default） | 高 | nocost Trial 003 確認甜蜜點（A-3 原本漏項）|
+| `enable_risk_reward_only_on_close` | `true` | ✓ | 高 | nocost Trial 005/008 false 短訓偶測 0.0 但 full 3M 退回（L-NC08） |
 
 ### A-4 Data（processor）
 
@@ -191,6 +193,10 @@ uv run python main.py \
 | `data.normalize_method` | zscore / percentile_rank | zscore 唯一（percentile_rank 破壞分布形狀） | v2 Trial 003 |
 | `feedback_type` | risk_adjusted / risk_adjusted_sortino | 兩者皆無 trading-real positive（reward 形式維度飽和） | fix_data Trial 001/002（L-D07） |
 | reward shaping 全軸 | bp / drawdown_weight / lock_in_bonus / return_scale / combined_alpha | **皆無法破 trap**；但 L-D12 後重新理解為「在 anti-signal policy 下 reward 改寫無效」，非 reward 維度本身飽和 | longShort Phase 1–4（L01–L18） |
+| `feedback.risk_lock_in_bonus` | 0.0 / 0.2 | 0.2 default 是甜蜜點（0 全面退步 Sortino -81%） | nocost Trial 003（L-NC03） |
+| `feedback.enable_risk_reward_only_on_close` | true / false | 雙向飽和於 -0.5 CAGR ceiling；false 路徑短訓偶測 0.0 break-even 但 full 3M 退回 | nocost Trial 005/008（L-NC05/L-NC08） |
+| `feedback.risk_hold_decay` | 0.5 / 0.7 / 0.9 | 三點同 break-even attractor，0.7 default 局部最佳 | nocost Trial 006/007（L-NC07） |
+| `trade.trading_cost` | 0.0005 / 0.0 | cost 是 L-CV2-D11 症狀放大器非 root cause，CAGR ceiling 跨 cost 穩定 | nocost Trial 001（L-NC01） |
 | `trade.leverage` | 10 / 50 | 同收斂終態 $1995 → **印證 L-D12 direction-prediction bug**（非 leverage 飽和）；用戶鎖定不可調 | p0v2；memory: leverage_off_limits |
 | `drop_column` 特徵剪枝 | 7 → 32 欄 | 無 FPS 亦無品質效益 | longShort Trial 017（L16） |
 | Combined kline shaping | alpha 0 / 0.1 / 0.5 | 任何劑量皆有害（kline 訊號在 BTC 1MIN 無 edge） | longShort Trial 018/019（L17/L18） |
@@ -212,7 +218,8 @@ uv run python main.py \
 | L-D12 | **$1995 終態不是 liquidation ceiling，是 direction-prediction collapse**：leverage 10 vs 50 收斂到同一點；bankruptcy/failed trades 為 0；Min PV 落在末步（slow-bleed），不是 cliff drop。真實瓶頸 = Win Rate 0.36 < random 0.50，每筆平均虧損 × 高曝險累積至 -80% PV。對策應走 **debug**（observation / feature / reward 訊號層），不是降曝險或改 action 層。 | p0v2 診斷 |
 | L-D09 | read_metrics 取 best-Sharpe step 回填全部指標，liquidation 後 Sharpe 虛高；**真實表現必須交叉看 `total_assets_max` 時序 + CAGR + DD + Win Rate** | fix_data |
 | L-D06 | clean valid 下 V2+50×+Sharpe 是 universal Sharpe-trap（3/3 seeds），**非** seed sensitivity；但根因為 L-D12 而非 L-D10 | fix_data + p0v2 |
-| L-D11 | reward 信號層介入（drawdown_weight↑）會破壞 critic（value_loss 爆炸）；過去歸因為「不繞過物理上限」，**重新歸因（2026-05-25）**：reward 層強化在 anti-signal policy 下放大錯誤訊號，與 L-D12 的方向預測 bug 互相加成 | fix_data |
+| L-D11 | reward 信號層介入（drawdown_weight↑ ↓ 雙向）會破壞 critic（value_loss 爆炸）；過去歸因為「不繞過物理上限」，**重新歸因（2026-05-25）**：reward 層強化在 anti-signal policy 下放大錯誤訊號，與 L-D12 的方向預測 bug 互相加成；**2026-05-28 nocost campaign 補測 0.5 同樣 collapse（L-NC04）→ 雙向飽和** | fix_data + nocost |
+| L-NC09 | cv2/sortino + BTC 1MIN 50× CAGR ≤ 0 ceiling 跨 9 trials / 5 reward shaping 軸 + cost 0/0.0005 + 2 seed (42/123) + 2 訓練長度 (500K/3M) 全部成立——reward shaping 維度全部窮盡；瓶頸 100% 來自 L-D12 direction-prediction collapse | nocost final |
 
 ### C-2 Reward / Feedback 設計
 
@@ -262,6 +269,7 @@ uv run python main.py \
 | 6 | `btcusdt_1min_tagV2_5_1_baseline` | 05-12~13 | baseline 重建 Trial 001–010 | — | 結案：確認 #5 結論（L-V01~V04） |
 | 7 | `btcusdt_1min_p0v2` | 05-14 | P0 obs fix + V2 診斷 | — | 診斷：$1995 slow-bleed |
 | 8 | `btcusdt_1min_longShort` | 05-14~20 | long_short Trial 001–019 | Trial 015 Sharpe +1.1 / CAGR −1 | 結案：reward 軸窮盡（L01~L18） |
+| 9 | `btcusdt_1min_nocost` | 05-27~28 | trading_cost=0 + 5 reward shaping 軸掃描 | trial 008 Sharpe 3.38 (L-D09 artifact) | 結案 STOP：cv2/sortino CAGR ≤ 0 ceiling 跨軸跨 seed 跨訓練長度確診（L-NC01~09） |
 
 ---
 
