@@ -82,7 +82,7 @@ campaign 目標應設為「diagnose direction-prediction collapse」而非「正
 > - 新 campaign 用它作為**固定背景**，並向**鄰域**做單變因探索（不局限於照抄）。
 > - 「信心」欄是判讀依據——**低信心**或「在 yaml？=否（須補）」的軸，
 >   優先列入鄰域探索；**高信心 + 飽和軸**才視為定錨。
-> - 上游 reward 訊號改變（_common.md §10 情況 C/D）時，本檔任何維度都應**重新驗證**，
+> - 上游 reward 訊號改變（_common.md §11 情況 C/D）時，本檔任何維度都應**重新驗證**，
 >   不因為它寫在這裡就免疫。
 > - 決策依據是 §4 加權 improvement + seed-variance 校驗，**不是**參數值符合本檔。
 
@@ -175,7 +175,7 @@ uv run python main.py \
 ## §B 飽和軸（不要重複探索）
 
 下表的軸已多值掃描確認飽和或最佳值唯一；新 campaign **不應**重探，除非上游 reward 訊號已改變
-（見 `_common.md §10` 失效傳播）。
+（見 `_common.md §11` 失效傳播）。
 
 | 軸 | 已測值 | 結論 | 來源 |
 |----|--------|------|------|
@@ -269,7 +269,7 @@ uv run python main.py \
 
 | 問題 | 說明 |
 |------|------|
-| Network arch 矛盾 | #2 Network 找到 `hidden=256 / ff=1024 / dropout=0.1`（combined+Sharpe regime），#3 Network3 卻用 `hidden=128 / ff=256 / dropout=0.2`（risk_adjusted+cagr regime）。reward 訊號改變使前者失效（`_common.md §10`）。**`hidden_dim` 在當前 reward regime 從未重搜**——A-2 標低信心，是合理的探索方向。 |
+| Network arch 矛盾 | #2 Network 找到 `hidden=256 / ff=1024 / dropout=0.1`（combined+Sharpe regime），#3 Network3 卻用 `hidden=128 / ff=256 / dropout=0.2`（risk_adjusted+cagr regime）。reward 訊號改變使前者失效（`_common.md §11`）。**`hidden_dim` 在當前 reward regime 從未重搜**——A-2 標低信心，是合理的探索方向。 |
 | only_on_close 分歧 | yaml 鎖 `enable_risk_reward_only_on_close=true`（long-only 線）；longShort Phase 3 在 long_short 線測 `false` + scale 0.05 曾打破訓練停滯（Trial 015）。long-only 線是否該重測 false 待評估。 |
 | Trial 008 未評 test | tagV2_5_1 Trial 008 best model（Sortino 10.72 @ 2.29M）尚未在 test split 評估，指令見該 final_report。 |
 | memory 時效 | memory `project_network3_regression.md` 描述 Network3 **Phase 1**（Trial 001–005 always-hold collapse）；Network3 後續經 reward 重設計於 Trial 013 突破，該 memory 不反映 campaign 終態。 |
