@@ -33,4 +33,12 @@ logs*/
 runs*/
 tests/
 */btcusdt_1min*/*
+!autoresearch/btcusdt_1min*/closure.md
+!autoresearch/btcusdt_1min*/research_tree.md
+!autoresearch/btcusdt_1min*/Research_Tree.md
+!autoresearch/btcusdt_1min*/*results.tsv
+!autoresearch/btcusdt_1min*/reports/
+!autoresearch/btcusdt_1min*/reports/*.md
+!autoresearch/btcusdt_1min*/_archive/
+!autoresearch/btcusdt_1min*/_archive/*.md
 .claude/tmp/
