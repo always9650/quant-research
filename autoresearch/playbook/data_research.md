@@ -88,15 +88,23 @@ uv run python tools/process2npy.py \
 
 ## 結果記錄（data_{PV}_results.tsv）
 
-起始欄位（探索到新參數時依 [_common.md §2](../_common.md) 彈性新增；v3 才會用到 hlc3 欄）：
+固定欄位見 [_common.md §0.2](../_common.md)；本 playbook 可變欄位（v3 才會用到 hlc3 欄）：
 
 ```
-trial  project_name  sharpe  drawdown  cagr  win_rate  sortino  \
-processor_version  normalize_method  clip_strategy  long_window_rank  \
-enable_data_volume  enable_regime  enable_multi_scale  enable_micro  multi_scale_periods  \
-window_sizes  regime_atr_q  \
-enable_hlc3_indicators  enable_hlc3_statistical  enable_hl_range_returns  decision  diagnosis
+trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trades | \
+  processor_version | normalize_method | clip_strategy | long_window_rank | \
+  enable_data_volume | enable_regime | enable_multi_scale | enable_micro | multi_scale_periods | \
+  window_sizes | regime_atr_q | \
+  enable_hlc3_indicators | enable_hlc3_statistical | enable_hl_range_returns | \
+  decision | report_link
 ```
+
+> **無 `diagnosis` 欄**——詳細診斷搬至 `reports/data_{PV}_{TRIAL_ID}.md`「完整診斷」段。
+
+## 對齊 RL 設計要領
+
+Data / observation 改動觸發 P-RL-02（observation 必須包含 position / unrealized_pnl / entry_price / holding_duration）。
+切換 processor 版本或啟用/關閉特徵組時，報告 Section 3 須驗證上述四欄存在且維度正確。
 
 ## 預設探索順序（每 trial 只動 1 個 Δ）
 
@@ -131,9 +139,9 @@ uv run python tools/feature_diagnostics/run_all.py \
 
 | 階段 | 3-seed mean Sharpe | 行動 |
 |------|-------------------|------|
-| 第一 | ≥ 6.0 | 寫 `final_report_{PV}_phase1.md`，升級 baseline |
-| 第二 | ≥ 20.0 | 寫 `final_report_{PV}_phase2.md` |
-| 第三 | ≥ 60.0 | 寫 `final_report_{PV}_phase3.md`，子專案完成 |
+| 第一 | ≥ 6.0 | 寫 `closure_{PV}_phase1.md`，升級 baseline |
+| 第二 | ≥ 20.0 | 寫 `closure_{PV}_phase2.md` |
+| 第三 | ≥ 60.0 | 寫 `closure_{PV}_phase3.md`，子專案完成 |
 
 跨階段未達標時迴圈持續；連續 5 trial 無 Keep → 回 Layer 1 重新分析。
 

@@ -4,8 +4,8 @@
 
 ## 固定參數
 
-- `--run.seed 42`、`--ppo.total_timesteps`、earlystop 設定見 [_common.md §1, §7](../_common.md)
-- 本 campaign **不探索** `--ppo.*` 與 `--feedback.*`：固定為前序 campaign `summary.md` 的最佳值（無則 `configs/{CONFIG}.yaml` 預設），全 campaign 所有 trial 一致，避免成為混淆變因。
+- `--run.seed 42`、`--ppo.total_timesteps`、earlystop 設定見 [_common.md §1, §8](../_common.md)
+- 本 campaign **不探索** `--ppo.*` 與 `--feedback.*`：固定為前序 campaign `closure.md` / [baseline.md](../baseline.md) §A 對應維度的最佳值（無則 `configs/{CONFIG}.yaml` 預設），全 campaign 所有 trial 一致。
 
 ## 可探索參數
 
@@ -51,9 +51,20 @@ uv run python main.py \
 
 ## 結果記錄（network_results.tsv）
 
+固定欄位見 [_common.md §0.2](../_common.md)；本 playbook 追加可變欄位：
+
 ```
-trial  project_name  sharpe  drawdown  hidden_dim  num_heads  num_layers  dim_feedforward  dropout_rate  pooling_mode  norm_first  mlp_head_layers  mlp_head_hidden_dim  decision  diagnosis
+trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trades | \
+  hidden_dim | num_heads | num_layers | dim_feedforward | dropout_rate | \
+  pooling_mode | norm_first | mlp_head_layers | mlp_head_hidden_dim | \
+  decision | report_link
 ```
+
+> **無 `diagnosis` 欄**——詳細診斷搬至 `reports/net_{TRIAL_ID}.md`「完整診斷」段。
+
+## 對齊 RL 設計要領
+
+Network 改動通常不直接觸發 P-RL 強制對齊；但 `transformer_dropout_rate` 過高或 `mlp_head_layers` 過深若導致 `total_trades=0`（hold collapse）→ 違反 P-RL-04，需在報告 Section 5 標註並引用。
 
 ## 原則 6 — MLP head 與 Transformer extractor 容量平衡（Network 特有）
 

@@ -5,7 +5,7 @@
 RL 程式碼漏洞偵測代理。透過短時間訓練 + 評估 + trade_log 分析，找出程式碼或邏輯漏洞，提出修正計畫，**等待使用者確認後**再執行修正。
 
 > **自主研究模式例外**：debug 流程是 `feedback_autonomous_research` 模式的合法例外——
-> Step 4 後**必須**人工確認，因為 bug fix 不可逆且影響全鏈（_common.md §10）。
+> Step 4 後**必須**人工確認，因為 bug fix 不可逆且影響全鏈（_common.md §11）。
 
 啟動時載入 [playbook/debug.md](./playbook/debug.md)（固定參數、異常定義、模組對應表、報告模板）。
 
@@ -39,7 +39,7 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 ## 研究類型
 
 固定為**程式碼或邏輯漏洞**研究，不進行超參數最佳化。
-訓練使用已知最佳參數（從 [playbook/debug.md](./playbook/debug.md) 的「最佳參數來源」讀 → 對應 [_common.md §7](./_common.md) 表），目的是產生足夠真實的 trade_log（非隨機行為）。
+訓練使用已知最佳參數（從 [baseline.md](./baseline.md) 「§A 冠軍參數」讀 → 對應 [_common.md §8](./_common.md) Per-Config 表），目的是產生足夠真實的 trade_log（非隨機行為）。
 
 ## 實驗命名
 
@@ -59,7 +59,7 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 
 讀 `databackground.md` 確認本次訓練將產生的 trade_log 長度（給 4-A 計算異常比率合理分母）。
 
-從 [playbook/debug.md](./playbook/debug.md) 與 [_common.md §7](./_common.md) 讀對應 summary 檔，取 **Sharpe 最高** 的 Trial/Training 行抽 PPO + Network 參數。
+從 [baseline.md](./baseline.md) 對應 config「§A 冠軍參數」抽 PPO + Network + Feedback 設定（[_common.md §8](./_common.md) 的唯一事實來源）。
 
 說明本次 bug 假設：
 - 首次（BUG_ID=001）：依 CLAUDE.md trade_log 文件列出的已知異常開始
@@ -87,7 +87,7 @@ uv run python main.py \
 TRAINING_DIR=$(ls -td runs/bug_{CONFIG}_{BUG_ID}/Training_* 2>/dev/null | head -1 | xargs basename)
 ```
 
-監控迴圈見 [_common.md §3](./_common.md)。EarlyKill 訊號本身即可作為 bug 早期線索（見 4-A）。
+監控迴圈見 [_common.md §4](./_common.md)。EarlyKill 訊號本身即可作為 bug 早期線索（見 4-A）。
 
 ### Step 3 — 評估
 
@@ -162,9 +162,9 @@ debug campaign 沒有自然「Converge」概念，但仍應有終止條件，避
 
 | 狀況 | 動作 |
 |------|------|
-| 連續 3 個 bug fix 後，trade_log 主要異常計數（前 3 高 anomaly_type）皆 ≤ 期望閾值（見 playbook 異常定義） | 寫 `bugresearch/{CONFIG}/close_out.md`：列已修 bug、剩餘已知低嚴重度異常、移交回 `program.md` 主迴圈 |
-| 連續 5 個 bug 假設皆 `status=failed` | 視為 bug 假設庫耗盡，寫 close_out 並停止；移交人工重新審視 baseline.md「⚠️ 結構性結論」 |
-| 修正後出現 `_common.md §10` 情況 D（reward 訊號結構性改變） | 觸發全鏈重訓，stop debug，回 `program.md` PPO → Network → Feedback 順序 |
+| 連續 3 個 bug fix 後，trade_log 主要異常計數（前 3 高 anomaly_type）皆 ≤ 期望閾值（見 playbook 異常定義） | 寫 `bugresearch/{CONFIG}/closure.md`：列已修 bug、剩餘已知低嚴重度異常、移交回 `program.md` 主迴圈 |
+| 連續 5 個 bug 假設皆 `status=failed` | 視為 bug 假設庫耗盡，寫 closure.md 並停止；移交人工重新審視 baseline.md「⚠️ 結構性結論」 |
+| 修正後出現 `_common.md §11` 情況 D（reward 訊號結構性改變） | 觸發全鏈重訓，stop debug，回 `program.md` PPO → Network → Feedback 順序 |
 
 ---
 

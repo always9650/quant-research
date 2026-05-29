@@ -73,7 +73,7 @@
 
 ## 階段管理
 
-依 `data_research.md` 階段門檻：第一（≥6）/ 第二（≥20）/ 第三（≥60）達標時寫對應 `final_report_{PV}_phase{N}.md`，升級 baseline、繼續或停止子專案。
+依 `data_research.md` 階段門檻：第一（≥6）/ 第二（≥20）/ 第三（≥60）達標時寫對應 `closure_{PV}_phase{N}.md`，升級 baseline、繼續或停止子專案。
 
 Baseline 在 `data_{PV}_results.tsv` 末行，由最近一次 `Keep` 維護。
 
@@ -168,7 +168,7 @@ uv run python main.py \
   {從 baseline.md §A 整合而得的 PPO/Network/Feedback 冠軍值}
 ```
 
-監控迴圈見 [_common.md §3](./_common.md)；EarlyKill → `decision=Crash` + `diagnosis=EarlyKill: <reasons>`。
+監控迴圈見 [_common.md §4](./_common.md)；EarlyKill → `decision=Crash` + `diagnosis=EarlyKill: <reasons>`。
 
 **通過條件（三指標聯合 gate，避免 L-D09 Sharpe 虛高）**：訓練不 crash，且滿足：
 - `best_model Sharpe ≥ baseline_Sharpe × 0.9`，**且**
@@ -218,7 +218,7 @@ done
 
 三 seed 各自輸出 improvement，Step 7 再對 improvement 取 **median + std**。
 
-### Step 7 — 決策（沿用 [_common.md §4](./_common.md) 7-A 公式）
+### Step 7 — 決策（沿用 [_common.md §5](./_common.md) 加權公式）
 
 計算 3-seed **median + std** improvement（median 對 outlier seed robust；mean 易被單個 EarlyKill seed 拉偏），記錄於 TSV 兩欄。套用決策分支：以 median 套 noise floor、std 作為下次 trial 的 σ_seed_baseline 估計來源。額外子類別：
 
@@ -229,7 +229,8 @@ done
 
 ### Step 7-bis — 階段達標檢查
 
-每次 `Keep` 後檢查門檻（見 playbook）：≥ 6.0 / 20.0 / 60.0 → 寫對應 `final_report_{PV}_phase{N}.md`，繼續或停止子專案。
+每次 `Keep` 後檢查門檻（見 playbook）：≥ 6.0 / 20.0 / 60.0 → 寫對應 `closure_{PV}_phase{N}.md`，繼續或停止子專案。
+（取代舊版 `final_report_*.md` 命名——統一走 closure 模型，見 [_common.md §0.1](./_common.md)。）
 
 ### Step 8 — Hold-out 驗證（Converge 時執行）
 
@@ -243,11 +244,11 @@ uv run python main.py \
   --run.model_path ./saved_models/data_{PV}_{CONFIG}_{TRIAL_ID}_seed42/best_model
 ```
 
-通過 / 過擬合判定見 [_common.md §6](./_common.md)。
+通過 / 過擬合判定見 [_common.md §7](./_common.md)。
 
 ### Step 9 — 記錄
 
-**9-A** 追加 `data_{PV}_results.tsv`，欄位依 playbook（TSV 仍記錄完整探索參數作審計快照）。
+**9-A** 追加 `data_{PV}_results.tsv`，欄位依 [_common.md §0.2](./_common.md) + playbook 可變欄。**無 `diagnosis` 欄**。
 
 **9-B** 寫訓練報告 `autoresearch/{CONFIG}/reports/data_{PV}_{TRIAL_ID}.md`：
 - 本次 Δ 與推理依據
@@ -257,7 +258,7 @@ uv run python main.py \
 - 加權 improvement 與 decision
 - Git Hash
 
-**9-C** 更新 `data_{PV}_research_tree.md`（依 `research_tree_example.md`）：
+**9-C** 更新 `data_{PV}_research_tree.md`（壓縮格式，依 [research_tree_example.md](./research_tree_example.md)）：
 - 新節點掛在引發本次 Δ 的 parent 下；記觸發來源（Layer 1 異常 / 上一節點 / baseline.md §A 整合）
 - Step 7 後填回 Status：`Keep`→✓；`Crash`/`GateFail`→✗ + **廢棄理由**
 - `GateFail` 屬高價值教訓（不訓練即排除），務必提煉為 Lesson
@@ -268,14 +269,14 @@ uv run python main.py \
 ### Step 10 — 循環
 
 - 各決策 → 回 Step 1
-- Converge 且 Hold-out 通過 → 寫階段 final_report，繼續下一階段
-- 第三階段 final_report 完成 → **停止子專案**
+- Converge 且 Hold-out 通過 → 寫階段 closure，commit `docs(closure): data_{PV} phase{N}`，繼續下一階段
+- 第三階段 closure 完成 → **停止子專案**，依 [_common.md §12.3](./_common.md) merge exp/* 回 autoresearch
 
 ---
 
 ## 子專案決策原則
 
-- 與 [_common.md §1](./_common.md) 相同：每次只動 1 個變數
+- 與 [_common.md §1.1](./_common.md) 相同：每次只動 1 個變數
 - `{PV}` campaign 啟動時固定，campaign 內不切換版本
 - Layer 1 報告為 Step 3 硬性 gate（不過不訓練）
 - Step 3.5 是 Phase A→B 唯一契約：cache materialize 後 Phase B 不再帶探索參數

@@ -4,8 +4,8 @@
 
 ## 固定參數
 
-- `--run.seed 42`、`--ppo.total_timesteps`、earlystop 設定見 [_common.md §1, §7](../_common.md)
-- 本 campaign **不探索** `--ppo.*` 與 `--network.*`：固定為前序 campaign `summary.md` 的最佳值（無則 `configs/{CONFIG}.yaml` 預設），全 campaign 所有 trial 一致，避免成為混淆變因。
+- `--run.seed 42`、`--ppo.total_timesteps`、earlystop 設定見 [_common.md §1, §8](../_common.md)
+- 本 campaign **不探索** `--ppo.*` 與 `--network.*`：固定為前序 campaign `closure.md` / [baseline.md](../baseline.md) §A 對應維度的最佳值（無則 `configs/{CONFIG}.yaml` 預設），全 campaign 所有 trial 一致。
 
 ## 可探索參數
 
@@ -82,17 +82,32 @@ uv run python main.py \
 
 ## 結果記錄（feedback_results.tsv）
 
-起始欄位（探索到新參數時依 [_common.md §2](../_common.md) 彈性新增）：
+固定欄位見 [_common.md §0.2](../_common.md)；本 playbook 起始可變欄位（探索到新參數時依 §2 彈性新增）：
 
 ```
-trial  project_name  sharpe  drawdown  feedback_type  risk_return_scale  \
-risk_sharpe_w  risk_drawdown_w  bankruptcy_penalty  \
-daily_sharpe_w  weekly_sharpe_w  monthly_sharpe_w  sharpe_min_periods  \
-risk_sortino_w  daily_sortino_w  weekly_sortino_w  monthly_sortino_w  sortino_min_periods  \
-gate_on_close  risk_hold_decay  risk_lock_in_bonus  decision  diagnosis
+trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trades | \
+  feedback_type | risk_return_scale | \
+  risk_sharpe_w | risk_drawdown_w | bankruptcy_penalty | liquidation_penalty | \
+  daily_sharpe_w | weekly_sharpe_w | monthly_sharpe_w | sharpe_min_periods | \
+  risk_sortino_w | daily_sortino_w | weekly_sortino_w | monthly_sortino_w | sortino_min_periods | \
+  gate_on_close | risk_hold_decay | risk_lock_in_bonus | combined_alpha | \
+  decision | report_link
 ```
 
-> 用 `metric_for_best_model=sortino_ratio` 時，sharpe 欄仍記錄該 best step 對應的 Sharpe（`read_metrics.py` 同時輸出 sharpe 與 sortino）。
+> **無 `diagnosis` 欄**——詳細診斷搬至 `reports/fb_{TRIAL_ID}.md`「完整診斷」段。
+> 用 `metric_for_best_model=sortino_ratio` 時，sharpe 欄仍記錄該 best step 對應 Sharpe。
+
+## 對齊 RL 設計要領
+
+Feedback 是 reward shaping 主戰場，強制對齊（[rl_design_principles.md](../rl_design_principles.md)）：
+
+| 改動 | 強制對齊 |
+|---|---|
+| `risk_*_weight`、`combined_v2_w_*`、`risk_drawdown_weight` | P-RL-01（reward shaping）、P-RL-07（dense reward）|
+| `risk_lock_in_bonus`、`combined_v2_w_open` | P-RL-08（entry quality bonus）|
+| `enable_risk_reward_only_on_close=True` | **偏離 P-RL-07**——須在報告偏離理由欄補論點 |
+
+報告 Section 3 需附對齊原則表。
 
 ## Feedback 特有原則
 

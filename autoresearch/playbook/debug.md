@@ -9,7 +9,20 @@
 
 ## 最佳參數來源
 
-啟動時讀取 `_common.md` 的「Per-Config 最佳參數來源」表，取 Sharpe 最高的 Trial/Training 行抽 PPO + Network 參數。
+啟動時讀取 [baseline.md](../baseline.md) 對應 config「§A 冠軍參數」抽 PPO + Network + Feedback 設定。
+（歷史 campaign `closure.md` 為審計用，非主來源。）
+
+## 對齊 RL 設計要領
+
+Debug 修 bug 時若改動到下列模組，須引用對應原則：
+
+| 模組改動 | 對齊 |
+|---|---|
+| `action_masks.py` / `trading_rules.py` | P-RL-06 |
+| `feedback/risk_adjusted.py` 基類（reward 數值結構）| P-RL-01, P-RL-07 |
+| observation / state 組裝 | P-RL-02 |
+
+Bug 報告 Step 4-C 模板的「修正方向」段必含對齊原則表。
 
 ## 異常類別定義（Step 4-A 量化基準）
 

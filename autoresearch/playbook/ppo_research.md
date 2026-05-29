@@ -44,9 +44,27 @@ uv run python main.py \
 
 ## 結果記錄（results.tsv）
 
+固定欄位見 [_common.md §0.2](../_common.md)；本 playbook 追加的可變欄位：
+
 ```
-trial  project_name  sharpe  drawdown  lr  n_steps  batch  ent_coef  clip  gamma  gae_lambda  max_grad_norm  vf_coef  decision  diagnosis
+trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trades | \
+  lr | n_steps | batch | ent_coef | clip | gamma | gae_lambda | max_grad_norm | vf_coef | \
+  decision | report_link
 ```
+
+> **無 `diagnosis` 欄**——詳細診斷搬至 `reports/ppo_{TRIAL_ID}.md`「完整診斷」段。
+> 每 trial 只填改動相對 baseline 的欄位，其餘 `-`。
+
+## 對齊 RL 設計要領
+
+本 playbook 觸發的強制對齊（[rl_design_principles.md](../rl_design_principles.md)）：
+
+| 改動 | 強制對齊 |
+|---|---|
+| `ent_coef` / `clip_range` | P-RL-04（exploration）|
+| `learning_rate` / `batch_size` 大幅調整 | P-RL-04（避免 hold collapse）|
+
+報告 Section 3 需附對齊原則表。
 
 ## 原則 6 — `vf_coef` 判斷 Critic 與 Actor 平衡（PPO 特有）
 
