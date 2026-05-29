@@ -377,7 +377,7 @@ main                         ← 主幹；只接受已驗證、要長期保留�
 | 用途 | 命名 |
 |---|---|
 | Campaign 探索（含 PPO/Network/Feedback/Data） | `exp/<config>-<theme>` |
-| Bug 調查 | `bugresearch/<config>-bug-NNN`（沿用 `debug_program.md` Step 5 規則） |
+| Bug 調查 | `debug/<config>-bug-NNN`（沿用 `debug_program.md` Step 5 規則） |
 | 純文件治理 | `docs/<scope>` |
 | Hotfix（緊急修 main） | `hotfix/<short-desc>` |
 

@@ -2,7 +2,7 @@
 
 ## 背景
 
-承接 [bugresearch/btcusdt_1min_combined_v2/reports/bug_001.md](../../bugresearch/btcusdt_1min_combined_v2/reports/bug_001.md) §22 4-trial sweep 結構性結論：cv2 + BTC 1MIN @ 50× 跨 4 個獨立維度（reward shaping / risk / symbol / leverage）皆無法突破 CAGR ≤ 0。L-CV2-D11 並指出「低 leverage + cv2 觸發 over-trading，cost 累計反而導致破產」。
+承接 [autoresearch/btcusdt_1min_combined_v2/reports/bug_001.md](../../autoresearch/btcusdt_1min_combined_v2/reports/bug_001.md) §22 4-trial sweep 結構性結論：cv2 + BTC 1MIN @ 50× 跨 4 個獨立維度（reward shaping / risk / symbol / leverage）皆無法突破 CAGR ≤ 0。L-CV2-D11 並指出「低 leverage + cv2 觸發 over-trading，cost 累計反而導致破產」。
 
 本 campaign 切到 long_short env_mode 並**移除 trading_cost**（0.0005 → 0.0），驗證：
 - 是否 `trading_cost` 累積是 CAGR ceiling 主因

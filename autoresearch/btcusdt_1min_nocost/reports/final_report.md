@@ -9,7 +9,7 @@
 
 ## 1. Campaign 目標
 
-承 [bugresearch/btcusdt_1min_combined_v2/reports/bug_001.md](../../bugresearch/btcusdt_1min_combined_v2/reports/bug_001.md) §22 4-trial sweep 結構性結論 + L-CV2-D11「低 leverage + cv2 → over-trading + cost 累計破產」。
+承 [autoresearch/btcusdt_1min_combined_v2/reports/bug_001.md](../../autoresearch/btcusdt_1min_combined_v2/reports/bug_001.md) §22 4-trial sweep 結構性結論 + L-CV2-D11「低 leverage + cv2 → over-trading + cost 累計破產」。
 
 研究 hypothesis：**`trade.trading_cost=0` 是否解 cv2/sortino + BTC 1MIN 50× 的 CAGR ≤ 0 結構性瓶頸？**
 

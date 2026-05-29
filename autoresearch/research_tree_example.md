@@ -111,7 +111,7 @@ Research Tree 是「**決策圖**」（Decision Graph），不是 BFS / DFS 的�
 |---|---|
 | PPO / Network / Feedback | `autoresearch/<config>_<theme>/research_tree.md` |
 | Data (V2/V3 cache) | `autoresearch/<config>_<theme>/data_{PV}_research_tree.md` |
-| Debug | `bugresearch/<config>/bug_tree.md` |
+| Debug | `autoresearch/<config>/bug_tree.md` |
 
 每個 config 一棵獨立的樹；不同 config 的 Lesson 不互通（資料特性不同）。
 

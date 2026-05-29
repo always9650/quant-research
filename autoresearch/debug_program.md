@@ -25,9 +25,9 @@ RL 程式碼漏洞偵測代理。透過短時間訓練 + 評估 + trade_log 分�
 從 prompt 解析 `{CONFIG}`：
 
 1. 確認 `configs/{CONFIG}.yaml` 存在
-2. 建立 `bugresearch/{CONFIG}/` 與 `bugresearch/{CONFIG}/reports/`
-3. 建立 `bugresearch/{CONFIG}/bug_tree.md`（依 `research_tree_example.md` 範本）
-4. 確認 `bugresearch/{CONFIG}/bug_log.tsv`，否則以下列標頭建立：
+2. 建立 `autoresearch/{CONFIG}/` 與 `autoresearch/{CONFIG}/reports/`
+3. 建立 `autoresearch/{CONFIG}/bug_tree.md`（依 `research_tree_example.md` 範本）
+4. 確認 `autoresearch/{CONFIG}/bug_log.tsv`，否則以下列標頭建立：
 
 ```
 bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	proposed_fix	fix_applied	fix_commit	fix_result	cross_seed_verified	status
@@ -47,7 +47,7 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 |------|------|------|
 | `--run.project_name` | `bug_{CONFIG}_{BUG_ID}` | `bug_btcusdt_1min_001` |
 | `BUG_ID` | 三位數字 | `001`, `002` … |
-| 報告 | `bugresearch/{CONFIG}/reports/bug_{BUG_ID}.md` | |
+| 報告 | `autoresearch/{CONFIG}/reports/bug_{BUG_ID}.md` | |
 
 ---
 
@@ -122,7 +122,7 @@ uv run python tools/analyze_trade_log.py \
 > 結果附在 bug 報告。觀察 trade_log 與 IC 矩陣的對齊狀況——
 > 「IC 為正但 RL 行為反向」是 observation pipeline / reward 訊號 bug 的強指標（L-D12 即此模式）。
 
-**4-C 撰寫 Bug 報告**：依 playbook 模板寫入 `bugresearch/{CONFIG}/reports/bug_{BUG_ID}.md`。
+**4-C 撰寫 Bug 報告**：依 playbook 模板寫入 `autoresearch/{CONFIG}/reports/bug_{BUG_ID}.md`。
 
 **4-D** 更新 `bug_log.tsv`，新增一筆 `status=pending_fix`。
 
@@ -140,7 +140,7 @@ uv run python tools/analyze_trade_log.py \
 
 收到確認後：
 
-1. **切 bugresearch 分支**：`git checkout -B bugresearch`（若已存在則重置到當前 HEAD）
+1. **切 debug 分支**：`git checkout -B debug/{CONFIG}`（若已存在則重置到當前 HEAD）
 2. 依報告修改程式碼
 3. **提交 commit**（訊息 `fix(bug_{BUG_ID}): <簡述>`，英文）
 4. **將 commit hash 與修改摘要寫入報告底部「修正紀錄」**
@@ -162,7 +162,7 @@ debug campaign 沒有自然「Converge」概念，但仍應有終止條件，避
 
 | 狀況 | 動作 |
 |------|------|
-| 連續 3 個 bug fix 後，trade_log 主要異常計數（前 3 高 anomaly_type）皆 ≤ 期望閾值（見 playbook 異常定義） | 寫 `bugresearch/{CONFIG}/closure.md`：列已修 bug、剩餘已知低嚴重度異常、移交回 `program.md` 主迴圈 |
+| 連續 3 個 bug fix 後，trade_log 主要異常計數（前 3 高 anomaly_type）皆 ≤ 期望閾值（見 playbook 異常定義） | 寫 `autoresearch/{CONFIG}/closure.md`：列已修 bug、剩餘已知低嚴重度異常、移交回 `program.md` 主迴圈 |
 | 連續 5 個 bug 假設皆 `status=failed` | 視為 bug 假設庫耗盡，寫 closure.md 並停止；移交人工重新審視 baseline.md「⚠️ 結構性結論」 |
 | 修正後出現 `_common.md §11` 情況 D（reward 訊號結構性改變） | 觸發全鏈重訓，stop debug，回 `program.md` PPO → Network → Feedback 順序 |
 
