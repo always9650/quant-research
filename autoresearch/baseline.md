@@ -267,6 +267,7 @@ uv run python main.py \
 | **L-MO02** | **V2 全 14 個 strong_test features 對 oracle entry 決策 MI 全部 < 0.02**——所有「close-only OHLC 的無狀態 lossy 壓縮」(RSI/BB/MACD/Returns/Regime/Stats) 同類數學變換都觸頂同一 ceiling。突破必須來自：(1) 更深 OHLC 解析（V3 HLC3 / MultiScaleRange）、(2) 多 timeframe broadcast（1H/4H broadcast 進 1MIN）、(3) 外部資料源（funding rate / OI / spot-perp basis）。 | mcts_oracle Phase 1 §3,§7 |
 | **L-MO03** | **D 對 oracle 績效影響飽和於 D=30**（30 vs 240 Sharpe 差 < 1%）；若未來 reward shaping 用 V*，D=30 足矣，更長 D 浪費算力。 | mcts_oracle Phase 1 §2 |
 | **L-MO04** | Phase 2'(a) V3 HLC3 / MultiScaleRange 重測 MI **同樣 NoGo**（最高 RSI_HLC3_100 = 0.0131，略低於 V2 RSI_100 0.0135；MS_BodyRatio/MS_Range MI ≤ 0.003）。**升級 L-MO02**：不只「close-only 的無狀態壓縮」觸頂，**任何「過去 OHLC 的無狀態變換」**（含 HLC3、HL range、body ratio）皆觸頂同一 information ceiling。突破必須來自新訊息源：**(2b) 多 TF broadcast** 或 **(2c) 外部資料**。 | mcts_oracle Phase 2'(a) |
+| **L-MO05** | 跨 TF |IC| 呈 **U 形**（不是單調上升）。同樣 V2 features 在 1MIN max |IC_test| = 0.063，**15min–6hour 谷底 0.018–0.043（比 1MIN 還差）**，12hour 0.049，**1day 高點 0.100**（~1.6× lift；n_test=1218 邊界可信）；7D+ 數字更高但 n < 500 不可信賴。**啟示**：multi-TF broadcast 應**跳過 15min–6h**，直接 broadcast 12hour / 1day 特徵；或評估直接 1day 訓練 campaign 路徑。RSI_100 在 12h–1D 出現 train vs valid/test sign flip（regime instability，BTC 2017–2020 vs 2021–2025 行為不同）。 | mcts_oracle Phase 2'(a) cross-TF |
 
 ---
 
