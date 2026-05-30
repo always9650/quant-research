@@ -30,25 +30,27 @@
 
 ## ⚠️ 結構性結論（規劃任何 trial 前先讀）
 
-> **2026-05-30 第二次修訂**：先前「direction-prediction collapse = RL/reward 程式碼 bug」
-> 的歸因，已被 [mcts_oracle Phase 1](./btcusdt_1min_mcts_oracle/reports/phase1_oracle_ceiling.md)
-> 進一步精確化為「**features 與 forward-optimal 訊號的 MI 本質不足**」（L-MO01/L-MO02）。
-> 離線 oracle DP 證明：oracle 自身 Sharpe 16.7–24.4（未來訊號客觀存在），
-> 但 V2 全 14 個 strong_test features 對 `best_target_flat` 的 MI 最高僅 **0.0135**
-> （RSI_100），三類決策（entry/hold-long/hold-short）MI 同為 0.003–0.004。
-> RSI<0.3 / >0.7 規則與 oracle agreement 36% < 50% random → anti-signal 上游成因確認。
+> **2026-05-30 第三次修訂**：第二次修訂的「OHLC 變換觸頂同一 information ceiling」結論
+> **已被 Phase 2'(a) cross-TF + 1D oracle + Phase 2'(b) MVP 限定範圍**。
 >
-> **新破局假設**：`modules/processors/` 全部都是「過去 close 序列的無狀態 lossy 壓縮」
-> （RSI/BB/MACD/Returns/Regime/Stats），同類數學變換已觸頂同一 information ceiling。
-> 破局必須來自**新資訊源**：(2a) V3 HLC3 深度榨乾 OHLC、(2b) 多 timeframe broadcast、
-> (2c) 外部資料（funding rate / OI / spot-perp basis）。
+> **問題本質升級為「取樣率問題」**（非變換能力問題）：
+> - **同樣 V3 變換在 1D 上 max |IC_test| = 0.234**（4× lift vs 1MIN 0.058），
+>   1D oracle 自身 MI = 0.0466（3.45× vs 1MIN 0.0135）。源頭訊號量被 1MIN 噪音淹沒。
+> - **alpha 家族時間尺度分佈**（L-MO06）：1MIN→RSI；15MIN-1H→MS_BodyRatio；3H-6H→Hurst/Skew/Kurt；12H-1D→MS_Range/BB_Width。
+> - **1MIN agent 經多 TF broadcast 已可量化補強**（L-MO08）：best broadcast MI 0.038（2.8× lift），
+>   joint 12-feature classifier accuracy +1.18 pp vs majority。**broadcast-only 已勝 V2-only**（0.78 vs 0.58 pp）。
+> - **但仍未過嚴格 0.05 Go 門檻** → 預期 Phase 2'(b) 完整整合後 RL 可能仍未達 CAGR > 0；
+>   同時平行準備 [Phase 2'(c) 外部資料](./btcusdt_1min_mcts_oracle/phase2c_external_data_design.md)
+>   （funding rate / OI / spot-perp basis）。
 >
-> **2026-05-25 第一次修訂**（保留作審計）：先前「42.5× 曝險 = 物理 liquidation ceiling」
-> 的結論已被 [p0v2 診斷報告](./btcusdt_1min_p0v2/diagnostic_report.md) 反證。
-> leverage 10 與 leverage 50 同 reward/data 配置下收斂到相同終態 ($1995-1997)：
-> `reward < -5` 0 次；failed trades 0；Min PV 落在最後一步 → slow-bleed，**非 cliff-drop**。
-> 失敗模式為 Win Rate ≈ 0.36 < random 0.50；高曝險 × 每筆虧損累積 -80% PV。
-> 第一次修訂歸因為「程式碼/訊號層 bug」，第二次修訂進一步歸因為「features 訊號量不足」。
+> **歷史修訂保留作審計**：
+> - **2026-05-25 第一次修訂**：「42.5× 曝險 = liquidation ceiling」被反證；leverage 10/50 同終態 $1995-1997，
+>   slow-bleed 非 cliff-drop（[p0v2](./btcusdt_1min_p0v2/diagnostic_report.md)）。
+>   歸因改為「direction-prediction collapse / Win Rate 0.36 < random」。
+> - **2026-05-30 第二次修訂**：歸因為「features 與 forward-optimal 訊號 MI 不足」（mcts_oracle Phase 1 NoGo，
+>   features-MI 最高 0.0135）。同日 Phase 2'(a) V3 HLC3 重測仍 0.013 → 一度認為 OHLC 變換上限觸頂。
+> - **2026-05-30 第三次修訂（本次）**：上述「變換上限」結論被 cross-TF v2 + 1D oracle 限定範圍——
+>   是**取樣率噪音**問題，不是變換能力問題。Phase 2'(b) MVP 已驗證 broadcast 帶來 marginal 補強。
 
 ```
 trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×（不再視為 ceiling）
@@ -63,19 +65,22 @@ trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×（不再視
 > read_metrics Sharpe 仍可能因 liquidation 後稀疏報酬虛高（L-D09），決策必須交叉看
 > `total_assets_max` 時序 + CAGR + Win Rate。
 
-**破局路徑（已重新排序，2026-05-30 — mcts_oracle Phase 1 後）**：
+**破局路徑（已重新排序，2026-05-30 第三次修訂後）**：
 
-1. **【最高優先】資料層升級** — Phase 1 已證實 features 訊號量是根本瓶頸（L-MO01/L-MO02）：
-   - **(2a) V3 HLC3 重測 MI**：1 天可決定。以 mcts_oracle Phase 1 output parquet 為基準，
-     換 V3 cache 的 HLC3 family / MultiScaleRange features 重跑 features-MI；若仍 < 0.05 跳 (2b)。
-   - **(2b) 多 timeframe broadcast**：1 週。將 1H / 4H 的 RSI/Regime tag broadcast 進 1MIN observation；
-     測試 MI 是否突破 0.05–0.1。
-   - **(2c) 外部資料源**：1–2 週 pipeline 投資。
-     優先 funding rate（8h, Binance API）/ open interest 變化率 / spot-perp basis。
-     pipeline 完成後同樣以 mcts_oracle Phase 1 oracle parquet 評 MI。
-2. ~~debug direction prediction~~ — Phase 1 已上游診斷確認非程式 bug；此項移除。
-3. **action 層 min-holding-period / cooldown** — 仍可作短期防護，但不解根因；待 (2a-c) 之一達標再評估。
-4. ~~降曝險 ablation~~ — Phase 1 已證實非曝險問題；用戶亦鎖 leverage 不可調。
+1. **【進行中】Phase 2'(b) 完整 processor 整合**（worktree `mcts_oracle_phase2b`）：
+   - 已驗證 9 個 broadcast features（1D Open_Position_vH100 / 6H Hurst_100 / 12H BB_Width_50 等）
+     joint MI 對 RL 訓練有 marginal 補強
+   - 設計：`modules/processors/core/multi_tf_broadcast.py` + `realtime_dataprocessor_v3_mtf.py`
+     + `params.py DataConfig` + `tools/process2npy.py` + `load_data.py` + leakage 單元測試
+   - 估時 3 天；完成後跑 oracle MI gate，過則啟用 Phase 2 aux head
+2. **【平行】Phase 2'(c) 外部資料設計** — design 已備：
+   [phase2c_external_data_design.md](./btcusdt_1min_mcts_oracle/phase2c_external_data_design.md)
+   - 候選：Binance Perp funding rate（8h）/ OI（5min）/ Long-Short ratio（5min）/ spot-perp basis（1min）
+   - 待 (b) 完成後若 RL 仍未達 CAGR > 0 立即啟動實作，估時 6 天
+   - 外部資料需做與 Phase 2'(a/b) 同等的 cross-TF IC + oracle MI 分析
+3. **【已棄】** ~~debug direction prediction / 降曝險 ablation~~ — Phase 1/2'(a) 上游診斷確認非程式 bug，非曝險問題。
+4. **【備援】action 層 min-holding-period / cooldown** — 短期防護機制；
+   待 (b) / (c) RL 整合結果決定是否仍需引入。
 
 → 沿用現有配置 + 不動上述任一，**請預期 trading-real 失敗**；
 campaign 目標應設為「diagnose direction-prediction collapse」而非「正 CAGR」。
