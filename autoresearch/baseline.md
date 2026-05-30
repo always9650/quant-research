@@ -30,15 +30,25 @@
 
 ## ⚠️ 結構性結論（規劃任何 trial 前先讀）
 
-> **2026-05-25 修訂**：先前「42.5× 曝險 = 物理 liquidation ceiling」的結論已被
-> [p0v2 診斷報告](./btcusdt_1min_p0v2/diagnostic_report.md) 反證。leverage 10
-> 與 leverage 50 在同 reward / data 配置下收斂到**相同**終態 ($1995-1997)，且：
-> - `reward < -5`（bankruptcy 事件）出現 **0 次**
-> - failed trades = **0**（無 margin call rejection）
-> - Min PV 落在最後一步 → slow-bleed 軌跡，**非 cliff-drop liquidation**
+> **2026-05-30 第二次修訂**：先前「direction-prediction collapse = RL/reward 程式碼 bug」
+> 的歸因，已被 [mcts_oracle Phase 1](./btcusdt_1min_mcts_oracle/reports/phase1_oracle_ceiling.md)
+> 進一步精確化為「**features 與 forward-optimal 訊號的 MI 本質不足**」（L-MO01/L-MO02）。
+> 離線 oracle DP 證明：oracle 自身 Sharpe 16.7–24.4（未來訊號客觀存在），
+> 但 V2 全 14 個 strong_test features 對 `best_target_flat` 的 MI 最高僅 **0.0135**
+> （RSI_100），三類決策（entry/hold-long/hold-short）MI 同為 0.003–0.004。
+> RSI<0.3 / >0.7 規則與 oracle agreement 36% < 50% random → anti-signal 上游成因確認。
 >
-> 真實失敗模式是**方向預測 Win Rate ≈ 0.36 < random 0.50**——每筆平均虧損 ×
-> 高曝險 → 累積 -80% PV。這是**程式碼/訊號層的 bug**，不是物理上限。
+> **新破局假設**：`modules/processors/` 全部都是「過去 close 序列的無狀態 lossy 壓縮」
+> （RSI/BB/MACD/Returns/Regime/Stats），同類數學變換已觸頂同一 information ceiling。
+> 破局必須來自**新資訊源**：(2a) V3 HLC3 深度榨乾 OHLC、(2b) 多 timeframe broadcast、
+> (2c) 外部資料（funding rate / OI / spot-perp basis）。
+>
+> **2026-05-25 第一次修訂**（保留作審計）：先前「42.5× 曝險 = 物理 liquidation ceiling」
+> 的結論已被 [p0v2 診斷報告](./btcusdt_1min_p0v2/diagnostic_report.md) 反證。
+> leverage 10 與 leverage 50 同 reward/data 配置下收斂到相同終態 ($1995-1997)：
+> `reward < -5` 0 次；failed trades 0；Min PV 落在最後一步 → slow-bleed，**非 cliff-drop**。
+> 失敗模式為 Win Rate ≈ 0.36 < random 0.50；高曝險 × 每筆虧損累積 -80% PV。
+> 第一次修訂歸因為「程式碼/訊號層 bug」，第二次修訂進一步歸因為「features 訊號量不足」。
 
 ```
 trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×（不再視為 ceiling）
@@ -53,20 +63,19 @@ trade.leverage 50 × trade.position_ratio 0.85 = 有效曝險 42.5×（不再視
 > read_metrics Sharpe 仍可能因 liquidation 後稀疏報酬虛高（L-D09），決策必須交叉看
 > `total_assets_max` 時序 + CAGR + Win Rate。
 
-**破局路徑（已重新排序，2026-05-25）**：
+**破局路徑（已重新排序，2026-05-30 — mcts_oracle Phase 1 後）**：
 
-1. **【最高優先】debug direction prediction** — 為何 Win Rate < random？
-   候選假設：(a) features 的 IC 雖通過 Layer 1 但 RL 組合後產生 anti-signal；
-   (b) observation pipeline 仍有未發現的 information bug；
-   (c) reward 訊號鼓勵 anti-trend 行為（如 lock_in_bonus 偏好早平倉）；
-   (d) action mask / position sizing 引入系統性偏差。
-   建議走 `debug_program.md` 流程，trade_log 對齊 K 線視覺檢查。
-2. **降曝險 ablation** — `trade.position_ratio` 0.85 → 0.5：用於確認失敗是否
-   隨曝險線性縮放；若 Win Rate 仍 < 0.5 則證實是訊號 bug 而非曝險放大器。
-3. **action 層 min-holding-period / cooldown**（longShort B2 建議）—— 強制降頻
-   讓 agent 無法用高頻 anti-signal 自殘。
-4. **資料層 microstructure / 高 timeframe** ——若信號量級不足以支持 1MIN 高頻，
-   退到 1H / order book 級別。
+1. **【最高優先】資料層升級** — Phase 1 已證實 features 訊號量是根本瓶頸（L-MO01/L-MO02）：
+   - **(2a) V3 HLC3 重測 MI**：1 天可決定。以 mcts_oracle Phase 1 output parquet 為基準，
+     換 V3 cache 的 HLC3 family / MultiScaleRange features 重跑 features-MI；若仍 < 0.05 跳 (2b)。
+   - **(2b) 多 timeframe broadcast**：1 週。將 1H / 4H 的 RSI/Regime tag broadcast 進 1MIN observation；
+     測試 MI 是否突破 0.05–0.1。
+   - **(2c) 外部資料源**：1–2 週 pipeline 投資。
+     優先 funding rate（8h, Binance API）/ open interest 變化率 / spot-perp basis。
+     pipeline 完成後同樣以 mcts_oracle Phase 1 oracle parquet 評 MI。
+2. ~~debug direction prediction~~ — Phase 1 已上游診斷確認非程式 bug；此項移除。
+3. **action 層 min-holding-period / cooldown** — 仍可作短期防護，但不解根因；待 (2a-c) 之一達標再評估。
+4. ~~降曝險 ablation~~ — Phase 1 已證實非曝險問題；用戶亦鎖 leverage 不可調。
 
 → 沿用現有配置 + 不動上述任一，**請預期 trading-real 失敗**；
 campaign 目標應設為「diagnose direction-prediction collapse」而非「正 CAGR」。
@@ -220,6 +229,7 @@ uv run python main.py \
 | L-D06 | clean valid 下 V2+50×+Sharpe 是 universal Sharpe-trap（3/3 seeds），**非** seed sensitivity；但根因為 L-D12 而非 L-D10 | fix_data + p0v2 |
 | L-D11 | reward 信號層介入（drawdown_weight↑ ↓ 雙向）會破壞 critic（value_loss 爆炸）；過去歸因為「不繞過物理上限」，**重新歸因（2026-05-25）**：reward 層強化在 anti-signal policy 下放大錯誤訊號，與 L-D12 的方向預測 bug 互相加成；**2026-05-28 nocost campaign 補測 0.5 同樣 collapse（L-NC04）→ 雙向飽和** | fix_data + nocost |
 | L-NC09 | cv2/sortino + BTC 1MIN 50× CAGR ≤ 0 ceiling 跨 9 trials / 5 reward shaping 軸 + cost 0/0.0005 + 2 seed (42/123) + 2 訓練長度 (500K/3M) 全部成立——reward shaping 維度全部窮盡；瓶頸 100% 來自 L-D12 direction-prediction collapse | nocost final |
+| **L-MO01** | **MCTS Oracle Phase 1（離線 DP 求 V*）證明「未來訊號存在但無法重建」**：oracle 自身 Sharpe 16.7–24.4（跨 D∈{30,60,120,240} × 3 splits），但 Layer 1 strong_test features 對 `best_target_flat` 的 MI 最高僅 0.0135（RSI_100），遠低於 Phase 2 整合所需的 0.3、亦低於 NoGo 門檻 0.1。三類決策（entry/hold-long/hold-short）MI 同為 0.003–0.004。RSI<0.3 / >0.7 規則與 oracle 開倉決策 agreement 36%（< 50% random），確認 anti-signal。**根因升級**：L-D12 的 direction-prediction collapse 不是「RL 學壞」，而是「`modules/processors/` 輸出的 feature 與 forward-optimal 訊號的 MI 本質不足」。**對策**：暫停 Phase 2 aux head / Phase 3 shaping / Phase 4 BC，pivot 到資料層升級（V3 HLC3 重測 → 多 timeframe broadcast → 外部資料源）。 | mcts_oracle Phase 1 |
 
 ### C-2 Reward / Feedback 設計
 
@@ -254,6 +264,8 @@ uv run python main.py \
 | L16 | `drop_column` 大量特徵剪枝無 FPS 亦無品質效益；`no_power`（單變數 \|IC\|<閾值）特徵 RL 仍可能組合利用 | longShort |
 | A1 | h30（30 分）是 BTC 1MIN 的 IC 訊號甜蜜點（mean\|IC\| 0.013、Train→Test 穩定度 0.57）；h1 純噪音 | longShort A1 horizon 診斷 |
 | v2-F1 | V2 含 Skew/Kurt/Hurst/Regime 等 fat-tail 統計量 → `clip_strategy` 設計直接決定特徵是否可用 | v2 子專案 |
+| **L-MO02** | **V2 全 14 個 strong_test features 對 oracle entry 決策 MI 全部 < 0.02**——所有「close-only OHLC 的無狀態 lossy 壓縮」(RSI/BB/MACD/Returns/Regime/Stats) 同類數學變換都觸頂同一 ceiling。突破必須來自：(1) 更深 OHLC 解析（V3 HLC3 / MultiScaleRange）、(2) 多 timeframe broadcast（1H/4H broadcast 進 1MIN）、(3) 外部資料源（funding rate / OI / spot-perp basis）。 | mcts_oracle Phase 1 §3,§7 |
+| **L-MO03** | **D 對 oracle 績效影響飽和於 D=30**（30 vs 240 Sharpe 差 < 1%）；若未來 reward shaping 用 V*，D=30 足矣，更長 D 浪費算力。 | mcts_oracle Phase 1 §2 |
 
 ---
 
@@ -270,7 +282,7 @@ uv run python main.py \
 | 7 | `btcusdt_1min_p0v2` | 05-14 | P0 obs fix + V2 診斷 | — | 診斷：$1995 slow-bleed |
 | 8 | `btcusdt_1min_longShort` | 05-14~20 | long_short Trial 001–019 | Trial 015 Sharpe +1.1 / CAGR −1 | 結案：reward 軸窮盡（L01~L18） |
 | 9 | `btcusdt_1min_nocost` | 05-27~28 | trading_cost=0 + 5 reward shaping 軸掃描 | trial 008 Sharpe 3.38 (L-D09 artifact) | 結案 STOP：cv2/sortino CAGR ≤ 0 ceiling 跨軸跨 seed 跨訓練長度確診（L-NC01~09） |
-| 10 | `btcusdt_1min_mcts_oracle` | 05-30~ | 離線 DP 求 V*（lookahead D={30,60,120,240}）→ 5 階段路線 | — | **進行中** Phase 1（branch `autoresearch_mcts_oracle`；見 [design.md](./btcusdt_1min_mcts_oracle/design.md)） |
+| 10 | `btcusdt_1min_mcts_oracle` | 05-30 | Phase 1 離線 DP 求 V* | Oracle Sharpe 16.7–24.4；features-MI 0.0135 | **Phase 1 結案 NoGo**（L-MO01）→ pivot 資料層升級；Phase 2'(a/b/c) 為後續入口 |
 
 ---
 
