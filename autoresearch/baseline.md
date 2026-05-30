@@ -270,6 +270,7 @@ uv run python main.py \
 | 7 | `btcusdt_1min_p0v2` | 05-14 | P0 obs fix + V2 診斷 | — | 診斷：$1995 slow-bleed |
 | 8 | `btcusdt_1min_longShort` | 05-14~20 | long_short Trial 001–019 | Trial 015 Sharpe +1.1 / CAGR −1 | 結案：reward 軸窮盡（L01~L18） |
 | 9 | `btcusdt_1min_nocost` | 05-27~28 | trading_cost=0 + 5 reward shaping 軸掃描 | trial 008 Sharpe 3.38 (L-D09 artifact) | 結案 STOP：cv2/sortino CAGR ≤ 0 ceiling 跨軸跨 seed 跨訓練長度確診（L-NC01~09） |
+| 10 | `btcusdt_1min_mcts_oracle` | 05-30~ | 離線 DP 求 V*（lookahead D={30,60,120,240}）→ 5 階段路線 | — | **進行中** Phase 1（branch `autoresearch_mcts_oracle`；見 [design.md](./btcusdt_1min_mcts_oracle/design.md)） |
 
 ---
 

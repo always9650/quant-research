@@ -34,6 +34,7 @@ runs*/
 tests/
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
+!autoresearch/btcusdt_1min*/design.md
 !autoresearch/btcusdt_1min*/research_tree.md
 !autoresearch/btcusdt_1min*/bug_tree.md
 !autoresearch/btcusdt_1min*/bug_log.tsv
