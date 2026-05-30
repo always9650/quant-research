@@ -266,6 +266,7 @@ uv run python main.py \
 | v2-F1 | V2 含 Skew/Kurt/Hurst/Regime 等 fat-tail 統計量 → `clip_strategy` 設計直接決定特徵是否可用 | v2 子專案 |
 | **L-MO02** | **V2 全 14 個 strong_test features 對 oracle entry 決策 MI 全部 < 0.02**——所有「close-only OHLC 的無狀態 lossy 壓縮」(RSI/BB/MACD/Returns/Regime/Stats) 同類數學變換都觸頂同一 ceiling。突破必須來自：(1) 更深 OHLC 解析（V3 HLC3 / MultiScaleRange）、(2) 多 timeframe broadcast（1H/4H broadcast 進 1MIN）、(3) 外部資料源（funding rate / OI / spot-perp basis）。 | mcts_oracle Phase 1 §3,§7 |
 | **L-MO03** | **D 對 oracle 績效影響飽和於 D=30**（30 vs 240 Sharpe 差 < 1%）；若未來 reward shaping 用 V*，D=30 足矣，更長 D 浪費算力。 | mcts_oracle Phase 1 §2 |
+| **L-MO04** | Phase 2'(a) V3 HLC3 / MultiScaleRange 重測 MI **同樣 NoGo**（最高 RSI_HLC3_100 = 0.0131，略低於 V2 RSI_100 0.0135；MS_BodyRatio/MS_Range MI ≤ 0.003）。**升級 L-MO02**：不只「close-only 的無狀態壓縮」觸頂，**任何「過去 OHLC 的無狀態變換」**（含 HLC3、HL range、body ratio）皆觸頂同一 information ceiling。突破必須來自新訊息源：**(2b) 多 TF broadcast** 或 **(2c) 外部資料**。 | mcts_oracle Phase 2'(a) |
 
 ---
 
