@@ -276,6 +276,34 @@ class NetworkConfig:
         default=0.2,
         metadata={"說明": "LSTM Dropout 率。"})
 
+    enable_aux_value_head: bool = field(
+        default=False,
+        metadata={"說明": "MCTS Oracle Phase 2：啟用 auxiliary V* prediction head。預設 OFF 保持 baseline。"})
+    aux_value_target_dim: int = field(
+        default=3,
+        metadata={"說明": "Aux head 輸出維度。預設 3 對應 Phase 1 V*[SHORT,FLAT,LONG]；可參數化擴展。"})
+    aux_value_hidden_layers: int = field(
+        default=2,
+        metadata={"說明": "Aux head MLP 隱藏層數。"})
+    aux_value_hidden_dim: int = field(
+        default=64,
+        metadata={"說明": "Aux head 每層隱藏單元數。"})
+    aux_value_dropout: float = field(
+        default=0.0,
+        metadata={"說明": "Aux head dropout。"})
+    aux_value_loss_weight: float = field(
+        default=0.1,
+        metadata={"說明": "Aux loss 在總 loss 中的權重（λ_aux）。"})
+    aux_value_oracle_signals_path: str = field(
+        default="",
+        metadata={"說明": "Phase 1 V* parquet 路徑，例如 autoresearch/btcusdt_1min_mcts_oracle/oracle_signals/BTCUSDT_1min_D60_train.parquet。空字串 = 不載入。"})
+    aux_value_lookahead_D: int = field(
+        default=60,
+        metadata={"說明": "選用的 Phase 1 D 參數（30/60/120/240），需與 oracle_signals_path 對齊。"})
+    aux_value_normalize: Literal["none", "zscore", "minmax"] = field(
+        default="zscore",
+        metadata={"說明": "V* targets 正規化方式。zscore 對訓練收斂最穩。"})
+
 
 @dataclass
 class PPOConfig:
