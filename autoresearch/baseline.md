@@ -271,6 +271,7 @@ uv run python main.py \
 | **L-MO05-rev** | Phase 2'(a) 初版用 5-feature 子集（RSI/BB/Regime_Trend）得到 U 形結論**已被全 V3 101 features 重測推翻**。真實 cross-TF |IC_test| **單調上升**：1MIN 0.058 → 1H 0.075 → 6H 0.153 → **1D 0.234**（n_test=1218，邊界可信，~**4× lift** vs 1MIN）。1MIN 的 information ceiling 是「**取樣率問題**」而非「OHLC 變換能力問題」——同樣的 V3 變換在 1D 上產生 4× 的訊號量。**Phase 2'(b) broadcast 源 = 1D / 12H / 6H 的 top features**。 | mcts_oracle Phase 2'(a) cross-TF v2 |
 | **L-MO06** | V3 全特徵 cross-TF 揭示「**alpha 家族時間尺度分佈**」：(i) 動量震盪器（RSI）alpha 集中 1MIN–5MIN；(ii) 單 bar gap 結構（MS_BodyRatio / OC_Gap / MS_Return_1）alpha 集中 15MIN–1H；(iii) 統計矩 / 自相關（Kurt / Hurst / Skew）alpha 集中 3H–6H；(iv) 波動率視窗結構（MS_Range / BB_Width / Autocorr_State）alpha 集中 12H–1D。**Phase 2'(b) broadcast 應依此分佈分層選擇**，不等同對待所有 TF。 | mcts_oracle Phase 2'(a) cross-TF v2 §3 |
 | **L-MO04-rev** | Phase 2'(a) 「V3 HLC3 / MultiScaleRange MI NoGo」結論**僅限 1MIN 取樣**。同 features 在 1D 取樣下：MS_Range_1440 |IC_test| = 0.234、Autocorr_State_20 = 0.176、Gap_Volatility = 0.168。**原 L-MO02/L-MO04「OHLC 無狀態變換觸頂同一 information ceiling」需限定範圍為「在 1MIN 取樣下」。** | mcts_oracle Phase 2'(a) cross-TF v2 §4 |
+| **L-MO07** | **1D oracle DP + V3 features-MI 直接驗證**：1MIN baseline MI 0.0135（Phase 1）→ **1D MI 0.0466（Open_Position_vH100，~3.45× lift**；n_valid=458）。1D oracle FLAT 比例 52% → 3%（每日皆有方向，策略類型完全不同）。**1day campaign 邊際可行但 RL 收斂風險高**（n_train 僅 1,100）；**Phase 2'(b) broadcast 為主路徑**——廣播 1D top features（Open_Position_vH100, Autocorr_HLC3_State_50, BB_Width_HLC3_20）進 1MIN observation。 | mcts_oracle Phase 2'(a) 1D oracle MI |
 
 ---
 
