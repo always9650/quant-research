@@ -20,12 +20,29 @@ from modules.callback import build_callbacks
 from sb3_contrib.common.maskable.evaluation import evaluate_policy
 
 
-def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None, verbose: int = 0):
-    """依 hp 選擇正確的 policy 與 extractor，建立 MaskablePPO/PPO 模型。"""
+def _build_model(
+    hp: Hyperparameters,
+    env,
+    tensorboard_log: Optional[str] = None,
+    verbose: int = 0,
+    aux_oracle_loader=None,
+    aux_bar_idx_offset: int = 0,
+):
+    """依 hp 選擇正確的 policy 與 extractor，建立 MaskablePPO/PPO 模型。
+
+    enable_aux_value_head=True（single 系列）時改用 MaskablePPOWithAux + 記錄 bar_idx 的
+    AuxMaskableRolloutBuffer；aux_oracle_loader / aux_bar_idx_offset 由 Trainer 預建並傳入。
+    """
     _PPO_MODES = {'multi_long', 'multi_long_leverage'}
     env_mode = hp.env_mode
     is_multi = env_mode.startswith('multi')
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    enable_aux = bool(getattr(hp.network, 'enable_aux_value_head', False))
+    if enable_aux and is_multi:
+        raise NotImplementedError(
+            "enable_aux_value_head 目前僅支援 single 系列（MaskablePPO + 共享 backbone）；"
+            "multi-target 的 aux head 待 Phase 4。"
+        )
 
     if is_multi:
         d_model = hp.transformer_hidden_dim
@@ -85,6 +102,22 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
         }
         AlgoClass = MaskablePPO
 
+    # MCTS Oracle Phase 2：single 系列啟用 aux head 時切換到 MaskablePPOWithAux。
+    extra_kwargs = {}
+    if enable_aux:
+        from modules.maskable_ppo_with_aux import MaskablePPOWithAux
+        from modules.buffers import AuxMaskableRolloutBuffer
+        AlgoClass = MaskablePPOWithAux
+        extra_kwargs = {
+            "rollout_buffer_class": AuxMaskableRolloutBuffer,
+            "aux_hp": hp,
+            "aux_oracle_loader": aux_oracle_loader,
+            "aux_oracle_signals_path": hp.network.aux_value_oracle_signals_path,
+            "aux_value_loss_weight": hp.network.aux_value_loss_weight,
+            "aux_value_normalize": hp.network.aux_value_normalize,
+            "aux_bar_idx_offset": aux_bar_idx_offset,
+        }
+
     return AlgoClass(
         policy_class,
         env,
@@ -103,6 +136,7 @@ def _build_model(hp: Hyperparameters, env, tensorboard_log: Optional[str] = None
         verbose=verbose,
         device=device,
         seed=hp.seed,
+        **extra_kwargs,
     )
 
 
@@ -170,8 +204,21 @@ class Trainer:
             symbols=self.npy_symbols,
         )])
 
+        # MCTS Oracle Phase 2：啟用 aux head 時，預建 OracleSignalLoader 並以 timestamp
+        # 對齊算出 env current_step → oracle 絕對 bar_idx 的 offset（processor warmup 會
+        # 讓 cache 與 raw 絕對 index 差固定列數）。loader 預建可避免 model 內重讀 parquet。
+        aux_oracle_loader = None
+        aux_bar_idx_offset = 0
+        if getattr(self.hp.network, 'enable_aux_value_head', False):
+            aux_oracle_loader, aux_bar_idx_offset = self._build_aux_oracle()
+
         # 建立模型（policy / extractor / algo 選擇封裝在 _build_model 中）
-        self.model = _build_model(self.hp, self.env, tensorboard_log=self.hp.tensorboard_log_dir, verbose=0)
+        self.model = _build_model(
+            self.hp, self.env,
+            tensorboard_log=self.hp.tensorboard_log_dir, verbose=0,
+            aux_oracle_loader=aux_oracle_loader,
+            aux_bar_idx_offset=aux_bar_idx_offset,
+        )
 
         # 如果提供了模型路徑，則載入模型
         if self.hp.model_path:
@@ -186,6 +233,37 @@ class Trainer:
             hyperparameters=self.hp,
             Buy=self.Buy, Sell=self.Sell, Hold=self.Hold,
         )
+
+    def _build_aux_oracle(self):
+        """建 OracleSignalLoader 並以 timestamp 對齊算 env current_step → oracle bar_idx offset。
+
+        env（single 系列）實際迭代 train_datas[symbol]，current_step 是該 DataFrame 的 0-based
+        index。oracle parquet 的 bar_idx 是 raw 全表絕對 index；兩者因 processor warmup 砍列
+        而有固定 offset = oracle.bar_idx_for_ts(train_datas 首筆 ts)。
+        """
+        from modules.aux_value_head import OracleSignalLoader
+
+        nc = self.hp.network
+        loader = OracleSignalLoader(
+            parquet_path=nc.aux_value_oracle_signals_path,
+            normalize=nc.aux_value_normalize,
+        )
+        if not self.train_datas:
+            raise ValueError("aux head 啟用但 train_datas 為空（single 系列才支援 aux head）。")
+        symbol = next(iter(self.train_datas))
+        df = self.train_datas[symbol]
+        first_ts = df['Date'].iloc[0] if 'Date' in df.columns else df.index[0]
+        offset = loader.bar_idx_for_ts(first_ts)
+        if offset is None:
+            raise ValueError(
+                f"[AUX] 無法在 oracle parquet 對齊 env train 首筆 ts={first_ts}"
+                f"（symbol={symbol}）；請確認 oracle split 與 train 資料同源。"
+            )
+        self.recorder.log_text(
+            f"[AUX] oracle={len(loader)} bars；train 首筆 ts={first_ts} → bar_idx offset={offset}；"
+            f"λ_aux={nc.aux_value_loss_weight}，normalize={nc.aux_value_normalize}"
+        )
+        return loader, int(offset)
 
     def _log_expert_rewards(self, expert_rewards: Dict, step_count: int, label: str):
         for rule_name, rule_reward_list in expert_rewards.items():

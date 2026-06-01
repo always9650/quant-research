@@ -365,11 +365,13 @@ class FeedbackConfig:
     feedback_type: Literal[
         "kline", "risk_adjusted", "combined",
         "risk_adjusted_sortino", "combined_sortino", "combined_v2",
+        "raw_pnl",
     ] = field(
         default="kline",
         metadata={"說明": "獎勵函數類型。kline=K線規則；risk_adjusted=Sharpe-based；combined=kline+Sharpe；"
                   "risk_adjusted_sortino=Sortino-based（僅懲罰下行波動）；combined_sortino=kline+Sortino；"
-                  "combined_v2=RSI shaping + Sortino 交易品質評估的四桶式組合。"})
+                  "combined_v2=RSI shaping + Sortino 交易品質評估的四桶式組合；"
+                  "raw_pnl=純 raw PnL 無 shaping（MCTS Oracle Phase 2，V* aux 啟用時必用，紅線 #4）。"})
     expert_reward_weight_profit_factor: float = field(
         default=1.0,
         metadata={"說明": "盈虧因子獎勵權重。"})

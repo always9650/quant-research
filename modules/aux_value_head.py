@@ -103,26 +103,35 @@ class OracleSignalLoader:
         if not path.exists():
             raise FileNotFoundError(f"oracle signals parquet not found: {path}")
 
-        tbl = pq.read_table(str(path), columns=("bar_idx", *target_cols))
+        tbl = pq.read_table(str(path), columns=["bar_idx", "ts", *target_cols])
         df = tbl.to_pandas()
         self._bar_idx_to_row = {int(b): i for i, b in enumerate(df["bar_idx"].values)}
+        # ts(int64 ns) → bar_idx：供 Trainer 對齊 env current_step 與 oracle 絕對 bar_idx
+        # （processor warmup 會砍掉 cache 前緣若干列，兩者存在固定 offset）。
+        import pandas as pd  # 局部 import，避免模組頂層耦合
+
+        ts_ns = pd.to_datetime(df["ts"]).astype("int64").to_numpy()
+        self._ts_ns_to_bar_idx = {int(t): int(b) for t, b in zip(ts_ns, df["bar_idx"].values)}
         raw = df[list(target_cols)].to_numpy(dtype=np.float32)
 
         if normalize == "none":
             self._targets = raw
             self.norm_stats = {"mean": 0.0, "std": 1.0}
         elif normalize == "zscore":
+            # 用 nan-aware 統計：oracle V* 尾端 lookahead 邊界有少量 NaN，
+            # 不可讓其污染 mean/std（否則全表 target 變 NaN）。NaN 列保留為 NaN，
+            # 由下游 train() 以 valid_mask 排除。
             if norm_stats is None:
-                mu = raw.mean(axis=0)
-                sigma = raw.std(axis=0) + 1e-8
+                mu = np.nanmean(raw, axis=0)
+                sigma = np.nanstd(raw, axis=0) + 1e-8
                 self.norm_stats = {"mean": mu, "std": sigma}
             else:
                 self.norm_stats = norm_stats
             self._targets = (raw - self.norm_stats["mean"]) / self.norm_stats["std"]
         elif normalize == "minmax":
             if norm_stats is None:
-                lo = raw.min(axis=0)
-                hi = raw.max(axis=0)
+                lo = np.nanmin(raw, axis=0)
+                hi = np.nanmax(raw, axis=0)
                 self.norm_stats = {"min": lo, "max": hi}
             else:
                 self.norm_stats = norm_stats
@@ -146,6 +155,18 @@ class OracleSignalLoader:
             if row is not None:
                 out[i] = self._targets[row]
         return out
+
+    def bar_idx_for_ts(self, ts) -> Optional[int]:
+        """以 timestamp 反查 oracle 絕對 bar_idx。
+
+        用於計算 env current_step → oracle bar_idx 的 offset：
+        env-train 第 0 列的 ts 對應的 oracle bar_idx 即為 offset。
+        ts 接受 pandas.Timestamp / datetime / np.datetime64；找不到回 None。
+        """
+        import pandas as pd
+
+        key = int(pd.Timestamp(ts).value)  # int64 ns
+        return self._ts_ns_to_bar_idx.get(key)
 
     def __len__(self) -> int:
         return len(self._bar_idx_to_row)
