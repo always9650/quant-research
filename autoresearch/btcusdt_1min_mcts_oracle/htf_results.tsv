@@ -2,3 +2,4 @@ trial	project_name	timeframe	D	best_single_mi	n_valid	sharpe	sortino	cagr	max_dd
 G0	4h_oracle_mi_diag	4H	60	0.0249	2813	-	-	-	-	-	-	Keep	reports/phase3b_4h_oracle_mi.md
 B1a	btcusdt_4h_v3_pathB_probe	4H	-	-	-	2.181	4.233	3721303	0.366	0.0	0.0	GateFail	reports/phase3b_4h_oracle_mi.md
 B1b	btcusdt_4h_v3_probe_sortino	4H	-	-	-	0.0	0.0	0.0	0.0	0.0	0.0	GateFail	reports/phase3b_4h_oracle_mi.md
+B2	btcusdt_4h_combined_v2_B2	4H	-	-	-	-8.925	-8.925	-0.5	0.902	0.0	0.0	GateFail	reports/phase3b_4h_oracle_mi.md

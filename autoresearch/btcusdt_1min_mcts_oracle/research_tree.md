@@ -16,5 +16,7 @@ root（baseline.md §A 冠軍 + 路徑 B 立項）
 │     Lesson: raw_pnl 僅在 1MIN 小 bar 可用；高 TF / 高槓桿須 bounded reward
 │
 ├─✗ B1b 4H-sortino | bounded sortino 乾淨 TF 單變因 500K | **PPO 訓練乾淨**（value_loss 21→62、EV 0.908、entropy 正常收斂）但 **policy 收斂 always-hold**（3 eval 全 Trades=0 / TotAssets 鎖 10000）；env L210 已歸零 flat reward → 非 reward-hack，是真實負 EV。4H 三優勢（MI 1.84× / FLAT 5% / 清算尾部輕）皆不足轉正 EV | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
-│     結論：always-hold/負 EV 跨 1MIN+4H 穩健 → STOP 等人工決策（1D / reward 反 always-hold / pivot 標的 / 結案）
+│
+├─✗ B2 4H-combined_v2 | 套 combined_v2 campaign T011/T014 冠軍權重（w_hold_pos 0.5/w_open 1.0/RSI band）+ long_short，反 always-hold | **打破 always-hold**（164K Trades 0.5、TotAssets 動）→ 證實 B1b always-hold 是 sortino L-V01 artifact；**但一交易就賠到近破產**（TotAssets 770、CAGR -0.5~-1.0、MaxDD 0.9）→ 反證底層**負 EV 為真**。4H 完整複製 1MIN dichotomy，-0.5 ceiling（L-D10 50× 清算）跨 TF 不變 | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
+│     結論：4H 兩失敗模式（sortino→hold / combined_v2→trade-lose）皆複製 1MIN；唯一未測且理論能解清算尾部的 lever = position sizing（leverage 紅線，position_ratio 待確認）→ STOP 等人工決策
 ```

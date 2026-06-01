@@ -68,10 +68,28 @@ raw_pnl 僅在 1MIN 小 bar 勉強可用；**高 TF / 高槓桿必須 bounded re
 ——與 B1a 的爆炸對比，證明 bounded reward 修正成功。但 **policy 收斂為 always-hold**：
 3 eval 點全部 Trades=0、TotAssets 鎖初始 10000、所有 valid 指標 0。
 
-判讀：env 第 210 行已將 hold+無倉 reward 歸 0，故 always-hold **非 reward-hack 而是真實負 EV**
-（hold reward 0 > 交易負 reward）。**4H 的三項優勢（MI 1.84× / oracle FLAT 5% / 清算尾部較輕）
-皆不足以讓交易轉正 EV。** 結合 1MIN（8 campaigns + nocost + Phase 2），always-hold / 負 EV
-**跨取樣率穩健成立** → Kill gate FAIL，STOP 等人工決策。
+判讀：env 第 210 行已將 hold+無倉 reward 歸 0；但是否真負 EV vs sortino L-V01 artifact 由 B2 disambiguate。
+
+### B2 — combined_v2 冠軍權重（反 always-hold；GateFail = trade-and-lose）
+動機：combined_v2 + longShort campaign 證明 always-hold 是 sortino 的 **L-V01「0-trade Hold best-model」artifact**，
+combined_v2 四桶權重可破（w_hold_pos 0.5 / w_open 1.0 / w_hold_flat 0.1 / RSI band 0.49/0.51，T011/T014 收斂）。
+套用至 4H + single_longShort（4H oracle 45% short / 51% long）。
+
+500K 結果（PPO 乾淨：value_loss 3.4、EV 0.906、entropy 收斂）：
+- **打破 always-hold**：164K Trades 0.5、TotAssets 從 10000 變動 → 證實 B1b always-hold 確為 sortino artifact（用戶 pushback 正確）。
+- **但一交易就賠到近破產**：TotAssets 1628→770→968、CAGR -1.0/-0.5/-0.5、MaxDD 0.86-0.94。
+
+**這反過來確認底層負 EV 為真**（非 reward artifact）：強制交易 → 賠錢，與 1MIN combined_v2 的 CAGR 0/-0.5 ceiling 一致。
+
+### 小結：4H 完整複製 1MIN dichotomy
+| reward | 1MIN | 4H |
+|---|---|---|
+| sortino/raw_pnl | always-hold | always-hold（B1b）|
+| combined_v2（會交易）| trade → CAGR -0.5（L-D10）| trade → CAGR -0.5/-1.0（B2）|
+
+**-0.5 CAGR ceiling（L-D10 50× 清算 trap）跨 TF 不變**；4H 的 MI 1.84× + 較輕清算尾部仍不足。
+唯一未測且理論能解清算尾部的 lever = **position sizing**（leverage 紅線；`position_ratio` 預設 0.85，非 leverage）。
+STOP 等人工決策。
 
 ## §5 Open Questions
 
