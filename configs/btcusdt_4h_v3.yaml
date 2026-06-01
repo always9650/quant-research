@@ -15,7 +15,7 @@ run:
   project_name: btcusdt_4h_v3_pathB_probe
   enable_earlystop: false            # probe：觀察完整 500K 軌跡
   evaluation_interval: 10
-  metric_for_best_model: sharpe_ratio
+  metric_for_best_model: sortino_ratio  # 配對 sortino feedback（memory: sortino_metric_pairing）
 
 data:
   symbols: [BTCUSDT]
@@ -47,5 +47,12 @@ network:
   transformer_dim_feedforward: 256   # §A（default 512）
   transformer_dropout_rate: 0.2      # §A（default 0.1）
 
+# 用 1MIN 冠軍 bounded sortino reward（tanh 有界，PPO 可訓練）。
+# 註：raw_pnl 在 4H×50× 無界 → value_loss 爆炸（見 phase3b 報告）；B1 無 V* aux，
+# 故 redline #4（raw_pnl）不適用，改用 sortino 才是乾淨的 TF 單變因隔離。
 feedback:
-  feedback_type: raw_pnl             # V* 子專案規則：無 shaping
+  feedback_type: risk_adjusted_sortino
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0
