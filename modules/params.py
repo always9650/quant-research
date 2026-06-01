@@ -120,9 +120,10 @@ class DataConfig:
         ],
         metadata={"說明": "V3_MTF broadcast 規格清單：每項 [source_TF, feature_name]。"
                   "預設 9 項為 Phase 2'(b) MVP 驗證結果。"})
-    kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
+    kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "4HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
-        metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})
+        metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"
+                  "4HOUR 為 mcts_oracle 路徑 B 高 TF pivot：cache 由 tools/make_htf_cache.py 從 1MIN raw 重採樣生成。"})
     train_segment_ratio: float = field(
         default=0.3,
         metadata={"說明": "train mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。1.0 = 使用全部資料（不切割）。適用於 enable_data_augmentation=False AND enable_data_process=False 的策略。"})
