@@ -1,0 +1,53 @@
+# MCTS Oracle Phase 2 — V3_MTF + auxiliary V* prediction head
+#
+# 繼承 baseline.md §A 冠軍背景（btcusdt_1min.yaml = fix_data Trial 002）並疊加：
+#   - processor_version: v3_mtf（讀 Datas/BTCUSDT_1min_v3_mtf.npy，4M × 117 cols）
+#   - enable_aux_value_head: true（MaskablePPOWithAux，共享 backbone 的獨立 aux head 學 V*）
+#   - feedback_type: raw_pnl（紅線 #4：V* aux 啟用時關閉 kline/risk_adjusted shaping，只留 raw PnL）
+#
+# 紅線（design.md §1.2/§1.4，不可違反）：
+#   1. V* 只進 loss 答案端，不進 observation
+#   2. aux head 與 PPO value_net 分離，不動原 vf_loss
+#   3. leverage 不調（沿用 baseline 50.0）
+#   4. V* aux 啟用 → feedback 必為 raw_pnl（無 shaping）
+#
+# 訓練計畫：Smoke 100K → Short 500K（Win Rate ≥0.45 vs baseline ~0.36，讀 valid tfevents）→ Mid 3M
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_mcts_oracle_phase2_auxhead
+  enable_earlystop: false
+  earlystop_warmup_rate: 0.1
+  evaluation_interval: 10
+  # raw_pnl feedback：以 sharpe_ratio 選 best model（與 reward 形式解耦，純績效判讀）
+  metric_for_best_model: sharpe_ratio
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  enable_data_process: false          # 讀預生成 cache（非 runtime 處理）
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+  processor_version: v3_mtf            # → Datas/BTCUSDT_1min_v3_mtf.npy
+
+trade:
+  leverage: 50.0                       # 紅線 #3：不調
+  allow_day_trading: True
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+
+network:
+  enable_aux_value_head: true
+  aux_value_target_dim: 3              # V*[SHORT, FLAT, LONG]
+  aux_value_loss_weight: 0.05          # 保守起跑，避免污染 PPO 主任務
+  aux_value_normalize: zscore
+  aux_value_lookahead_D: 60
+  aux_value_oracle_signals_path: autoresearch/btcusdt_1min_mcts_oracle/oracle_signals/BTCUSDT_1min_D60_train.parquet
+
+feedback:
+  feedback_type: raw_pnl              # 紅線 #4：關閉所有 shaping，只留 raw PnL
