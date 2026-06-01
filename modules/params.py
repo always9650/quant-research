@@ -58,7 +58,7 @@ class DataConfig:
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
-    processor_version: Literal["v1", "v2", "v3"] = field(
+    processor_version: Literal["v1", "v2", "v3", "v3_mtf"] = field(
         default="v1",
         metadata={"說明": "資料處理器版本。'v1'=RealTimeDataProcessor（穩定基準）；"
                   "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）；"
@@ -102,6 +102,24 @@ class DataConfig:
     enable_hl_range_returns: bool = field(
         default=True,
         metadata={"說明": "V3 processor 是否啟用 MultiScaleRange (HL range / body ratio) 通道。"})
+    enable_mtf_broadcast: bool = field(
+        default=True,
+        metadata={"說明": "V3_MTF processor 是否啟用多 timeframe broadcast features（將 1D/12H/6H 強訊號 broadcast 進 base TF observation）。"
+                  "預設 True；僅在 processor_version='v3_mtf' 時生效。"})
+    mtf_broadcast_specs: List = field(
+        default_factory=lambda: [
+            ["1D", "Open_Position_vH100"],
+            ["1D", "BB_Width_HLC3_20"],
+            ["1D", "Skew_State_20"],
+            ["1D", "MS_Range_1440"],
+            ["1D", "Regime_VolHigh_20"],
+            ["12h", "MS_Range_240"],
+            ["12h", "BB_Width_50"],
+            ["6h", "Hurst_100"],
+            ["6h", "Skew_HLC3_State_100"],
+        ],
+        metadata={"說明": "V3_MTF broadcast 規格清單：每項 [source_TF, feature_name]。"
+                  "預設 9 項為 Phase 2'(b) MVP 驗證結果。"})
     kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"})
