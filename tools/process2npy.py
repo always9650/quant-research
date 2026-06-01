@@ -13,6 +13,7 @@ from modules.processors.realtime_dataprocessor import RealTimeDataProcessor
 from modules.processors.realtime_dataprocessor_v2 import RealTimeDataProcessorV2
 from modules.processors.realtime_dataprocessor_v3 import RealTimeDataProcessorV3
 from modules.processors.realtime_dataprocessor_v3_mtf import RealTimeDataProcessorV3MTF
+from modules.processors.realtime_dataprocessor_v4 import RealTimeDataProcessorV4
 
 
 def _build_processor_and_suffix(hp):
@@ -30,6 +31,8 @@ def _build_processor_and_suffix(hp):
         suffix = "_OHLCV" if getattr(hp.data, "enable_data_volume", False) else "_raw"
         return None, suffix
     version = getattr(hp.data, "processor_version", "v1")
+    if version == "v4":
+        return RealTimeDataProcessorV4(hp=hp), "_v4"
     if version == "v3_mtf":
         return RealTimeDataProcessorV3MTF(hp=hp), "_v3_mtf"
     if version == "v3":
