@@ -44,7 +44,9 @@ ppo:
 network:
   enable_aux_value_head: true
   aux_value_target_dim: 3              # V*[SHORT, FLAT, LONG]
-  aux_value_loss_weight: 0.05          # 保守起跑，避免污染 PPO 主任務
+  # λ sweep（500K×3）：0.05→0.10→0.20。Win Rate 隨 λ 單調升（0.45/0.51/0.55）但 PnL 在
+  # λ=0.10 觸頂後反轉（CAGR -1.0/-0.5/-1.0；Sharpe -2.57/0.0/-4.02）→ λ=0.10 為 PnL 甜蜜點。
+  aux_value_loss_weight: 0.10
   aux_value_normalize: zscore
   aux_value_lookahead_D: 60
   aux_value_oracle_signals_path: autoresearch/btcusdt_1min_mcts_oracle/oracle_signals/BTCUSDT_1min_D60_train.parquet
