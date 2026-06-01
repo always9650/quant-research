@@ -4,7 +4,42 @@
 > 立即啟動本文件描述的 pipeline，引入「**第二、第三類訊息流**」並做完整 IC 分析。
 > 產出時間: 2026-05-30。
 
-## §0 動機與假設
+## §0.1 資料來源約束（必讀）
+
+> **2026-05-30 用戶確認**：當前 `Datas/BTCUSDT_1min_raw.npy` 與所有歷史 cache **只有 `Date + OHLCV` 欄位**。
+> 所有外部資料（funding rate / OI / Long-Short / basis / order book / on-chain）**完全不在現有資料庫中**，
+> 必須透過獨立的 collector pipeline 從外部 API 抓取後另存。
+
+### 直接影響
+
+| 階段 | 是否受影響 |
+|---|:---:|
+| Phase 1 oracle DP | ✗ 純 OHLC 即可 |
+| Phase 2'(a) cross-TF + V3 | ✗ V3 features 純 OHLC 衍生 |
+| Phase 2'(b) multi-TF broadcast | ✗ 仍是 OHLC 衍生（高 TF features 從 1MIN OHLC resample 計算） |
+| **Phase 2'(c) external data**（本文件） | ✓ **必須先建立 collector pipeline** |
+
+### Pipeline 啟動順序
+
+```
+1. tools/external_data/binance_collector.py（新模組）
+   ↓ fetch from Binance Perp REST API
+2. Datas/external/BTCUSDT_funding_rate.parquet
+   Datas/external/BTCUSDT_oi_5m.parquet
+   Datas/external/BTCUSDT_long_short_5m.parquet
+   ↓
+3. modules/processors/core/external_features.py（新 feature group）
+   ↓ time-align + broadcast to base TF
+4. modules/processors/realtime_dataprocessor_v3_mtf_ext.py（V3 + MTF + External）
+   ↓ generate via process2npy
+5. Datas/BTCUSDT_1min_v3_mtf_ext.npy（最終 cache）
+```
+
+→ **collector 與 V3_MTF_EXT processor 是兩個獨立模組**；外部 parquet 一次抓完可重複使用。
+
+---
+
+## §0.2 動機與假設
 
 Phase 1 與 Phase 2'(a/b) 確認：
 - 1MIN OHLC features ceiling 在 MI ~0.04（Phase 2'(b) broadcast 後）

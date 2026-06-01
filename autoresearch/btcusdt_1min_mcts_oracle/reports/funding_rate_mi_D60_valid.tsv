@@ -1,0 +1,6 @@
+feature	n	mi
+funding_rate_z_30d	687639	0.03212
+funding_rate_cumsum_24h	687639	0.02793
+funding_rate	687639	0.02385
+funding_rate_pct_rank_30d	687639	0.00551
+time_to_next_funding_min	687639	0.00367
