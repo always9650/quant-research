@@ -260,6 +260,7 @@ class DataLoader:
         force_raw=True + enable_data_volume=True → '_OHLCV'
         force_raw=True                            → '_raw'
         enable_data_process=True                  → '_raw'   (env runtime 自行處理)
+        processor_version='v3_mtf'                → '_v3_mtf' (Step 3.5 V3 + MTF broadcast cache)
         processor_version='v3'                    → '_v3'    (Step 3.5 V3 cache)
         processor_version='v2'                    → '_v2'    (Step 3.5 V2 cache)
         其他                                       → ''       (V1 processed cache)
@@ -271,6 +272,8 @@ class DataLoader:
         if getattr(data_cfg, 'enable_data_process', False):
             return "_raw"
         version = getattr(data_cfg, 'processor_version', 'v1')
+        if version == 'v3_mtf':
+            return "_v3_mtf"
         if version == 'v3':
             return "_v3"
         if version == 'v2':

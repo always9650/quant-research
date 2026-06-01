@@ -184,6 +184,18 @@ class RealTimeDataProcessorV3(DataProcessorBase):
         if time_instance:
             ordered.extend(time_instance.get_feature_definitions(self.hp))
 
+        # Generic fallback: include feature groups not in the canonical ordering above
+        # (e.g., MultiTFBroadcastFeatures appended by V3_MTF subclass).
+        _known = (
+            TechnicalIndicators, PriceFeatures, StatisticalFeatures,
+            RegimeFeatures, MultiScaleReturns,
+            TechnicalIndicatorsHLC3, StatisticalFeaturesHLC3, MultiScaleRange,
+            TimeFeatures, VolumeFeatures, MicrostructureFeatures,
+        )
+        for group in self.feature_groups:
+            if not isinstance(group, _known):
+                ordered.extend(group.get_feature_definitions(self.hp))
+
         self.feature_columns = list(dict.fromkeys(ordered))
 
         keep = ["Date", "Open", "High", "Low", "Close"]
