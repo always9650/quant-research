@@ -1,0 +1,51 @@
+# MCTS Oracle 路徑 B — BTCUSDT 4H 高 TF pivot（B1 probe baseline）
+#
+# 立項依據 reports/phase3_decision.md + phase3b_4h_oracle_mi.md（G0：4H MI 0.0249 = 1.84× 1MIN，
+# n_train ~6600，oracle FLAT 5% → always-hold 結構性不再最優）。
+#
+# 單一變因 = 取樣頻率（1MIN → 4H）。其餘繼承 baseline.md §A 冠軍 PPO/Network。
+# feedback=raw_pnl（V* 子專案規則，避免 shaping 混淆；先測 4H 本身能否脫離負 EV）。
+#
+# cache：Datas/BTCUSDT_4hour_v3.npy（tools/make_htf_cache.py 從 1MIN raw 重採樣生成）。
+# 紅線：leverage 50 不調。
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_4h_v3_pathB_probe
+  enable_earlystop: false            # probe：觀察完整 500K 軌跡
+  evaluation_interval: 10
+  metric_for_best_model: sharpe_ratio
+
+data:
+  symbols: [BTCUSDT]
+  kline_freq: 4HOUR
+  processor_version: v3              # → Datas/BTCUSDT_4hour_v3.npy
+  enable_data_process: false         # 讀預生成 cache
+  enable_data_augmentation: false
+  enable_hour_minute_features: false # 4H：minute 恆 0，hour 僅 6 值；與 cache 生成一致
+
+trade:
+  leverage: 50.0                     # 紅線不調
+  allow_day_trading: false
+  settlement_times: []               # 4H 無 intraday 結算約束（Rule A/C 皆不觸發）
+
+# baseline.md §A 冠軍（部分為 default 須補）
+ppo:
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10                   # §A 關鍵突破（default 0.2）
+  ent_coef: 0.05
+  vf_coef: 0.3                       # §A 關鍵（default 0.5）
+  max_grad_norm: 0.5
+
+network:
+  transformer_dim_feedforward: 256   # §A（default 512）
+  transformer_dropout_rate: 0.2      # §A（default 0.1）
+
+feedback:
+  feedback_type: raw_pnl             # V* 子專案規則：無 shaping
