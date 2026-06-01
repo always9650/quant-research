@@ -49,6 +49,22 @@
 - 訓練計畫：Smoke → 500K probe（Win Rate / CAGR vs always-hold）→ 3M
 - **Kill gate**：500K 後若仍 always-hold 或 CAGR 未脫離負區 → 4H 亦結構性不可達 → 評估 1D 或 pivot 標的
 
+## §6 B1 probe（4H RL 500K）
+
+前置工程：`params.kline_freq` 加 `4HOUR`；`tools/make_htf_cache.py` 從 1MIN raw 重採樣 →
+v3 process → `Datas/BTCUSDT_4hour_v3.npy` (16774×106, 101 features)。train 6629 / valid 2842 / test 7303。
+
+### B1a — raw_pnl（GateFail，發現 reward-scale bug）
+500K 結果：value_loss 29 → **4,737,240**（爆炸）、explained_variance ~0、entropy 卡 max（政策沒學動）、
+Trades=0；CAGR「3,721,303」為退化 50× buy-and-hold 撞 valid 牛市的假象（非學到的技能）。
+**根因**：`raw_pnl=ΔPV/initial` **無界**，4H×50× 單 bar PV swing -13~+1090 → value loss 淹沒 policy gradient。
+raw_pnl 僅在 1MIN 小 bar 勉強可用；**高 TF / 高槓桿必須 bounded reward**。
+
+### B1b — bounded sortino（乾淨 TF 單變因，running）
+修正：B1 無 V* aux → redline #4（raw_pnl）不適用。改用 1MIN 冠軍 `risk_adjusted_sortino`
+（tanh 有界、risk_return_scale 0.05），metric 配對 `sortino_ratio`。此時探索變因 = **純取樣率（1MIN→4H）**。
+Kill gate：500K 仍 always-hold 或 CAGR 未脫負 → 4H 亦結構不可達。
+
 ## §5 Open Questions
 
 | ID | 問題 |

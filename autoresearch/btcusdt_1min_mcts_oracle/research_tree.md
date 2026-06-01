@@ -12,6 +12,9 @@ root（baseline.md §A 冠軍 + 路徑 B 立項）
 │
 ├─✓ G0 4H-oracle-MI | 4H oracle MI 是否介於 1MIN/1D？ | best MI 0.0249 (D60, 1.84× 1MIN)，n_train ~6600 (1D 6×)，FLAT 5% → 4H 為樣本×MI×always-hold 甜蜜點 | Keep → [report](reports/phase3b_4h_oracle_mi.md)
 │
-├─⏸ B1 4H-RL | 4H raw_pnl RL（繼承 §A 冠軍）能否脫離 always-hold / 負 EV？ | (STOP 等人工確認；前置 OQ-32 process2npy 4H 支援) → [report](reports/phase3b_4h_oracle_mi.md §4)
-│     Kill: 500K 後仍 always-hold 或 CAGR 未脫負 → 4H 亦結構不可達 → 評估 1D / pivot 標的
+├─✗ B1a 4H-raw_pnl | 4H raw_pnl 500K probe | value_loss 爆炸 29→4.7M（raw_pnl 無界，4H×50× swing -13~+1090）；EV~0、entropy 卡 max、Trades=0；CAGR 3.7M 為退化 50× buy-hold 假象 → reward-scale bug，非乾淨測試 | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
+│     Lesson: raw_pnl 僅在 1MIN 小 bar 可用；高 TF / 高槓桿須 bounded reward
+│
+├─⌛ B1b 4H-sortino | 改 1MIN 冠軍 bounded sortino（tanh 有界）= 乾淨 TF 單變因 | (running 500K) → [report](reports/phase3b_4h_oracle_mi.md §6)
+│     Kill: 500K 仍 always-hold 或 CAGR 未脫負 → 4H 亦結構不可達 → 評估 1D / pivot 標的
 ```
