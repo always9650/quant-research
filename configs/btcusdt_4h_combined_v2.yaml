@@ -1,0 +1,73 @@
+# MCTS Oracle 路徑 B — B2：4H + combined_v2 冠軍權重（反 always-hold）
+#
+# 動機：B1b（4H sortino）收斂 always-hold，但 combined_v2 campaign 證明這是 sortino 的
+# L-V01「0-trade Hold best-model」artifact，非真負 EV。combined_v2 四桶權重可逼出交易：
+#   - w_hold_pos 0.3→0.5（T009）：best-model 變 8-14 trades（打破 always-hold 關鍵槓桿）
+#   - w_open 0.6→1.0（T011）：Win Rate 0.43→0.70 低頻高品質進場
+#   - w_hold_flat 0.1（T013 最佳；0.3 過度交易）
+#   - RSI band 0.49/0.51（T006 飽和）：觸發率 0.124→0.94
+# 本 config 套用 combined_v2 campaign T011/T014 收斂甜蜜點（§1.2 已驗證耦合，整組套用）。
+#
+# 測試命題：4H 的 MI 1.84× + 較輕清算尾部 + 會交易的 reward → 能否破 1MIN combined_v2 的
+# CAGR 0/-0.5 ceiling（L-D10 50× liquidation trap）？
+#
+# 變因 vs B1b = feedback(sortino→combined_v2) + env_mode(single_long→single_longShort)，
+# 兩者耦合（combined_v2 RSI shaping 雙向、4H oracle 45% short 需 long_short）。leverage 50 紅線不調。
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_4h_combined_v2_B2
+  enable_earlystop: false
+  earlystop_warmup_rate: 0.1
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio
+
+data:
+  symbols: [BTCUSDT]
+  kline_freq: 4HOUR
+  processor_version: v3              # → Datas/BTCUSDT_4hour_v3.npy（含 RSI for shaping）
+  enable_data_process: false
+  enable_data_augmentation: false
+  enable_hour_minute_features: false
+
+trade:
+  leverage: 50.0                     # 紅線不調
+  allow_day_trading: false
+  allow_short_selling: true
+  trading_direction: long_short
+  settlement_times: []               # 4H 無 intraday 結算
+
+network:
+  env_mode: single_longShort
+  transformer_dim_feedforward: 256   # §A
+  transformer_dropout_rate: 0.2      # §A
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10                   # §A
+  ent_coef: 0.05
+  vf_coef: 0.3                       # §A
+  max_grad_norm: 0.5
+
+feedback:
+  feedback_type: combined_v2
+  bankruptcy_penalty: -2
+  expert_reward_hold_upperbound: 57600
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_lock_in_bonus: 0.2
+  risk_hold_decay: 0.7
+  # combined_v2 campaign T011/T014 收斂甜蜜點
+  combined_v2_w_open: 1.0
+  combined_v2_w_hold_pos: 0.5
+  combined_v2_w_hold_flat: 0.1
+  combined_v2_w_close: 1.0
+  combined_v2_rsi_ratio: 0.5
+  combined_v2_rsi_oversold: 0.49
+  combined_v2_rsi_overbought: 0.51
