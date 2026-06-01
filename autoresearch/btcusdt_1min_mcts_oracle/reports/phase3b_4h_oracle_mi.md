@@ -60,10 +60,18 @@ Trades=0；CAGR「3,721,303」為退化 50× buy-and-hold 撞 valid 牛市的假
 **根因**：`raw_pnl=ΔPV/initial` **無界**，4H×50× 單 bar PV swing -13~+1090 → value loss 淹沒 policy gradient。
 raw_pnl 僅在 1MIN 小 bar 勉強可用；**高 TF / 高槓桿必須 bounded reward**。
 
-### B1b — bounded sortino（乾淨 TF 單變因，running）
+### B1b — bounded sortino（乾淨 TF 單變因，GateFail = always-hold）
 修正：B1 無 V* aux → redline #4（raw_pnl）不適用。改用 1MIN 冠軍 `risk_adjusted_sortino`
-（tanh 有界、risk_return_scale 0.05），metric 配對 `sortino_ratio`。此時探索變因 = **純取樣率（1MIN→4H）**。
-Kill gate：500K 仍 always-hold 或 CAGR 未脫負 → 4H 亦結構不可達。
+（tanh 有界、risk_return_scale 0.05），metric 配對 `sortino_ratio`。探索變因 = **純取樣率（1MIN→4H）**。
+
+500K 結果：**PPO 訓練乾淨**（value_loss 21→62、explained_variance 0.908、entropy -0.69→-0.27 正常收斂）
+——與 B1a 的爆炸對比，證明 bounded reward 修正成功。但 **policy 收斂為 always-hold**：
+3 eval 點全部 Trades=0、TotAssets 鎖初始 10000、所有 valid 指標 0。
+
+判讀：env 第 210 行已將 hold+無倉 reward 歸 0，故 always-hold **非 reward-hack 而是真實負 EV**
+（hold reward 0 > 交易負 reward）。**4H 的三項優勢（MI 1.84× / oracle FLAT 5% / 清算尾部較輕）
+皆不足以讓交易轉正 EV。** 結合 1MIN（8 campaigns + nocost + Phase 2），always-hold / 負 EV
+**跨取樣率穩健成立** → Kill gate FAIL，STOP 等人工決策。
 
 ## §5 Open Questions
 

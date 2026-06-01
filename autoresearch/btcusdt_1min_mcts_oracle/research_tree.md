@@ -15,6 +15,6 @@ root（baseline.md §A 冠軍 + 路徑 B 立項）
 ├─✗ B1a 4H-raw_pnl | 4H raw_pnl 500K probe | value_loss 爆炸 29→4.7M（raw_pnl 無界，4H×50× swing -13~+1090）；EV~0、entropy 卡 max、Trades=0；CAGR 3.7M 為退化 50× buy-hold 假象 → reward-scale bug，非乾淨測試 | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
 │     Lesson: raw_pnl 僅在 1MIN 小 bar 可用；高 TF / 高槓桿須 bounded reward
 │
-├─⌛ B1b 4H-sortino | 改 1MIN 冠軍 bounded sortino（tanh 有界）= 乾淨 TF 單變因 | (running 500K) → [report](reports/phase3b_4h_oracle_mi.md §6)
-│     Kill: 500K 仍 always-hold 或 CAGR 未脫負 → 4H 亦結構不可達 → 評估 1D / pivot 標的
+├─✗ B1b 4H-sortino | bounded sortino 乾淨 TF 單變因 500K | **PPO 訓練乾淨**（value_loss 21→62、EV 0.908、entropy 正常收斂）但 **policy 收斂 always-hold**（3 eval 全 Trades=0 / TotAssets 鎖 10000）；env L210 已歸零 flat reward → 非 reward-hack，是真實負 EV。4H 三優勢（MI 1.84× / FLAT 5% / 清算尾部輕）皆不足轉正 EV | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
+│     結論：always-hold/負 EV 跨 1MIN+4H 穩健 → STOP 等人工決策（1D / reward 反 always-hold / pivot 標的 / 結案）
 ```
