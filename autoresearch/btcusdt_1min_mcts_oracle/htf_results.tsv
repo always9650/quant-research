@@ -1,0 +1,2 @@
+trial	project_name	timeframe	D	best_single_mi	n_valid	sharpe	sortino	cagr	max_dd	win_rate	total_trades	decision	report_link
+G0	4h_oracle_mi_diag	4H	60	0.0249	2813	-	-	-	-	-	-	Keep	reports/phase3b_4h_oracle_mi.md

@@ -1,0 +1,58 @@
+# Phase 3 路徑 B — G0：4H Oracle features-MI 診斷（TF 選擇 gate）
+
+> Campaign: HTF Pivot（`exp/btc-htf-pivot`）。立項依據 reports/phase3_decision.md。
+> 產出時間: 2026-06-01。工具：`tools/mcts_oracle/oracle_analyzer_4h.py`（改編自 1D 版）。
+> 目的（OQ-29）：定位 4H oracle MI 於 1MIN(0.0135) 與 1D(0.0466) 之間，決定路徑 B 起步 TF。
+
+## §1 結果
+
+| TF | best single MI | vs 1MIN | n_train (D60) | n_valid (D60) | entry FLAT % |
+|---|---|---|---|---|---|
+| 1MIN（L-MO01, D60）| 0.0135 | 1× | ~1.6M | 687,639 | **52%** |
+| **4H（本次, D60）** | **0.0249** | **1.84×** | ~6,638 | ~2,813 | **5%** |
+| 1D（L-MO07, D20）| 0.0466 | 3.45× | ~1,100 | ~458 | 3% |
+
+- **MI 隨 TF 單調上升**：0.0135 → 0.0249 → 0.0466，4H 居中（符合 L-MO05-rev cross-TF IC 單調上升的趨勢）。
+- 4H top features：`MS_Return_1`(0.0249)、`Low_Position_vH100`、`MS_BodyRatio_5`、`Volatility_Ratio`、`Lower_Shadow`——單 bar 報酬 / gap 結構為主（對齊 L-MO06「15min–1h alpha 集中於單 bar gap 結構」）。
+- D30 vs D60：MI 0.0204 → 0.0249（D60 略高）；entry dist 跨 D 穩定。
+- 完整：`features_mi_4h_D60_valid.tsv` / `features_mi_4h_D30_valid.tsv` / `oracle_4h_strategy_metrics.tsv`。oracle parquet 落地 `oracle_signals/BTCUSDT_4h_D{30,60}_valid.parquet`。
+
+## §2 三 TF 取捨
+
+| 維度 | 1MIN | 4H | 1D |
+|---|---|---|---|
+| best MI | 0.0135 | **0.0249（1.84×）** | 0.0466（3.45×）|
+| n_train | 1.6M（充足）| **~6,600（堪用）** | ~1,100（**過小**）|
+| always-hold 風險 | **高**（FLAT 52%）| **低**（FLAT 5%）| 低（FLAT 3%）|
+| 50× 清算尾部 | 嚴重（已證爆倉）| 較輕（decision points 少）| 最輕 |
+| 已知狀態 | 8 campaigns NoGo | **未試** | L-MO07 邊際可行但樣本警告 |
+
+**4H 是樣本量 × MI × always-hold 風險的綜合甜蜜點**：
+1. MI 1.84× 1MIN（真實 lift）；
+2. n_train ~6,600 = 1D 的 **6×**（PPO 收斂風險遠低於 1D 的 1,100）；
+3. **FLAT 僅 5% → oracle 幾乎恆方向 → always-hold 結構性不再是最優解**（直接針對 Phase 2 L-MO11 的崩潰模式）。
+
+## §3 誠實警語（絕對水平）
+
+- 即便 4H best MI 0.0249，仍**遠低於 design.md §4.6 的「features 可重建 oracle」門檻 0.3**（12× 差距）；1D 0.0466 亦差 6×。
+- 故路徑 B 是「現有最佳一搏」而非高信心方案。**MI 絕對值低意味 RL 仍可能無法把 oracle edge 轉成獲利**——但 4H 同時改善「樣本」「always-hold 風險」「清算尾部」三項，是 reward 路徑（已窮盡）外**唯一動到結構的可行 lever**。
+- 註：cross-TF **IC**（L-MO05-rev：6H 0.153 / 1D 0.234）比 MI 樂觀得多；IC 量「forward-return 線性可預測性」、MI 量「oracle 離散決策可重建性」，兩者不同。4H IC 預期 ~0.10–0.13（介於 1H 0.075 與 6H 0.153），仍是正向佐證。
+
+## §4 決策
+
+**選 4H 進路徑 B 的 RL campaign（B1）。** 理由見 §2：1D 樣本過小、1MIN 已證 NoGo，4H 為唯一綜合甜蜜點。
+
+### B1 設計草案（待人工確認後啟動）
+- 生成 4H v3 cache（`Datas/BTCUSDT_4h_v3.npy`）via process2npy（需加 4H 支援）
+- config：繼承 baseline §A 冠軍 PPO/Network；`kline_freq` 改 4H；feedback=raw_pnl（avoid shaping 混淆）或評估 aux head 重用 4H oracle（MI 仍低，aux 預期同 Phase 2 邊際）
+- env：4H 無 intraday settlement → `settlement_times=[]`、`allow_day_trading` 視策略定
+- 訓練計畫：Smoke → 500K probe（Win Rate / CAGR vs always-hold）→ 3M
+- **Kill gate**：500K 後若仍 always-hold 或 CAGR 未脫離負區 → 4H 亦結構性不可達 → 評估 1D 或 pivot 標的
+
+## §5 Open Questions
+
+| ID | 問題 |
+|---|---|
+| OQ-29 | ✅ **已解**：4H MI 0.0249，介於 1MIN/1D，1.84× lift；4H 為甜蜜點 |
+| OQ-32（新）| 4H 取樣下，process2npy 是否需新增 4H resample 分支？（B1 前置工程）|
+| OQ-33（新）| 4H RL 用 raw_pnl 還是重用 aux head（4H oracle）？MI 仍低，aux 預期邊際——B1 先 raw_pnl baseline |
