@@ -1,6 +1,6 @@
 # Closure — mcts_oracle 子專案（含 HTF Pivot Campaign）
 
-> **Status: CLOSED — 結構性 NoGo**（2026-06-02）。分支 `exp/btc-htf-pivot`。
+> **Status: CLOSED — 結構性 NoGo**（2026-06-02）。合併留存於 `autoresearch_mcts_oracle`（原實驗分支 `exp/btc-htf-pivot`）。
 > 涵蓋 Phase 1（離線 DP 求 V*）→ Phase 2'(a/b/c)（訊號層）→ Phase 2（aux head）→ Phase 3 路徑 B（高 TF pivot）。
 
 ## 終態結論

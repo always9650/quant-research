@@ -1,7 +1,7 @@
 # Research Tree — HTF Pivot Campaign（mcts_oracle Phase 3 路徑 B）
 
 > **Status: CLOSED — 結構性 NoGo（2026-06-02，見 closure.md / L-MO12/13）。**
-> Campaign: 高 TF 取樣 pivot（btcusdt）。分支 `exp/btc-htf-pivot`。
+> Campaign: 高 TF 取樣 pivot（btcusdt）。合併留存於 `autoresearch_mcts_oracle`（原實驗分支 `exp/btc-htf-pivot`）。
 > 立項依據: reports/phase3_decision.md（reward 路徑窮盡 L-NC09 + leverage 紅線 → 改換取樣率繞根因）。
 > 繼承背景: baseline.md §A 冠軍 PPO/Network；feedback=raw_pnl（V* 子專案規則）。
 > 只保留因果骨架；完整詳述見 reports/。
