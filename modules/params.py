@@ -58,13 +58,16 @@ class DataConfig:
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
-    processor_version: Literal["v1", "v2", "v3", "v3_mtf"] = field(
+    processor_version: Literal["v1", "v2", "v3", "v3_mtf", "v4"] = field(
         default="v1",
         metadata={"說明": "資料處理器版本。'v1'=RealTimeDataProcessor（穩定基準）；"
                   "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）；"
                   "'v3'=RealTimeDataProcessorV3（V2 + 新增 OHL-augmented 平行通道，"
                   "TechnicalIndicators/Statistical/SMA/BB 增 HLC3 typical price 版，"
-                  "新增 MultiScaleRange 通道；需要含 Volume 與 OHL 完整欄位的 raw cache）。"})
+                  "新增 MultiScaleRange 通道；需要含 Volume 與 OHL 完整欄位的 raw cache）；"
+                  "'v3_mtf'=V3 + 多 TF broadcast；"
+                  "'v4'=RealTimeDataProcessorV4（V3_MTF backbone，剪除 HLC3/MS_Range，"
+                  "新增 SignedStructure / Ehlers / Spectral / Wavelet 有號+頻域家族）。"})
     clip_strategy: Literal["hard", "soft", "winsorize", "none"] = field(
         default="hard",
         metadata={"說明": "V2 processor 的尾部處理策略。'hard'=np.clip(-3,3) 與 V1 等價；"
@@ -120,10 +123,53 @@ class DataConfig:
         ],
         metadata={"說明": "V3_MTF broadcast 規格清單：每項 [source_TF, feature_name]。"
                   "預設 9 項為 Phase 2'(b) MVP 驗證結果。"})
-    kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "4HOUR", "1DAY", "1WEEK"] = field(
+    # ── V4 signed + frequency-domain feature families（僅 processor_version='v4' 生效）──
+    enable_signed_structure: bool = field(
+        default=True,
+        metadata={"說明": "V4 是否啟用 SignedStructureFeatures（ATR-normalized signed return / "
+                  "signed wick asymmetry / volume-weighted directional momentum）。"})
+    signed_structure_periods: List[int] = field(
+        default_factory=lambda: [5, 30, 240, 1440],
+        metadata={"說明": "V4 ATR-normalized return 與 volume-weighted momentum 的週期列表（bar 數）。"})
+    enable_ehlers_features: bool = field(
+        default=True,
+        metadata={"說明": "V4 是否啟用 EhlersFeatures（因果 IIR SuperSmoother / Roofing band-pass）。"})
+    ehlers_ss_period: int = field(
+        default=10,
+        metadata={"說明": "V4 Ehlers SuperSmoother 的低通週期（bar）。"})
+    ehlers_hp_period: int = field(
+        default=48,
+        metadata={"說明": "V4 Ehlers Roofing 高通週期（bar）；> 此週期的趨勢被濾除。"})
+    ehlers_norm_window: int = field(
+        default=100,
+        metadata={"說明": "V4 Ehlers 特徵正規化用的 rolling-std 視窗（bar）。"})
+    enable_spectral_features: bool = field(
+        default=True,
+        metadata={"說明": "V4 是否啟用 SpectralFeatures（trailing-window rolling FFT 頻譜描述子）。"})
+    spectral_windows: List[int] = field(
+        default_factory=lambda: [256],
+        metadata={"說明": "V4 rolling FFT 的 trailing window 長度列表（bar）；越長頻率解析越細但越慢。"})
+    enable_wavelet_features: bool = field(
+        default=True,
+        metadata={"說明": "V4 是否啟用 WaveletFeatures（causal à-trous 小波多解析度分解，需 PyWavelets）。"})
+    wavelet_name: str = field(
+        default="db4",
+        metadata={"說明": "V4 小波母函數名稱（PyWavelets，如 db4 / sym4 / haar）。"})
+    wavelet_levels: int = field(
+        default=4,
+        metadata={"說明": "V4 à-trous 小波分解層數 J。"})
+    wavelet_energy_window: int = field(
+        default=60,
+        metadata={"說明": "V4 小波 per-level detail 能量的 rolling 視窗（bar）。"})
+    wavelet_norm_window: int = field(
+        default=100,
+        metadata={"說明": "V4 小波 signed detail 正規化用的 rolling-std 視窗（bar）。"})
+    kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "4HOUR", "6HOUR", "12HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"
-                  "4HOUR 為 mcts_oracle 路徑 B 高 TF pivot：cache 由 tools/make_htf_cache.py 從 1MIN raw 重採樣生成。"})
+                  "'4HOUR'/'6HOUR'/'12HOUR' 為 mcts_oracle Path B（高 TF 取樣）campaign 用："
+                  "4HOUR cache 由 tools/make_htf_cache.py 從 1MIN raw 重採樣生成；"
+                  "6HOUR/12HOUR npy stem = {symbol}_{freq}_{suffix}。"})
     train_segment_ratio: float = field(
         default=0.3,
         metadata={"說明": "train mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。1.0 = 使用全部資料（不切割）。適用於 enable_data_augmentation=False AND enable_data_process=False 的策略。"})

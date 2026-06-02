@@ -1,0 +1,62 @@
+# Path B (高 TF 取樣) — BTCUSDT 6H campaign (B1)
+#
+# 依 phase3_decision.md §6 / OQ-29（oracle_mi_cross_tf.md）：
+#   6H oracle MI = 0.039（2.89× 1MIN）、n_valid=1915，是 MI/樣本量最佳平衡點。
+#   繼承 baseline.md §A V2 線冠軍 PPO/Network；processor=v4（含高 TF 復活的頻域家族）。
+#
+# 與 btcusdt_1min.yaml 的差異：
+#   - kline_freq: 6HOUR（npy stem = BTCUSDT_6hour_v4）
+#   - processor_version: v4（1D 最強 oracle-MI 特徵 Wavelet_D2 來自 V4，L-MO13）
+#   - settlement_times: []（6H bar 不對齊 8h 結算 → swing 模式，無 Rule A/C 強制平倉）
+#   - V4 lookback 改 TF-適配值（避免 warmup 吃掉短序列）
+#   - leverage 50 維持（紅線不可調，phase3 §4）
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_6h_b1_v4
+  enable_earlystop: false
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 6HOUR
+  processor_version: v4
+  enable_data_process: false        # 訓練讀已處理的 BTCUSDT_6hour_v4 cache
+  enable_data_augmentation: false
+  enable_hour_minute_features: false
+  enable_mtf_broadcast: false       # B campaign：純高 TF 取樣，不疊 MTF（保持單變因）
+  window_sizes: [20, 50, 100]
+  signed_structure_periods: [5, 20, 60]
+  spectral_windows: [64]
+  wavelet_levels: 4
+
+trade:
+  leverage: 50.0
+  allow_day_trading: false
+  settlement_times: []              # 6H swing：關閉結算視窗強制平倉（Rule A/C 不觸發）
+
+ppo:
+  learning_rate: 0.0003
+  clip_range: 0.10
+  vf_coef: 0.3
+  gae_lambda: 0.95
+  max_grad_norm: 0.5
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+  total_timesteps: 500000           # B1 短訓驗證（3 seed）；通過後再 3M 全訓
+
+network:
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+
+feedback:
+  feedback_type: risk_adjusted_sortino
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0

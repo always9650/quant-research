@@ -1,10 +1,10 @@
 # Research Tree — mcts_oracle 子專案（BTC perp，Phase 1 → 3）
 
-> **Status: CLOSED — 結構性 NoGo（2026-06-02，見 closure.md / L-MO12/13）。**
+> **Status: CLOSED — 結構性 NoGo（2026-06-02，見 closure.md / L-MO14/15/16）。**
 > 子專案: 離線 DP oracle 求 V* 上限 → 量化「未來訊號能否從 observation 重建」。
-> 合併留存於 `autoresearch_mcts_oracle`（原實驗分支 `exp/btc-htf-pivot`）。
+> 合併留存於 `autoresearch_mcts_oracle`：整合 local（`exp/btc-htf-pivot`，4H）+ origin（V4 頻域特徵 / 完整 cross-TF MI / 6H/12H/1D B1）兩條平行 Path B 研究。
 > Go/NoGo gate（design.md §4.6）: oracle Sharpe ≥ 2 且 features-MI ≥ 0.3 = Go；MI < 0.1 = NoGo。
-> 完整 Lesson（L-MO01–13）見 baseline.md §C-5；本檔只保留因果骨架，完整詳述見 reports/。
+> 完整 Lesson（L-MO01–16）見 baseline.md §C-5；本檔只保留因果骨架，完整詳述見 reports/。
 > 圖例：`✓` pass/keep · `✗` NoGo/GateFail · `⟳` 修正先前結論 · `◐` 邊界 / Conditional。
 
 ```
@@ -35,16 +35,19 @@ root（BTC 1MIN perp 8 campaigns NoGo → 建離線 DP oracle 求 V*，量化 ob
 │
 ├─ Phase 3 方向決策（不啟動訓練）| reward shaping 5 軸已窮盡（L-NC09）+ potential-based V* shaping 理論排除（Ng 1999 保證不改最優策略）+ leverage 紅線 → 路徑 B 高 TF pivot 為主投，路徑 A reward 重構降為「廉價證偽」 | [report](reports/phase3_decision.md)
 │
-└─ Phase 3 路徑 B — HTF Pivot Campaign（4H 取樣 pivot；繼承 baseline §A 冠軍 PPO/Network，feedback 規則見下）
+└─ Phase 3 路徑 B — 高 TF 取樣 Campaign（全 TF sweep：4H = local exp/btc-htf-pivot；6H/12H/1D = origin；繼承 baseline §A 冠軍 PPO/Network）
    │  假設：1MIN×50× 結構性不可達（8 campaigns + nocost + Phase1/2 確認）；高 TF MI 4×（L-MO05-rev/07）+ 清算尾部較小 → 換 TF 繞兩根因
    │
-   ├─✓ G0 4H-oracle-MI | 4H oracle MI 是否介於 1MIN/1D？ | best MI 0.0249（D60, 1.84× 1MIN），n_train ~6600（1D 6×），FLAT 5% → 4H 為樣本×MI×always-hold 甜蜜點 | Keep → [report](reports/phase3b_4h_oracle_mi.md)
+   ├─✗ V4 features | V4 processor（剪 HLC3/MS_Range + 新增 signed/Ehlers/Spectral/Wavelet 頻域家族）1MIN Layer-1 IC gate | 最強 ATRNormReturn_1440 \|IC\| 0.038 ≈ MS_Return_1440；Spectral 全 no_power、Wavelet/Ehlers ≤ 0.021 | NoGo：頻域無狀態變換在 1MIN 同觸 ceiling（升級 L-MO04）；但**高 TF 復活**（1D 最強 oracle 特徵 = Wavelet_D2）| [report](feature_diag/btcusdt_1min/feature_diag_report_v4.md) · L-MO12
    │
-   ├─✗ B1a 4H-raw_pnl | 4H raw_pnl 500K probe | value_loss 爆炸 29→4.7M（raw_pnl 無界，4H×50× swing -13~+1090）；EV~0、entropy 卡 max、Trades=0；CAGR 3.7M 為退化 50× buy-hold 假象 → reward-scale bug，非乾淨測試 | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
-   │     Lesson: raw_pnl 僅在 1MIN 小 bar 可用；高 TF / 高槓桿須 bounded reward
+   ├─⟳ G0 / cross-TF oracle-MI gate（OQ-29）| 完整跨 TF oracle-MI 曲線決定起步 TF（local 僅測 4H 單點 0.0249 → origin oracle_mi_tf 補全曲線）| 1MIN 0.013 → 4h 0.024（1.84×）→ 6h 0.039 → 12h 0.055 → 1D 0.059，單調上升，**12h 首次過 0.05**；但 MI↑ 與樣本↓ 反向權衡（過門檻 TF 樣本不足）→ **6H 為 MI/樣本甜蜜點** | [report](reports/oracle_mi_cross_tf.md) / [4H](reports/phase3b_4h_oracle_mi.md) · L-MO13
    │
-   ├─✗ B1b 4H-sortino | bounded sortino 乾淨 TF 單變因 500K | PPO 訓練乾淨（value_loss 21→62、EV 0.908、entropy 正常收斂）但 policy 收斂 always-hold（3 eval 全 Trades=0 / TotAssets 鎖 10000）；env L210 已歸零 flat reward → 非 reward-hack，是真實負 EV | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
+   ├─ B1 RL campaign — 4H 線（local，feedback 三式 × 500K）
+   │  ├─✗ B1a 4H-raw_pnl | value_loss 爆炸 29→4.7M（raw_pnl 無界，4H×50× swing -13~+1090）；Trades=0；CAGR 3.7M 為退化 50× buy-hold 假象 → reward-scale bug | GateFail · raw_pnl 僅 1MIN 小 bar 可用，高 TF/槓桿須 bounded reward
+   │  ├─✗ B1b 4H-sortino | PPO 乾淨（value_loss 21→62、EV 0.908、entropy 正常）但 policy 收斂 always-hold（3 eval 全 Trades=0 / TotAssets 鎖 10000）| GateFail · sortino L-V01 artifact?（由 B2 disambiguate）
+   │  └─✗ B2 4H-combined_v2 | 套 T011/T014 冠軍權重（w_hold_pos 0.5/w_open 1.0/RSI band）+ long_short 反 always-hold | 打破 always-hold（164K Trades 0.5）但一交易賠到近破產（TotAssets 770、CAGR -0.5~-1.0、MaxDD 0.9）→ 反證底層負 EV 為真 | GateFail
+   │     | [report](reports/phase3b_4h_oracle_mi.md §6) · L-MO15
    │
-   └─✗ B2 4H-combined_v2 | 套 combined_v2 campaign T011/T014 冠軍權重（w_hold_pos 0.5/w_open 1.0/RSI band）+ long_short，反 always-hold | 打破 always-hold（164K Trades 0.5、TotAssets 動）→ 證實 B1b always-hold 是 sortino L-V01 artifact；但一交易就賠到近破產（TotAssets 770、CAGR -0.5~-1.0、MaxDD 0.9）→ 反證底層負 EV 為真。4H 完整複製 1MIN dichotomy，-0.5 ceiling（L-D10 50× 清算）跨 TF 不變 | GateFail → [report](reports/phase3b_4h_oracle_mi.md §6)
-         結論：4H 兩失敗模式（sortino→hold / combined_v2→trade-lose）皆複製 1MIN；唯一未測且理論能解清算尾部的 lever = position sizing（leverage 紅線，position_ratio 待確認）→ STOP，子專案結案（見 closure.md）
+   └─✗ B1 RL campaign — 6H/12H/1D 線（origin，sortino × 3-seed × 500K）| 全 TF/seed/eval 點 deterministic Trades=0（always-hold）；best-model 選 0-trade hold（L-V01）；訓練期 ep reward 中位 ≈ -14（會交易但負 EV，max 隨 TF 遞減 1297→627→292）| NoGo：**證偽「高 TF 繞過清算尾部」——清算尾部 leverage 驅動非 TF 驅動**（50×→exposure 42.5×→單 bar ~2.35% 逆行即清算；BTC 各 TF 單 bar 振幅常 >2%）；MI 0.039→0.059 為特徵層真實但量級遠不足 | [report](reports/b1_higher_tf_campaign.md) · L-MO14
+         結論：全 TF sweep（4H/6H/12H/1D）皆複製 1MIN always-hold↔trade-lose dichotomy；-0.5 CAGR ceiling（L-D10 50× 清算 trap）TF 不變；三軸（TF / reward L-NC09 / feature L-MO01/04/12）窮盡，唯一未動槓桿 = leverage（紅線）→ 全局 kill，子專案結案（見 closure.md；待用戶定奪：解除 leverage / 換標的 / 接受負結果）
 ```

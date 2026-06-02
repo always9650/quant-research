@@ -272,6 +272,8 @@ class DataLoader:
         if getattr(data_cfg, 'enable_data_process', False):
             return "_raw"
         version = getattr(data_cfg, 'processor_version', 'v1')
+        if version == 'v4':
+            return "_v4"
         if version == 'v3_mtf':
             return "_v3_mtf"
         if version == 'v3':
