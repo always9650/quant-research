@@ -1,0 +1,48 @@
+# Path B (高 TF 取樣) — BTCUSDT 1DAY campaign (B1 new-param: TF sweep)
+# 依 oracle_mi_cross_tf.md：1DAY oracle MI 過 0.05 Go 門檻但 n_valid 小。
+# 測 phase3 §6 假設「高 TF 逃離 50× 清算尾部」是否在此 TF 成立。
+# 與 6h config 差異僅 kline_freq + spectral/wavelet TF-適配 + project_name。
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1day_b1_v4
+  enable_earlystop: false
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 1DAY
+  processor_version: v4
+  enable_data_process: false
+  enable_data_augmentation: false
+  enable_hour_minute_features: false
+  enable_mtf_broadcast: false
+  window_sizes: [20, 50, 100]
+  signed_structure_periods: [5, 20, 60]
+  spectral_windows: [32]
+  wavelet_levels: 3
+trade:
+  leverage: 50.0
+  allow_day_trading: false
+  settlement_times: []
+ppo:
+  learning_rate: 0.0003
+  clip_range: 0.10
+  vf_coef: 0.3
+  gae_lambda: 0.95
+  max_grad_norm: 0.5
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+  total_timesteps: 500000
+network:
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+feedback:
+  feedback_type: risk_adjusted_sortino
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0
