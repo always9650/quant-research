@@ -29,7 +29,10 @@ from numpy.lib.stride_tricks import sliding_window_view
 from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 _EPS = 1e-12
-_CHUNK_ROWS = 100_000
+# Per-chunk float budget: chunk_rows = max(2000, _CHUNK_BUDGET // window) keeps the
+# (rows × window) copy ≈ 400 MB regardless of window length (W=10080 → ~4900 rows),
+# so weekly-scale windows on multi-million-bar series don't blow up memory.
+_CHUNK_BUDGET = 50_000_000
 _DEFAULT_WINDOWS = [256]
 
 
@@ -59,8 +62,9 @@ def _spectral_descriptors(returns: np.ndarray, window: int) -> dict[str, np.ndar
 
     swv = sliding_window_view(returns, window)  # (n-window+1, window), row i ends at i+window-1
     n_rows = swv.shape[0]
-    for start in range(0, n_rows, _CHUNK_ROWS):
-        stop = min(start + _CHUNK_ROWS, n_rows)
+    chunk_rows = max(2000, _CHUNK_BUDGET // window)
+    for start in range(0, n_rows, chunk_rows):
+        stop = min(start + chunk_rows, n_rows)
         w = swv[start:stop].astype(np.float64, copy=True)
         w -= w.mean(axis=1, keepdims=True)
         w *= taper
@@ -98,19 +102,39 @@ class SpectralFeatures(BaseFeatureGroup):
         log_ret = np.log(close / close.shift()).replace([np.inf, -np.inf], np.nan)
         returns = log_ret.fillna(0.0).to_numpy(dtype=float)
 
+        drift_on = getattr(hp.data, "enable_spectral_cycle_drift", False)
+        drift_win = int(getattr(hp.data, "spectral_drift_window", 240))
+        min_p = max(2, drift_win // 4)
         for window in _windows(hp):
             d = _spectral_descriptors(returns, int(window))
             df[f"Spectral_Entropy_{window}"] = d["entropy"]
             df[f"Spectral_Centroid_{window}"] = d["centroid"]
             df[f"Dominant_Period_{window}"] = d["dom_period"]
             df[f"Band_Power_Ratio_{window}"] = d["band_ratio"]
+            if drift_on:
+                # Cycle drift/persistence: how much the dominant cycle length and
+                # spectral centre wander over the trailing drift window. Both are
+                # causal (rolling over already-causal descriptors). High = the
+                # market is NOT a fixed-period system (regime/cycle drift).
+                dom = pd.Series(d["dom_period"], index=df.index)
+                cen = pd.Series(d["centroid"], index=df.index)
+                df[f"Cycle_Drift_{window}"] = dom.rolling(
+                    window=drift_win, min_periods=min_p
+                ).std()
+                df[f"Centroid_Drift_{window}"] = cen.rolling(
+                    window=drift_win, min_periods=min_p
+                ).std()
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        drift_on = getattr(hp.data, "enable_spectral_cycle_drift", False)
         cols: list[str] = []
         for window in _windows(hp):
             cols.append(f"Spectral_Entropy_{window}")
             cols.append(f"Spectral_Centroid_{window}")
             cols.append(f"Dominant_Period_{window}")
             cols.append(f"Band_Power_Ratio_{window}")
+            if drift_on:
+                cols.append(f"Cycle_Drift_{window}")
+                cols.append(f"Centroid_Drift_{window}")
         return cols

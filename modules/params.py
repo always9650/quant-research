@@ -148,7 +148,16 @@ class DataConfig:
         metadata={"說明": "V4 是否啟用 SpectralFeatures（trailing-window rolling FFT 頻譜描述子）。"})
     spectral_windows: List[int] = field(
         default_factory=lambda: [256],
-        metadata={"說明": "V4 rolling FFT 的 trailing window 長度列表（bar）；越長頻率解析越細但越慢。"})
+        metadata={"說明": "V4 rolling FFT 的 trailing window 長度列表（bar）；越長頻率解析越細但越慢。"
+                  "多尺度週期探針可設 [256,1440,10080]（intraday/daily/weekly）。"})
+    enable_spectral_cycle_drift: bool = field(
+        default=False,
+        metadata={"說明": "V4 是否額外輸出 cycle drift/persistence 特徵（Cycle_Drift_{W} / "
+                  "Centroid_Drift_{W} = Dominant_Period / Spectral_Centroid 的 rolling std）。"
+                  "預設關（flag-gated，不影響既有 v4 cache）；Layer-1 多尺度週期探針用。"})
+    spectral_drift_window: int = field(
+        default=240,
+        metadata={"說明": "V4 cycle drift 的 rolling-std 視窗（bar）。"})
     enable_wavelet_features: bool = field(
         default=True,
         metadata={"說明": "V4 是否啟用 WaveletFeatures（causal à-trous 小波多解析度分解，需 PyWavelets）。"})
