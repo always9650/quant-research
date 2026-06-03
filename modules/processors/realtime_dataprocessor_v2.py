@@ -22,6 +22,7 @@ from modules.processors.base_processor import (
     DataProcessorBase,
     Hyperparameters,
 )
+from modules.processors.core.kronos_features import KronosFeatures
 from modules.processors.core.microstructure_features import MicrostructureFeatures
 from modules.processors.core.multi_scale_returns import MultiScaleReturns
 from modules.processors.core.price_features import PriceFeatures
@@ -56,6 +57,8 @@ class RealTimeDataProcessorV2(DataProcessorBase):
             self.feature_groups.append(RegimeFeatures())
         if getattr(self.hp.data, "enable_multi_scale_returns", True):
             self.feature_groups.append(MultiScaleReturns())
+        if getattr(self.hp.data, "enable_kronos_features", False):
+            self.feature_groups.append(KronosFeatures())
 
         self.feature_columns: list[str] = []
         # V2 fix: dynamic warmup, not hard-coded 20
@@ -85,6 +88,7 @@ class RealTimeDataProcessorV2(DataProcessorBase):
         for group in self.feature_groups:
             names.extend(group.get_feature_definitions(self.hp))
         names.extend(self.get_feature_definitions(self.hp))
+        # KronosFeatures counted even when npy absent (column present, filled NaN→0)
         if getattr(self.hp.data, "enable_data_volume", False):
             names.extend(VolumeFeatures().get_feature_definitions(self.hp))
             if getattr(self.hp.data, "enable_microstructure_features", True):
@@ -161,8 +165,8 @@ class RealTimeDataProcessorV2(DataProcessorBase):
                 ordered.extend(instance.get_feature_definitions(self.hp))
         ordered.extend(self.get_feature_definitions(self.hp))  # interactions
 
-        # V2-new groups (regime, multi-scale)
-        for group_class in [RegimeFeatures, MultiScaleReturns]:
+        # V2-new groups (regime, multi-scale, kronos)
+        for group_class in [RegimeFeatures, MultiScaleReturns, KronosFeatures]:
             instance = next(
                 (g for g in self.feature_groups if isinstance(g, group_class)), None
             )

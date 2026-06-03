@@ -192,6 +192,12 @@ class DataConfig:
     wavelet_norm_window: int = field(
         default=100,
         metadata={"說明": "V4 小波 signed detail 正規化用的 rolling-std 視窗（bar）。"})
+    enable_kronos_features: bool = field(
+        default=False,
+        metadata={"說明": "V2+ processor 是否啟用 Kronos forecast-as-feature（需先用 process2npy_kronos.py 產生 kronos_npy_path 指定的 npy）。"})
+    kronos_npy_path: str = field(
+        default="Datas/BTCUSDT_kronos_1h240.npy",
+        metadata={"說明": "Kronos 預測特徵的 npy 路徑（由 tools/process2npy_kronos.py 產生）。"})
     kline_freq: Literal["1MIN", "5MIN", "15MIN", "1HOUR", "4HOUR", "6HOUR", "12HOUR", "1DAY", "1WEEK"] = field(
         default="1DAY",
         metadata={"說明": "K 線數據的頻率。加密貨幣支援所有選項；台股僅支援 '1DAY'（日K）與 '1MIN'（分K）。"
