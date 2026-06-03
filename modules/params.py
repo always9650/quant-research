@@ -123,6 +123,25 @@ class DataConfig:
         ],
         metadata={"說明": "V3_MTF broadcast 規格清單：每項 [source_TF, feature_name]。"
                   "預設 9 項為 Phase 2'(b) MVP 驗證結果。"})
+    # ── Pre-filter（特徵前置去噪層，所有 processor 版本生效；flag-gated 預設關）──
+    enable_prefilter: bool = field(
+        default=False,
+        metadata={"說明": "是否在特徵計算前對價格序列做因果去噪（prefilter_oracle_mi_tf / RL 共用）。"
+                  "預設 False：關閉時 processor 輸出與原本逐點相同（無回歸風險）。"
+                  "成交價與 forward-return target 永遠用 raw，僅特徵輸入被去噪。"})
+    prefilter_method: str = field(
+        default="ema",
+        metadata={"說明": "因果濾波器：none/sma/ema/zlema/kama/butter/supersmoother/median/kalman/hp/wavelet/fft。"
+                  "詳見 modules/processors/core/prefilter.py FILTER_METHODS。"})
+    prefilter_window: int = field(
+        default=20,
+        metadata={"說明": "prefilter 主整數參數：window/span/period/wavelet level/FFT window。"})
+    prefilter_param: float = field(
+        default=0.0,
+        metadata={"說明": "prefilter 次要浮點參數（method-specific）：butter→cutoff；kalman→Q/R；hp→lambda；fft→keep_frac。"})
+    prefilter_cols: str = field(
+        default="close",
+        metadata={"說明": "prefilter 作用欄位：'close'（僅 Close，預設）或 'ohlc'（O/H/L/C 各自濾波後重置 High=max/Low=min）。"})
     # ── V4 signed + frequency-domain feature families（僅 processor_version='v4' 生效）──
     enable_signed_structure: bool = field(
         default=True,

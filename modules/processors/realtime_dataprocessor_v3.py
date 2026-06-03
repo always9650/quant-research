@@ -117,6 +117,9 @@ class RealTimeDataProcessorV3(DataProcessorBase):
                     df_processed[col], errors="coerce"
                 ).astype(float)
 
+        # Optional causal price denoising before any feature computation (flag-gated).
+        df_processed = self._maybe_prefilter(df_processed)
+
         enable_vol = getattr(self.hp.data, "enable_data_volume", False)
         feature_groups = list(self.feature_groups)
         if "Volume" in df_processed.columns and enable_vol:
