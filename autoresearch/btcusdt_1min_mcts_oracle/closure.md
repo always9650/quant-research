@@ -30,16 +30,23 @@ reward/EV/feature/TF 工程**全部證偽為表象**：
 
 | Tier | 方向 | 硬 gate / 備註 |
 |---|---|---|
-| **1（建議主投）** | 新資料模態：order book L2 imbalance / on-chain（netflow, whale）/ cross-asset（BTC.D, DXY）| **先離線算 oracle-MI（重用 Phase1/G0/oracle_mi_tf 機制），過 ~0.1 才進 RL**。避開 funding（L-MO10 冗餘）與 OHLC/頻域變體（任何 TF 窮盡，L-MO04/12）|
+| **1（建議主投）** | 新資料模態。**免費 Binance 路徑已窮盡（L-MO19，見下補充）**——basis + taker order-flow 皆未過 gate；OI/真L2 免費不可得。剩餘 = **付費歷史檔**（L2: Tardis/Kaiko/CoinAPI；OI/on-chain: Glassnode/CryptoQuant/Coinglass）；或 cross-asset（BTC.D, DXY，未測）| 取得後重用 `{basis,taker_flow}_oracle_gate.py` 換 parquet 即測，過 ~0.1 才進 RL |
 | **2** | 換賽局：Spot（無清算）隔離 root cause A vs B（= OQ-34 決定性實驗）；或 pivot `tw_stock`（系統原生場景）| 便宜 config 變更 |
 | **3（需鬆動紅線）** | 解除 leverage 紅線（leverage ∈ {1,2,5}，唯一能移除清算尾部者）或 `position_ratio` 0.85→0.2 sizing probe | leverage 解除需用戶定奪；sizing MI 極低預期幫助有限 |
 
 ## Open Threads
 
-- OQ-26：Binance Vision OI 5min hist 的 oracle-MI 是否獨立於 V3+MTF？（Tier 1 首選驗證）
+- ~~OQ-26：Binance Vision OI 5min hist oracle-MI~~ **【RESOLVED 2026-06-03，L-MO19】OI 歷史免費不可得**（REST 30 天 retention + `data.binance.vision` 沙箱封鎖 + API key 不解鎖端點層級限制）。需付費檔（Glassnode/CryptoQuant/Coinglass）。
 - OQ-31：多標的（BTC+ETH+…）1D/12H 合併能否在高 MI 下補足樣本量？（origin L-MO13 建議）
 - OQ-34：spot（無清算）下弱 edge 是否獲利？= root cause A vs B 的決定性實驗（Tier 2）
 - 全局決策（origin L-MO14 §5）：解除 leverage 紅線 / 換低波動標的 / 接受負結果結案——三者皆涉及鬆動既有紅線或換標的，待用戶定奪。
+
+## 結案後補充（2026-06-03，使用者提問驅動 follow-up，皆 Layer-1，未進 RL）
+
+1. **頻域視窗/尺度三路全 NoGo（L-MO17）**：rFFT W 256→2048、wavelet J 4→8、多尺度週期 daily/weekly + cycle-drift 皆 marginal/無向/MI≈0，皆 < 1MIN ceiling 0.0577，敗給 signed ATRNormReturn(0.038)。「拉長視窗間接代替 kline_freq」假設否證——換 W 不換 target，拿不到 resample 紅利。
+2. **版本 × resample TF 矩陣（L-MO18）**：1MIN 四版本 v2=v3=v3_mtf=v4 全 0.0577——**broadcast/v4 不抬升部署 TF 方向 ceiling**；max|IC| 由 TF 軸決定非版本軸。
+3. **Tier-1 外部模態 gate（L-MO19）**：basis（oracle-MI 0.0004）、taker order-flow（0.0020，「L2 imbalance」免費最佳替代）皆未過 gate。**免費 Binance 模態窮盡** → Tier-1 改 roadmap（見上）。
+   報告：`feature_diag/btcusdt_1min/window_and_version_tf_ic_mi.md`、`reports/tier1_external_modality_gate.md`。
 
 ## 可重用資產
 
@@ -51,3 +58,4 @@ V4 processor（`realtime_dataprocessor_v4.py` + signed/Ehlers/Spectral/Wavelet �
 ## 新增 Lesson（baseline.md diff）
 
 §C-5：origin L-MO12（V4 頻域特徵 1MIN NoGo）、L-MO13（完整 cross-TF oracle-MI 曲線）、L-MO14（Path B 6H/12H/1D B1 NoGo）；local 順延 L-MO15（4H dichotomy）、L-MO16（子專案結案 capstone）。§D #10 狀態 → CLOSED（Phase 2 + Path B 皆 NoGo）。
+結案後 follow-up（2026-06-03）：L-MO17（頻域視窗/尺度 NoGo）、L-MO18（版本×TF 矩陣：訊號住 TF 軸）、L-MO19（Tier-1 免費模態 basis+order-flow NoGo，免費路徑窮盡）。
