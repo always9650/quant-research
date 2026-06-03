@@ -22,12 +22,70 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "Datas" / "external"
 
 BASE_FUTURES = "https://fapi.binance.com"
+BASE_SPOT = "https://api.binance.com"
 SYMBOL = "BTCUSDT"
 END_DATE = pd.Timestamp("2025-05-02", tz="UTC")
+
+
+def fetch_spot_klines_taker(start, end, interval="1m") -> "pd.DataFrame":
+    """SPOT klines → taker buy/sell imbalance (order-flow proxy, full history).
+
+    klines field 9 = taker-buy base volume; field 5 = total base volume.
+    imbalance = (2·taker_buy − vol)/vol ∈ [-1,1] = signed aggressor flow.
+    Causal: each bar's taker split is known at bar close. SPOT covers 2017→.
+    """
+    out = []
+    cursor = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    while cursor < end_ms:
+        rows = _get_base(BASE_SPOT, "/api/v3/klines", {
+            "symbol": SYMBOL, "interval": interval,
+            "startTime": cursor, "endTime": end_ms, "limit": 1000,
+        })
+        if not rows:
+            break
+        out.extend(rows)
+        cursor = int(rows[-1][6]) + 1
+        if len(out) % 200000 < 1000:
+            print(f"  spot klines: {len(out):>8d} rows, cursor={pd.Timestamp(cursor, unit='ms', tz='UTC')}")
+        time.sleep(THROTTLE_SEC)
+        if len(rows) < 1000:
+            break
+    if not out:
+        return pd.DataFrame()
+    df = pd.DataFrame(out, columns=[
+        "openTime", "o", "h", "l", "c", "v", "closeTime",
+        "qv", "n", "tbb", "tbq", "ig"])
+    df["ts"] = pd.to_datetime(df["openTime"], unit="ms", utc=True)
+    vol = pd.to_numeric(df["v"], errors="coerce")
+    tbb = pd.to_numeric(df["tbb"], errors="coerce")
+    df["volume"] = vol
+    df["taker_buy_base"] = tbb
+    df["taker_imbalance"] = ((2 * tbb - vol) / (vol + 1e-12)).clip(-1, 1)
+    df["n_trades"] = pd.to_numeric(df["n"], errors="coerce")
+    return df[["ts", "volume", "taker_buy_base", "taker_imbalance", "n_trades"]].drop_duplicates("ts")
 
 _session = requests.Session()
 _session.headers.update({"User-Agent": "RLHF-Quant-research/1.0"})
 THROTTLE_SEC = 1.0 / 30  # 30 req/sec
+
+
+def _get_base(base: str, path: str, params: dict) -> list:
+    url = base + path
+    for attempt in range(5):
+        try:
+            r = _session.get(url, params=params, timeout=20)
+            if r.status_code == 429:
+                wait = int(r.headers.get("Retry-After", 5))
+                print(f"  rate-limited, sleep {wait}s")
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            return r.json()
+        except requests.RequestException as e:
+            print(f"  attempt {attempt + 1} failed: {e}")
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"failed {url} after retries")
 
 
 def _get(path: str, params: dict) -> list:
@@ -134,6 +192,44 @@ def fetch_long_short(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     df["long_account_pct"] = pd.to_numeric(df["longAccount"], errors="coerce")
     df["short_account_pct"] = pd.to_numeric(df["shortAccount"], errors="coerce")
     return df[["ts", "long_short_ratio", "long_account_pct", "short_account_pct"]].drop_duplicates("ts")
+
+
+def fetch_premium_index(start: pd.Timestamp, end: pd.Timestamp,
+                        interval: str = "1m") -> pd.DataFrame:
+    """Perp premium index klines = (mark - index)/index ≈ basis signal.
+
+    Unlike /futures/data/* (30-day retention), klines endpoints paginate the
+    FULL history by startTime. BTCUSDT premium index available from ~2019-12-23.
+    limit 1500/page. Each row: [openTime, o, h, l, c, vol, closeTime, ...].
+    We keep close (premium at bar close → causal: known at bar t) + high/low.
+    """
+    out = []
+    cursor = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    while cursor < end_ms:
+        rows = _get("/fapi/v1/premiumIndexKlines", {
+            "symbol": SYMBOL, "interval": interval,
+            "startTime": cursor, "endTime": end_ms, "limit": 1500,
+        })
+        if not rows:
+            break
+        out.extend(rows)
+        cursor = int(rows[-1][6]) + 1  # closeTime + 1
+        if len(out) % 150000 < 1500:
+            print(f"  premium: {len(out):>8d} rows, cursor={pd.Timestamp(cursor, unit='ms', tz='UTC')}")
+        time.sleep(THROTTLE_SEC)
+        if len(rows) < 1500:
+            break
+    if not out:
+        return pd.DataFrame()
+    df = pd.DataFrame(out, columns=[
+        "openTime", "o", "h", "l", "c", "v", "closeTime",
+        "qv", "n", "tb", "tq", "ig"])
+    df["ts"] = pd.to_datetime(df["openTime"], unit="ms", utc=True)
+    df["premium_close"] = pd.to_numeric(df["c"], errors="coerce")
+    df["premium_high"] = pd.to_numeric(df["h"], errors="coerce")
+    df["premium_low"] = pd.to_numeric(df["l"], errors="coerce")
+    return df[["ts", "premium_close", "premium_high", "premium_low"]].drop_duplicates("ts")
 
 
 def main():
