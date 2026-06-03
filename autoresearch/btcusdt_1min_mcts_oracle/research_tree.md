@@ -50,4 +50,8 @@ root（BTC 1MIN perp 8 campaigns NoGo → 建離線 DP oracle 求 V*，量化 ob
    │
    └─✗ B1 RL campaign — 6H/12H/1D 線（origin，sortino × 3-seed × 500K）| 全 TF/seed/eval 點 deterministic Trades=0（always-hold）；best-model 選 0-trade hold（L-V01）；訓練期 ep reward 中位 ≈ -14（會交易但負 EV，max 隨 TF 遞減 1297→627→292）| NoGo：**證偽「高 TF 繞過清算尾部」——清算尾部 leverage 驅動非 TF 驅動**（50×→exposure 42.5×→單 bar ~2.35% 逆行即清算；BTC 各 TF 單 bar 振幅常 >2%）；MI 0.039→0.059 為特徵層真實但量級遠不足 | [report](reports/b1_higher_tf_campaign.md) · L-MO14
          結論：全 TF sweep（4H/6H/12H/1D）皆複製 1MIN always-hold↔trade-lose dichotomy；-0.5 CAGR ceiling（L-D10 50× 清算 trap）TF 不變；三軸（TF / reward L-NC09 / feature L-MO01/04/12）窮盡，唯一未動槓桿 = leverage（紅線）→ 全局 kill，子專案結案（見 closure.md；待用戶定奪：解除 leverage / 換標的 / 接受負結果）
+
+── 結案後 頻域/特徵 後續探查（使用者提問驅動，Layer-1，不進訓練）──
+├─✗ 頻域視窗/尺度掃描（1MIN）| 驗證「拉長視窗間接代替 kline_freq」假設 | rFFT W 256→2048 Spectral_Entropy 0.0050→0.0121（最強 0.0207）；wavelet J 4→8 最淺 D1 最強 0.0269；多尺度 daily/weekly window+cycle_drift 最強 0.0162（strong=0/no_power=76）| NoGo：三路全 marginal/無向/MI≈0，皆 < 1MIN ceiling 0.0577，敗給 signed ATRNormReturn(0.038)；根因=缺方向非缺頻率解析度 | [report](../feature_diag/btcusdt_1min/window_and_version_tf_ic_mi.md) · L-MO17
+└─✗ 版本 × resample TF 矩陣 | 首補「固定 TF 比 v2/v3/v3_mtf/v4」缺口（過去僅單版本掃 TF）| 1MIN 四版本全 0.0577（v3_mtf broadcast 不抬升部署 TF ceiling、v4 n_strong 27→21）；max|IC| 由 TF 軸決定非版本軸；版本增量只在高 TF MI/n_strong（1day v4 WickAsym 0.318*）| NoGo：訊號住 TF 軸不住版本軸，與 L-MO16 收斂 | [tsv](../feature_diag/btcusdt_1min/version_x_tf_ic_mi.tsv) · L-MO18
 ```
