@@ -140,6 +140,16 @@ def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
     hp.data.prefilter_cols = cols
 
     proc = _build_processor(hp)
+    if os.environ.get("PREFILTER_FAST_STATS", "1") == "1":
+        # Swap the slow rolling-apply StatisticalFeatures for the vectorized exact
+        # equivalent (~50x; ~98% of build cost). type-exact so V3's HLC3 stat
+        # subclass is untouched. Autocorr/Hurst exact; Skew/Kurt ~99% (fp boundary).
+        from modules.processors.core.statistical_features import StatisticalFeatures
+        from tools.mcts_oracle.fast_stat_features import FastStatisticalFeatures
+        proc.feature_groups = [
+            FastStatisticalFeatures() if type(g) is StatisticalFeatures else g
+            for g in proc.feature_groups
+        ]
     in_df = df_tf.reset_index().rename(columns={"ts": "Date"})
     out = proc.process(in_df)
     out["Date"] = pd.to_datetime(out["Date"])

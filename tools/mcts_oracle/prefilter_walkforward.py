@@ -60,7 +60,10 @@ MAX_H = max(HORIZONS)
 PHYS_HORIZONS_MIN = [120, 480, 1440, 4320, 10080, 43200]
 TF_BAR_MIN = {"1min": 1, "15min": 15, "1h": 60, "6h": 360, "1D": 1440}
 TF_K = {"1min": 6, "15min": 8, "1h": 6, "6h": 5, "1D": 3}
-TF_SLAB = {"1min": 200_000}        # others: full series
+# Fast vectorized StatisticalFeatures (~50x) makes full-4M 1MIN affordable, so no
+# slab is needed — K-folds now span 2017-2024 (cross-regime), removing the
+# single-regime caveat of the earlier 200k slab.
+TF_SLAB = {}                        # all TFs: full series
 SLAB_START = "2020-03-01"
 FAMILIES = ["sma", "ema", "zlema", "kama", "supersmoother", "median",
             "butter", "kalman", "hp", "wavelet", "fft"]
