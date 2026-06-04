@@ -116,7 +116,11 @@ def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
                              method: str, window: int, param: float,
                              cols: str, proc_version: str = "v2") -> pd.DataFrame:
     key = _tf_key(tf)
-    p = PARAMS_1MIN if key == "1min" else TF_PARAMS[key]
+    # PARAMS_1MIN for 1min; TF_PARAMS for known high TFs; default for any other
+    # (e.g. 15min) — only window_sizes matters for V2/V3; V4-only signed/spectral/
+    # wavelet keys are harmless defaults.
+    _DEFAULT_P = dict(window_sizes=[20, 50, 100], signed=[5, 20, 60], spectral=[64], wlev=4)
+    p = PARAMS_1MIN if key == "1min" else TF_PARAMS.get(key, _DEFAULT_P)
     hp = Hyperparameters()
     hp.data.processor_version = proc_version
     hp.data.enable_mtf_broadcast = False

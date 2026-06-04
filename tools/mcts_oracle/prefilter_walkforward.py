@@ -51,6 +51,7 @@ from tools.mcts_oracle.prefilter_oracle_mi_tf import (
 from modules.processors.core.prefilter import self_test_leakage
 
 RESULTS_TSV = CAMPAIGN / "prefilter_walkforward_results.tsv"
+PERCOL_TSV = CAMPAIGN / "prefilter_walkforward_percol.tsv"
 GO = 0.05
 HORIZONS = [1, 5, 30]
 MAX_H = max(HORIZONS)
@@ -125,23 +126,33 @@ def fold_ic(feats: pd.DataFrame, raw_close: pd.Series, lo: int, hi: int,
     return sub.corrwith(fwd, method="spearman").abs()
 
 
-def aggregate(per_fold: list) -> tuple:
-    """per_fold: list of pd.Series (feature→value). Return (best_feat, mean, std)
-    where best = the feature with the highest cross-fold MEAN (must be present in
-    >=2 folds)."""
+def agg_per_feature(per_fold: list) -> pd.DataFrame:
+    """per_fold: list of pd.Series (feature→value). Return DataFrame indexed by
+    feature with [mean, std, n_folds] across folds (features present in >=2 folds)."""
     if not per_fold:
-        return "-", float("nan"), float("nan")
+        return pd.DataFrame(columns=["mean", "std", "n_folds"])
     df = pd.concat(per_fold, axis=1)
     n_present = df.notna().sum(axis=1)
     df = df[n_present >= max(2, len(per_fold) // 2)]
     if df.empty:
+        return pd.DataFrame(columns=["mean", "std", "n_folds"])
+    return pd.DataFrame({
+        "mean": df.mean(axis=1, skipna=True),
+        "std": df.std(axis=1, skipna=True),
+        "n_folds": df.notna().sum(axis=1),
+    })
+
+
+def aggregate(per_fold: list) -> tuple:
+    """Return (best_feat, mean, std) — the feature with the highest cross-fold MEAN."""
+    pf = agg_per_feature(per_fold)
+    if pf.empty:
         return "-", float("nan"), float("nan")
-    means = df.mean(axis=1, skipna=True)
-    best = means.idxmax()
-    return best, float(means[best]), float(df.loc[best].std(skipna=True))
+    best = pf["mean"].idxmax()
+    return best, float(pf.loc[best, "mean"]), float(pf.loc[best, "std"])
 
 
-def run_tf(tf: str, all_rows: list):
+def run_tf(tf: str, all_rows: list, percol_rows: list, proc_version: str = "v2"):
     print(f"\n========== TF = {tf} ==========", flush=True)
     df_tf = load_resampled(tf)
     slab = TF_SLAB.get(tf, 0)
@@ -167,10 +178,24 @@ def run_tf(tf: str, all_rows: list):
 
     # baseline (none): build once, K-fold MI/IC
     def eval_cell(method, window, param, label):
-        feats = build_features_prefilter(df_tf, tf, method, window, param, "close", "v2")
+        feats = build_features_prefilter(df_tf, tf, method, window, param, "close", proc_version)
         folds = kfold_masks(feats.index, k)
         mis = [fold_mi(feats, raw_close, lo, hi) for lo, hi in folds]
         ics = [fold_ic(feats, raw_close, lo, hi) for lo, hi in folds]
+        # per-feature aggregation across folds (the per-COLUMN deliverable)
+        mi_pf = agg_per_feature(mis)
+        ic_pf = agg_per_feature(ics)
+        for feat in set(mi_pf.index) | set(ic_pf.index):
+            percol_rows.append({
+                "tf": tf, "proc_version": proc_version, "method": method, "label": label,
+                "feature": feat,
+                "mi_mean": float(mi_pf.loc[feat, "mean"]) if feat in mi_pf.index else float("nan"),
+                "mi_std": float(mi_pf.loc[feat, "std"]) if feat in mi_pf.index else float("nan"),
+                "ic_mean": float(ic_pf.loc[feat, "mean"]) if feat in ic_pf.index else float("nan"),
+                "ic_std": float(ic_pf.loc[feat, "std"]) if feat in ic_pf.index else float("nan"),
+                "n_folds": int(mi_pf.loc[feat, "n_folds"]) if feat in mi_pf.index else 0,
+            })
+        # cell-level summary (max over features)
         mf, mi_mean, mi_std = aggregate(mis)
         cf, ic_mean, ic_std = aggregate(ics)
         verdict = ("GO" if (mi_mean >= GO and not np.isnan(mi_std)
@@ -179,11 +204,13 @@ def run_tf(tf: str, all_rows: list):
         print(f"  [{tf:>5}] {label:<22} MI={mi_mean:.4f}±{mi_std:.4f} ({mf:<20}) "
               f"maxIC={ic_mean:.4f}±{ic_std:.4f}  {verdict}", flush=True)
         all_rows.append({
-            "tf": tf, "method": method, "label": label, "n_bars": n, "k_folds": len(folds),
+            "tf": tf, "proc_version": proc_version, "method": method, "label": label,
+            "n_bars": n, "k_folds": len(folds),
             "mi_mean": mi_mean, "mi_std": mi_std, "mi_feat": mf,
             "ic_mean": ic_mean, "ic_std": ic_std, "verdict": verdict,
         })
         _flush(all_rows)
+        _flush_percol(percol_rows)
 
     eval_cell("none", 0, 0.0, "none")
     for method in FAMILIES:
@@ -200,6 +227,11 @@ def run_tf(tf: str, all_rows: list):
 def _flush(rows):
     if rows:
         pd.DataFrame(rows).to_csv(RESULTS_TSV, sep="\t", index=False, float_format="%.5f")
+
+
+def _flush_percol(rows):
+    if rows:
+        pd.DataFrame(rows).to_csv(PERCOL_TSV, sep="\t", index=False, float_format="%.5f")
 
 
 def _summary(rows):
@@ -222,16 +254,20 @@ def _summary(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tfs", nargs="+", default=["1min", "15min", "1h", "6h", "1D"])
+    ap.add_argument("--proc-version", default="v2", choices=["v2", "v3", "v4"],
+                    help="feature processor producing the columns under study")
     args = ap.parse_args()
-    print("=== leakage self-test ===", flush=True)
+    print(f"=== leakage self-test (proc={args.proc_version}) ===", flush=True)
     if not self_test_leakage(verbose=False):
         raise SystemExit("ABORT: non-causal filter")
     print("  ALL CAUSAL ✓", flush=True)
-    rows = []
+    rows, percol_rows = [], []
     for tf in args.tfs:
-        run_tf(tf, rows)
+        run_tf(tf, rows, percol_rows, args.proc_version)
     _flush(rows)
+    _flush_percol(percol_rows)
     _summary(rows)
+    print(f"Per-column IC/MI (with vs without filter): {PERCOL_TSV}")
 
 
 if __name__ == "__main__":
