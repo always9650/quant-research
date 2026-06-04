@@ -1,0 +1,63 @@
+# BTC spot（現貨）配置 — OQ-34 決定性實驗
+# ─────────────────────────────────────────────────────────────────────────────
+# 目的：拆分 mcts_oracle 結案的兩個並存 root cause：
+#   A = observation 缺訊號（oracle features-MI << 0.3，跨所有 TF）
+#   B = leverage-50 清算尾部 × 弱 edge = 負 EV
+# 方法：把「perp 屬性」整組移除（leverage 50→1 + 關清算 + 關 funding + 關結算），
+#       其餘全部 = fix_data Trial 002 standing baseline（v2 data / sortino / 同 PPO）。
+#       這是「單一概念軸」變更（contract-type: perp → spot），用最有利條件測弱 edge。
+# 對照組：standing baseline fix_data Trial 002（perp 50×，$1990 終態 CAGR≤0）。
+# 資料：沿用 BTCUSDT_1min_v2.npy（價格相同，僅執行語義不同 → 無需新 cache，便宜）。
+# 判讀：見 autoresearch/btcusdt_1min_spot_oq34/gate.md。
+#
+# 相關 memory：project_exposure_cost_axes_exhausted（降曝險三軸窮盡，spot 是唯一未跑端點）、
+#             project_mcts_oracle_phase2_closure（OQ-34 = A-vs-B 決定性實驗）、
+#             feedback_leverage_off_limits（leverage 紅線；spot leverage=1 不違反——是移除而非調參探索）。
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_spot_oq34
+  enable_earlystop: false            # 對齊 baseline：跑滿 3M 觀察完整軌跡（memory: short_training_pitfall）
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio  # 與 feedback.feedback_type 配對（memory: sortino_metric_pairing）
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  processor_version: v2              # = fix_data champion data（與對照組同資料層）
+  enable_data_volume: false
+  enable_microstructure_features: false
+  enable_regime_features: true
+  enable_multi_scale_returns: true
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+
+trade:
+  # ── spot 語義（單一概念軸：perp → spot）────────────────────────────────────
+  leverage: 1.0                      # 50→1：exposure = position_ratio 0.85 × 1 = 0.85×（無保證金）
+  margin_ratio: 0.0                  # 關閉爆倉引擎（現貨模擬；leverage=1 時 P_liq=0 本就不觸發，雙保險）
+  enable_funding_rate: false         # 現貨無 funding
+  settlement_times: []               # 無結算視窗 → 不觸發 Rule A/C 強制平倉（純現貨 buy/hold/sell）
+  allow_day_trading: false           # settlement 空時無效，明確標註保持乾淨
+  # ── 以下全部 = fix_data Trial 002 baseline（不變）──────────────────────────
+  position_ratio: 0.85               # 不動（保持單變數；曝險端點由 leverage=1 決定）
+  trading_cost: 0.0005               # 不動（cost 已證為症狀放大器非 root cause，L-NC01）
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+  total_timesteps: 3000000           # 對齊 baseline 3M（短訓不可作 verdict，memory: short_training_pitfall）
+
+feedback:
+  expert_reward_hold_upperbound: 57600
+  feedback_type: risk_adjusted_sortino   # = fix_data Trial 002 勝出 feedback
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0
+  risk_lock_in_bonus: 0.2
+  bankruptcy_penalty: -1.0
+  drawdown_penalty_weight: 0.0
