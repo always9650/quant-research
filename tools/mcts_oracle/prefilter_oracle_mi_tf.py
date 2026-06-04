@@ -100,18 +100,31 @@ PARAMS_1MIN = dict(window_sizes=[20, 50, 100], signed=[5, 30, 240, 1440],
                    spectral=[256], wlev=4)
 
 
+def _build_processor(hp):
+    v = hp.data.processor_version
+    if v == "v4":
+        from modules.processors.realtime_dataprocessor_v4 import RealTimeDataProcessorV4
+        return RealTimeDataProcessorV4(hp=hp)
+    if v == "v3":
+        from modules.processors.realtime_dataprocessor_v3 import RealTimeDataProcessorV3
+        return RealTimeDataProcessorV3(hp=hp)
+    from modules.processors.realtime_dataprocessor_v2 import RealTimeDataProcessorV2
+    return RealTimeDataProcessorV2(hp=hp)
+
+
 def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
                              method: str, window: int, param: float,
-                             cols: str) -> pd.DataFrame:
+                             cols: str, proc_version: str = "v2") -> pd.DataFrame:
     key = _tf_key(tf)
     p = PARAMS_1MIN if key == "1min" else TF_PARAMS[key]
     hp = Hyperparameters()
-    hp.data.processor_version = "v4"
+    hp.data.processor_version = proc_version
     hp.data.enable_mtf_broadcast = False
     hp.data.enable_data_volume = False
     hp.data.enable_data_augmentation = False
     hp.data.enable_hour_minute_features = False
     hp.data.window_sizes = p["window_sizes"]
+    # V4-only lookbacks (harmless for v2/v3)
     hp.data.signed_structure_periods = p["signed"]
     hp.data.spectral_windows = p["spectral"]
     hp.data.wavelet_levels = p["wlev"]
@@ -122,16 +135,35 @@ def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
     hp.data.prefilter_param = float(param)
     hp.data.prefilter_cols = cols
 
-    proc = RealTimeDataProcessorV4(hp=hp)
+    proc = _build_processor(hp)
     in_df = df_tf.reset_index().rename(columns={"ts": "Date"})
     out = proc.process(in_df)
     out["Date"] = pd.to_datetime(out["Date"])
     return out.set_index("Date")
 
 
-def oracle_best_target_raw(df_tf: pd.DataFrame, lookahead_D: int) -> pd.DataFrame:
+def slab_split_dates(index: pd.DatetimeIndex, rate_split: bool):
+    """Return (train_end, test_start) timestamps. rate_split=True → 70/15/15 by
+    position on a contiguous slab; else the global date boundaries (matching the
+    established cross-TF baselines). Date-based boundaries align automatically
+    across df_tf (full) and features (warmup-dropped subset)."""
+    if not rate_split:
+        return TRAIN_END, TEST_START
+    n = len(index)
+    return index[int(n * 0.70)], index[int(n * 0.85)]
+
+
+def date_masks(index: pd.DatetimeIndex, train_end, test_start) -> dict:
+    return {
+        "train": index <= train_end,
+        "valid": (index > train_end) & (index < test_start),
+        "test": index >= test_start,
+    }
+
+
+def oracle_best_target_raw(df_tf: pd.DataFrame, lookahead_D: int,
+                           masks: dict) -> pd.DataFrame:
     """DP per split on RAW close. Returns ts + split + best_target_flat."""
-    masks = split_mask(df_tf.index)
     frames = []
     for name, mask in masks.items():
         sub = df_tf.loc[mask]
@@ -170,39 +202,47 @@ def mi_per_feature(features: pd.DataFrame, oracle_valid: pd.DataFrame) -> pd.Dat
     return pd.DataFrame(rows).sort_values("mi", ascending=False) if rows else pd.DataFrame()
 
 
-def ic_per_feature_raw_target(features: pd.DataFrame, raw_close: pd.Series) -> pd.DataFrame:
-    """Forward-return Spearman IC on test split. Target = RAW close fwd return."""
-    masks = split_mask(features.index)
-    test = features.loc[masks["test"]]
+def ic_per_feature_raw_target(features: pd.DataFrame, raw_close: pd.Series,
+                              test_start,
+                              max_rows: int = 400_000) -> pd.DataFrame:
+    """Forward-return Spearman IC on test split. Target = RAW close fwd return.
+
+    Vectorized: `DataFrame.corrwith(method='spearman')` ranks once per horizon
+    and computes all feature ICs in one pairwise-complete call (replaces N×H
+    separate spearmanr calls — the 1MIN bottleneck). For very long test splits
+    the rows are uniformly subsampled to `max_rows` (rank-correlation is
+    distribution-stable under uniform subsampling; keeps 1MIN tractable).
+    """
+    test = features.loc[features.index >= test_start]
+    feat_cols = [c for c in test.columns if c not in NON_FEAT]
+    if len(test) > max_rows:
+        sel = np.linspace(0, len(test) - 1, max_rows).astype(int)
+        test = test.iloc[sel]
     rc = raw_close.reindex(test.index)
+    X = test[feat_cols]
     rows = []
     for h in HORIZONS:
         fwd = np.log(rc.shift(-h) / rc).replace([np.inf, -np.inf], np.nan)
-        for col in test.columns:
-            if col in NON_FEAT:
-                continue
-            s = pd.concat([test[col], fwd], axis=1).dropna()
-            if len(s) < 50:
-                continue
-            ic = spearmanr(s.iloc[:, 0], s.iloc[:, 1]).correlation
+        ics = X.corrwith(fwd, method="spearman")  # one vectorized call, all features
+        for col in feat_cols:
+            ic = ics.get(col, np.nan)
             rows.append({"feature": col, "horizon": h,
                          "ic_test": float(ic) if ic == ic else 0.0})
     return pd.DataFrame(rows)
 
 
 def run_cell(tf: str, method: str, window: int, param: float,
-             cols: str = "close") -> dict:
-    df_tf = load_resampled(tf)
-    raw_close = df_tf["Close"].copy()                      # RED LINE: raw target
-    feats = build_features_prefilter(df_tf, tf, method, window, param, cols)
-    oracle = oracle_best_target_raw(df_tf, D_MI)           # RED LINE: raw oracle
-    ov = oracle[oracle["split"] == "valid"].reset_index(drop=True)
+             df_tf: pd.DataFrame, raw_close: pd.Series, ov: pd.DataFrame,
+             test_start, proc_version: str = "v2", cols: str = "close") -> dict:
+    """One filter cell. df_tf / raw_close / ov are hoisted per-TF (identical
+    across all filters on a TF since the oracle target uses raw close)."""
+    feats = build_features_prefilter(df_tf, tf, method, window, param, cols, proc_version)
 
     mi = mi_per_feature(feats, ov) if len(ov) > 100 else pd.DataFrame()
     best_mi = float(mi["mi"].max(skipna=True)) if not mi.empty else float("nan")
     best_mi_feat = mi.iloc[0]["feature"] if not mi.empty else "-"
 
-    ic = ic_per_feature_raw_target(feats, raw_close)
+    ic = ic_per_feature_raw_target(feats, raw_close, test_start)
     h30 = ic[ic["horizon"] == 30].copy()
     h30["abs"] = h30["ic_test"].abs()
     h30 = h30.sort_values("abs", ascending=False)
@@ -211,10 +251,11 @@ def run_cell(tf: str, method: str, window: int, param: float,
 
     label = f"{method}" + (f"_w{window}" if window else "") + (f"_p{param:g}" if param else "")
     print(f"  [{tf:>5}] {label:<22} max|IC|h30={max_ic:.4f} ({max_ic_feat:<20}) "
-          f"best_MI={best_mi:.4f} ({best_mi_feat})  n_valid={len(ov)}")
+          f"best_MI={best_mi:.4f} ({best_mi_feat})  n_valid={len(ov)}", flush=True)
 
     return {
         "tf": tf, "method": method, "window": window, "param": param, "cols": cols,
+        "proc_version": proc_version,
         "n_bars": len(df_tf), "n_valid": len(ov),
         "max_ic_h30": max_ic, "max_ic_feature": max_ic_feat,
         "best_mi": best_mi, "best_mi_feature": best_mi_feat,
@@ -226,6 +267,15 @@ def main():
     ap.add_argument("--tfs", nargs="+", default=["1min"], help="e.g. 1min 6h 1D")
     ap.add_argument("--stage", type=int, default=1, help="1=full menu sweep")
     ap.add_argument("--cols", default="close", choices=["close", "ohlc"])
+    ap.add_argument("--proc-version", default="v2", choices=["v2", "v3", "v4"],
+                    help="feature processor. v2=standard TA features (default, clean "
+                         "prefilter test); v4 includes freq families (double-filtering).")
+    ap.add_argument("--slab-bars", type=int, default=0,
+                    help="if a TF's series exceeds this, take a contiguous slab "
+                         "straddling --slab-start (keeps 1MIN tractable). 0=full series.")
+    ap.add_argument("--slab-start", default="2020-03-01",
+                    help="start date of the 1MIN slab (chosen to straddle TRAIN_END "
+                         "2020-09-09 and TEST_START 2022-01-01 with rate-based 70/15/15 split).")
     ap.add_argument("--filters", nargs="*", default=None,
                     help="optional subset of methods to run (else full Stage-1 menu)")
     args = ap.parse_args()
@@ -240,17 +290,44 @@ def main():
     if args.filters:
         matrix = [f for f in STAGE1_FILTERS if f[0] in set(args.filters)]
 
+    print(f"proc_version={args.proc_version}  slab_bars={args.slab_bars}  "
+          f"slab_start={args.slab_start}\n", flush=True)
+
     all_rows = []
     for tf in args.tfs:
-        print(f"\n========== TF = {tf} ==========")
+        print(f"\n========== TF = {tf} ==========", flush=True)
+        # hoist per-TF invariants: data load + DP oracle are identical across
+        # all filters on a TF (oracle uses raw close) — compute once.
+        df_tf = load_resampled(tf)
+        # Slab the series if it exceeds the cap (1MIN tractability). Take a
+        # contiguous window from slab_start so train/valid/test all non-empty.
+        rate_split = False
+        if args.slab_bars and len(df_tf) > args.slab_bars:
+            start = pd.Timestamp(args.slab_start)
+            pos = df_tf.index.searchsorted(start)
+            df_tf = df_tf.iloc[pos: pos + args.slab_bars]
+            rate_split = True
+            print(f"  [{tf}] slab: {len(df_tf):,} bars "
+                  f"{df_tf.index[0].date()}..{df_tf.index[-1].date()} (rate split 70/15/15)",
+                  flush=True)
+        train_end, test_start = slab_split_dates(df_tf.index, rate_split)
+        masks = date_masks(df_tf.index, train_end, test_start)
+        raw_close = df_tf["Close"].copy()
+        t0 = pd.Timestamp.utcnow()
+        oracle = oracle_best_target_raw(df_tf, D_MI, masks)
+        ov = oracle[oracle["split"] == "valid"].reset_index(drop=True)
+        print(f"  [{tf}] {len(df_tf):,} bars, oracle DP done "
+              f"({(pd.Timestamp.utcnow()-t0).total_seconds():.0f}s), n_valid={len(ov)}, "
+              f"split @ {pd.Timestamp(train_end).date()}/{pd.Timestamp(test_start).date()}",
+              flush=True)
         for (method, window, param) in matrix:
             try:
-                row = run_cell(tf, method, window, param, cols=args.cols)
+                row = run_cell(tf, method, window, param, df_tf, raw_close, ov,
+                               test_start, proc_version=args.proc_version, cols=args.cols)
                 all_rows.append(row)
             except Exception as e:
-                print(f"  [{tf}] {method} w{window} p{param} FAILED: {e}")
-        # incremental flush after each TF (so partial results survive interrupts)
-        _flush(all_rows)
+                print(f"  [{tf}] {method} w{window} p{param} FAILED: {e}", flush=True)
+            _flush(all_rows)  # per-cell flush → incremental visibility + crash-safe
 
     _flush(all_rows)
     _summary(all_rows)
