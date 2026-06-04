@@ -11,7 +11,10 @@
 - **A — observation 缺訊號**：oracle features-MI 完整跨 TF 曲線（L-MO13）**1MIN 0.0135 → 4h 0.024 → 6h 0.039 → 12h 0.055 → 1D 0.059**，單調上升但**絕對值全遠 << 重建門檻 0.3**（12h 才首次過 0.05 Go 門檻，但 n_valid 957 樣本不足）。監督上限佐證：phase2b joint GBM（V3+MTF 全特徵）= 52.68% vs majority 51.25% = **僅 +1.43pp**（L-MO16），連純監督方向分類器都幾乎打不贏隨機。
 - **B — leverage-50 清算尾部 × 弱 edge = 負 EV**：origin Path B B1（L-MO14）**證偽 phase3「高 TF 繞過清算尾部」假設**——清算尾部是 **leverage 驅動非 TF 驅動**（50× → exposure 42.5× → 單 bar ~2.35% 逆行即清算；BTC 6H/12H/1D 單 bar 振幅常 > 2%）。
 
-> **A vs B 尚未 disambiguate**：OQ-34 spot（無清算）實驗為決定性實驗，尚未執行。
+> **A vs B 已 disambiguate（2026-06-02，OQ-34 spot 決定性實驗）→ 根因 A 確認、根因 B 非 binding**：
+> spot leverage=1（無清算、曝險 0.85×）跑滿 3M，移除清算尾部後 CAGR 仍 −1.0、DA h30 ≈ 0.50（隨機硬幣），
+> 後期 always-hold 退化為純 BTC beta（$39940）。降曝險全曲線終點一致（42.5×→25×→spot 0.85× 皆 CAGR≤0）。
+> → 詳見 [`../btcusdt_1min_spot_oq34/reports/spot_001.md`](../btcusdt_1min_spot_oq34/reports/spot_001.md)（L-SPOT01）。
 
 reward/EV/feature/TF 工程**全部證偽為表象**：
 - reward shaping 5 軸窮盡（L-NC09）；aux head 1MIN 3M always-hold collapse（L-MO11）。
@@ -31,14 +34,14 @@ reward/EV/feature/TF 工程**全部證偽為表象**：
 | Tier | 方向 | 硬 gate / 備註 |
 |---|---|---|
 | **1（建議主投）** | 新資料模態：order book L2 imbalance / on-chain（netflow, whale）/ cross-asset（BTC.D, DXY）| **先離線算 oracle-MI（重用 Phase1/G0/oracle_mi_tf 機制），過 ~0.1 才進 RL**。避開 funding（L-MO10 冗餘）與 OHLC/頻域變體（任何 TF 窮盡，L-MO04/12）|
-| **2** | 換賽局：Spot（無清算）隔離 root cause A vs B（= OQ-34 決定性實驗）；或 pivot `tw_stock`（系統原生場景）| 便宜 config 變更 |
+| **2** | ~~Spot（無清算）隔離 A vs B~~ **✅ 已執行（OQ-34/L-SPOT01）→ 根因 A 確認，spot 不獲利**；剩餘選項 = pivot `tw_stock`（系統原生場景）| 便宜 config 變更 |
 | **3（需鬆動紅線）** | 解除 leverage 紅線（leverage ∈ {1,2,5}，唯一能移除清算尾部者）或 `position_ratio` 0.85→0.2 sizing probe | leverage 解除需用戶定奪；sizing MI 極低預期幫助有限 |
 
 ## Open Threads
 
 - OQ-26：Binance Vision OI 5min hist 的 oracle-MI 是否獨立於 V3+MTF？（Tier 1 首選驗證）
 - OQ-31：多標的（BTC+ETH+…）1D/12H 合併能否在高 MI 下補足樣本量？（origin L-MO13 建議）
-- OQ-34：spot（無清算）下弱 edge 是否獲利？= root cause A vs B 的決定性實驗（Tier 2）
+- ~~OQ-34：spot（無清算）下弱 edge 是否獲利？= root cause A vs B 的決定性實驗（Tier 2）~~ **✅ 已解（2026-06-02）：根因 A 確認、根因 B 非 binding；spot 仍 CAGR −1.0/DA 0.50。見 `btcusdt_1min_spot_oq34/`（L-SPOT01）。降曝險/sizing/leverage 軸永久封死。**
 - 全局決策（origin L-MO14 §5）：解除 leverage 紅線 / 換低波動標的 / 接受負結果結案——三者皆涉及鬆動既有紅線或換標的，待用戶定奪。
 
 ## 可重用資產

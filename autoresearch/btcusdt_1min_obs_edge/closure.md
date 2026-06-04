@@ -26,13 +26,13 @@
 |---|---|
 | **付費歷史檔（唯一未排除）** | L2/order-book: Tardis.dev / Kaiko / CoinAPI；OI/on-chain: Glassnode / CryptoQuant / Coinglass。取得後丟進現成 gate 範本（換 parquet 即測），**過 oracle-MI ~0.1 才進 RL** |
 | cross-asset（未測） | BTC.D / DXY / ETH 相關性，免費可得，可先補測 |
-| 換賽局 / 鬆紅線 | 見 mcts_oracle closure（OQ-34 spot；leverage 解除）——皆待使用者定奪 |
+| 換賽局 / 鬆紅線 | **OQ-34 spot ✅ 已執行（L-SPOT01）→ 根因 A 確認、降曝險/sizing/leverage 軸永久封死**；剩餘 = pivot `tw_stock` 或解除 leverage 紅線——待使用者定奪 |
 
 ## Open Threads
 
 - 付費 L2/OI 資料源採購決策（使用者）——免費路徑已窮盡。
 - cross-asset modality（BTC.D/DXY/ETH）免費可得但尚未過 gate（低成本，可續）。
-- OQ-34 spot 無清算實驗（cross-ref mcts_oracle closure，root cause A vs B）。
+- ~~OQ-34 spot 無清算實驗（cross-ref mcts_oracle closure，root cause A vs B）。~~ **✅ 已執行（2026-06-02，L-SPOT01）：根因 A 確認、根因 B 非 binding；spot 仍 CAGR −1.0/DA 0.50。見 `../btcusdt_1min_spot_oq34/`。**
 
 ## 可重用資產
 
