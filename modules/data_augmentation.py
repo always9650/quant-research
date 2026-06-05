@@ -17,25 +17,28 @@ class DataAugmentation:
             return augmented_df
 
         augmented_df.columns = [col.lower() for col in augmented_df.columns]
-        
+
+        hp = self.hyperparameters
+        prob = hp.augmentation_prob
+
         # 隨機決定是否套用隨機噪音
-        if np.random.rand() < 0.5: # 50% 機率套用
-            noise_level = np.random.uniform(0.005, 0.02)
+        if np.random.rand() < prob:
+            noise_level = np.random.uniform(hp.noise_level_range[0], hp.noise_level_range[1])
             augmented_df = self._add_random_noise(augmented_df, noise_level)
 
         # 隨機決定是否套用時間平移
-        if np.random.rand() < 0.5: # 50% 機率套用
-            shift_range = np.random.randint(3, 8) # 範圍從 3 到 7
+        if np.random.rand() < prob:
+            shift_range = np.random.randint(hp.time_shift_range[0], hp.time_shift_range[1])
             augmented_df = self._time_shift(augmented_df, shift_range)
 
         # 隨機決定是否套用價格反轉
-        if np.random.rand() < 0.5: # 50% 機率套用
+        if np.random.rand() < prob:
             augmented_df = self._price_flip(augmented_df)
 
         # 隨機決定是否套用隨機縮放
-        if np.random.rand() < 0.5: # 50% 機率套用
-            scale_lower = np.random.uniform(0.85, 0.95)
-            scale_upper = np.random.uniform(1.05, 1.15)
+        if np.random.rand() < prob:
+            scale_lower = np.random.uniform(hp.scale_down_range[0], hp.scale_down_range[1])
+            scale_upper = np.random.uniform(hp.scale_up_range[0], hp.scale_up_range[1])
             scale_range = (scale_lower, scale_upper)
             augmented_df = self._random_scale(augmented_df, scale_range)
 

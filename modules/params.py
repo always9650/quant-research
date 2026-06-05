@@ -46,6 +46,29 @@ class DataConfig:
             "time_series_warp_sigma": 0.1,
         },
         metadata={"說明": "資料增生方法的配置字典。"})
+    # ── C2: data_augmentation 隨機增生強度（B 類；僅 enable_data_augmentation=True 生效；
+    #        預設＝data_augmentation.py 原 hardcoded → 零行為變化。注意：上方 data_augmentation_config
+    #        dict 目前未被 augment_data() 讀取，本組 field 才是實際生效來源）──
+    augmentation_prob: float = field(
+        default=0.5,
+        metadata={"說明": "[B類|單位:機率] 各增生操作（噪音/時間平移/價格反轉/縮放）的觸發機率。"
+                  "預設來源：data_augmentation.py 原 hardcoded 0.5。"})
+    noise_level_range: List[float] = field(
+        default_factory=lambda: [0.005, 0.02],
+        metadata={"說明": "[B類|單位:相對幅度] 隨機噪音量級的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (0.005, 0.02)。"})
+    time_shift_range: List[int] = field(
+        default_factory=lambda: [3, 8],
+        metadata={"說明": "[B類|單位:bar] 時間平移步數的 randint [low, high) 範圍（high 為排他，預設取 3..7）。"
+                  "預設來源：原 hardcoded np.random.randint(3, 8)。"})
+    scale_down_range: List[float] = field(
+        default_factory=lambda: [0.85, 0.95],
+        metadata={"說明": "[B類|單位:倍數] 隨機縮放下緣因子的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (0.85, 0.95)。"})
+    scale_up_range: List[float] = field(
+        default_factory=lambda: [1.05, 1.15],
+        metadata={"說明": "[B類|單位:倍數] 隨機縮放上緣因子的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (1.05, 1.15)。"})
     slide_window: int = field(
         default=20,
         metadata={"說明": "觀察滑動窗口大小。"})
