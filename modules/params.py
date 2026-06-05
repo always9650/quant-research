@@ -402,6 +402,11 @@ class TradeConfig:
     funding_rate_window_minutes: int = field(
         default=15,
         metadata={"說明": "距離資金費率結算時間多少分鐘內視為接近結算，預設 15 分鐘。"})
+    force_close_window_minutes: int = field(
+        default=1,
+        metadata={"說明": "[A類業務規則|單位:分鐘] Rule A 結算前「強制平倉」觸發視窗（T-此值內有倉→mask hold+同向加碼）。"
+                  "預設來源：action_masks.py 原 hardcoded window_minutes=1（T-1min）。"
+                  "非 1MIN K 線（如 2MIN bar）應放大此值，否則強平觸發視窗會落在 bar 之間而失效。"})
     margin_mode: Literal["cross", "isolated"] = field(
         default="isolated",
         metadata={"說明": "保證金模式。isolated=逐倉（強平該倉，cash 保留，episode 續行）；"
