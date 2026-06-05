@@ -235,6 +235,44 @@ python main.py --mode evaluate --model_path ./saved_models/best_model \
 | `< 0.7` | **過擬合** | 清飽和標記，重新探索 |
 | `> 1.3` | **異常** | 檢查 split / data leak |
 
+### 7.1 Rolling walk-forward 驗證協定（intraday，`split_mode=walkforward`）
+
+固定時間分割之外的可選協定：**僅在 pre-`train_end_date` 開發集上做 Rolling walk-forward；
+test（≥`test_start_date`）完全不動，最終一次性 OOS**（`kline_freq ≥ 1Day` 因資料量不足自動
+fallback 回 `fixed`）。每 fold `train:valid = train_valid_split_rate`，valid 窗不重疊鋪滿，
+fold 內挖 `wf_purge_bars` 的 purge gap 防特徵跨界洩漏。彙總跨 fold 的 best valid metric
+**median + IQR**（補單分割「無 CI」弱點）。winner 確認才用 `wf_final_on_test=True` 對 test 評一次。
+
+**fold 幾何**：`V = L_dev/(K + r/(1-r))`、`T = (r/(1-r))·V`，`r=train_valid_split_rate`。
+
+#### ⚠️ eval 成本警示（規劃 K / evaluation_interval 必讀）
+
+walk-forward 下每次 eval **掃整個 fold-valid 窗（V bars，確定性 OOS）**，成本遠高於 fixed。
+關鍵：**eval/train 步數比與 total_timesteps 無關**，只由下式決定：
+
+```
+eval/train 比 = V × n_eval_episodes / (evaluation_interval × n_steps)
+n_evals/fold  = total_timesteps / (evaluation_interval × n_steps)
+總成本 ≈ K × (train + eval)   （folds 順序執行，禁止並行）
+```
+
+實測（dev = BTC pre-2022 ≈ **2.29M bars**，n_steps=16384，n_eval_episodes=1）：
+
+| | V（valid 窗） | ei=10 | **ei=20（預設）** | ei=40 |
+|---|---|---|---|---|
+| **K=3** | 429k | 2.6× | **1.3×** | 0.7× |
+| **K=5** | 312k | 1.9× | **0.95×** | 0.5× |
+
+（表為 eval÷train 步數比；evals/fold：ei=10→18、ei=20→9、ei=40→4.6）
+
+**已內建的成本控制（預設）**：
+- `n_eval_episodes` 固定為 1（deterministic eval，第二次純浪費）— 已砍半。
+- `wf_evaluation_interval` 預設 **20**（取代 fixed 的 10）→ 約 9 evals/fold、eval≈1.3×train@K=3。
+
+**調參指引**：K 控制 OOS 穩健度與成本（routine 3 / 結案 5）；`wf_evaluation_interval` 換取
+「best-model 選擇解析度（~8–12 evals 夠用）」vs「eval 成本」。若仍嫌貴，降低 K 或提高 ei，
+勿以隨機子窗取代整窗（會重新引入 valid 選窗噪音）。
+
 ---
 
 ## 8. Per-Config 設定
