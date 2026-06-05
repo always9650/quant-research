@@ -76,6 +76,12 @@ class DataConfig:
         default=5000,
         metadata={"說明": "V2 percentile_rank normalize 使用的長視窗 bar 數。"
                   "1MIN 5000 ≈ 3.5 天；1DAY 5000 ≈ 20 年；應依資料頻率調整。"})
+    long_rank_window: int = field(
+        default=252,
+        metadata={"說明": "[B類|單位:bar] 特徵 long rolling-rank 回看視窗，用於 Momentum / "
+                  "Volatility_Ratio / Momentum_HLC3 的 .rolling(window).rank(pct=True)。"
+                  "市場無關（非交易年；1MIN 252 bars ≈ 4.2 小時），故採具名 config 而非綁台股252/虛幣365。"
+                  "預設來源：technical_indicators.py 原 hardcoded 252。預設 252 → 行為零變化。"})
     enable_regime_features: bool = field(
         default=True,
         metadata={"說明": "V2 processor 是否啟用 regime tag features（per window 雙軸 4 象限）。"})

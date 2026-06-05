@@ -28,7 +28,7 @@ class TechnicalIndicatorsHLC3(BaseFeatureGroup):
         df["Momentum_HLC3"] = (
             df["HLC3"]
             .pct_change(periods=10)
-            .rolling(window=252, min_periods=1)
+            .rolling(window=hp.long_rank_window, min_periods=1)
             .rank(pct=True)
         )
         return df
