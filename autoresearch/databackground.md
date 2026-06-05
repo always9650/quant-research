@@ -22,6 +22,9 @@
 | `train_end_date`         | `2022-01-01` | train_full 結束（不含此日當天的後續資料）       |
 | `test_start_date`        | `2022-01-01` | test 起始（含此日及之後）                       |
 | `train_valid_split_rate` | `0.7`        | train_full 內 train 段比例（剩餘 0.3 為 valid） |
+| `split_mode`             | `fixed`      | `fixed`=單一固定分割；`walkforward`=開發集 Rolling walk-forward（見 §4） |
+| `wf_n_folds`             | `3`          | walk-forward fold 數（routine 3 / 結案 5）      |
+| `wf_purge_bars`          | `-1`         | fold 內 train↔valid purge gap；-1=自動=max(window_sizes) |
 
 ---
 
@@ -49,6 +52,47 @@
 | `total_timesteps=3e6` 對 train 的繞行次數  | 3e6 / 1,604,629 ≈ **1.87 epoch** |
 | `total_timesteps=6e7` 對 train 的繞行次數  | 6e7 / 1,604,629 ≈ **37.4 epoch** |
 
+
+## 4. Walk-forward 切分（`split_mode=walkforward`）
+
+固定單一分割（§2）之外的**可選**切分契約。設計原則：
+
+- **僅在開發集（pre-`train_end_date`，即 §2 的 train+valid 合併 = 2,292,328 bars）上滾動**；
+  **test（≥`test_start_date`，1.75M bars）完全不動**，保留為最終一次性 OOS。
+- **TF gate**：僅 `kline_freq < 1Day`（intraday）生效；`1Day`/`1Week` 因資料量不足
+  **自動 fallback 回 `fixed`**（對應 `load_data.is_intraday_freq()`）。
+- 每 fold `train:valid = train_valid_split_rate`（0.7），valid 窗不重疊鋪滿，fold 內挖
+  `wf_purge_bars`（預設 max(window_sizes)=100）的 purge gap 防 rolling 特徵跨界洩漏。
+
+**fold 幾何**（`L_dev` = 開發集 bar 數；`r = train_valid_split_rate`）：
+
+```
+V = L_dev / (K + r/(1-r))      每 fold valid bar 數
+T = (r/(1-r)) · V              每 fold train bar 數（train:valid = 7:3）
+fold i：train=[iV, iV+T) 砍尾 purge；valid=[iV+T, iV+T+V)
+```
+
+**BTCUSDT 1MIN 實際數量**（`L_dev = 2,292,328`，r=0.7 → T/V=2.333）：
+
+| K | 每 fold train | 每 fold valid | valid 總覆蓋 | 訓練成本 |
+| - | ------------- | ------------- | ------------ | -------- |
+| 3 | ~1.00M（~697d）| ~430k（~298d）| ~1.29M | 3× |
+| 5 | ~729k（~506d）| ~312k（~217d）| ~1.56M | 5× |
+| 6 | ~642k（~445d）| ~275k（~191d）| ~1.65M | 6× |
+
+**相關 RunConfig 欄位**：
+
+| 欄位 | 預設 | 說明 |
+| ---- | ---- | ---- |
+| `wf_evaluation_interval` | `20` | walk-forward 每 fold 評估間隔（取代 `evaluation_interval`；整窗 eval 成本高） |
+| `wf_final_on_test` | `false` | winner 確認：用全開發集重訓 final model 並對 test 評一次（OPEN-1(i)，預設關，保 test 純度） |
+
+> **方法學與 eval 成本**（K / `wf_evaluation_interval` 如何權衡）見
+> [`_common.md §7.1`](_common.md)。**指標可比性**：walk-forward 的 valid 指標（跨 fold
+> median/IQR）與 §2 固定分割的單一 valid 指標**不可直接比較**，切換 `split_mode` 的 trial
+> 須在報告明確標示。
+
+---
 
 ## 5. 給 autoresearch 程式的使用指引
 
