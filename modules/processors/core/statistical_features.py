@@ -30,6 +30,11 @@ class StatisticalFeatures(BaseFeatureGroup):
             df[f'Skew_State_{window}'] = self._calc_skew_state(df, window=window, hp=hp)
             df[f'Kurt_State_{window}'] = self._calc_kurt_state(df, window=window, hp=hp)
 
+        # B2 (audit): Hurst_{hw} is COMPUTED but no longer EMITTED as an output feature.
+        # The continuous Hurst is no-power (Test |IC| h=30 ≈ 0.003), but it is the input
+        # for the high-IR interactions Momentum_x_Hurst (Test |IC| 0.021) / OC_Gap_x_Hurst
+        # built in the orchestrator's _process_interaction_features (reads this column).
+        # So keep computing it; just drop it from get_feature_definitions(). bclass/B2_hurst.md
         hw = hp.hurst_window
         df[f'Hurst_{hw}'] = df['Close'].rolling(hw).apply(_calculate_hurst_exponent, raw=True)
         
@@ -55,8 +60,10 @@ class StatisticalFeatures(BaseFeatureGroup):
             definitions.append(f'Skew_State_{window}')
             definitions.append(f'Kurt_State_{window}')
 
-        # Fixed statistical features (Hurst window configurable; default 100 -> 'Hurst_100')
-        definitions.append(f'Hurst_{hp.hurst_window}')
+        # B2 (audit): Hurst_{w} NOT emitted as output (no-power, Test |IC| h=30 ≈ 0.003).
+        # Still computed in compute() as the input to the high-IR Momentum_x_Hurst /
+        # OC_Gap_x_Hurst interactions (those stay, defined in the orchestrator). bclass/B2_hurst.md
+        # definitions.append(f'Hurst_{hp.hurst_window}')  # dropped from observation
 
         return definitions
 
