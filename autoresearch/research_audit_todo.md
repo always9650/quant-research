@@ -1,0 +1,117 @@
+# Research Audit — 修改項分類 Todo
+
+> 來源：2026-06-05 全 repo Research Audit。依「對 reward 的影響」分 A/B/C 三類，
+> 目的：在進行 feature IC/MI 與 feedback 研究時，**隔離會破壞 reward 信號可比性的改動**。
+>
+> **核心耦合事實**：`combined_v2` reward 只讀三樣輸入 —
+> ① `RSI_20`（特徵欄，[combined_v2.py:156](../modules/feedback/combined_v2.py#L156)）
+> ② `Close`（raw price）
+> ③ `portfolio_history` PV（broker/account 的 PnL）。
+> → 除 `RSI_20` 外的特徵都**不進 reward 公式**；任何改 PnL/成交/帳務的東西會改 reward **數值**。
+
+---
+
+## 邊界定義（待用戶拍板）
+
+- [ ] **D1**：`RSI_20` 同時是特徵與 reward 輸入。feature 研究動到 RSI 家族是否一律視為 A 類？
+      （建議：是 — 把 RSI_20 當 reward 合約一部分，RSI 改動單獨開實驗）
+- [ ] **D2**：PnL-dynamics（slippage / funding / 清算）算 A 還是 B？
+      （建議：A 類、flag 預設關 — 它不改公式但位移 reward 數值，破壞跨 trial 可比性）
+- [ ] **D3**：`technical_indicators` 的 `rolling(252)` 語意 — 是「1 年窗」（應隨 TF 縮放，1min≠252）
+      還是「長回看窗」（與市場無關）？決定 1b 改法（具名 config vs 綁市場）。
+
+---
+
+## 🔴 A 類 — 會影響 reward（公式或數值）→ 必須 flag-gate、不與舊 baseline 直接比 reward
+
+| # | 項目 | 檔案位置 | 類型 | 狀態 |
+|---|------|---------|------|------|
+| A1 | RSI shaping 改 potential-based | combined_v2.py / rsi.py | reward 公式 | ☐ |
+| A2 | 移除 combined_v2 flat-hold 豁免 | single_target_env.py:209-212 | reward 公式 | ☐ |
+| A3 | lock_in_bonus 改 magnitude-scaled | combined_v2.py:117-118 | reward 公式 | ☐ |
+| A4 | terminal/bankruptcy penalty 去重複計 | single_target_env.py:218-228 | reward 公式 | ☐ |
+| A5 | 修 RSI_20 計算（窗/多TF/prefilter去噪後算） | technical_indicators.py | reward 輸入耦合 | ☐ |
+| A6 | 套用 slippage（fill price） | broker.py（params.py:238 dead） | PnL→reward 數值 | ☐ |
+| A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ☐ |
+| A8 | 清算時點納入 funding 侵蝕 margin | broker.py:160-180 | PnL→reward 數值 | ☐ |
+| A9 | multi_target 跨標的估值 bug | multi_target_env.py:122,239 | PnL→reward（multi） | ☐ |
+
+## 🟢 B 類 — 不改 reward 公式（只改 observation / IC / MI）→ 本次研究目標變數
+
+> 副作用：改特徵維度 → observation shape 變 → 舊 saved_models 失效、observation 層不可比（但 reward 公式可比）。
+
+| # | 項目 | 檔案位置 | 影響 | 狀態 |
+|---|------|---------|------|------|
+| B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☐ |
+| B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☐ |
+| B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☐ |
+| B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
+| B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
+| B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☐ |
+| B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☐ |
+| B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☐ |
+| B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
+| B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☐ |
+
+## ⚪ C 類 — reward 與 feature 都不碰（infra / eval / metric / 可重現性）→ 詳見下方討論
+
+> ⚠️ 內部再分兩層：**C-pure**（純 infra，完全安全）vs **C-metric**（改 best-model 選擇/KPI，
+> reward 不變但「報告的 KPI」跨 trial 不可直接比，需重訂 KPI baseline）。
+
+| # | 項目 | 檔案位置 | 子層 | 狀態 |
+|---|------|---------|------|------|
+| C1 | train.py:225 `model.load` classmethod 誤用 → eval 載入無效 | train.py:225 | C-pure | ☐ |
+| C2 | Sortino/Calmar 回 `inf` → best-model 選擇凍結 | performance_metrics.py:83,86,144 | C-metric | ☐ |
+| C3 | callback `current_mean > best` 無方向感知 + inf-freeze | callback.py:361 | C-metric | ☐ |
+| C4a | valid 隨機選窗 → **由 W1 取代**（不單獨修，改用 walk-forward 固定 fold 窗） | single_target_env.py:91 | 併入 W1 | ☐ |
+| C4b | train 段起點隨機改用 `self.np_random`（殘留小修） | single_target_env.py:91 | C-pure | ☐ |
+| C5 | network feature extractor 無 NaN/inf guard | network.py | C-pure | ☐ |
+| C6 | DataFrame 每次 reset 全量 `.copy()` / npy 無 mmap | single_target_env.py:75 / load_data.py:76 | C-pure | ☐ |
+| C7 | `_analyze_trades` 只配 Buy→Sell，忽略 short → WinRate/min_trades 盲半邊 | performance_metrics.py:89-122 | C-metric | ☐ |
+| C8 | 年化因子參數化 `periods_per_year`（台股252/虛幣365），`:53` 365.25 保留 | performance_metrics.py:71,74,79,87 | C-metric（排名不變） | ☐ |
+
+## 🔵 設計議題（討論中，與 C4 連動）
+
+| # | 議題 | 關聯 | 狀態 |
+|---|------|------|------|
+| W1 | 固定分割 → Rolling walk-forward（僅 pre-2022 開發集；test 不動） | C4a, B9, load_data.py:457-492 | 設計定案中 |
+
+### W1 設計定案（2026-06-05）
+- **範圍**：僅 pre-2022-01-01 開發集做 walk-forward；**test（≥2022）固定不動**，最終一次性 OOS。
+- **TF 分流**：`kline_freq ≥ 1Day` 維持現狀固定 70/30（資料不足）；`< 1Day` 走 Rolling walk-forward。
+- **層級**：(b) walk-forward RL（每 fold 一次完整訓練）。
+- **窗口**：Rolling 固定長；每 fold `train:valid = 7:3`，valid 不重疊鋪滿。
+- **幾何**：`V = L/(K+7/3)`、`T=(7/3)V`、`T+K·V=L`。
+- **fold 數**：`wf_n_folds` 參數化；routine 預設 **K=3（3×）**，確認/結案 **K=5（5×）**。
+- **purge**：每 fold 內 train-end↔valid-start 挖 ≥ `max(feature_window+horizon)` gap（併解 B9）。
+- **聚合**：報跨 fold valid metric 的 median + IQR（補單分割/無 CI 弱點）。
+- **最終 test 模型產生方式**：✅ OPEN-1 (i) — walk-forward valid 只選特徵/超參，winner 用全 pre-2022 重訓一個 final model，test 只評一次（test 最純）。
+- **新 config**：`split_mode`、`wf_scheme`、`wf_n_folds`、`wf_purge_bars`、`wf_train_valid_ratio=0.7`。
+- **分類**：改「資料切分 + eval 定義」，不碰 reward 公式/特徵計算；但改 best-model 選擇基礎 → KPI 與舊單分割不可直接比，需重訂 baseline。
+
+#### OPEN（已拍板 2026-06-05）
+- ✅ **OPEN-1 = (i)**：walk-forward valid 只選特徵/超參 → winner 全 pre-2022 重訓 final model → test 評一次。
+- ✅ **OPEN-2 = 只做 per-fold purge**，fold 間不 embargo。
+- ✅ **執行方式 = 開新 branch（非 /worktree）**。
+
+> 成本提醒：每 fold = 一次完整訓練，且「禁止並行訓練」→ K× 為順序 wall-clock。
+> winner 另加 final 重訓 = `K+1` 次（僅確認時付）。routine K=3、結案 K=5。
+
+---
+
+## 執行狀態（branch `feat/walkforward-eval-hygiene`，2026-06-05）
+
+✅ **批次 1（C-pure）+ 批次 2（W1 + C-metric）已實作並單元驗證：**
+C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / C7 ✅ / C8 ✅ / W1 ✅
+- 已驗證：fold 幾何(7:3/不重疊/purge/TF gate)、C8 auto 365/252+override、C2 finite cap、
+  C7 short 往返、C5 nan guard、C3 方向、CLI 自動產生、全模組 import OK。
+- ⚠️ **尚未做真實訓練 smoke**（需 2GB npy + 完整訓練，受「禁止並行訓練」）→ W1 fold loop /
+  final-on-test 的 runtime 行為待一次真跑驗證。
+- B10（technical_indicators 252）**未動**：屬批次 3 且 D3 語意未定，刻意延後。
+
+## 執行原則
+
+1. **C-pure（C1,C5,C6）** 最安全，可立即在當前 feature 分支動，提升 eval 正確性與穩定性。
+2. **C-metric（C2,C3,C4,C7）** 不改 reward，但改 best-model 選擇/KPI → 需在一個乾淨點一次補齊並重訂 KPI baseline。
+3. **B 類** 是研究主體，依單變因原則逐項做 IC/MI 前後對比。
+4. **A 類** 一律 flag-gated 預設關，另開實驗，不污染 B 類的 reward 觀測。
