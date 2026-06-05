@@ -66,7 +66,7 @@
 | C4a | valid 隨機選窗 → **由 W1 取代**（不單獨修，改用 walk-forward 固定 fold 窗） | single_target_env.py:91 | 併入 W1 | ☐ |
 | C4b | train 段起點隨機改用 `self.np_random`（殘留小修） | single_target_env.py:91 | C-pure | ☐ |
 | C5 | network feature extractor 無 NaN/inf guard | network.py | C-pure | ☐ |
-| C6 | DataFrame 每次 reset 全量 `.copy()` / npy 無 mmap | single_target_env.py:75 / load_data.py:76 | C-pure | ☐ |
+| C6 | DataFrame 每次 reset 全量 `.copy()` / npy 無 mmap | single_target_env.py:75 / load_data.py:76 | C-pure | ☑ |
 | C7 | `_analyze_trades` 只配 Buy→Sell，忽略 short → WinRate/min_trades 盲半邊 | performance_metrics.py:89-122 | C-metric | ☐ |
 | C8 | 年化因子參數化 `periods_per_year`（台股252/虛幣365），`:53` 365.25 保留 | performance_metrics.py:71,74,79,87 | C-metric（排名不變） | ☐ |
 
@@ -108,6 +108,16 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 - ⚠️ **尚未做真實訓練 smoke**（需 2GB npy + 完整訓練，受「禁止並行訓練」）→ W1 fold loop /
   final-on-test 的 runtime 行為待一次真跑驗證。
 - B10（technical_indicators 252）**未動**：屬批次 3 且 D3 語意未定，刻意延後。
+
+### C6 補完（branch `autoresearch`，2026-06-05）
+- 先前 C6 ✅ 僅涵蓋「single_target_env 移除每次 reset 全量 `.copy()`」一半；
+  audit 指定的另一半「load_data.py:76 npy 無 mmap」當時未做。
+- 本次補上：`_load_multi_target_npy` 改 `np.load(..., mmap_mode='r')`，刪 eager `.astype`，
+  float32 轉型延後到 `_split_npy_by_date` 切片後逐段 `astype(copy=False)`，
+  multi-target 載入峰值記憶體 ~2× → ~1×。已 smoke 驗證（float64/float32 兩種磁碟 dtype
+  數值等價、切片脫離 memmap、module import OK）。
+- single_target `_load_from_npy`（load_data.py:306）刻意**不**改 mmap：`allow_pickle=True`
+  可能含 object（Date 字串）欄無法 mmap，且後續 `pd.DataFrame()` 本就全量複製，無實益。
 
 ## 執行原則
 
