@@ -112,9 +112,13 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
   每 fold train+eval 完成、`eval_ctx.best_metric` 有限回讀、跨 fold median/IQR 聚合 +
   `logs/w1_smoke/walkforward_summary.txt`、per-fold 目錄隔離（fold_0/fold_1）、
   C3 -inf sentinel 方向感知。metric 全 0 為預期（4096 steps 不收斂，只驗 wiring）。
-- ⚠️ **final-on-test 路徑（`wf_final_on_test=True`）尚未真跑** → `_run_walkforward_final_on_test`
-  的 winner 全開發集重訓 + test 評一次行為待驗（需另跑「指令 B」，加
-  `--data.test_start_date 2025-04-01 --run.wf_final_on_test true`）。
+- ✅ **final-on-test 路徑（`wf_final_on_test=True`）已真跑驗證**（2026-06-05，指令 B：
+  加 `--data.test_start_date 2025-04-01 --run.wf_final_on_test true`）。exit 0，PASS：
+  `[W1] === FINAL：全開發集重訓 → test 一次性 OOS ===` → 全開發集重訓 final model
+  （`saved_models/.../final/`）→ test 僅此一次 deterministic+masked 評估 →
+  `logs/.../final/test_oos_metrics.txt` 落盤；fold_0/fold_1/final/checkpoints 目錄隔離正確。
+- 🎯 **W1 + C 類 runtime 全數驗證完畢，研究前置結案。** 程式碼（C1–C8/C4a-b/W1/C6 mmap）
+  + runtime（fold-loop + final-on-test）皆 PASS，可進入 B 類 IC/MI 研究主體。
 - B10（technical_indicators 252）**未動**：屬批次 3 且 D3 語意未定，刻意延後。
 
 ### C6 補完（branch `autoresearch`，2026-06-05）
