@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from scipy.stats import spearmanr
 from modules.params import Hyperparameters
 from modules.env.base_trading_env import LIQUIDATION_ACTION_TYPE
@@ -39,6 +39,19 @@ class PerformanceMetrics:
         self.Sell = Sell
         self.Hold = Hold
 
+        # C8: 年化因子參數化。periods_per_year>0 顯式指定；0=自動依市場判斷
+        # （虛擬貨幣 USDT 全年無休 → 365；台股等 → 252）。CAGR 仍用日曆年，不受影響。
+        ppy = int(getattr(self.hyperparameters, 'periods_per_year', 0) or 0)
+        if ppy <= 0:
+            symbols = getattr(self.hyperparameters, 'symbols', []) or []
+            is_crypto = any(str(s).upper().endswith('USDT') for s in symbols)
+            ppy = 365 if is_crypto else 252
+        self.periods_per_year = ppy
+
+        # Sortino/Calmar 無下檔時的有限上限 sentinel（取代 inf），避免污染 best-model 選擇
+        # 與跨 episode 聚合（inf 會凍結 max 比較、使 np.mean 變 inf）。
+        self._RATIO_CAP = 100.0
+
     # ── Private helpers (all take data as args, no instance state) ──────────
 
     def _calculate_daily_returns(self, portfolio_history: np.ndarray, dates: pd.DatetimeIndex) -> pd.Series:
@@ -68,57 +81,81 @@ class PerformanceMetrics:
     def _calculate_sharpe_ratio(self, daily_returns: pd.Series) -> float:
         if len(daily_returns) < 2:
             return 0.0
-        rfr = (1 + self.risk_free_rate) ** (1 / 252) - 1
+        ppy = self.periods_per_year
+        rfr = (1 + self.risk_free_rate) ** (1 / ppy) - 1
         excess = daily_returns - rfr
         std = excess.std()
-        return float(excess.mean() / std * np.sqrt(252)) if std > 0 else 0.0
+        return float(excess.mean() / std * np.sqrt(ppy)) if std > 0 else 0.0
 
     def _calculate_sortino_ratio(self, daily_returns: pd.Series) -> float:
         if len(daily_returns) < 2:
             return 0.0
-        rfr = (1 + self.risk_free_rate) ** (1 / 252) - 1
+        ppy = self.periods_per_year
+        rfr = (1 + self.risk_free_rate) ** (1 / ppy) - 1
         excess = daily_returns - rfr
         downside = excess[excess < 0]
+        # C2: 無下檔 / 下檔 std=0 時回傳有限上限（依 mean 正負給 +cap / 0），
+        # 不再回 inf —— inf 會凍結 best-model 比較並使聚合 mean 變 inf（L-V01 Hold-bias 成因）。
         if len(downside) == 0:
-            return float('inf') if excess.mean() > 0 else 0.0
+            return self._RATIO_CAP if excess.mean() > 0 else 0.0
         std = downside.std()
         if std == 0:
-            return float('inf') if excess.mean() > 0 else 0.0
-        return float(excess.mean() / std * np.sqrt(252))
+            return self._RATIO_CAP if excess.mean() > 0 else 0.0
+        return float(np.clip(excess.mean() / std * np.sqrt(ppy), -self._RATIO_CAP, self._RATIO_CAP))
 
     def _analyze_trades(self, trade_log: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        analyzed_trades = []
-        open_positions: Dict[str, Any] = {}
+        """C7: 以 current_position 轉換配對往返交易，同時支援做多（0→+→0）與做空
+        （0→-→0），並把強平（position 歸零）計為已平倉交易。取代舊版只配 Buy→Sell
+        的長單邏輯（long_short 模式下會漏掉所有空單與強平）。"""
+        analyzed_trades: List[Dict[str, Any]] = []
+        open_pos: Optional[Dict[str, Any]] = None
+        prev_position = 0.0
+        eps = 1e-9
+
+        def _open(price, t, step, position):
+            return {
+                "entry_price": price, "entry_time": t, "entry_step": step,
+                "amount": abs(position), "direction": 1 if position > 0 else -1,
+            }
+
+        def _close(price, t):
+            d = open_pos["direction"]
+            profit_loss = d * (price - open_pos["entry_price"]) * open_pos["amount"]
+            holding_days = (t - open_pos["entry_time"]).total_seconds() / 86400
+            analyzed_trades.append({
+                "entry_time": open_pos["entry_time"],
+                "exit_time": t,
+                "entry_price": open_pos["entry_price"],
+                "exit_price": price,
+                "amount": open_pos["amount"],
+                "profit_loss": profit_loss,
+                "holding_time_days": holding_days,
+                "is_win": profit_loss > 0,
+                "direction": "long" if d > 0 else "short",
+            })
+
         for log in trade_log:
-            action_type = log["action_type"]
-            trade_success = log["trade_success"]
-            current_price = log["current_price"]
-            trade_amount = log["trade_amount"]
-            datetime_obj = log["Date"]
+            curr_position = float(log.get("current_position", 0.0))
+            price = log["current_price"]
+            t = log["Date"]
             step = log["step"]
-            stock_id = "default_stock"
-            if action_type == self.Buy and trade_success:
-                open_positions[stock_id] = {
-                    "entry_price": current_price,
-                    "entry_time": datetime_obj,
-                    "entry_step": step,
-                    "amount": trade_amount,
-                }
-            elif action_type == self.Sell and trade_success:
-                if stock_id in open_positions:
-                    buy_info = open_positions.pop(stock_id)
-                    profit_loss = (current_price - buy_info["entry_price"]) * buy_info["amount"]
-                    holding_days = (datetime_obj - buy_info["entry_time"]).total_seconds() / 86400
-                    analyzed_trades.append({
-                        "entry_time": buy_info["entry_time"],
-                        "exit_time": datetime_obj,
-                        "entry_price": buy_info["entry_price"],
-                        "exit_price": current_price,
-                        "amount": buy_info["amount"],
-                        "profit_loss": profit_loss,
-                        "holding_time_days": holding_days,
-                        "is_win": profit_loss > 0,
-                    })
+
+            was_flat = abs(prev_position) < eps
+            is_flat = abs(curr_position) < eps
+
+            if was_flat and not is_flat:
+                open_pos = _open(price, t, step, curr_position)
+            elif (not was_flat) and is_flat and open_pos is not None:
+                _close(price, t)
+                open_pos = None
+            elif (not was_flat) and (not is_flat) \
+                    and np.sign(curr_position) != np.sign(prev_position) and open_pos is not None:
+                # 直接反向（mask 通常會先平倉；保險處理）：先結算舊倉、再開新倉。
+                _close(price, t)
+                open_pos = _open(price, t, step, curr_position)
+
+            prev_position = curr_position
+
         return analyzed_trades
 
     def _calculate_win_rate(self, trade_analysis: List[Dict[str, Any]]) -> float:
@@ -140,9 +177,10 @@ class PerformanceMetrics:
 
     def _calculate_calmar_ratio(self, cagr: float, max_dd: float) -> float:
         """Calmar = CAGR / MaxDD (MaxDD as positive). Industry standard for leverage."""
+        # C2: max_dd≈0 時回傳有限上限而非 inf（同 Sortino，避免污染聚合/選擇）。
         if max_dd <= 1e-6:
-            return float('inf') if cagr > 0 else 0.0
-        return float(cagr / max_dd)
+            return self._RATIO_CAP if cagr > 0 else 0.0
+        return float(np.clip(cagr / max_dd, -self._RATIO_CAP, self._RATIO_CAP))
 
     # ── L-D12 direction-prediction diagnostics ────────────────────────────
 

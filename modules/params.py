@@ -204,6 +204,22 @@ class DataConfig:
     valid_segment_ratio: float = field(
         default=0.0833,
         metadata={"說明": "valid mode 每 episode 使用的資料比例（0 < ratio ≤ 1.0）。預設 ≈ 1/12。適用於 enable_data_augmentation=False AND enable_data_process=False 的策略。"})
+    # ── W1: Rolling walk-forward（僅 train/valid 開發集；test 不動）──
+    split_mode: Literal["fixed", "walkforward"] = field(
+        default="fixed",
+        metadata={"說明": "資料切分模式。'fixed'=現行單一固定時間分割；"
+                  "'walkforward'=僅在 pre-train_end_date 開發集上做 Rolling walk-forward "
+                  "（每 fold train:valid=train_valid_split_rate），test（≥test_start_date）"
+                  "完全不動，最終一次性 OOS。**僅 kline_freq < 1Day（intraday）生效**；"
+                  "1Day/1Week 因資料量不足自動 fallback 回 'fixed'。"})
+    wf_n_folds: int = field(
+        default=3,
+        metadata={"說明": "walk-forward fold 數。routine 迭代建議 3（3× 訓練成本）；"
+                  "結案/確認建議 5。每 fold 為一次完整訓練（禁止並行 → K× 順序 wall-clock）。"})
+    wf_purge_bars: int = field(
+        default=-1,
+        metadata={"說明": "每 fold 內 train-end↔valid-start 之間挖除的 bar 數（purge gap，"
+                  "防 rolling 特徵跨界洩漏）。-1 = 自動 = max(window_sizes)。"})
 
     def __post_init__(self):
         if not (0.0 < self.train_valid_split_rate < 1.0):
@@ -252,6 +268,11 @@ class TradeConfig:
     annual_risk_free_rate: float = field(
         default=0.005,
         metadata={"說明": "年化無風險利率。"})
+    periods_per_year: int = field(
+        default=0,
+        metadata={"說明": "年化因子（Sharpe/Sortino 用每日報酬年化的週期數）。"
+                  "0 = 自動：symbol 含 'USDT'（虛擬貨幣，全年無休）→ 365；其餘（台股等）→ 252。"
+                  ">0 = 顯式指定，覆寫自動判斷。注意 CAGR 仍用日曆年 365.25，不受此參數影響。"})
     min_trade_size: float = field(
         default=0.001,
         metadata={"說明": "最小交易量。"})
@@ -625,6 +646,11 @@ class RunConfig:
     evaluate_data: Literal['train', 'validate', 'test'] = field(
         default="test",
         metadata={"說明": "評估階段使用的資料範圍。"})
+    wf_final_on_test: bool = field(
+        default=False,
+        metadata={"說明": "W1 OPEN-1(i)：walk-forward 跑完 K folds 後，是否額外用「全 pre-2022 "
+                  "開發集」重訓一個 final model 並對 test 評估一次。預設 False —— routine 特徵迭代"
+                  "不應觸碰 test（保持 test 純度）；僅在確認 winner 設定時才設 True。"})
     fit_model: Literal["Tw_Daily", "BTCUSDT"] = field(
         default="Tw_Daily",
         metadata={"說明": "載入的模型設定預設名稱。"})

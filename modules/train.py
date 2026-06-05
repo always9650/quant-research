@@ -1,3 +1,4 @@
+import os
 import torch
 import numpy as np
 import pandas as pd
@@ -16,7 +17,7 @@ from modules.network import (
 )
 from modules.performance_metrics import PerformanceMetrics
 from modules.recoder import Recoder
-from modules.callback import build_callbacks
+from modules.callback import build_callbacks, EvalContext
 from sb3_contrib.common.maskable.evaluation import evaluate_policy
 
 
@@ -221,8 +222,14 @@ class Trainer:
         )
 
         # 如果提供了模型路徑，則載入模型
+        # 注意：SB3 的 .load() 是 classmethod，回傳「新」模型實例而非原地載入。
+        # 必須將回傳值賦回 self.model（並綁定 env），否則 evaluate 會跑未訓練的初始權重。
         if self.hp.model_path:
-            self.model.load(self.hp.model_path, device=torch.device("cuda" if torch.cuda.is_available() else "cpu"))
+            self.model = type(self.model).load(
+                self.hp.model_path,
+                env=self.env,
+                device=torch.device("cuda" if torch.cuda.is_available() else "cpu"),
+            )
             self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
         elif self.hp.mode == "evaluate":
             self.recorder.log_text("警告: 評估模式未提供模型路徑。")
@@ -289,12 +296,15 @@ class Trainer:
         self.recorder.log_text(f"開始訓練，總時長為 {total_timesteps} steps。")
 
         trial = self.args.get('trial') if (self.hp.mode == "tune" and self.args) else None
+        # 保存 EvalContext：walk-forward 編排需於 train() 後讀回該 fold 的 best_metric。
+        self.eval_ctx = EvalContext()
         callback = build_callbacks(
             hp=self.hp,
             eval_env=self.eval_env,
             train_env=self.env,
             performance_metrics=self.performance_metrics,
             trial=trial,
+            eval_ctx=self.eval_ctx,
             recorder=self.recorder,
             verbose=1,
         )
@@ -375,8 +385,194 @@ class Trainer:
 # Top-level entry-point functions (called by main.py dispatch table)
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _walkforward_enabled(hp) -> bool:
+    """W1：split_mode=walkforward + intraday(<1Day) + single-target 才啟用。
+    1Day/1Week 因資料量不足自動 fallback 回 fixed（回傳 False）。"""
+    from modules.load_data import is_intraday_freq
+    if getattr(hp.data, 'split_mode', 'fixed') != 'walkforward':
+        return False
+    if hp.env_mode.startswith('multi'):
+        return False  # walk-forward 目前僅支援 single-target
+    return is_intraday_freq(hp.kline_freq)
+
+
+def _reconstruct_dev_set(data) -> Dict[str, pd.DataFrame]:
+    """從 fixed split 的 train_datas(70%) + valid_datas(30%) 還原「全 pre-2022 開發集」
+    （兩者本就是同一開發集的時間順序前後段）。"""
+    dev: Dict[str, pd.DataFrame] = {}
+    symbols = set(data.train_datas) | set(data.valid_datas)
+    for sym in symbols:
+        parts = [d for d in (data.train_datas.get(sym), data.valid_datas.get(sym)) if d is not None and not d.empty]
+        if not parts:
+            continue
+        dev[sym] = pd.concat(parts, ignore_index=True).sort_values("Date").reset_index(drop=True)
+    return dev
+
+
+def _run_walkforward(hp, data, config):
+    """W1：在開發集上做 Rolling walk-forward RL 訓練。
+
+    每 fold 為一次完整訓練（順序執行，禁止並行）；valid 用整個 fold-valid 窗評估
+    （valid_segment_ratio=1.0，確定性 OOS，落實 C4a）。彙總跨 fold 的 best valid metric
+    median/IQR。wf_final_on_test=True 時，另用全開發集重訓 final model 並對 test 評估一次。
+    """
+    import copy
+    import numpy as np
+    from modules.load_data import generate_walkforward_folds, LoadedData
+    from modules.performance_metrics import METRIC_DISPLAY_NAMES
+
+    k = int(getattr(hp.data, 'wf_n_folds', 3))
+    rate = float(hp.train_valid_split_rate)
+    purge_cfg = int(getattr(hp.data, 'wf_purge_bars', -1))
+    purge = max(hp.window_sizes) if purge_cfg < 0 else purge_cfg
+    primary_key = METRIC_DISPLAY_NAMES.get(hp.metric_for_best_model, "Sharpe Ratio")
+
+    dev = _reconstruct_dev_set(data)
+    if not dev:
+        raise ValueError("walk-forward：開發集為空，無法切 fold。")
+
+    # 每個 symbol 各自切 fold（single-target 通常單一 symbol）。
+    per_symbol_folds = {
+        sym: generate_walkforward_folds(df, k, rate, purge, min_window=hp.slide_window + 1)
+        for sym, df in dev.items()
+    }
+    n_folds = min(len(v) for v in per_symbol_folds.values())
+
+    base_tb = hp.tensorboard_log_dir
+    base_model = hp.model_dir
+    base_ckpt = hp.checkpoint_dir
+    base_log = hp.log_dir
+
+    print(f"[W1] walk-forward 啟動：K={n_folds} folds，train:valid={rate:.0%}:"
+          f"{1-rate:.0%}，purge={purge} bars，primary={primary_key}")
+
+    fold_scores = []
+    for fi in range(n_folds):
+        train_k = {sym: folds[fi][0] for sym, folds in per_symbol_folds.items()}
+        valid_k = {sym: folds[fi][1] for sym, folds in per_symbol_folds.items()}
+        n_tr = sum(len(d) for d in train_k.values())
+        n_va = sum(len(d) for d in valid_k.values())
+
+        hp_k = copy.deepcopy(hp)
+        hp_k.data.split_mode = 'fixed'           # 避免遞迴；fold 內走標準訓練
+        hp_k.data.valid_segment_ratio = 1.0      # 整個 fold-valid 窗確定性評估（落實 C4a）
+        hp_k.run.tensorboard_log_dir = os.path.join(base_tb, f"fold_{fi}") if base_tb else base_tb
+        if base_model:
+            hp_k.run.model_dir = os.path.join(base_model, f"fold_{fi}")
+        if base_ckpt:
+            hp_k.run.checkpoint_dir = os.path.join(base_ckpt, f"fold_{fi}")
+        if base_log:
+            hp_k.run.log_dir = os.path.join(base_log, f"fold_{fi}")
+
+        fold_data = LoadedData(train_datas=train_k, valid_datas=valid_k, test_datas={})
+        print(f"[W1] === Fold {fi+1}/{n_folds} ===  train={n_tr} bars / valid={n_va} bars")
+        trainer = Trainer(hp=hp_k, args=None, data=fold_data, config=config)
+        trainer.train()
+
+        best = getattr(getattr(trainer, 'eval_ctx', None), 'best_metric', float('-inf'))
+        if np.isfinite(best):
+            fold_scores.append(float(best))
+            print(f"[W1] Fold {fi+1} best {primary_key} = {best:.4f}")
+        else:
+            print(f"[W1] Fold {fi+1} 無有效 best metric（跳過聚合）。")
+
+    # ── 跨 fold 聚合 ──
+    if fold_scores:
+        arr = np.array(fold_scores, dtype=float)
+        med = float(np.median(arr))
+        q25, q75 = float(np.percentile(arr, 25)), float(np.percentile(arr, 75))
+        print(f"\n[W1] ===== walk-forward 彙總（{primary_key}）=====")
+        print(f"[W1] folds={len(arr)}  median={med:.4f}  IQR=[{q25:.4f}, {q75:.4f}]  "
+              f"mean={arr.mean():.4f}  std={arr.std():.4f}  raw={[round(x,4) for x in fold_scores]}")
+        if base_log:
+            os.makedirs(base_log, exist_ok=True)
+            with open(os.path.join(base_log, 'walkforward_summary.txt'), 'w') as f:
+                f.write(f"primary_metric={primary_key}\nn_folds={len(arr)}\n")
+                f.write(f"median={med}\nq25={q25}\nq75={q75}\nmean={arr.mean()}\nstd={arr.std()}\n")
+                f.write(f"raw_scores={fold_scores}\n")
+    else:
+        print("[W1] 無任何 fold 產生有效 metric。")
+
+    # ── OPEN-1(i)：可選的 final-on-test（winner 確認用，預設關閉）──
+    if getattr(hp.run, 'wf_final_on_test', False):
+        _run_walkforward_final_on_test(hp, data, dev, config, base_tb, base_model, base_ckpt, base_log)
+
+
+def _run_walkforward_final_on_test(hp, data, dev, config, base_tb, base_model, base_ckpt, base_log):
+    """OPEN-1(i)：用全開發集重訓 final model，對 test 評估一次（test 僅此處被觸碰）。"""
+    import copy
+    from modules.load_data import LoadedData
+
+    if not data.test_datas:
+        print("[W1] wf_final_on_test=True 但無 test 資料，略過。")
+        return
+
+    hp_f = copy.deepcopy(hp)
+    hp_f.data.split_mode = 'fixed'
+    hp_f.data.valid_segment_ratio = 1.0
+    hp_f.run.tensorboard_log_dir = os.path.join(base_tb, "final") if base_tb else base_tb
+    if base_model:
+        hp_f.run.model_dir = os.path.join(base_model, "final")
+    if base_ckpt:
+        hp_f.run.checkpoint_dir = os.path.join(base_ckpt, "final")
+    if base_log:
+        hp_f.run.log_dir = os.path.join(base_log, "final")
+
+    # 訓練：train=全開發集；valid 暫用 test 之外的開發集尾段（data.valid_datas，test-pure）僅供監看。
+    final_data = LoadedData(
+        train_datas=dev,
+        valid_datas=data.valid_datas if data.valid_datas else dev,
+        test_datas=data.test_datas,
+    )
+    print("[W1] === FINAL：全開發集重訓 → test 一次性 OOS ===")
+    trainer = Trainer(hp=hp_f, args=None, data=final_data, config=config)
+    trainer.train()
+
+    # 對 test 評估一次（用訓練後的 in-memory final model）。
+    test_metrics = _evaluate_model_on_datas(trainer, hp_f, config, data.test_datas)
+    print(f"[W1] FINAL test 一次性 OOS 指標：{test_metrics}")
+    if base_log:
+        os.makedirs(os.path.join(base_log, "final"), exist_ok=True)
+        with open(os.path.join(base_log, "final", "test_oos_metrics.txt"), 'w') as f:
+            for kk, vv in test_metrics.items():
+                f.write(f"{kk}={vv}\n")
+
+
+def _evaluate_model_on_datas(trainer, hp, config, test_datas) -> Dict[str, float]:
+    """在 test 資料上跑一次 deterministic + masked evaluate，回傳純量指標。"""
+    from modules.callback import PerformanceMetricCollector
+
+    test_env = DummyVecEnv([make_env(
+        datas=test_datas, mode="valid", hp=hp, trainer=trainer, config=config,
+        Sell=trainer.Sell, Buy=trainer.Buy, Hold=trainer.Hold,
+        Fail=trainer.Fail, Success=trainer.Success,
+        npy_array=None, symbols=None,
+    )])
+    collector = PerformanceMetricCollector(
+        performance_metrics=trainer.performance_metrics, log_expert_rewards=False)
+
+    def _cb(locals_, globals_):
+        collector.on_eval_step(locals_, globals_)
+
+    out: Dict[str, float] = {}
+    for sym in test_datas:
+        test_env.env_method("set_active_data", sym)
+        collector.reset()
+        evaluate_policy(trainer.model, test_env, n_eval_episodes=1, deterministic=True,
+                        render=False, warn=False, use_masking=True, callback=_cb)
+        for res in collector.get_results():
+            for mk, mv in res["metrics"].items():
+                if isinstance(mv, (int, float)):
+                    out[mk] = float(mv)
+    test_env.close()
+    return out
+
+
 def run_train(hp, data, config, trial=None):
     """Train a model. Pass `trial` for Optuna-pruning support inside tune mode."""
+    if _walkforward_enabled(hp):
+        _run_walkforward(hp, data, config)
+        return
     args = {'trial': trial} if trial is not None else None
     trainer = Trainer(hp=hp, args=args, data=data, config=config)
     trainer.train()

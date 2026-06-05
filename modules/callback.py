@@ -19,6 +19,9 @@ from modules.recoder import RecorderOutputFormat
 # 這些 expert_rewards 分量的 scalar 對分析無幫助，不累積也不記錄（節省記憶體）
 SKIP_EXPERT_REWARD_KEYS = {'bankruptcy_penalty', 'liquidation_penalty'}
 
+# C3: best-model 選擇方向 —— 這些指標「越小越好」，其餘預設「越大越好」。
+_MINIMIZE_METRICS = {"Max Drawdown", "Ulcer Index"}
+
 
 # ── EvalContext ───────────────────────────────────────────────────────────────
 
@@ -326,6 +329,8 @@ class SaveBestModelCallback(BaseCallback):
             self.hp.metric_for_best_model,
             METRIC_DISPLAY_NAMES["sharpe_ratio"],
         )
+        # C3: 方向感知 —— 部分指標「越小越好」（回撤類），不能用 current > best 選 best。
+        self._higher_is_better = self._primary_key not in _MINIMIZE_METRICS
 
     def _init_callback(self) -> None:
         if self.best_model_save_path is not None:
@@ -358,7 +363,15 @@ class SaveBestModelCallback(BaseCallback):
                         print(f"  → gated out: Total Trades_mean={trades_mean:.1f} < {min_trades}")
                     return True
 
-            if current_mean > best:
+            # C3: 依方向判斷是否改善；首次（best 仍為 -inf sentinel）一律視為改善。
+            if best == float('-inf'):
+                improved = True
+            elif self._higher_is_better:
+                improved = current_mean > best
+            else:
+                improved = current_mean < best
+
+            if improved:
                 if self.verbose > 0:
                     print("New best model found!")
 

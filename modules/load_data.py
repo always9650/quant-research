@@ -491,6 +491,71 @@ def split_train_valid_test_data(
 
     return df_train, df_valid, df_test
 
+# ── W1: Rolling walk-forward fold 幾何 ─────────────────────────────────────────
+
+# kline_freq ≥ 1Day 視為「資料量不足」→ 不做 walk-forward（維持 fixed split）。
+_DAILY_OR_ABOVE_FREQS = {"1DAY", "1WEEK"}
+
+
+def is_intraday_freq(kline_freq: str) -> bool:
+    """intraday（< 1Day）→ True，可做 walk-forward；1Day/1Week → False。"""
+    return str(kline_freq).upper() not in _DAILY_OR_ABOVE_FREQS
+
+
+def generate_walkforward_folds(
+    dev_df: pd.DataFrame,
+    n_folds: int,
+    train_valid_rate: float,
+    purge_bars: int,
+    min_window: int = 1,
+) -> List[Tuple[pd.DataFrame, pd.DataFrame]]:
+    """在「開發集」（pre-train_end_date）上產生 Rolling walk-forward 的 K 個
+    (train_df, valid_df) fold。
+
+    幾何（固定長度滑動，valid 不重疊鋪滿）：
+      令 L=len(dev), rate=train_valid_rate, tv = rate/(1-rate)
+      V = floor(L / (K + tv))      每 fold valid 長度
+      T = floor(tv * V)            每 fold train 長度（train:valid = rate:(1-rate)）
+      fold i：train=[iV, iV+T)，valid=[iV+T, iV+T+V)
+      purge：把 train 尾端砍 purge_bars 列（在 train-end 與 valid-start 間留 gap，
+             防 rolling 特徵跨界洩漏），valid 窗不變。
+
+    Raises:
+        ValueError: 當 L 太小 / K 太大，使 V 或 purge 後的有效 train < min_window。
+    """
+    L = len(dev_df)
+    if n_folds < 1:
+        raise ValueError(f"wf_n_folds 必須 ≥ 1，收到 {n_folds}。")
+    if not (0.0 < train_valid_rate < 1.0):
+        raise ValueError(f"train_valid_rate 必須在 (0,1)，收到 {train_valid_rate}。")
+
+    tv = train_valid_rate / (1.0 - train_valid_rate)
+    V = int(L // (n_folds + tv))
+    T = int(tv * V)
+    purge = max(0, int(purge_bars))
+
+    if V < min_window or (T - purge) < min_window:
+        raise ValueError(
+            f"walk-forward 切分失敗：L={L}, K={n_folds}, rate={train_valid_rate} → "
+            f"V={V}, T={T}, purge={purge}，valid 或 purge 後 train < min_window={min_window}。"
+            f"請降低 wf_n_folds 或確認開發集資料量。"
+        )
+
+    folds: List[Tuple[pd.DataFrame, pd.DataFrame]] = []
+    for i in range(n_folds):
+        tr_start = i * V
+        tr_end = tr_start + T
+        va_start = tr_end
+        va_end = min(va_start + V, L)
+        tr_eff_end = max(tr_start + min_window, tr_end - purge)  # purge gap
+
+        train_df = dev_df.iloc[tr_start:tr_eff_end].reset_index(drop=True)
+        valid_df = dev_df.iloc[va_start:va_end].reset_index(drop=True)
+        folds.append((train_df, valid_df))
+
+    return folds
+
+
 def infer_common_freq(dfs):
     """
     推斷多個 DataFrame 的共通時間頻率（最常見時間間隔）。
