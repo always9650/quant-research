@@ -22,8 +22,9 @@ class TechnicalIndicators(BaseFeatureGroup):
         
         for window in hp.window_sizes:
             if 20 in hp.window_sizes and 'RSI_Momentum_20' in df.columns:
-                # 指定 BB_Position_100 是前代模型限制。
-                df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_100'] * df['RSI_Momentum_20']
+                # B8: use per-window BB_Position (was hard-coded BB_Position_100 → three
+                # identical columns + KeyError when 100 not in window_sizes) (audit B8)
+                df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_{window}'] * df['RSI_Momentum_20']
 
         if 20 in hp.window_sizes and 100 in hp.window_sizes:
             df['Volatility_Ratio'] = self._calc_volatility_ratio(df, hp)

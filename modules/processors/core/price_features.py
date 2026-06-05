@@ -12,7 +12,8 @@ class PriceFeatures(BaseFeatureGroup):
             
         srw = hp.shadow_rank_window
         for window in hp.return_n_periods:
-            df[f'Return_{window}'] = df['Close'].pct_change(periods=window).abs()
+            # B6: keep the sign — direction is the alpha; `.abs()` washed it out (audit B6)
+            df[f'Return_{window}'] = df['Close'].pct_change(periods=window)
 
         for window in hp.window_sizes:
             for col in ['Open', 'Low', 'Close']:
