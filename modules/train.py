@@ -456,6 +456,8 @@ def _run_walkforward(hp, data, config):
         hp_k = copy.deepcopy(hp)
         hp_k.data.split_mode = 'fixed'           # 避免遞迴；fold 內走標準訓練
         hp_k.data.valid_segment_ratio = 1.0      # 整個 fold-valid 窗確定性評估（落實 C4a）
+        # walk-forward 整窗 eval 成本高 → 用 wf_evaluation_interval（預設 20）取代 fixed 的 10。
+        hp_k.run.evaluation_interval = int(getattr(hp.run, 'wf_evaluation_interval', 20))
         hp_k.run.tensorboard_log_dir = os.path.join(base_tb, f"fold_{fi}") if base_tb else base_tb
         if base_model:
             hp_k.run.model_dir = os.path.join(base_model, f"fold_{fi}")
@@ -510,6 +512,7 @@ def _run_walkforward_final_on_test(hp, data, dev, config, base_tb, base_model, b
     hp_f = copy.deepcopy(hp)
     hp_f.data.split_mode = 'fixed'
     hp_f.data.valid_segment_ratio = 1.0
+    hp_f.run.evaluation_interval = int(getattr(hp.run, 'wf_evaluation_interval', 20))
     hp_f.run.tensorboard_log_dir = os.path.join(base_tb, "final") if base_tb else base_tb
     if base_model:
         hp_f.run.model_dir = os.path.join(base_model, "final")

@@ -510,7 +510,10 @@ def build_callbacks(
     """
     if eval_ctx is None:
         eval_ctx = EvalContext()
-    n_eval_episodes = 2 if hp.fit_model.endswith("USDT") else 1
+    # eval 為 deterministic（下方 MaskableEvalCallback deterministic=True），同一 valid 窗
+    # 跑兩次 episode 結果完全相同、mean 不變 → 第二次是純浪費。固定為 1，eval 成本砍半、
+    # KPI 數值零變化（walk-forward 整窗掃描下尤其顯著）。
+    n_eval_episodes = 1
 
     cbs = []
     if recorder is not None:

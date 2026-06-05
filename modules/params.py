@@ -659,7 +659,12 @@ class RunConfig:
         metadata={"說明": "專案名稱，自動組織 log_dir/tensorboard_log_dir/model_dir/checkpoint_dir 路徑。"})
     evaluation_interval: int = field(
         default=10,
-        metadata={"說明": "評估間隔（timesteps）。"})
+        metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})
+    wf_evaluation_interval: int = field(
+        default=20,
+        metadata={"說明": "W1 walk-forward 每 fold 的評估間隔（取代 evaluation_interval）。"
+                  "walk-forward 下每次 eval 掃整個 fold-valid 窗（成本高），故預設 20（≈9 evals/fold，"
+                  "eval≈1.3×train @ K=3）而非 fixed 的 10。詳見 autoresearch/_common.md §7。"})
     model_path: Optional[str] = field(
         default=None,
         metadata={"說明": "載入模型路徑。"})
