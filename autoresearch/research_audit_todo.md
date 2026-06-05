@@ -43,7 +43,7 @@
 | # | 項目 | 檔案位置 | 影響 | 狀態 |
 |---|------|---------|------|------|
 | B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☑ |
-| B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☐ |
+| B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☑ |
 | B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☐ |
 | B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
 | B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
@@ -151,7 +151,12 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
   （num_columns 74→70），`_calc_autocorr_state` **保留但加 NO-POWER 註記、不被呼叫**；
   `Fit_Model.yaml` BTCUSDT 同步刪 4 個冗餘 Autocorr drop 項（避免 make_env.py:60 重複扣維度）。
 - BTCUSDT 訓練淨維度不變（原本就 drop）；V3 `Autocorr_HLC3_State` 未動，未來 V3 campaign 另測。
-- 下一步：B2（砍連續 Hurst_100 保互動）、B3（Quadrant one-hot），對照起點 = `ic_full_b1_removed.csv`（70 特徵）。
+✅ **B2 完成（連續 Hurst_100 移出輸出、保留 Hurst 互動）**：
+- audit 措辭修正：`_calc_hurst_state`（≡+1）是 dead code 從未進輸出；真正 emit 的是連續 `Hurst_100`（no-power, Test |IC| h=30 ≈0.003）。
+- 互動 `Momentum_x_Hurst`（Test |IC| 0.021, strong）/ `OC_Gap_x_Hurst` 讀 `Hurst_100` 欄 → 不能盲砍。
+- 落地（外科手術）：`statistical_features.py` `compute()` **保留** `Hurst_100` 計算（互動輸入），僅 `get_feature_definitions()` 移除其輸出（70→69）。互動三欄不動。
+- 驗證 `ic_full_b2.csv`：僅 Hurst_100 移除，三個 x_Hurst IC 與 PRE 完全一致。報告 `bclass/B2_hurst.md`。
+- 下一步：B3（Regime_Quadrant nominal-as-float → one-hot 重測），對照起點 = `ic_full_b2.csv`（69 特徵）。
 
 ## 執行原則
 
