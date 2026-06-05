@@ -114,7 +114,8 @@ def _build_processor(hp):
 
 def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
                              method: str, window: int, param: float,
-                             cols: str, proc_version: str = "v2") -> pd.DataFrame:
+                             cols: str, proc_version: str = "v2",
+                             window_sizes=None) -> pd.DataFrame:
     key = _tf_key(tf)
     # PARAMS_1MIN for 1min; TF_PARAMS for known high TFs; default for any other
     # (e.g. 15min) — only window_sizes matters for V2/V3; V4-only signed/spectral/
@@ -127,7 +128,7 @@ def build_features_prefilter(df_tf: pd.DataFrame, tf: str,
     hp.data.enable_data_volume = False
     hp.data.enable_data_augmentation = False
     hp.data.enable_hour_minute_features = False
-    hp.data.window_sizes = p["window_sizes"]
+    hp.data.window_sizes = list(window_sizes) if window_sizes else p["window_sizes"]
     # V4-only lookbacks (harmless for v2/v3)
     hp.data.signed_structure_periods = p["signed"]
     hp.data.spectral_windows = p["spectral"]

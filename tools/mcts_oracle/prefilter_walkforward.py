@@ -155,7 +155,8 @@ def aggregate(per_fold: list) -> tuple:
     return best, float(pf.loc[best, "mean"]), float(pf.loc[best, "std"])
 
 
-def run_tf(tf: str, all_rows: list, percol_rows: list, proc_version: str = "v2"):
+def run_tf(tf: str, all_rows: list, percol_rows: list, proc_version: str = "v2",
+           window_sizes=None):
     print(f"\n========== TF = {tf} ==========", flush=True)
     df_tf = load_resampled(tf)
     slab = TF_SLAB.get(tf, 0)
@@ -181,7 +182,8 @@ def run_tf(tf: str, all_rows: list, percol_rows: list, proc_version: str = "v2")
 
     # baseline (none): build once, K-fold MI/IC
     def eval_cell(method, window, param, label):
-        feats = build_features_prefilter(df_tf, tf, method, window, param, "close", proc_version)
+        feats = build_features_prefilter(df_tf, tf, method, window, param, "close",
+                                         proc_version, window_sizes=window_sizes)
         folds = kfold_masks(feats.index, k)
         mis = [fold_mi(feats, raw_close, lo, hi) for lo, hi in folds]
         ics = [fold_ic(feats, raw_close, lo, hi) for lo, hi in folds]
@@ -259,14 +261,18 @@ def main():
     ap.add_argument("--tfs", nargs="+", default=["1min", "15min", "1h", "6h", "1D"])
     ap.add_argument("--proc-version", default="v2", choices=["v2", "v3", "v4"],
                     help="feature processor producing the columns under study")
+    ap.add_argument("--window-sizes", type=int, nargs="+", default=None,
+                    help="override feature window_sizes (robustness check); default [20,50,100]")
     args = ap.parse_args()
     print(f"=== leakage self-test (proc={args.proc_version}) ===", flush=True)
     if not self_test_leakage(verbose=False):
         raise SystemExit("ABORT: non-causal filter")
     print("  ALL CAUSAL ✓", flush=True)
+    if args.window_sizes:
+        print(f"  window_sizes override: {args.window_sizes}", flush=True)
     rows, percol_rows = [], []
     for tf in args.tfs:
-        run_tf(tf, rows, percol_rows, args.proc_version)
+        run_tf(tf, rows, percol_rows, args.proc_version, window_sizes=args.window_sizes)
     _flush(rows)
     _flush_percol(percol_rows)
     _summary(rows)
