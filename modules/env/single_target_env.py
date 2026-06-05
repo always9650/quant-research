@@ -72,24 +72,29 @@ class SingleTargetEnv(BaseTradingEnv):
 
     def _select_without_processing(self, symbol: str) -> Tuple[pd.DataFrame, str]:
         """直接讀取，train/valid 依 segment_ratio 隨機切段（1MIN 大量資料適用）。"""
-        df = self.datas[symbol].copy()
-        df.reset_index(drop=True, inplace=True)
+        # C6: 不在此處對整張 (數百萬列) frame 做 .copy()；只在實際取用的片段上
+        # 由 .reset_index(drop=True) 產生一次副本，省去每次 reset 的全量 deep-copy。
+        base = self.datas[symbol]
 
         if self.mode == "valid":
             ratio = getattr(self.hp.data, 'valid_segment_ratio', 1 / 12)
         elif self.mode == "train":
             ratio = getattr(self.hp.data, 'train_segment_ratio', 1.0)
         else:
-            return self._apply_drop_columns(df), symbol
+            return self._apply_drop_columns(base.reset_index(drop=True)), symbol
 
         if ratio < 1.0:
-            total = len(df)
+            total = len(base)
             seg = int(total * ratio)
             if seg < self.slide_window:
                 raise ValueError(f"數據片段長度 ({seg}) < 滑動窗口 ({self.slide_window})。")
             max_start = total - seg
-            start = np.random.randint(0, max_start + 1)
-            df = df.iloc[start:start + seg].reset_index(drop=True)
+            # C4b: 使用 Gymnasium seeded RNG（self.np_random）而非全域 np.random，
+            # 確保相同 hp.seed 可重現 segment 選取。
+            start = int(self.np_random.integers(0, max_start + 1))
+            df = base.iloc[start:start + seg].reset_index(drop=True)
+        else:
+            df = base.reset_index(drop=True)
 
         return self._apply_drop_columns(df), symbol
 

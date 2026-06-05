@@ -1,3 +1,5 @@
+import warnings
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -5,6 +7,27 @@ from typing import Tuple, Type, Union, Dict, List, Optional
 
 import numpy as np
 import gymnasium as gym
+
+
+# ── Observation finiteness guard ────────────────────────────────────────────────
+# 上游 processor 的 std=0 視窗、跨資料缺口的 pct_change、或 unrealized_pnl 邊界可能
+# 產生 NaN/inf。單一 NaN 觀測會毒化整個 batch 梯度 → policy 靜默崩潰且難以 debug。
+# 此處在 extractor 入口攔截：偵測到非有限值時「記錄一次警告」（不靜默吞掉，方便追溯
+# 上游資料問題，見 audit B9），再以 0 取代後繼續。
+_NANGUARD_WARNED: set = set()
+
+
+def _guard_finite(x: torch.Tensor, source: str) -> torch.Tensor:
+    if not torch.isfinite(x).all():
+        if source not in _NANGUARD_WARNED:
+            _NANGUARD_WARNED.add(source)
+            n_bad = int((~torch.isfinite(x)).sum().item())
+            warnings.warn(
+                f"[NaNGuard] {source}: 偵測到 {n_bad} 個非有限觀測值，已以 0 取代"
+                f"（此 source 後續警告抑制）。請追查上游特徵 NaN/inf 來源。"
+            )
+        x = torch.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+    return x
 from stable_baselines3.common.policies import ActorCriticPolicy
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 from stable_baselines3.common.distributions import CategoricalDistribution, DiagGaussianDistribution, MultiCategoricalDistribution
@@ -92,6 +115,7 @@ class TransformerFeaturesExtractor(BaseFeaturesExtractor):
             self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
 
     def forward(self, observations: torch.Tensor) -> torch.Tensor:
+        observations = _guard_finite(observations, "TransformerFeaturesExtractor")
         x = self.input_norm(self.input_projection(observations))  # (B, T, d_model)
         if self.pooling_mode == "cls":
             cls = self.cls_token.expand(x.shape[0], -1, -1)
@@ -136,6 +160,7 @@ class LSTMFeaturesExtractor(BaseFeaturesExtractor):
         self.dropout = nn.Dropout(dropout_rate)
 
     def forward(self, observations: torch.Tensor) -> torch.Tensor:
+        observations = _guard_finite(observations, "LSTMFeaturesExtractor")
         lstm_out, (h_n, c_n) = self.lstm(observations)
         last_hidden_state = h_n[-1]
         last_hidden_state = self.dropout(last_hidden_state)
@@ -218,6 +243,7 @@ class Transformer3DFeaturesExtractor(BaseFeaturesExtractor):
         Returns:
             (B, M * d_model) — flattened per-target features
         """
+        observations = _guard_finite(observations, "Transformer3DFeaturesExtractor")
         B, M, T, F = observations.shape
 
         # Stage 1: (B*M, T, F) → (B*M, d_model) → (B, M, d_model)
