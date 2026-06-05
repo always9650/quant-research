@@ -73,12 +73,20 @@ class DataLoader:
         """
         sym_path, npy_path, date_path = self._find_multi_target_group(symbols)
 
-        npy_array = np.load(npy_path).astype(np.float32)   # (N, T, F)
-        dates     = np.load(date_path)                      # (T,) unix seconds
+        # C6: mmap 載入 — 整張 (N, T, F)（可達數 GB）留在磁碟惰性分頁，不複製進 RAM。
+        # _split_npy_by_date 的 boolean indexing 會各自把 train/valid/test 切片
+        # materialize 成獨立的 in-RAM 副本（不再依賴此 memmap），故峰值記憶體從
+        # 「全檔 + astype 副本 + 切片」(~2×) 降為「切片」(~1×)。float32 轉型延後到
+        # 切片後逐段做，astype(copy=False) 在 dtype 已相符時零成本。
+        npy_mm = np.load(npy_path, mmap_mode='r')           # (N, T, F) memory-mapped
+        dates  = np.load(date_path)                          # (T,) unix seconds
         with open(sym_path) as f:
             group_symbols = f.read().splitlines()
 
-        npy_train, npy_valid, npy_test = self._split_npy_by_date(npy_array, dates)
+        npy_train, npy_valid, npy_test = self._split_npy_by_date(npy_mm, dates)
+        npy_train = npy_train.astype(np.float32, copy=False)
+        npy_valid = npy_valid.astype(np.float32, copy=False)
+        npy_test  = npy_test.astype(np.float32, copy=False)
         return npy_train, npy_valid, npy_test, group_symbols
 
     def _find_multi_target_group(self, symbols: List[str]) -> Tuple[str, str, str]:
