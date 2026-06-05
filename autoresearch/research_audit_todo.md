@@ -47,9 +47,9 @@
 | B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☐ |
 | B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
 | B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
-| B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☐ |
+| B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
 | B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☐ |
-| B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☐ |
+| B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
 | B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
 | B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☐ |
 
@@ -130,6 +130,21 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
   數值等價、切片脫離 memmap、module import OK）。
 - single_target `_load_from_npy`（load_data.py:306）刻意**不**改 mmap：`allow_pickle=True`
   可能含 object（Date 字串）欄無法 mmap，且後續 `pd.DataFrame()` 本就全量複製，無實益。
+
+## B 類執行狀態（branch `feat/bclass-ic-mi-features`，2026-06-05）
+
+決策邊界（用戶拍板 2026-06-05）：
+- **D3** = 具名 config、預設維持現值、不綁市場 → 解鎖 B10（後續批次）。
+- **B2** = 砍連續 `Hurst_100`、保留 Hurst 互動特徵；**B3** = Regime_Quadrant 改 one-hot 重測。
+- **B 類只做到 Layer 1 IC/MI 對比就收**（不接 Phase B 短訓）。
+- 落地形式 = **直接改共用 core processor、不 flag-gate**（接受 V1 baseline 數值一併修正）。
+
+✅ **第一批 B6 + B8 完成**（修正後 IC baseline 已建立）：
+- 新工具 `tools/feature_diagnostics/ic_dump.py`：dump 完整 per-feature IC → CSV（補標準工具只印 Top-20 的不足）。
+- 報告 `autoresearch/feature_diag/btcusdt_1min/bclass/B6_B8_ic_comparison.md`（PRE/POST 全表同目錄）。
+- **B6**：去 `.abs()` 後 Return_10/20 Test \|IC\| 0.002→0.025，跨 strong_test 門檻（均值回歸訊號，三 split 同號）→ Keep。
+- **B8**：三欄 `BB_Position_Momentum_{20,50,100}` 由完全相同 → 分化為獨立 per-window 訊號 + 消除 KeyError → Keep。
+- 下一步：逐項 B1（Autocorr→Returns）、B2（砍連續 Hurst 保互動）、B3（Quadrant one-hot），以 B6+B8 後狀態為對照起點。
 
 ## 執行原則
 
