@@ -13,7 +13,19 @@ pre-filter (denoise input before features) raises IC/oracle-MI. Layer-1 only.
 └─◐ S2 1D robust | long low-pass only (butter_0.05/hp_129600/ema_30) | test-MI 0.051-0.065 (1.3-1.6×), NO IC gain, untradeable (L-MO14) | Marginal/NoGo
 ```
 
-**Verdict**: NoGo on deployable TFs (1MIN/6H). 1D headline = small-sample artifact.
+## Walk-forward per-column re-run (2026-06-05, definitive)
+
+```
+● WF-ROOT | physical-time params + K-fold cross-regime OOS (full-4M) + per-column + 50x vec stats
+├─✗ cell-level 5 TF | best MI = 1D hp_3d 0.0346±0.017 (mean-std 0.018) << 0.05 | all NoGo
+├─◆ per-column mechanism | denoise = ZERO-SUM redistribution: RSI/Return/BB ↑, Regime/Autocorr/Kurt ↓ | net ΔMI≈0 every TF; no col crosses 0.05
+├─✗ Stage-1 1D "GO" refuted | zlema/wavelet ~0.10 was single-split small-sample; dissolves under K-fold | Refute
+└─✓ window_sizes robust | 1h NoGo under [5,20,100]/[20,50,100]/[50,100,200] | conclusion not a default artifact
+```
+→ reports/prefilter_002_walkforward_percol.md + percol_filter_effect.md
+
+**Verdict**: NoGo on ALL TFs (cross-regime, per-column, window_sizes-robust). Denoise
+redistributes conserved signal, never creates edge. 1D headline = small-sample artifact.
 New Lesson **L-MO20** → baseline.md §C-5. No RL launched (gate not robustly passed).
 Confirms+extends L-MO12/L-MO17 (post-hoc filtering can't recover embedded-noise signal).
 ```

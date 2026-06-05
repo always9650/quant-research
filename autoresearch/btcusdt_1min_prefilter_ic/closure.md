@@ -31,6 +31,27 @@ denoising preprocessing layer.
 deployable TFs; 1D apparent lift = n=478 small-sample artifact (test-split refutes);
 only long low-pass gives marginal robust 1D MI lift without IC gain, untradeable.
 
+## Addendum (2026-06-05) — definitive walk-forward per-column re-run
+
+Per user methodology review, re-ran with: (1) physical-time filter params
+(decoupled from window_sizes); (2) contiguous K-fold cross-regime OOS on
+**full-4M 1MIN** (no slab — `StatisticalFeatures` vectorized 50×, exact); (3) TF
+axis +15min +1h; (4) **per-column** IC/MI output; (5) window_sizes robustness.
+
+**Verdict unchanged but sharper + mechanistically explained:**
+- **All 5 TFs NoGo.** Best MI anywhere = 1D hp_3d 0.0346±0.0165 (mean−std 0.018)
+  ≪ 0.05 gate. The Stage-1 1D "GO" (zlema/wavelet ~0.10) was single-split
+  small-sample inflation — dissolves under cross-regime K-fold.
+- **Per-column mechanism (new)**: denoising is a **zero-sum redistribution of
+  conserved signal** — RSI/Return/BB MI ↑, Regime/Autocorr/Kurt MI ↓, net ΔMI ≈ 0
+  on every TF (1min −0.00004 … 1D −0.0005); no column under any filter on any TF
+  crosses 0.05.
+- **window_sizes-robust**: 1h NoGo under [5,20,100]/[20,50,100]/[50,100,200].
+
+Reports: `reports/prefilter_002_walkforward_percol.md`, `reports/percol_filter_effect.md`.
+New assets: `fast_stat_features.py` (vectorized exact StatFeatures 50×),
+`prefilter_walkforward.py`, `prefilter_percol_analysis.py`.
+
 ## Open threads
 - 1D long-low-pass marginal MI lift (test ~0.05-0.065) is real but untradeable under
   current leverage-50 / n_train~1100. Would only matter if (a) leverage red line
