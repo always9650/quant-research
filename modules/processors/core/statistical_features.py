@@ -23,17 +23,18 @@ class StatisticalFeatures(BaseFeatureGroup):
         
         # --- 統計特徵 ---
         for window in hp.window_sizes:
-            df[f'Skew_State_{window}'] = self._calc_skew_state(df, window=window)
-            df[f'Kurt_State_{window}'] = self._calc_kurt_state(df, window=window)
-            df[f'Autocorr_State_{window}'] = self._calc_autocorr_state(df, window=window)
-        
+            df[f'Skew_State_{window}'] = self._calc_skew_state(df, window=window, hp=hp)
+            df[f'Kurt_State_{window}'] = self._calc_kurt_state(df, window=window, hp=hp)
+            df[f'Autocorr_State_{window}'] = self._calc_autocorr_state(df, window=window, hp=hp)
+
         if 20 in hp.window_sizes:
             # 確保 Autocorr_State_20 存在
             if 'Autocorr_State_20' not in df.columns:
-                 df['Autocorr_State_20'] = self._calc_autocorr_state(df, window=20)
+                 df['Autocorr_State_20'] = self._calc_autocorr_state(df, window=20, hp=hp)
             df['Autocorr_20_Stability'] = df['Autocorr_State_20'].diff().diff()
-            
-        df['Hurst_100'] = df['Close'].rolling(100).apply(_calculate_hurst_exponent, raw=True)
+
+        hw = hp.hurst_window
+        df[f'Hurst_{hw}'] = df['Close'].rolling(hw).apply(_calculate_hurst_exponent, raw=True)
         
         # 互動特徵 (需要在其他特徵計算後)
         # 這些將在主 processor 中處理，以確保依賴項已計算
@@ -62,42 +63,45 @@ class StatisticalFeatures(BaseFeatureGroup):
                 definitions.append(f'Autocorr_State_20')
             definitions.append('Autocorr_20_Stability')
 
-        # Fixed statistical features
-        definitions.append('Hurst_100')
-        
+        # Fixed statistical features (Hurst window configurable; default 100 -> 'Hurst_100')
+        definitions.append(f'Hurst_{hp.hurst_window}')
+
         return definitions
 
-    def _winsorize_and_apply(self, x, func):
+    def _winsorize_and_apply(self, x, func, q_low: float = 0.05, q_high: float = 0.95):
         if pd.isna(x).all(): return np.nan
-        q = np.nanquantile(x, [0.05, 0.95])
+        q = np.nanquantile(x, [q_low, q_high])
         x_clipped = np.clip(x, q[0], q[1])
         return func(pd.Series(x_clipped))
 
-    def _calc_skew_state(self, df: pd.DataFrame, window: int) -> pd.Series:
-        skew_raw = df['Returns'].rolling(window=window).apply(lambda x: self._winsorize_and_apply(x, pd.Series.skew), raw=True)
-        long_term_window = 250
-        skew_q_02 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(0.2)
-        skew_q_08 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(0.8)
+    def _calc_skew_state(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
+        q_low, q_high = hp.stat_winsorize_q
+        skew_raw = df['Returns'].rolling(window=window).apply(lambda x: self._winsorize_and_apply(x, pd.Series.skew, q_low, q_high), raw=True)
+        long_term_window = hp.stat_long_term_window
+        skew_q_02 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(hp.stat_state_low_q)
+        skew_q_08 = skew_raw.rolling(window=long_term_window, min_periods=1).quantile(hp.stat_state_high_q)
         skew_state = pd.Series(0, index=df.index)
         skew_state[skew_raw > skew_q_08] = 1
         skew_state[skew_raw < skew_q_02] = -1
         return skew_state
-        
-    def _calc_kurt_state(self, df: pd.DataFrame, window: int) -> pd.Series:
-        kurt_raw = df['Returns'].rolling(window=window).apply(lambda x: self._winsorize_and_apply(x, pd.Series.kurt), raw=True)
-        long_term_window = 250
-        kurt_q_02 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(0.2)
-        kurt_q_08 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(0.8)
+
+    def _calc_kurt_state(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
+        q_low, q_high = hp.stat_winsorize_q
+        kurt_raw = df['Returns'].rolling(window=window).apply(lambda x: self._winsorize_and_apply(x, pd.Series.kurt, q_low, q_high), raw=True)
+        long_term_window = hp.stat_long_term_window
+        kurt_q_02 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(hp.stat_state_low_q)
+        kurt_q_08 = kurt_raw.rolling(window=long_term_window, min_periods=1).quantile(hp.stat_state_high_q)
         kurt_state = pd.Series(0, index=df.index)
         kurt_state[kurt_raw > kurt_q_08] = 1
         kurt_state[kurt_raw < kurt_q_02] = -1
         return kurt_state
 
-    def _calc_autocorr_state(self, df: pd.DataFrame, window: int) -> pd.Series:
+    def _calc_autocorr_state(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
+        t = hp.autocorr_state_threshold
         autocorr = df['Close'].rolling(window=window).apply(lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan)
         autocorr_state = pd.Series(0, index=df.index)
-        autocorr_state[autocorr > 0.1] = 1
-        autocorr_state[autocorr < -0.1] = -1
+        autocorr_state[autocorr > t] = 1
+        autocorr_state[autocorr < -t] = -1
         return autocorr_state
 
     def _calc_hurst_state(self, df: pd.DataFrame) -> pd.Series:

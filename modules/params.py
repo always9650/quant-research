@@ -82,6 +82,52 @@ class DataConfig:
                   "Volatility_Ratio / Momentum_HLC3 的 .rolling(window).rank(pct=True)。"
                   "市場無關（非交易年；1MIN 252 bars ≈ 4.2 小時），故採具名 config 而非綁台股252/虛幣365。"
                   "預設來源：technical_indicators.py 原 hardcoded 252。預設 252 → 行為零變化。"})
+    # ── B1: price / statistical 特徵視窗與門檻（B 類；預設＝原 hardcoded → 零行為變化）──
+    return_n_periods: List[int] = field(
+        default_factory=lambda: [1, 5, 10, 20],
+        metadata={"說明": "[B類|單位:bar] PriceFeatures Return_N 的週期列表。"
+                  "預設來源：price_features.py 原 hardcoded [1,5,10,20]。"})
+    shadow_rank_window: int = field(
+        default=50,
+        metadata={"說明": "[B類|單位:bar] PriceFeatures HL_Gap/OC_Gap/Upper_Shadow/Lower_Shadow/Body 的 "
+                  "rolling-rank 與 Gap_Volatility 的 rolling-std 視窗。"
+                  "預設來源：price_features.py 原 hardcoded 50。"})
+    bollinger_norm_window: int = field(
+        default=20,
+        metadata={"說明": "[B類|單位:bar] _bollinger_normalize 的 rolling 視窗（PriceFeatures.MA_Distance / "
+                  "VolumeFeatures.VWAP_Distance/Volume_Position）。預設來源：原 hardcoded 20。"})
+    bollinger_norm_k: float = field(
+        default=2.0,
+        metadata={"說明": "[B類|單位:σ倍數] _bollinger_normalize 的標準差帶寬倍數 k。"
+                  "預設來源：原 hardcoded 2.0。"})
+    volume_vol_window: int = field(
+        default=20,
+        metadata={"說明": "[B類|單位:bar] VolumeFeatures.Volatility 的 rolling std/mean 視窗。"
+                  "預設來源：volume_features.py 原 hardcoded 20。"})
+    hurst_window: int = field(
+        default=100,
+        metadata={"說明": "[B類|單位:bar] StatisticalFeatures Hurst rolling 視窗（特徵名為 Hurst_{此值}）。"
+                  "預設來源：statistical_features.py 原 hardcoded 100（特徵名 Hurst_100）。"})
+    stat_long_term_window: int = field(
+        default=250,
+        metadata={"說明": "[B類|單位:bar] Skew/Kurt State 的長期 rolling-quantile 視窗（Close 版與 HLC3 版共用）。"
+                  "預設來源：statistical_features(_hlc3).py 原 hardcoded 250。"})
+    stat_state_low_q: float = field(
+        default=0.2,
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt State 判 -1 的下分位門檻（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.2。"})
+    stat_state_high_q: float = field(
+        default=0.8,
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt State 判 +1 的上分位門檻（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.8。"})
+    autocorr_state_threshold: float = field(
+        default=0.1,
+        metadata={"說明": "[B類|單位:相關係數] Autocorr State 門檻，>+t→+1、<-t→-1（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.1 / -0.1。"})
+    stat_winsorize_q: List[float] = field(
+        default_factory=lambda: [0.05, 0.95],
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt 計算前 winsorize 的 [下,上] 兩端分位（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded [0.05, 0.95]。"})
     enable_regime_features: bool = field(
         default=True,
         metadata={"說明": "V2 processor 是否啟用 regime tag features（per window 雙軸 4 象限）。"})
