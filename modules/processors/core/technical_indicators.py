@@ -26,9 +26,9 @@ class TechnicalIndicators(BaseFeatureGroup):
                 df[f'BB_Position_Momentum_{window}'] = df[f'BB_Position_100'] * df['RSI_Momentum_20']
 
         if 20 in hp.window_sizes and 100 in hp.window_sizes:
-            df['Volatility_Ratio'] = self._calc_volatility_ratio(df)
+            df['Volatility_Ratio'] = self._calc_volatility_ratio(df, hp)
 
-        df['Momentum'] = df['Close'].pct_change(periods=10).rolling(window=252, min_periods=1).rank(pct=True)
+        df['Momentum'] = df['Close'].pct_change(periods=10).rolling(window=hp.long_rank_window, min_periods=1).rank(pct=True)
         
         # 依賴 Momentum 和 SMA 的特徵
         df['Momentum_Bull_Regime'] = df['Momentum'] * (df['Close'] > df['Close'].rolling(window=200, min_periods=1).mean())
@@ -92,7 +92,7 @@ class TechnicalIndicators(BaseFeatureGroup):
         rsi = 100 - (100 / (1 + rs))
         return rsi / 100  # 與 ex_dataprocess.py 保持一致
 
-    def _calc_volatility_ratio(self, df: pd.DataFrame) -> pd.Series:
+    def _calc_volatility_ratio(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.Series:
         # Assumes STD_20 and STD_100 are pre-computed.
         vol_ratio = df['STD_20'] / df['STD_100'].replace(0, 1e-9)
-        return vol_ratio.rolling(window=252, min_periods=1).rank(pct=True)
+        return vol_ratio.rolling(window=hp.long_rank_window, min_periods=1).rank(pct=True)

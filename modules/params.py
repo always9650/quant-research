@@ -46,6 +46,29 @@ class DataConfig:
             "time_series_warp_sigma": 0.1,
         },
         metadata={"說明": "資料增生方法的配置字典。"})
+    # ── C2: data_augmentation 隨機增生強度（B 類；僅 enable_data_augmentation=True 生效；
+    #        預設＝data_augmentation.py 原 hardcoded → 零行為變化。注意：上方 data_augmentation_config
+    #        dict 目前未被 augment_data() 讀取，本組 field 才是實際生效來源）──
+    augmentation_prob: float = field(
+        default=0.5,
+        metadata={"說明": "[B類|單位:機率] 各增生操作（噪音/時間平移/價格反轉/縮放）的觸發機率。"
+                  "預設來源：data_augmentation.py 原 hardcoded 0.5。"})
+    noise_level_range: List[float] = field(
+        default_factory=lambda: [0.005, 0.02],
+        metadata={"說明": "[B類|單位:相對幅度] 隨機噪音量級的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (0.005, 0.02)。"})
+    time_shift_range: List[int] = field(
+        default_factory=lambda: [3, 8],
+        metadata={"說明": "[B類|單位:bar] 時間平移步數的 randint [low, high) 範圍（high 為排他，預設取 3..7）。"
+                  "預設來源：原 hardcoded np.random.randint(3, 8)。"})
+    scale_down_range: List[float] = field(
+        default_factory=lambda: [0.85, 0.95],
+        metadata={"說明": "[B類|單位:倍數] 隨機縮放下緣因子的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (0.85, 0.95)。"})
+    scale_up_range: List[float] = field(
+        default_factory=lambda: [1.05, 1.15],
+        metadata={"說明": "[B類|單位:倍數] 隨機縮放上緣因子的 uniform sample [下,上] 範圍。"
+                  "預設來源：原 hardcoded (1.05, 1.15)。"})
     slide_window: int = field(
         default=20,
         metadata={"說明": "觀察滑動窗口大小。"})
@@ -76,6 +99,83 @@ class DataConfig:
         default=5000,
         metadata={"說明": "V2 percentile_rank normalize 使用的長視窗 bar 數。"
                   "1MIN 5000 ≈ 3.5 天；1DAY 5000 ≈ 20 年；應依資料頻率調整。"})
+    long_rank_window: int = field(
+        default=252,
+        metadata={"說明": "[B類|單位:bar] 特徵 long rolling-rank 回看視窗，用於 Momentum / "
+                  "Volatility_Ratio / Momentum_HLC3 的 .rolling(window).rank(pct=True)。"
+                  "市場無關（非交易年；1MIN 252 bars ≈ 4.2 小時），故採具名 config 而非綁台股252/虛幣365。"
+                  "預設來源：technical_indicators.py 原 hardcoded 252。預設 252 → 行為零變化。"})
+    # ── B1: price / statistical 特徵視窗與門檻（B 類；預設＝原 hardcoded → 零行為變化）──
+    return_n_periods: List[int] = field(
+        default_factory=lambda: [1, 5, 10, 20],
+        metadata={"說明": "[B類|單位:bar] PriceFeatures Return_N 的週期列表。"
+                  "預設來源：price_features.py 原 hardcoded [1,5,10,20]。"})
+    shadow_rank_window: int = field(
+        default=50,
+        metadata={"說明": "[B類|單位:bar] PriceFeatures HL_Gap/OC_Gap/Upper_Shadow/Lower_Shadow/Body 的 "
+                  "rolling-rank 與 Gap_Volatility 的 rolling-std 視窗。"
+                  "預設來源：price_features.py 原 hardcoded 50。"})
+    bollinger_norm_window: int = field(
+        default=20,
+        metadata={"說明": "[B類|單位:bar] _bollinger_normalize 的 rolling 視窗（PriceFeatures.MA_Distance / "
+                  "VolumeFeatures.VWAP_Distance/Volume_Position）。預設來源：原 hardcoded 20。"})
+    bollinger_norm_k: float = field(
+        default=2.0,
+        metadata={"說明": "[B類|單位:σ倍數] _bollinger_normalize 的標準差帶寬倍數 k。"
+                  "預設來源：原 hardcoded 2.0。"})
+    volume_vol_window: int = field(
+        default=20,
+        metadata={"說明": "[B類|單位:bar] VolumeFeatures.Volatility 的 rolling std/mean 視窗。"
+                  "預設來源：volume_features.py 原 hardcoded 20。"})
+    hurst_window: int = field(
+        default=100,
+        metadata={"說明": "[B類|單位:bar] StatisticalFeatures Hurst rolling 視窗（特徵名為 Hurst_{此值}）。"
+                  "預設來源：statistical_features.py 原 hardcoded 100（特徵名 Hurst_100）。"})
+    stat_long_term_window: int = field(
+        default=250,
+        metadata={"說明": "[B類|單位:bar] Skew/Kurt State 的長期 rolling-quantile 視窗（Close 版與 HLC3 版共用）。"
+                  "預設來源：statistical_features(_hlc3).py 原 hardcoded 250。"})
+    stat_state_low_q: float = field(
+        default=0.2,
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt State 判 -1 的下分位門檻（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.2。"})
+    stat_state_high_q: float = field(
+        default=0.8,
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt State 判 +1 的上分位門檻（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.8。"})
+    autocorr_state_threshold: float = field(
+        default=0.1,
+        metadata={"說明": "[B類|單位:相關係數] Autocorr State 門檻，>+t→+1、<-t→-1（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded 0.1 / -0.1。"})
+    stat_winsorize_q: List[float] = field(
+        default_factory=lambda: [0.05, 0.95],
+        metadata={"說明": "[B類|單位:分位] Skew/Kurt 計算前 winsorize 的 [下,上] 兩端分位（Close 版與 HLC3 版共用）。"
+                  "預設來源：原 hardcoded [0.05, 0.95]。"})
+    # ── B2: microstructure / signed-structure / spectral 殘留視窗（B 類；預設＝原 hardcoded → 零行為變化）──
+    micro_ofi_periods: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[B類|單位:bar] MicrostructureFeatures OFI_Proxy 的週期列表（特徵名 OFI_Proxy_{p}）。"
+                  "預設來源：microstructure_features.py 原 hardcoded (5, 30)。需 Volume 欄。"})
+    micro_volmom_periods: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[B類|單位:bar] MicrostructureFeatures VolMomentum 的 [短,長] 視窗（特徵名 VolMomentum_{短}_{長}）。"
+                  "預設來源：原 hardcoded 5/30。需 Volume 欄。"})
+    signed_volume_z_window: int = field(
+        default=240,
+        metadata={"說明": "[B類|單位:bar] V4 SignedStructureFeatures VWDirMom 的 Volume Z-score rolling 視窗。"
+                  "預設來源：signed_structure_features.py 原 hardcoded 240。僅 v4 + Volume 生效。"})
+    signed_volume_z_clip: float = field(
+        default=5.0,
+        metadata={"說明": "[B類|單位:σ] V4 SignedStructureFeatures Volume Z-score 的 clip 上下界（±此值）。"
+                  "預設來源：原 hardcoded 5。僅 v4 + Volume 生效。"})
+    spectral_low_band: float = field(
+        default=0.10,
+        metadata={"說明": "[B類|單位:×Nyquist] V4 SpectralFeatures Band_Power_Ratio 低頻帶上界（freq < 此值）。"
+                  "預設來源：spectral_features.py 原 hardcoded 0.10。僅 v4 spectral 生效。"})
+    spectral_high_band: float = field(
+        default=0.25,
+        metadata={"說明": "[B類|單位:×Nyquist] V4 SpectralFeatures Band_Power_Ratio 高頻帶下界（freq >= 此值）。"
+                  "預設來源：原 hardcoded 0.25。僅 v4 spectral 生效。"})
     enable_regime_features: bool = field(
         default=True,
         metadata={"說明": "V2 processor 是否啟用 regime tag features（per window 雙軸 4 象限）。"})
@@ -302,6 +402,11 @@ class TradeConfig:
     funding_rate_window_minutes: int = field(
         default=15,
         metadata={"說明": "距離資金費率結算時間多少分鐘內視為接近結算，預設 15 分鐘。"})
+    force_close_window_minutes: int = field(
+        default=1,
+        metadata={"說明": "[A類業務規則|單位:分鐘] Rule A 結算前「強制平倉」觸發視窗（T-此值內有倉→mask hold+同向加碼）。"
+                  "預設來源：action_masks.py 原 hardcoded window_minutes=1（T-1min）。"
+                  "非 1MIN K 線（如 2MIN bar）應放大此值，否則強平觸發視窗會落在 bar 之間而失效。"})
     margin_mode: Literal["cross", "isolated"] = field(
         default="isolated",
         metadata={"說明": "保證金模式。isolated=逐倉（強平該倉，cash 保留，episode 續行）；"
@@ -663,6 +768,19 @@ class RunConfig:
     project_name: str = field(
         default="training",
         metadata={"說明": "專案名稱，自動組織 log_dir/tensorboard_log_dir/model_dir/checkpoint_dir 路徑。"})
+    # ── C1: performance_metrics 診斷常數（C 類 metric；預設＝原 hardcoded → 零行為變化）──
+    diagnostic_horizons: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[C類|單位:step] direction-prediction 診斷的 forward horizons（短期/趨勢）。"
+                  "預設來源：performance_metrics.py 原 hardcoded DIAGNOSTIC_HORIZONS=(5,30)。"})
+    ratio_cap: float = field(
+        default=100.0,
+        metadata={"說明": "[C類|單位:無] Sortino/Calmar 無下檔時的有限上限 sentinel（取代 inf，避免污染 best-model "
+                  "選擇與跨 episode 聚合）。預設來源：performance_metrics.py 原 hardcoded _RATIO_CAP=100.0。"})
+    min_corr_samples: int = field(
+        default=30,
+        metadata={"說明": "[C類|單位:樣本數] reward-return Spearman 相關所需的最少非零 reward 樣本數，"
+                  "低於此回傳 0。預設來源：performance_metrics.py 原 hardcoded 30。"})
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})

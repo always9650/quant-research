@@ -50,7 +50,11 @@ class PerformanceMetrics:
 
         # Sortino/Calmar 無下檔時的有限上限 sentinel（取代 inf），避免污染 best-model 選擇
         # 與跨 episode 聚合（inf 會凍結 max 比較、使 np.mean 變 inf）。
-        self._RATIO_CAP = 100.0
+        # C1: 參數化（預設 100.0 → 行為不變）。
+        self._RATIO_CAP = float(getattr(self.hyperparameters, 'ratio_cap', 100.0))
+        # C1: 診斷 horizons 與 reward-return corr 最少樣本數（預設 (5,30) / 30 → 行為不變）。
+        self._diagnostic_horizons = tuple(getattr(self.hyperparameters, 'diagnostic_horizons', DIAGNOSTIC_HORIZONS))
+        self._min_corr_samples = int(getattr(self.hyperparameters, 'min_corr_samples', 30))
 
     # ── Private helpers (all take data as args, no instance state) ──────────
 
@@ -234,7 +238,7 @@ class PerformanceMetrics:
         _, future_ret, rewards = arrays
         # Drop rows where reward is exactly zero (silent steps add noise to corr)
         nz = rewards != 0.0
-        if nz.sum() < 30:
+        if nz.sum() < self._min_corr_samples:
             return 0.0
         try:
             rho, _ = spearmanr(rewards[nz], future_ret[nz])
@@ -288,7 +292,7 @@ class PerformanceMetrics:
             "Daily returns": daily_returns,
             "Trade analysis": trade_analysis,
         }
-        for h in DIAGNOSTIC_HORIZONS:
+        for h in self._diagnostic_horizons:
             out[f"Directional Accuracy h{h}"] = self._calculate_directional_accuracy(trade_log, h)
             out[f"Reward-Return Corr h{h}"] = self._calculate_reward_return_correlation(trade_log, h)
             cond = self._calculate_action_conditional_returns(trade_log, h)

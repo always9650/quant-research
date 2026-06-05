@@ -36,12 +36,13 @@ def _is_near_settlement(
     return False
 
 
-def _is_one_minute_before_settlement(
+def _is_before_settlement_close(
     current_dt: datetime,
     settlement_times: List,
+    window_minutes: int = 1,
 ) -> bool:
-    """判斷 current_dt 是否落在任一結算時間的最後 1 分鐘內（T-1min）。"""
-    return _is_near_settlement(current_dt, settlement_times, window_minutes=1)
+    """判斷 current_dt 是否落在任一結算時間的最後 window_minutes 分鐘內（強制平倉視窗，預設 T-1min）。"""
+    return _is_near_settlement(current_dt, settlement_times, window_minutes=window_minutes)
 
 
 class ActionMasks:
@@ -70,6 +71,7 @@ class ActionMasks:
         funding_rate_window_minutes: int = 15,
         allow_day_trading: bool = True,
         min_holding_period: int = 0,
+        force_close_window_minutes: int = 1,
     ):
         self.buy_idx = buy_idx
         self.sell_idx = sell_idx
@@ -79,6 +81,7 @@ class ActionMasks:
         self.funding_rate_window_minutes = funding_rate_window_minutes
         self.allow_day_trading = allow_day_trading
         self.min_holding_period = min_holding_period
+        self.force_close_window_minutes = force_close_window_minutes
 
     def get_forbidden_actions(
         self,
@@ -112,8 +115,9 @@ class ActionMasks:
                         no_new_open.add(self.sell_idx)
                     return no_new_open
 
-                at_last_minute = _is_one_minute_before_settlement(
-                    current_dt, self.funding_rate_settlement_times
+                at_last_minute = _is_before_settlement_close(
+                    current_dt, self.funding_rate_settlement_times,
+                    window_minutes=self.force_close_window_minutes,
                 )
                 if at_last_minute:
                     # T-1min 有倉 → 強制平倉（mask hold + mask 同方向加碼）

@@ -8,13 +8,14 @@ class VolumeFeatures(BaseFeatureGroup):
         if 'Volume' not in df.columns:
             return df
 
-        df['Volatility'] = df['Close'].rolling(20).std() / df['Close'].rolling(20).mean()
+        vvw = hp.volume_vol_window
+        df['Volatility'] = df['Close'].rolling(vvw).std() / df['Close'].rolling(vvw).mean()
         df['Volume_Change'] = df['Volume'].pct_change()
-        
+
         for window in hp.window_sizes:
-            df[f'VWAP_Distance_{window}'] = self._calc_vwap_distance(df, window=window)
-            df[f'Volume_Position_{window}'] = self._calc_volume_position(df, window=window)
-            
+            df[f'VWAP_Distance_{window}'] = self._calc_vwap_distance(df, window=window, hp=hp)
+            df[f'Volume_Position_{window}'] = self._calc_volume_position(df, window=window, hp=hp)
+
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
@@ -40,12 +41,12 @@ class VolumeFeatures(BaseFeatureGroup):
         position = (series - lower) / band_width
         return position.clip(0, 1)
 
-    def _calc_vwap_distance(self, df: pd.DataFrame, window: int) -> pd.Series:
+    def _calc_vwap_distance(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
         vwap = (df['Close'] * df['Volume']).rolling(window=window).sum() / df['Volume'].rolling(window=window).sum().replace(0, 1e-9)
         vwap_distance = (df['Close'] - vwap) / vwap.replace(0, 1e-9)
-        return self._bollinger_normalize(vwap_distance)
+        return self._bollinger_normalize(vwap_distance, window=hp.bollinger_norm_window, k=hp.bollinger_norm_k)
 
-    def _calc_volume_position(self, df: pd.DataFrame, window: int) -> pd.Series:
+    def _calc_volume_position(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
         vol_max = df['Volume'].rolling(window=window).max()
         vol_pos = df['Volume'] / vol_max.replace(0, 1e-9)
-        return self._bollinger_normalize(vol_pos)
+        return self._bollinger_normalize(vol_pos, window=hp.bollinger_norm_window, k=hp.bollinger_norm_k)
