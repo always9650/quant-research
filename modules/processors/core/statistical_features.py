@@ -22,16 +22,13 @@ class StatisticalFeatures(BaseFeatureGroup):
     def compute(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.DataFrame:
         
         # --- 統計特徵 ---
+        # B1 (audit): Autocorr_State family REMOVED — explored both inputs (raw Close
+        # and Returns) on BTC 1MIN, both no-power (Test |IC| h=30 < 0.005). 1-min crypto
+        # lag-1 return autocorr ≈ 0 (efficient market). `_calc_autocorr_state` kept below
+        # for reference but intentionally NOT called. Conclusion: bclass/B1_autocorr_nopower.md
         for window in hp.window_sizes:
             df[f'Skew_State_{window}'] = self._calc_skew_state(df, window=window, hp=hp)
             df[f'Kurt_State_{window}'] = self._calc_kurt_state(df, window=window, hp=hp)
-            df[f'Autocorr_State_{window}'] = self._calc_autocorr_state(df, window=window, hp=hp)
-
-        if 20 in hp.window_sizes:
-            # 確保 Autocorr_State_20 存在
-            if 'Autocorr_State_20' not in df.columns:
-                 df['Autocorr_State_20'] = self._calc_autocorr_state(df, window=20, hp=hp)
-            df['Autocorr_20_Stability'] = df['Autocorr_State_20'].diff().diff()
 
         hw = hp.hurst_window
         df[f'Hurst_{hw}'] = df['Close'].rolling(hw).apply(_calculate_hurst_exponent, raw=True)
@@ -52,16 +49,11 @@ class StatisticalFeatures(BaseFeatureGroup):
         definitions = []
 
         # Statistical features based on window_sizes
+        # B1 (audit): Autocorr_State_{w} + Autocorr_20_Stability dropped — no-power on
+        # both raw-Close and Returns inputs (see compute() note + bclass/B1_autocorr_nopower.md).
         for window in hp.window_sizes:
             definitions.append(f'Skew_State_{window}')
             definitions.append(f'Kurt_State_{window}')
-            definitions.append(f'Autocorr_State_{window}')
-
-        # Features that depend on window size 20 being present
-        if 20 in hp.window_sizes:
-            if f'Autocorr_State_20' not in definitions:
-                definitions.append(f'Autocorr_State_20')
-            definitions.append('Autocorr_20_Stability')
 
         # Fixed statistical features (Hurst window configurable; default 100 -> 'Hurst_100')
         definitions.append(f'Hurst_{hp.hurst_window}')
@@ -97,8 +89,12 @@ class StatisticalFeatures(BaseFeatureGroup):
         return kurt_state
 
     def _calc_autocorr_state(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
+        # NO-POWER (audit B1, 2026-06-05): NOT called by compute() anymore. Both inputs
+        # explored on BTC 1MIN — raw Close (autocorr ≈ +1, collapsed state) and Returns
+        # (autocorr ≈ 0, efficient 1-min market) — Test |IC| h=30 < 0.005 either way.
+        # Kept for reference / other-asset reuse. See bclass/B1_autocorr_nopower.md.
         t = hp.autocorr_state_threshold
-        autocorr = df['Close'].rolling(window=window).apply(lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan)
+        autocorr = df['Returns'].rolling(window=window).apply(lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan)
         autocorr_state = pd.Series(0, index=df.index)
         autocorr_state[autocorr > t] = 1
         autocorr_state[autocorr < -t] = -1

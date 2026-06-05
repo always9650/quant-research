@@ -5,13 +5,12 @@ fit_model:
   - Design_for: "BTCUSDT"
     # Trial 017 實測 drop_column 32 欄（60→28 features）無 FPS / EV / Sharpe 效益，
     # 還原為原始 7 欄；詳見 research_tree.md L16
+    # B1 (audit, 2026-06-05): Autocorr_State_{100,50,20} + Autocorr_20_Stability 已在
+    # processor 源頭移除（no-power，兩種輸入皆 Test |IC| h=30 < 0.005），故自此清單刪除——
+    # 若保留會在 make_env.py:60 對已不存在的欄位重複扣 feature_dim。BTCUSDT 淨維度不變。
     drop_column:
       [
         "BB_Width_100",
         "BB_Width_50",
         "BB_Width_20",
-        "Autocorr_State_100",
-        "Autocorr_State_50",
-        "Autocorr_State_20",
-        "Autocorr_20_Stability",
       ]
