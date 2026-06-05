@@ -40,7 +40,9 @@ def _windows(hp: Hyperparameters) -> list[int]:
     return list(getattr(hp.data, "spectral_windows", _DEFAULT_WINDOWS))
 
 
-def _spectral_descriptors(returns: np.ndarray, window: int) -> dict[str, np.ndarray]:
+def _spectral_descriptors(
+    returns: np.ndarray, window: int, low_band_cut: float = 0.10, high_band_cut: float = 0.25
+) -> dict[str, np.ndarray]:
     """Causal rolling-window spectral descriptors. Output aligned to bar index.
 
     feature[t] uses returns[t-window+1 : t+1]; first window-1 entries are NaN.
@@ -56,8 +58,8 @@ def _spectral_descriptors(returns: np.ndarray, window: int) -> dict[str, np.ndar
     freqs = np.fft.rfftfreq(window)  # 0 .. 0.5
     # frequency band masks (drop DC at index 0)
     valid = np.arange(n_bins) >= 1
-    low_band = valid & (freqs < 0.10)
-    high_band = freqs >= 0.25
+    low_band = valid & (freqs < low_band_cut)
+    high_band = freqs >= high_band_cut
     log_nbins = np.log(max(2, int(valid.sum())))
 
     swv = sliding_window_view(returns, window)  # (n-window+1, window), row i ends at i+window-1
@@ -105,8 +107,10 @@ class SpectralFeatures(BaseFeatureGroup):
         drift_on = getattr(hp.data, "enable_spectral_cycle_drift", False)
         drift_win = int(getattr(hp.data, "spectral_drift_window", 240))
         min_p = max(2, drift_win // 4)
+        low_band_cut = float(getattr(hp.data, "spectral_low_band", 0.10))
+        high_band_cut = float(getattr(hp.data, "spectral_high_band", 0.25))
         for window in _windows(hp):
-            d = _spectral_descriptors(returns, int(window))
+            d = _spectral_descriptors(returns, int(window), low_band_cut, high_band_cut)
             df[f"Spectral_Entropy_{window}"] = d["entropy"]
             df[f"Spectral_Centroid_{window}"] = d["centroid"]
             df[f"Dominant_Period_{window}"] = d["dom_period"]

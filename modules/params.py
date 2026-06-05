@@ -128,6 +128,31 @@ class DataConfig:
         default_factory=lambda: [0.05, 0.95],
         metadata={"說明": "[B類|單位:分位] Skew/Kurt 計算前 winsorize 的 [下,上] 兩端分位（Close 版與 HLC3 版共用）。"
                   "預設來源：原 hardcoded [0.05, 0.95]。"})
+    # ── B2: microstructure / signed-structure / spectral 殘留視窗（B 類；預設＝原 hardcoded → 零行為變化）──
+    micro_ofi_periods: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[B類|單位:bar] MicrostructureFeatures OFI_Proxy 的週期列表（特徵名 OFI_Proxy_{p}）。"
+                  "預設來源：microstructure_features.py 原 hardcoded (5, 30)。需 Volume 欄。"})
+    micro_volmom_periods: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[B類|單位:bar] MicrostructureFeatures VolMomentum 的 [短,長] 視窗（特徵名 VolMomentum_{短}_{長}）。"
+                  "預設來源：原 hardcoded 5/30。需 Volume 欄。"})
+    signed_volume_z_window: int = field(
+        default=240,
+        metadata={"說明": "[B類|單位:bar] V4 SignedStructureFeatures VWDirMom 的 Volume Z-score rolling 視窗。"
+                  "預設來源：signed_structure_features.py 原 hardcoded 240。僅 v4 + Volume 生效。"})
+    signed_volume_z_clip: float = field(
+        default=5.0,
+        metadata={"說明": "[B類|單位:σ] V4 SignedStructureFeatures Volume Z-score 的 clip 上下界（±此值）。"
+                  "預設來源：原 hardcoded 5。僅 v4 + Volume 生效。"})
+    spectral_low_band: float = field(
+        default=0.10,
+        metadata={"說明": "[B類|單位:×Nyquist] V4 SpectralFeatures Band_Power_Ratio 低頻帶上界（freq < 此值）。"
+                  "預設來源：spectral_features.py 原 hardcoded 0.10。僅 v4 spectral 生效。"})
+    spectral_high_band: float = field(
+        default=0.25,
+        metadata={"說明": "[B類|單位:×Nyquist] V4 SpectralFeatures Band_Power_Ratio 高頻帶下界（freq >= 此值）。"
+                  "預設來源：原 hardcoded 0.25。僅 v4 spectral 生效。"})
     enable_regime_features: bool = field(
         default=True,
         metadata={"說明": "V2 processor 是否啟用 regime tag features（per window 雙軸 4 象限）。"})

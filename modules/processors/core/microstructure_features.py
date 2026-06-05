@@ -35,7 +35,7 @@ class MicrostructureFeatures(BaseFeatureGroup):
             df[f"Volume_Burst_Z_{w}"] = (volume - mean_v) / std_v.replace(0, np.nan)
 
         # 2. Order flow imbalance proxy (rolling sum of signed volume / total volume)
-        for p in (5, 30):
+        for p in hp.micro_ofi_periods:
             num = signed_volume.rolling(window=p, min_periods=1).sum()
             den = volume.rolling(window=p, min_periods=1).sum().replace(0, np.nan)
             df[f"OFI_Proxy_{p}"] = num / den
@@ -49,9 +49,10 @@ class MicrostructureFeatures(BaseFeatureGroup):
             df[f"Kyle_Lambda_{w}"] = num / den
 
         # 4. Short vs long volume momentum (log ratio)
-        short_v = volume.rolling(window=5, min_periods=1).sum()
-        long_v = volume.rolling(window=30, min_periods=1).sum().replace(0, np.nan)
-        df["VolMomentum_5_30"] = np.log(short_v / long_v).replace(
+        sp, lp = hp.micro_volmom_periods
+        short_v = volume.rolling(window=sp, min_periods=1).sum()
+        long_v = volume.rolling(window=lp, min_periods=1).sum().replace(0, np.nan)
+        df[f"VolMomentum_{sp}_{lp}"] = np.log(short_v / long_v).replace(
             [np.inf, -np.inf], np.nan
         )
 
@@ -61,9 +62,10 @@ class MicrostructureFeatures(BaseFeatureGroup):
         defs: list[str] = []
         for w in hp.window_sizes:
             defs.append(f"Volume_Burst_Z_{w}")
-        for p in (5, 30):
+        for p in hp.micro_ofi_periods:
             defs.append(f"OFI_Proxy_{p}")
         for w in hp.window_sizes:
             defs.append(f"Kyle_Lambda_{w}")
-        defs.append("VolMomentum_5_30")
+        sp, lp = hp.micro_volmom_periods
+        defs.append(f"VolMomentum_{sp}_{lp}")
         return defs

@@ -68,9 +68,11 @@ class SignedStructureFeatures(BaseFeatureGroup):
         if "Volume" in df.columns:
             ret1 = df["Close"].pct_change()
             vol = pd.to_numeric(df["Volume"], errors="coerce")
-            vol_mean = vol.rolling(window=240, min_periods=20).mean()
-            vol_std = vol.rolling(window=240, min_periods=20).std()
-            vol_z = ((vol - vol_mean) / (vol_std + _EPS)).clip(-5, 5)
+            vz_win = int(getattr(hp.data, "signed_volume_z_window", 240))
+            vz_clip = float(getattr(hp.data, "signed_volume_z_clip", 5.0))
+            vol_mean = vol.rolling(window=vz_win, min_periods=20).mean()
+            vol_std = vol.rolling(window=vz_win, min_periods=20).std()
+            vol_z = ((vol - vol_mean) / (vol_std + _EPS)).clip(-vz_clip, vz_clip)
             signed_vol = np.sign(ret1) * vol_z
             for p in periods:
                 df[f"VWDirMom_{p}"] = signed_vol.rolling(
