@@ -740,6 +740,19 @@ class RunConfig:
     project_name: str = field(
         default="training",
         metadata={"說明": "專案名稱，自動組織 log_dir/tensorboard_log_dir/model_dir/checkpoint_dir 路徑。"})
+    # ── C1: performance_metrics 診斷常數（C 類 metric；預設＝原 hardcoded → 零行為變化）──
+    diagnostic_horizons: List[int] = field(
+        default_factory=lambda: [5, 30],
+        metadata={"說明": "[C類|單位:step] direction-prediction 診斷的 forward horizons（短期/趨勢）。"
+                  "預設來源：performance_metrics.py 原 hardcoded DIAGNOSTIC_HORIZONS=(5,30)。"})
+    ratio_cap: float = field(
+        default=100.0,
+        metadata={"說明": "[C類|單位:無] Sortino/Calmar 無下檔時的有限上限 sentinel（取代 inf，避免污染 best-model "
+                  "選擇與跨 episode 聚合）。預設來源：performance_metrics.py 原 hardcoded _RATIO_CAP=100.0。"})
+    min_corr_samples: int = field(
+        default=30,
+        metadata={"說明": "[C類|單位:樣本數] reward-return Spearman 相關所需的最少非零 reward 樣本數，"
+                  "低於此回傳 0。預設來源：performance_metrics.py 原 hardcoded 30。"})
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})
