@@ -42,7 +42,7 @@
 
 | # | 項目 | 檔案位置 | 影響 | 狀態 |
 |---|------|---------|------|------|
-| B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☐ |
+| B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☑ |
 | B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☐ |
 | B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☐ |
 | B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
@@ -144,7 +144,14 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 - 報告 `autoresearch/feature_diag/btcusdt_1min/bclass/B6_B8_ic_comparison.md`（PRE/POST 全表同目錄）。
 - **B6**：去 `.abs()` 後 Return_10/20 Test \|IC\| 0.002→0.025，跨 strong_test 門檻（均值回歸訊號，三 split 同號）→ Keep。
 - **B8**：三欄 `BB_Position_Momentum_{20,50,100}` 由完全相同 → 分化為獨立 per-window 訊號 + 消除 KeyError → Keep。
-- 下一步：逐項 B1（Autocorr→Returns）、B2（砍連續 Hurst 保互動）、B3（Quadrant one-hot），以 B6+B8 後狀態為對照起點。
+✅ **B1 完成（結果 = no-power 移除，否決 audit 原文「改 Returns 修好」）**：
+- 實測 Autocorr 家族在 raw-Close 與 Returns **兩種輸入皆 no-power**（BTC 1MIN, Test |IC| h=30 < 0.005）；
+  1-min 報酬 lag-1 autocorr ≈ 0（efficient market）→ 換輸入救不起來。報告 `bclass/B1_autocorr_nopower.md`。
+- 落地（用戶拍板「移除+註記」）：`statistical_features.py` 源頭不再 emit `Autocorr_State_{w}`/`Autocorr_20_Stability`
+  （num_columns 74→70），`_calc_autocorr_state` **保留但加 NO-POWER 註記、不被呼叫**；
+  `Fit_Model.yaml` BTCUSDT 同步刪 4 個冗餘 Autocorr drop 項（避免 make_env.py:60 重複扣維度）。
+- BTCUSDT 訓練淨維度不變（原本就 drop）；V3 `Autocorr_HLC3_State` 未動，未來 V3 campaign 另測。
+- 下一步：B2（砍連續 Hurst_100 保互動）、B3（Quadrant one-hot），對照起點 = `ic_full_b1_removed.csv`（70 特徵）。
 
 ## 執行原則
 
