@@ -105,8 +105,16 @@
 C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / C7 ✅ / C8 ✅ / W1 ✅
 - 已驗證：fold 幾何(7:3/不重疊/purge/TF gate)、C8 auto 365/252+override、C2 finite cap、
   C7 short 往返、C5 nan guard、C3 方向、CLI 自動產生、全模組 import OK。
-- ⚠️ **尚未做真實訓練 smoke**（需 2GB npy + 完整訓練，受「禁止並行訓練」）→ W1 fold loop /
-  final-on-test 的 runtime 行為待一次真跑驗證。
+- ✅ **W1 fold-loop runtime 已真跑驗證**（2026-06-05，`autoresearch` branch）：
+  BTC 1MIN、開發集縮至 2017-08-17→2017-09-20（≈49K bar）、K=2、n_steps=2048、
+  total_timesteps=4096、wf_evaluation_interval=1。結果 exit 0，逐項 PASS：
+  派發進 `_run_walkforward`、fold 幾何（train=25895/valid=11141，與 7:3 估算吻合）、
+  每 fold train+eval 完成、`eval_ctx.best_metric` 有限回讀、跨 fold median/IQR 聚合 +
+  `logs/w1_smoke/walkforward_summary.txt`、per-fold 目錄隔離（fold_0/fold_1）、
+  C3 -inf sentinel 方向感知。metric 全 0 為預期（4096 steps 不收斂，只驗 wiring）。
+- ⚠️ **final-on-test 路徑（`wf_final_on_test=True`）尚未真跑** → `_run_walkforward_final_on_test`
+  的 winner 全開發集重訓 + test 評一次行為待驗（需另跑「指令 B」，加
+  `--data.test_start_date 2025-04-01 --run.wf_final_on_test true`）。
 - B10（technical_indicators 252）**未動**：屬批次 3 且 D3 語意未定，刻意延後。
 
 ### C6 補完（branch `autoresearch`，2026-06-05）
