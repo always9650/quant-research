@@ -45,13 +45,33 @@
 | B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☑ |
 | B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☑ |
 | B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☑ |
-| B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
+| B4 | Spectral entropy/centroid/dominant 降級（**v4 專屬**） | spectral_features.py | IC/MI | ☑ v4 |
 | B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
 | B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
 | B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☑ |
 | B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
 | B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
 | B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☑ |
+
+### 跨版本傳播與版本專屬待辦（2026-06-06 架構分析）
+
+**共用 core 已自動傳播**：B1/B2/B3/B6/B7/B8/B10 全改在共用 feature group 類別，v2/v3/v4 共用、v3_mtf 繼承 v3 → 已 live 於三版本（但 IC 只在 **v2** 量測；要認列 v3/v4 需各自重跑 ic_dump）。
+
+**版本專屬「平行版」缺陷（獨立檔、未隨共用 core 修到）**：
+
+| 項 | 版本 | 缺陷 | 狀態 |
+|----|------|------|------|
+| B1-HLC3 | v3 | `statistical_features_hlc3.py:71` `Autocorr_HLC3_State` 同 B1 bug：用 `df["HLC3"]`（價格）算 autocorr 非 `Returns_HLC3`（docstring 還寫錯）→ autocorr≈+1 no-power | ☐ 待辦（需在 v3 量 IC）|
+| B4 | v4 | spectral entropy/centroid/dominant 降級 | ☑ 完成（見下）|
+| B5 | v3 | HLC3 共線家族精簡 | ☐ 待辦（v3）|
+
+> 紀律：版本專屬項須在**該版本**上量 IC（固定 PV、單變因），不混入 v2 對比。
+
+✅ **B4 完成（v4 spectral 降級三項、留 band_ratio）**：
+- v4 IC baseline 建立（111 特徵）。spectral 四項在所有 horizon×split |IC| < 0.02，且 **MI ≈ 0**（0.0006~0.0008 nats，用戶要求補測）→ IC no-power 被 MI 證實、非漏掉非線性。
+- 跨窗查證（256/1440/10080）一致：週級窗 max IC 0.0162 仍 <0.02；本次 256 與過去 window-sweep 完全吻合。
+- 落地：`spectral_features.py` `get_feature_definitions()` 移除 Spectral_Entropy/Spectral_Centroid/Dominant_Period，留 Band_Power_Ratio（compute 不動，保 drift 選項）。v4 111→108。報告 `bclass/B4_spectral_demote.md`。
+- SpectralFeatures 為 v4 專屬，不影響 v2 主體。
 
 ## ⚪ C 類 — reward 與 feature 都不碰（infra / eval / metric / 可重現性）→ 詳見下方討論
 
