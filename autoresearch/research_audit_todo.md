@@ -61,7 +61,7 @@
 
 | 項 | 版本 | 缺陷 | 狀態 |
 |----|------|------|------|
-| B1-HLC3 | v3 | `statistical_features_hlc3.py:71` `Autocorr_HLC3_State` 同 B1 bug：用 `df["HLC3"]`（價格）算 autocorr 非 `Returns_HLC3`（docstring 還寫錯）→ autocorr≈+1 no-power | ☐ 待辦（需在 v3 量 IC）|
+| B1-HLC3 | v3 | `statistical_features_hlc3.py:71` `Autocorr_HLC3_State` 同 B1 bug：用 `df["HLC3"]`（價格）算 autocorr 非 `Returns_HLC3`（docstring 還寫錯）→ autocorr≈+1 no-power | ☑ 完成（見下）|
 | B4 | v4 | spectral entropy/centroid/dominant 降級 | ☑ 完成（見下）|
 | B5 | v3 | HLC3 共線家族精簡 | ☐ 待辦（v3）|
 
@@ -72,6 +72,12 @@
 - 跨窗查證（256/1440/10080）一致：週級窗 max IC 0.0162 仍 <0.02；本次 256 與過去 window-sweep 完全吻合。
 - 落地：`spectral_features.py` `get_feature_definitions()` 移除 Spectral_Entropy/Spectral_Centroid/Dominant_Period，留 Band_Power_Ratio（compute 不動，保 drift 選項）。v4 111→108。報告 `bclass/B4_spectral_demote.md`。
 - SpectralFeatures 為 v4 專屬，不影響 v2 主體。
+
+✅ **B1-HLC3 完成（v3 Autocorr_HLC3_State no-power → 移除，鏡像 B1）**：
+- bug：`statistical_features_hlc3.py` `_calc_autocorr_state` 用 `df["HLC3"]`（價格，docstring 寫錯成 returns）→ autocorr≈+1。
+- v3 量測（鏡像 B1 兩輸入）：HLC3 價格版 max|IC| 0.015、修正 Returns_HLC3 版 max|IC| 0.010，**皆 <0.02 no-power**。
+- 落地：移除 emit（107→104）、func 保留+NO-POWER 註記、修 docstring；Skew/Kurt_HLC3 不動。報告 `bclass/B1_hlc3_autocorr_nopower.md`。
+- v3/v3_mtf observation −3；v2/v4 不含 HLC3 不受影響。⚠️ mcts_oracle 工具 hardcode `Autocorr_HLC3_State_{50,100}`（讀 cache，follow-up）。
 
 ## ⚪ C 類 — reward 與 feature 都不碰（infra / eval / metric / 可重現性）→ 詳見下方討論
 
