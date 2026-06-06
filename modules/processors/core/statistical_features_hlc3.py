@@ -1,7 +1,11 @@
 """HLC3 return parallel of StatisticalFeatures (V3).
 
-Mirrors `StatisticalFeatures.Skew_State/Kurt_State/Autocorr_State` but on the
-HLC3 typical-price return series rather than Close pct_change.
+Mirrors `StatisticalFeatures.Skew_State/Kurt_State` on the HLC3 typical-price
+return series rather than Close pct_change.
+
+B1-HLC3 (audit): Autocorr_HLC3_State dropped — no-power on both inputs
+(HLC3 price max |IC| 0.015 and the corrected Returns_HLC3 max |IC| 0.010, both
+< 0.02), mirroring B1 on v2. `_calc_autocorr_state` kept (annotated) but uncalled.
 
 Depends on the V3 orchestrator pre-computing the `Returns_HLC3` column
 (`HLC3.pct_change()`).
@@ -15,13 +19,13 @@ from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 
 class StatisticalFeaturesHLC3(BaseFeatureGroup):
-    """Skew / Kurt / Autocorr state features computed on HLC3 returns."""
+    """Skew / Kurt state features computed on HLC3 returns (Autocorr dropped, B1-HLC3)."""
 
     def compute(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.DataFrame:
+        # B1-HLC3: Autocorr_HLC3_State no longer emitted (no-power, see module docstring).
         for window in hp.window_sizes:
             df[f"Skew_HLC3_State_{window}"] = self._calc_skew_state(df, window, hp)
             df[f"Kurt_HLC3_State_{window}"] = self._calc_kurt_state(df, window, hp)
-            df[f"Autocorr_HLC3_State_{window}"] = self._calc_autocorr_state(df, window, hp)
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
@@ -29,7 +33,6 @@ class StatisticalFeaturesHLC3(BaseFeatureGroup):
         for window in hp.window_sizes:
             definitions.append(f"Skew_HLC3_State_{window}")
             definitions.append(f"Kurt_HLC3_State_{window}")
-            definitions.append(f"Autocorr_HLC3_State_{window}")
         return definitions
 
     @staticmethod
@@ -67,8 +70,12 @@ class StatisticalFeaturesHLC3(BaseFeatureGroup):
         return state
 
     def _calc_autocorr_state(self, df: pd.DataFrame, window: int, hp: Hyperparameters) -> pd.Series:
+        # NO-POWER (audit B1-HLC3, 2026-06-06): NOT called by compute() anymore. Original code
+        # used df["HLC3"] (typical PRICE — bug vs the docstring) → autocorr ≈ +1; the corrected
+        # Returns_HLC3 form (below) is also no-power (max |IC| < 0.01 on v3), mirroring B1.
+        # Kept for reference. See bclass/B1_hlc3_autocorr_nopower.md.
         t = hp.autocorr_state_threshold
-        autocorr = df["HLC3"].rolling(window=window).apply(
+        autocorr = df["Returns_HLC3"].rolling(window=window).apply(
             lambda x: x.autocorr(lag=1) if len(x.dropna()) > 1 else np.nan
         )
         state = pd.Series(0, index=df.index)
