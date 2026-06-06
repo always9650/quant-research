@@ -51,7 +51,7 @@
 | B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☑ |
 | B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
 | B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
-| B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☐ |
+| B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☑ |
 
 ## ⚪ C 類 — reward 與 feature 都不碰（infra / eval / metric / 可重現性）→ 詳見下方討論
 
@@ -167,7 +167,11 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 - 裸 `(H-L).std()` 絕對價格單位、隨 BTC 價位 ×2.8 機械漂移；改 `((H-L)/Close).std()` scale-free。
 - IC 兩形式皆 no-power（Spearman rank 在 rolling 窗內除常數不改排序）→ IC 抓不到，改以跨時期分布漂移實證：raw ×2.8（價位污染）vs rel ×0.44（真實 vol regime）。
 - 用戶拍板「保留正規化版（衛生修正）」。shape 不變（78）。報告 `bclass/B7_gap_volatility.md`。
-- 下一步：B4（Spectral 降級）、B5（HLC3 共線，僅 v3）、B9（資料缺口/embargo）、B10（252 窗具名 config，D3 已拍板）。對照起點 = `ic_full_b7.csv`（78 特徵）。
+✅ **B10 完成（長窗具名 config，behavior-preserving）**：
+- 編號撞號釐清：字面 252 窗（Momentum/Vol_Ratio/HLC3）早由 magic-audit `refactor(B10)` 抽成 `long_rank_window`(default 252)，D3 語意已在 metadata；本 campaign B6-B7 全程即此狀態，**無 code 可改、已 live**。
+- 本次順手：唯一殘留 hardcoded 長窗 200（Momentum_Bull/Bear_Regime 趨勢 MA）→ 具名 `momentum_regime_ma_window`(default 200，市場無關)。
+- 驗證：B7 vs B10 全 1170 項 IC **零差異** → 純參數化、零行為變化；run 未 crash → field 正確接線。報告 `bclass/B10_named_long_windows.md`。
+- 下一步：B4（Spectral 降級）、B5（HLC3 共線，僅 v3，本 v2 campaign 範圍外）、B9（資料缺口/embargo，與 W1 連動）。對照起點 = `ic_full_b10.csv`（78 特徵，= b7 等價）。
 
 ## 執行原則
 
