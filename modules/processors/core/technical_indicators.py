@@ -32,8 +32,10 @@ class TechnicalIndicators(BaseFeatureGroup):
         df['Momentum'] = df['Close'].pct_change(periods=10).rolling(window=hp.long_rank_window, min_periods=1).rank(pct=True)
         
         # 依賴 Momentum 和 SMA 的特徵
-        df['Momentum_Bull_Regime'] = df['Momentum'] * (df['Close'] > df['Close'].rolling(window=200, min_periods=1).mean())
-        df['Momentum_Bear_Regime'] = df['Momentum'] * (df['Close'] < df['Close'].rolling(window=200, min_periods=1).mean())
+        # B10/D3: trend-MA window named config (was hard-coded 200), market-agnostic, default 200
+        regime_ma = hp.momentum_regime_ma_window
+        df['Momentum_Bull_Regime'] = df['Momentum'] * (df['Close'] > df['Close'].rolling(window=regime_ma, min_periods=1).mean())
+        df['Momentum_Bear_Regime'] = df['Momentum'] * (df['Close'] < df['Close'].rolling(window=regime_ma, min_periods=1).mean())
         
         return df
 

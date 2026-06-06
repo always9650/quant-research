@@ -105,6 +105,11 @@ class DataConfig:
                   "Volatility_Ratio / Momentum_HLC3 的 .rolling(window).rank(pct=True)。"
                   "市場無關（非交易年；1MIN 252 bars ≈ 4.2 小時），故採具名 config 而非綁台股252/虛幣365。"
                   "預設來源：technical_indicators.py 原 hardcoded 252。預設 252 → 行為零變化。"})
+    momentum_regime_ma_window: int = field(
+        default=200,
+        metadata={"說明": "[B類|單位:bar] Momentum_Bull/Bear_Regime 的趨勢 MA 視窗"
+                  "（Close 相對此 MA 之上/下判多空 regime）。市場無關長回看窗，採具名 config。"
+                  "預設來源：technical_indicators.py 原 hardcoded 200。預設 200 → 行為零變化（audit B10/D3）。"})
     # ── B1: price / statistical 特徵視窗與門檻（B 類；預設＝原 hardcoded → 零行為變化）──
     return_n_periods: List[int] = field(
         default_factory=lambda: [1, 5, 10, 20],
