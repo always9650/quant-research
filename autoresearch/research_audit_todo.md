@@ -48,7 +48,7 @@
 | B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
 | B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
 | B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
-| B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☐ |
+| B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☑ |
 | B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
 | B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
 | B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☐ |
@@ -163,7 +163,11 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 - 判定：float IC **非純序數假象**（0,1=bull/2,3=bear 編碼恰與 trend 軸單調而撞對），但 one-hot 更穩健（不依賴標籤排序）→ Keep one-hot。
 - 落地：`regime_features.py` `Regime_Quadrant_{w}` float → `Regime_Quad_{w}_{4 labels}` binary（num_columns 69→78，+9）；`compute_regime_metadata` 與 V1 不動（RegimeFeatures 僅 V2/V3/V4）。報告 `bclass/B3_quadrant_onehot.md`。
 - ⚠️ Follow-up：`tools/mcts_oracle/*`（已結案）hardcode 讀 `Regime_Quadrant_100` 欄；讀 cache npy 故無立即破壞，未來重建 cache / 重啟 MCTS 需改欄名。
-- 下一步：B7（Gap_Volatility 正規化）、B10（252 窗具名 config，D3 已拍板），對照起點 = `ic_full_b3.csv`（78 特徵）。
+✅ **B7 完成（Gap_Volatility 正規化；穩態修好、IC 仍 no-power → 保留正規化版）**：
+- 裸 `(H-L).std()` 絕對價格單位、隨 BTC 價位 ×2.8 機械漂移；改 `((H-L)/Close).std()` scale-free。
+- IC 兩形式皆 no-power（Spearman rank 在 rolling 窗內除常數不改排序）→ IC 抓不到，改以跨時期分布漂移實證：raw ×2.8（價位污染）vs rel ×0.44（真實 vol regime）。
+- 用戶拍板「保留正規化版（衛生修正）」。shape 不變（78）。報告 `bclass/B7_gap_volatility.md`。
+- 下一步：B4（Spectral 降級）、B5（HLC3 共線，僅 v3）、B9（資料缺口/embargo）、B10（252 窗具名 config，D3 已拍板）。對照起點 = `ic_full_b7.csv`（78 特徵）。
 
 ## 執行原則
 
