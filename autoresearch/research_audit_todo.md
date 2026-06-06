@@ -46,7 +46,7 @@
 | B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☑ |
 | B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☑ |
 | B4 | Spectral entropy/centroid/dominant 降級（**v4 專屬**） | spectral_features.py | IC/MI | ☑ v4 |
-| B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
+| B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☑ v3 |
 | B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
 | B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☑ |
 | B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
@@ -63,7 +63,7 @@
 |----|------|------|------|
 | B1-HLC3 | v3 | `statistical_features_hlc3.py:71` `Autocorr_HLC3_State` 同 B1 bug：用 `df["HLC3"]`（價格）算 autocorr 非 `Returns_HLC3`（docstring 還寫錯）→ autocorr≈+1 no-power | ☑ 完成（見下）|
 | B4 | v4 | spectral entropy/centroid/dominant 降級 | ☑ 完成（見下）|
-| B5 | v3 | HLC3 共線家族精簡 | ☐ 待辦（v3）|
+| B5 | v3 | HLC3 共線家族精簡 | ☑ 完成（見下）|
 
 > 紀律：版本專屬項須在**該版本**上量 IC（固定 PV、單變因），不混入 v2 對比。
 
@@ -78,6 +78,12 @@
 - v3 量測（鏡像 B1 兩輸入）：HLC3 價格版 max|IC| 0.015、修正 Returns_HLC3 版 max|IC| 0.010，**皆 <0.02 no-power**。
 - 落地：移除 emit（107→104）、func 保留+NO-POWER 註記、修 docstring；Skew/Kurt_HLC3 不動。報告 `bclass/B1_hlc3_autocorr_nopower.md`。
 - v3/v3_mtf observation −3；v2/v4 不含 HLC3 不受影響。⚠️ mcts_oracle 工具 hardcode `Autocorr_HLC3_State_{50,100}`（讀 cache，follow-up）。
+
+✅ **B5 完成（v3 HLC3 共線精簡，只砍 10 共線）**：
+- 新工具 `collinearity_hlc3.py` 量 corr(HLC3, Close版)。結果乾淨雙峰：BB/RSI/Momentum_HLC3（10）|spearman| 0.95–0.999 高共線；Skew/Kurt_HLC3（6）r 0.30–0.46 非共線。
+- 用戶拍板「只砍 10 共線」：移除整個 `TechnicalIndicatorsHLC3` 輸出（compute no-op + definitions []），保留 6 個 Skew/Kurt_HLC3（雖 no-power，非共線）。v3 104→94。
+- RSI_HLC3 雖 strong_test 但 = RSI(Close) 同訊號，砍不丟 alpha。報告 `bclass/B5_hlc3_collinear.md`。
+- ⚠️ mcts_oracle 工具 hardcode `RSI_HLC3_100` 等（讀 cache，follow-up）。
 
 ## ⚪ C 類 — reward 與 feature 都不碰（infra / eval / metric / 可重現性）→ 詳見下方討論
 
