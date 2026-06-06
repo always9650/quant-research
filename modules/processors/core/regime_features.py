@@ -105,7 +105,13 @@ class RegimeFeatures(BaseFeatureGroup):
         for w in hp.window_sizes:
             df[f"Regime_Trend_{w}"] = meta[f"Regime_Trend_{w}"]
             df[f"Regime_VolHigh_{w}"] = meta[f"Regime_VolHigh_{w}"]
-            df[f"Regime_Quadrant_{w}"] = meta[f"Regime_Quadrant_{w}"]
+            # B3 (audit): one-hot the nominal quadrant. Emitting it as float 0..3 implied a
+            # false ordinality (BullHigh<BullLow<BearHigh<BearLow); Spearman IC on that coding
+            # may be an ordinal artifact. 4 binaries let each regime carry its own sign.
+            # bclass/B3_quadrant_onehot.md
+            quad = meta[f"Regime_Quadrant_{w}"]
+            for q, label in QUADRANT_LABELS.items():
+                df[f"Regime_Quad_{w}_{label}"] = (quad == q).astype(float)
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
@@ -113,5 +119,7 @@ class RegimeFeatures(BaseFeatureGroup):
         for w in hp.window_sizes:
             defs.append(f"Regime_Trend_{w}")
             defs.append(f"Regime_VolHigh_{w}")
-            defs.append(f"Regime_Quadrant_{w}")
+            # B3: one-hot quadrant (was single float Regime_Quadrant_{w})
+            for label in QUADRANT_LABELS.values():
+                defs.append(f"Regime_Quad_{w}_{label}")
         return defs
