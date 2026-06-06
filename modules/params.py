@@ -331,6 +331,11 @@ class DataConfig:
         default=-1,
         metadata={"說明": "每 fold 內 train-end↔valid-start 之間挖除的 bar 數（purge gap，"
                   "防 rolling 特徵跨界洩漏）。-1 = 自動 = max(window_sizes)。"})
+    fixed_purge_bars: int = field(
+        default=0,
+        metadata={"說明": "[B9] fixed split 模式下 train 尾端挖除的 bar 數（train-end↔valid-start "
+                  "purge gap，與 wf_purge_bars 對 walk-forward 同義）。0 = behavior-preserving "
+                  "（現行 fixed 行為不變）；-1 = 自動 = max(window_sizes)；>0 = 指定。"})
 
     def __post_init__(self):
         if not (0.0 < self.train_valid_split_rate < 1.0):

@@ -141,11 +141,23 @@ class DataLoader:
         test_arr       = npy_array[:, test_mask, :]
 
         n_train = int(train_full_arr.shape[1] * rate)
+        # B9: purge the last `fixed_purge_bars` of train so train-end↔valid-start has a
+        # leakage gap (mirrors W1's wf_purge_bars for walk-forward). Default 0 = no change.
+        purge = self._resolve_fixed_purge()
+        train_end_idx = max(1, n_train - purge)
         return (
-            train_full_arr[:, :n_train, :],
+            train_full_arr[:, :train_end_idx, :],
             train_full_arr[:, n_train:, :],
             test_arr,
         )
+
+    def _resolve_fixed_purge(self) -> int:
+        """Resolve fixed_purge_bars: 0 = none, -1 = auto max(window_sizes), >0 = literal."""
+        p = int(getattr(self.hp, "fixed_purge_bars", 0))
+        if p == -1:
+            ws = getattr(self.hp, "window_sizes", None) or [0]
+            return max(ws)
+        return max(0, p)
 
     def _connect_db(self, dataset: str) -> Engine:
         """
@@ -467,6 +479,7 @@ def split_train_valid_test_data(
     train_end_date: str,
     test_start_date: str,
     train_valid_split_rate: float,
+    fixed_purge_bars: int = 0,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
     將數據按時間切為訓練 / 驗證 / 測試集（三段互斥，不重疊）。
@@ -494,7 +507,10 @@ def split_train_valid_test_data(
     df_test    = df[df["Date"] >= test_start_date].reset_index(drop=True)
 
     train_size = int(len(train_full) * train_valid_split_rate)
-    df_train = train_full.iloc[:train_size].reset_index(drop=True)
+    # B9: purge last `fixed_purge_bars` of train (train-end↔valid-start leakage gap); 0 = no change.
+    purge = max(0, int(fixed_purge_bars))
+    train_end_idx = max(1, train_size - purge)
+    df_train = train_full.iloc[:train_end_idx].reset_index(drop=True)
     df_valid = train_full.iloc[train_size:].reset_index(drop=True)
 
     return df_train, df_valid, df_test
