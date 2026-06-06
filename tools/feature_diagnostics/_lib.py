@@ -117,6 +117,29 @@ def compute_log_returns(close: pd.Series, horizon: int) -> pd.Series:
     return np.log(ratio).replace([np.inf, -np.inf], np.nan)
 
 
+def compute_realized_vol(close: pd.Series, horizon: int) -> pd.Series:
+    """Future realized volatility over the next `horizon` bars — the MAGNITUDE target.
+
+        RV_t = sqrt( Σ_{i=1..h} r_{t+i}^2 ),   r = 1-bar log return.
+
+    This is the natural pairing for residual / filter "noise" features. A feature
+    can have IC≈0 against the SIGNED forward return (`compute_log_returns`) yet
+    rank-correlate strongly with this RV target — that gap is exactly the
+    volatility-clustering (GARCH) signal the directional-IC studies are blind to.
+
+    Spearman IC is invariant to the sqrt (monotone), so sum-of-squares vs RV give
+    identical IC; the sqrt only spreads the histogram for the MI estimate. The
+    target at bar t uses only bars (t, t+h] → forward-looking target, never leaks
+    backward into the feature.
+    """
+    r = np.log(close / close.shift()).replace([np.inf, -np.inf], np.nan)
+    r2 = r.pow(2)
+    mp = max(2, horizon // 2)
+    # reverse-roll = forward sum: at bar t this sums r2[t .. t+h-1]; shift(-1) → r2[t+1 .. t+h]
+    fwd_sumsq = r2[::-1].rolling(window=horizon, min_periods=mp).sum()[::-1].shift(-1)
+    return np.sqrt(fwd_sumsq).replace([np.inf, -np.inf], np.nan)
+
+
 def spearman_ic(feature: pd.Series, target: pd.Series) -> float:
     """Spearman rank correlation; NaN-safe; returns 0.0 if degenerate."""
     s = pd.concat([feature, target], axis=1).dropna()
