@@ -50,7 +50,7 @@
 | B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
 | B7 | Gap_Volatility 正規化（非穩態） | price_features.py:27 | IC/MI | ☑ |
 | B8 | BB_Position_Momentum 去 hard-code 100（修 KeyError） | technical_indicators.py:26 | bug + IC | ☑ |
-| B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☐ |
+| B9 | 資料缺口 reindex / train-test embargo gap | load_data.py / params.py:17-22 | 資料衛生/IC | ☑ |
 | B10 | `technical_indicators` 252 窗改具名 config（Momentum/Vol_Ratio/HLC3） | technical_indicators.py:31,98 / _hlc3.py:31 | IC/MI（見 D3） | ☑ |
 
 ### 跨版本傳播與版本專屬待辦（2026-06-06 架構分析）
@@ -210,4 +210,7 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 1. **C-pure（C1,C5,C6）** 最安全，可立即在當前 feature 分支動，提升 eval 正確性與穩定性。
 2. **C-metric（C2,C3,C4,C7）** 不改 reward，但改 best-model 選擇/KPI → 需在一個乾淨點一次補齊並重訂 KPI baseline。
 3. **B 類** 是研究主體，依單變因原則逐項做 IC/MI 前後對比。
+
+> ✅ **B 類全數完成（2026-06-06）**：v2 主體 B1/B2/B3/B6/B7/B8/B10 + 版本專屬 B1-HLC3(v3)/B4(v4)/B5(v3) + B9(資料衛生)。
+> **B9 結論**：①fixed-split purge 補上（config `fixed_purge_bars` 預設 0 behavior-preserving）；②35 缺口經 Binance 公開 API 實證**全為真停機、0% 可補**（`gap_fill_report.tsv`），無動作；③dev/test embargo 純 config、依 W1 不預設啟用。報告 `bclass/B9_data_hygiene.md`。
 4. **A 類** 一律 flag-gated 預設關，另開實驗，不污染 B 類的 reward 觀測。
