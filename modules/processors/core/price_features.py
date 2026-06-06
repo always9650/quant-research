@@ -26,7 +26,10 @@ class PriceFeatures(BaseFeatureGroup):
         df['Upper_Shadow'] = (df['High'] - df[['Open', 'Close']].max(axis=1)).rolling(srw).rank(pct=True)
         df['Lower_Shadow'] = (df[['Open', 'Close']].min(axis=1) - df['Low']).rolling(srw).rank(pct=True)
         df['Body'] = abs(df['Close'] - df['Open']).rolling(srw).rank(pct=True)
-        df['Gap_Volatility'] = (df['High'] - df['Low']).rolling(srw).std()
+        # B7: normalize H-L range by Close before std — raw (High-Low).std() is in absolute
+        # price units → non-stationary (scales with BTC price level). Relative range makes it
+        # scale-free / stationary (audit B7). bclass/B7_gap_volatility.md
+        df['Gap_Volatility'] = ((df['High'] - df['Low']) / df['Close'].replace(0, 1e-9)).rolling(srw).std()
 
         return df
 
