@@ -44,7 +44,7 @@
 |---|------|---------|------|------|
 | B1 | Autocorr_State 改用 Returns（修死特徵 ≡+1） | statistical_features.py:97 / _hlc3.py:66 | IC/MI | ☑ |
 | B2 | 移除/修 Hurst_State（死特徵 ≡+1） | statistical_features.py:5-18,103 | IC/MI | ☑ |
-| B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☐ |
+| B3 | drop / one-hot Regime_Quadrant（nominal-as-float） | regime_features.py:79 | IC/MI | ☑ |
 | B4 | Spectral entropy/centroid/dominant 降級 | spectral_features.py | IC/MI | ☐ |
 | B5 | HLC3 共線家族精簡 | technical_indicators_hlc3.py / _stat | IC/MI | ☐ |
 | B6 | Returns 保留符號（去 `.abs()`） | price_features.py:11,14 | IC/MI | ☑ |
@@ -156,7 +156,14 @@ C1 ✅ / C2 ✅ / C3 ✅ / C4a ✅(由 W1 取代) / C4b ✅ / C5 ✅ / C6 ✅ / 
 - 互動 `Momentum_x_Hurst`（Test |IC| 0.021, strong）/ `OC_Gap_x_Hurst` 讀 `Hurst_100` 欄 → 不能盲砍。
 - 落地（外科手術）：`statistical_features.py` `compute()` **保留** `Hurst_100` 計算（互動輸入），僅 `get_feature_definitions()` 移除其輸出（70→69）。互動三欄不動。
 - 驗證 `ic_full_b2.csv`：僅 Hurst_100 移除，三個 x_Hurst IC 與 PRE 完全一致。報告 `bclass/B2_hurst.md`。
-- 下一步：B3（Regime_Quadrant nominal-as-float → one-hot 重測），對照起點 = `ic_full_b2.csv`（69 特徵）。
+- 下一步：B3（見下）。
+
+✅ **B3 完成（Regime_Quadrant float → one-hot；訊號真實，Keep）**：
+- 拆 one-hot 後符號完全連貫：多頭象限 IC 負、空頭象限 IC 正（趨勢均值回歸，與 B6 同向）；四象限 h=30 多數跨 strong_test（Test）。
+- 判定：float IC **非純序數假象**（0,1=bull/2,3=bear 編碼恰與 trend 軸單調而撞對），但 one-hot 更穩健（不依賴標籤排序）→ Keep one-hot。
+- 落地：`regime_features.py` `Regime_Quadrant_{w}` float → `Regime_Quad_{w}_{4 labels}` binary（num_columns 69→78，+9）；`compute_regime_metadata` 與 V1 不動（RegimeFeatures 僅 V2/V3/V4）。報告 `bclass/B3_quadrant_onehot.md`。
+- ⚠️ Follow-up：`tools/mcts_oracle/*`（已結案）hardcode 讀 `Regime_Quadrant_100` 欄；讀 cache npy 故無立即破壞，未來重建 cache / 重啟 MCTS 需改欄名。
+- 下一步：B7（Gap_Volatility 正規化）、B10（252 窗具名 config，D3 已拍板），對照起點 = `ic_full_b3.csv`（78 特徵）。
 
 ## 執行原則
 
