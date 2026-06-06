@@ -17,30 +17,23 @@ from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 
 class TechnicalIndicatorsHLC3(BaseFeatureGroup):
-    """Per-window BB / RSI indicators on HLC3 typical price."""
+    """Per-window BB / RSI indicators on HLC3 typical price.
+
+    B5 (audit): RETIRED from output. Every feature here is near-perfectly collinear
+    with its Close counterpart (|spearman| 0.95–0.999: BB_Width_HLC3↔BB_Width,
+    BB_Position_HLC3↔BB_Position, RSI_HLC3↔RSI, Momentum_HLC3↔Momentum), so the Close
+    versions carry identical signal (incl. RSI's strong_test IC) and the HLC3 duplicates
+    only widen the obs space. compute() is now a no-op (nothing downstream reads these
+    columns); the calc methods are kept for reference. bclass/B5_hlc3_collinear.md
+    """
 
     def compute(self, df: pd.DataFrame, hp: Hyperparameters) -> pd.DataFrame:
-        for window in hp.window_sizes:
-            df[f"BB_Width_HLC3_{window}"] = self._calc_bb_width(df, window)
-            df[f"BB_Position_HLC3_{window}"] = self._calc_bb_position(df, window)
-            df[f"RSI_HLC3_{window}"] = self._calc_rsi(df, window)
-
-        df["Momentum_HLC3"] = (
-            df["HLC3"]
-            .pct_change(periods=10)
-            .rolling(window=hp.long_rank_window, min_periods=1)
-            .rank(pct=True)
-        )
+        # B5: no-op — all outputs collinear with Close counterparts (see class docstring).
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
-        definitions: list[str] = []
-        for window in hp.window_sizes:
-            definitions.append(f"BB_Width_HLC3_{window}")
-            definitions.append(f"BB_Position_HLC3_{window}")
-            definitions.append(f"RSI_HLC3_{window}")
-        definitions.append("Momentum_HLC3")
-        return definitions
+        # B5: emit nothing — collinear duplicates of Close BB/RSI/Momentum.
+        return []
 
     def _calc_bb_width(self, df: pd.DataFrame, window: int) -> pd.Series:
         bb_width_raw = (
