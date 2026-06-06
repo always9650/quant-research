@@ -131,12 +131,15 @@ class SpectralFeatures(BaseFeatureGroup):
         return df
 
     def get_feature_definitions(self, hp: Hyperparameters) -> list[str]:
+        # B4 (audit): Spectral_Entropy / Spectral_Centroid / Dominant_Period demoted —
+        # no-power on BTC 1MIN at every horizon×split (max |IC| < 0.01) AND MI ≈ 0
+        # (~0.0006 nats), confirmed across window sweep 256/1440/10080. Only Band_Power_Ratio
+        # is kept (strongest, cross-split-consistent sign, interpretable trend-vs-noise).
+        # compute() still derives all 4 (shared FFT, cheap) so the drift option stays usable.
+        # bclass/B4_spectral_demote.md
         drift_on = getattr(hp.data, "enable_spectral_cycle_drift", False)
         cols: list[str] = []
         for window in _windows(hp):
-            cols.append(f"Spectral_Entropy_{window}")
-            cols.append(f"Spectral_Centroid_{window}")
-            cols.append(f"Dominant_Period_{window}")
             cols.append(f"Band_Power_Ratio_{window}")
             if drift_on:
                 cols.append(f"Cycle_Drift_{window}")
