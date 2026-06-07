@@ -1,0 +1,6 @@
+trial	project_name	feature_kind	best_feature	ic_dir_te	ic_vol_te	mi_vol_te	decision	report_link
+T001	btc1m-residual_vol_ic	vol(resid_std)	Resid_hp_Std_30	0.011	0.696	0.219	Keep	reports/resid_001.md
+T001	btc1m-residual_vol_ic	vol(wavelet_energy)	Wavelet_D1_Energy	0.010	0.775	0.072	Keep	reports/resid_001.md
+T001	btc1m-residual_vol_ic	vol(sanity_RV)	Trailing_RV_30	0.014	0.798	0.334	Keep	reports/resid_001.md
+T001	btc1m-residual_vol_ic	mom(resid_signed)	Resid_ema60_Mom_30	-0.043	-0.046	0.108	Noise	reports/resid_001.md
+T001	btc1m-residual_vol_ic	signal(wavelet/ehlers)	Wavelet_D4	-0.022	-0.042	0.007	Noise	reports/resid_001.md
