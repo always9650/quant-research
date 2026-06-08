@@ -31,7 +31,7 @@
 | A1 | ~~RSI shaping 改 potential-based~~ | combined_v2.py / rsi.py | reward 公式 | ✅ **超越**（改為移除 RSI，非重塑；`use_rsi` 開關 `fe838b5`）|
 | A2 | ~~移除 combined_v2 flat-hold 豁免~~ | modules/env/single_target_env.py:211-217 | reward 公式 | ⊘ **不做**（用戶要 flat 有 reward；豁免保留）|
 | A3 | lock_in_bonus 改 magnitude-scaled | combined_v2.py:117-118 | reward 公式 | ☐（併入比例 campaign）|
-| A4 | terminal/bankruptcy penalty 去重複計 | modules/env/single_target_env.py:225-230 | reward 公式 | ☐ **誠實性批次** |
+| A4 | terminal/bankruptcy penalty 去重複計 | modules/env/single_target_env.py:225-235 | reward 公式 | ✅ **完成**（flag-gated 預設關，feedback-aware，commit `d38b7e7`）|
 | A5 | ~~修 RSI_20 計算（窗/多TF/prefilter去噪後算）~~ | technical_indicators.py | reward 輸入耦合 | ✅ **超越**（RSI 不再進 reward → RSI_20 純特徵，窗/多TF 研究歸 B 類/data）|
 | A6 | 套用 slippage（fill price） | broker.py（**params.py:370** `slippage_rate=0.0002` dead）| PnL→reward 數值 | ⏸ **延後**（用戶：保留參數、暫不接 broker；未來 slippage 研究）|
 | A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ⏸ **延後 — 需外部真實 funding**（見下 funding 結論）|
@@ -52,7 +52,11 @@
 > - **決議**：OHLCV-only 下 **維持現行 symmetric 保守 funding，不做 A7/A8 方向性**；A7/A8 歸「**待新資料模態 campaign（funding 序列接 broker）**」一起做。
 > - 訂正：先前「A7 最小修正零外部資料」只看公式、漏看 farming 漏洞——方向性的**正確性綁在外部 funding 序列**上。
 >
-> **剩餘可在 OHLCV-only 安全執行 = 僅 A4（bug，feedback-aware，與 funding 無關）**。
+> **A4 已完成（2026-06-08，commit `d38b7e7`）**：feedback 加 `reward_accumulates_pnl` 屬性
+> （base False / RawPnlFeedback True）+ flag `fix_terminal_pnl_double_count`（預設關）；flag 開 且
+> feedback 累積 PnL（raw_pnl）時終端略過 proportional_loss。shaping feedback（combined_v2/sortino）無作用。
+> → **A 類在 OHLCV-only 約束下已無可安全執行項**；剩餘（A3 比例 campaign / A6 slippage / A7-A8 funding /
+> A9 multi）皆延後至對應 campaign 或新資料模態。
 
 ## 🟢 B 類 — 不改 reward 公式（只改 observation / IC / MI）→ 本次研究目標變數
 
