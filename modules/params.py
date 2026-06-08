@@ -81,7 +81,7 @@ class DataConfig:
     enable_hour_minute_features: bool = field(
         default=False,
         metadata={"說明": "是否包含小時和分鐘特徵。"})
-    processor_version: Literal["v1", "v2", "v3", "v3_mtf", "v4"] = field(
+    processor_version: Literal["v1", "v2", "v3", "v3_mtf", "v4", "v5"] = field(
         default="v1",
         metadata={"說明": "資料處理器版本。'v1'=RealTimeDataProcessor（穩定基準）；"
                   "'v2'=RealTimeDataProcessorV2（突破特徵表徵瓶頸的實驗版）；"
