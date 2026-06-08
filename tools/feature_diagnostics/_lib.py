@@ -1,6 +1,7 @@
 """Shared helpers for Layer 1 feature diagnostics."""
 from __future__ import annotations
 
+import math
 import os
 import sys
 from dataclasses import dataclass
@@ -152,6 +153,81 @@ def spearman_ic(feature: pd.Series, target: pd.Series) -> float:
     if x.std() == 0 or y.std() == 0:
         return 0.0
     return float(np.corrcoef(x, y)[0, 1])
+
+
+def spearman_ic_and_n(feature: pd.Series, target: pd.Series) -> Tuple[float, int]:
+    """Spearman IC plus the paired (non-NaN) sample count.
+
+    Same computation as :func:`spearman_ic`, but also returns the number of
+    overlapping paired observations so callers can apply an overlap correction
+    when assessing significance. Returns (0.0, n) on degenerate input.
+    """
+    s = pd.concat([feature, target], axis=1).dropna()
+    n = len(s)
+    if n < 30:
+        return 0.0, n
+    ranks = s.rank()
+    x = ranks.iloc[:, 0].values
+    y = ranks.iloc[:, 1].values
+    if x.std() == 0 or y.std() == 0:
+        return 0.0, n
+    return float(np.corrcoef(x, y)[0, 1]), n
+
+
+def _norm_cdf(x: float) -> float:
+    """Standard normal CDF via stdlib erf (no scipy dependency)."""
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def ic_pvalue(ic: float, n: int, horizon: int) -> float:
+    """Two-sided p-value for a Spearman IC under overlapping forward returns.
+
+    The target is an ``horizon``-bar forward return, so consecutive rows share
+    ``horizon - 1`` bars of their look-ahead window → the IC's naive standard
+    error is understated and significance overstated. We deflate the sample size
+    to the non-overlapping effective count ``n_eff = n / horizon`` and run the
+    Fisher z-transform test:
+
+        z = arctanh(ic),  se = 1 / sqrt(n_eff - 3),  stat = |z| / se
+
+    Returns 1.0 (no evidence) when the effective sample is too small or the IC
+    is degenerate.
+    """
+    if not np.isfinite(ic) or n <= 0:
+        return 1.0
+    n_eff = n / max(1, horizon)
+    if n_eff <= 4 or abs(ic) >= 1.0:
+        return 1.0
+    z = math.atanh(max(-0.999999, min(0.999999, float(ic))))
+    se = 1.0 / math.sqrt(n_eff - 3.0)
+    stat = abs(z) / se
+    p = 2.0 * (1.0 - _norm_cdf(stat))
+    return float(min(1.0, max(0.0, p)))
+
+
+def benjamini_hochberg(pvals: Iterable[float]) -> np.ndarray:
+    """Benjamini-Hochberg FDR adjustment → q-values, same order as input.
+
+    NaN p-values pass through as NaN and are excluded from the ranking/count.
+    The returned q-values are clipped to [0, 1] and enforced monotone.
+    """
+    p = np.asarray(list(pvals), dtype=float)
+    q = np.full(p.shape, np.nan)
+    finite = np.isfinite(p)
+    pm = p[finite]
+    m = len(pm)
+    if m == 0:
+        return q
+    order = np.argsort(pm)
+    ranked = pm[order]
+    adj = ranked * m / np.arange(1, m + 1)
+    # enforce monotonicity scanning from the largest p downwards
+    adj = np.minimum.accumulate(adj[::-1])[::-1]
+    adj = np.clip(adj, 0.0, 1.0)
+    out = np.empty(m)
+    out[order] = adj
+    q[finite] = out
+    return q
 
 
 def rolling_spearman_ic(

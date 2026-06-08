@@ -28,12 +28,14 @@ from modules.params import Hyperparameters  # noqa: E402
 
 from tools.feature_diagnostics._lib import (  # noqa: E402
     auto_report_path,
+    benjamini_hochberg,
     compute_log_returns,
     default_horizons,
     feature_columns_of,
+    ic_pvalue,
     load_and_process_symbol,
     rolling_spearman_ic,
-    spearman_ic,
+    spearman_ic_and_n,
     write_report_section,
 )
 
@@ -41,6 +43,10 @@ from tools.feature_diagnostics._lib import (  # noqa: E402
 # Thresholds for flagging features (from plan §Layer 1 ①)
 IC_NOPOWER_THRESHOLD = 0.005
 IC_HIGHPOWER_THRESHOLD = 0.02
+# FDR level for the strong_test gate. p-values use the overlapping-sample
+# correction (n_eff = n / horizon); q-values are Benjamini-Hochberg adjusted
+# across every (feature × horizon × split) cell tested in this run.
+FDR_ALPHA = 0.05
 
 
 def analyze_one(
@@ -55,10 +61,12 @@ def analyze_one(
     for h in horizons:
         target = compute_log_returns(df["Close"], h)
         for col in feature_cols:
-            ic = spearman_ic(df[col], target)
+            ic, n_obs = spearman_ic_and_n(df[col], target)
             roll = rolling_spearman_ic(df[col], target, window=1000)
             ic_std = float(roll.std()) if roll.notna().any() else 0.0
             ir = ic / ic_std if ic_std > 1e-9 else 0.0
+            # Overlapping-sample corrected p-value (n_eff = n / horizon).
+            p_value = ic_pvalue(ic, n_obs, h)
             rows.append(
                 {
                     "feature": col,
@@ -66,20 +74,39 @@ def analyze_one(
                     "ic_mean": ic,
                     "ic_std": ic_std,
                     "ir": ir,
+                    "n_obs": n_obs,
+                    "p_value": p_value,
                 }
             )
     return pd.DataFrame(rows)
 
 
 def flag_features(merged: pd.DataFrame) -> pd.DataFrame:
-    """Add status column based on cross-split behavior."""
+    """Add status column based on cross-split behavior.
+
+    ``strong_test`` now requires the Test IC to clear both the magnitude
+    threshold AND Benjamini-Hochberg FDR significance (``q_test < FDR_ALPHA``),
+    so it is no longer triggered by noise across the hundreds of cells tested.
+    """
     pivot = merged.pivot_table(
         index=["feature", "horizon"], columns="split", values="ic_mean"
     ).reset_index()
+
+    # Per (feature, horizon) Test-split FDR q-value, looked up while flagging.
+    q_test_map = {}
+    if "q_value" in merged.columns:
+        test_rows = merged[merged["split"] == "Test"]
+        q_test_map = (
+            test_rows.set_index(["feature", "horizon"])["q_value"].to_dict()
+        )
+
     flags = []
+    q_tests = []
     for _, row in pivot.iterrows():
         ic_train = row.get("Train", np.nan)
         ic_test = row.get("Test", np.nan)
+        q_test = q_test_map.get((row["feature"], row["horizon"]), np.nan)
+        q_tests.append(q_test)
         flag_parts = []
         if abs(ic_train) < IC_NOPOWER_THRESHOLD and abs(ic_test) < IC_NOPOWER_THRESHOLD:
             flag_parts.append("no_power")
@@ -91,9 +118,14 @@ def flag_features(merged: pd.DataFrame) -> pd.DataFrame:
             and abs(ic_test) > IC_NOPOWER_THRESHOLD
         ):
             flag_parts.append("regime_flipped")
-        if abs(ic_test) >= IC_HIGHPOWER_THRESHOLD:
+        if (
+            abs(ic_test) >= IC_HIGHPOWER_THRESHOLD
+            and not pd.isna(q_test)
+            and q_test < FDR_ALPHA
+        ):
             flag_parts.append("strong_test")
         flags.append(",".join(flag_parts) if flag_parts else "ok")
+    pivot["q_test"] = q_tests
     pivot["flag"] = flags
     return pivot
 
@@ -104,6 +136,14 @@ def to_markdown_section(
     md = ["## IC Analysis\n"]
     md.append(f"Symbol: **{symbol}**\n")
     md.append(f"Total features × horizons: {len(splits_long)} rows\n")
+    md.append(
+        "\n> p-values use an overlapping-sample correction "
+        "(`n_eff = n / horizon`, Fisher z-transform); `q` is the "
+        "Benjamini-Hochberg FDR-adjusted value across every "
+        "(feature × horizon × split) cell in this run. "
+        f"`strong_test` requires |Test IC| ≥ {IC_HIGHPOWER_THRESHOLD} "
+        f"**and** q_test < {FDR_ALPHA}.\n"
+    )
 
     # Top 20 by abs(test IC) at horizon=30
     h30 = pivot[pivot["horizon"] == 30].copy() if "horizon" in pivot.columns else pivot
@@ -111,14 +151,15 @@ def to_markdown_section(
         h30["abs_test"] = h30["Test"].abs()
         top = h30.sort_values("abs_test", ascending=False).head(20)
         md.append("\n### Top 20 features by |Test IC| at horizon=30\n")
-        md.append("| feature | Train IC | Valid IC | Test IC | flag |\n")
-        md.append("|---|---:|---:|---:|---|\n")
+        md.append("| feature | Train IC | Valid IC | Test IC | q (Test FDR) | flag |\n")
+        md.append("|---|---:|---:|---:|---:|---|\n")
         for _, row in top.iterrows():
             md.append(
                 f"| {row['feature']} | "
                 f"{row.get('Train', float('nan')):.4f} | "
                 f"{row.get('Validation', float('nan')):.4f} | "
                 f"{row.get('Test', float('nan')):.4f} | "
+                f"{row.get('q_test', float('nan')):.3g} | "
                 f"{row.get('flag', '')} |\n"
             )
 
@@ -129,11 +170,20 @@ def to_markdown_section(
     for flag, n in counts.items():
         md.append(f"| {flag} | {n} |\n")
 
-    # No-power features (candidates for removal)
+    # No-power features — flag for ablation, NOT automatic removal.
+    # Low marginal IC does not mean low value: gating / conditioning features
+    # (regime tags, interaction inputs) can carry near-zero marginal IC yet be
+    # decisive inside the policy. Decide via ablation, not by dropping here.
     no_power = pivot[pivot["flag"].str.contains("no_power", na=False)]
     if not no_power.empty:
         md.append(
-            f"\n### Candidates to drop (no_power, n={no_power['feature'].nunique()})\n"
+            f"\n### Flag for ablation (no_power — low *marginal* IC, "
+            f"n={no_power['feature'].nunique()})\n"
+        )
+        md.append(
+            "_Low marginal IC ≠ useless. These may still have conditional / "
+            "interaction value (e.g. gating features). Confirm via ablation "
+            "before removing — do not auto-drop._\n"
         )
         for f in sorted(no_power["feature"].unique()):
             md.append(f"- `{f}`\n")
@@ -187,6 +237,9 @@ def main():
         raise SystemExit("All splits are empty after processing")
 
     merged = pd.concat(long_rows, ignore_index=True)
+    # Benjamini-Hochberg FDR across every (feature × horizon × split) cell.
+    if "p_value" in merged.columns:
+        merged["q_value"] = benjamini_hochberg(merged["p_value"])
     pivot = flag_features(merged)
     section = to_markdown_section(pivot, merged, hp.symbols[0])
 
