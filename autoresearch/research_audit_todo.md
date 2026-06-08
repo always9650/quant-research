@@ -16,9 +16,10 @@
 - [x] **D1 — 已消解（2026-06-08，RSI 移除）**：原問題「RSI_20 既是特徵又是 reward 輸入，RSI 特徵研究是否算 A 類」。
       `combined_v2_use_rsi=false`（commit `fe838b5`）後 **reward 不再讀 RSI_20** → dual role 消失，
       **RSI_20 變純特徵**，RSI 家族特徵研究歸 B 類、無 reward 耦合。核心耦合事實降為兩輸入（Close + PV）。
-- [ ] **D2 — 部分決**：PnL-dynamics（slippage / funding / 清算）算 A 還是 B？
-      - **slippage**：已決 = **延後但保留參數**（用戶 2026-06-08）；視為未來 A 類，現不接 broker（見 A6）。
-      - **funding（A7/A8）**：仍待拍板（建議：A 類、flag 預設關 — 不改公式但位移 reward 數值，破壞跨 trial 可比性）。
+- [x] **D2 — 已決（2026-06-08）**：PnL-dynamics 全屬 A 類、flag 預設關、另開實驗，且 OHLCV 優先：
+      - **slippage（A6）**：延後但保留參數（params.py:370），現不接 broker。
+      - **funding（A7/A8）**：方向性正確性綁**外部真實 funding 序列**（OHLCV 算不出；常數 rate 做方向性會生 farming 漏洞）→
+        OHLCV-only 下維持現行 symmetric 保守模型，A7/A8 歸「待新資料模態 campaign」（見 A 類 funding 結論）。
 - [x] **D3 — 已決**：具名 config、預設維持現值、不綁市場 → 解鎖 B10（已 live）。
 
 ---
@@ -33,15 +34,25 @@
 | A4 | terminal/bankruptcy penalty 去重複計 | modules/env/single_target_env.py:225-230 | reward 公式 | ☐ **誠實性批次** |
 | A5 | ~~修 RSI_20 計算（窗/多TF/prefilter去噪後算）~~ | technical_indicators.py | reward 輸入耦合 | ✅ **超越**（RSI 不再進 reward → RSI_20 純特徵，窗/多TF 研究歸 B 類/data）|
 | A6 | 套用 slippage（fill price） | broker.py（**params.py:370** `slippage_rate=0.0002` dead）| PnL→reward 數值 | ⏸ **延後**（用戶：保留參數、暫不接 broker；未來 slippage 研究）|
-| A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ☐ **誠實性批次**（待 D2）|
-| A8 | 清算時點納入 funding 侵蝕 margin | broker.py:160-180 | PnL→reward 數值 | ☐ **誠實性批次**（待 D2）|
+| A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ⏸ **延後 — 需外部真實 funding**（見下 funding 結論）|
+| A8 | 清算時點納入 funding 侵蝕 margin | broker.py:160-180 | PnL→reward 數值 | ⏸ **延後 — 同 A7（綁外部 funding 序列）**|
 | A9 | multi_target 跨標的估值 bug | multi_target_env.py:122,239 | PnL→reward（multi） | ⏸ **延後**（用戶：multi 非當前目標）|
 
 > **2026-06-08 RSI 移除連帶更新**（commit `fe838b5`，campaign `btcusdt_1min_combined_v2_norsi`）：
 > A1/A5 由「移除 RSI」超越、D1 消解、A2 確定不做；A6/A9 依用戶決策延後。
-> **剩餘可執行 = 誠實性批次 A4（bug）+ A7/A8（funding，待 D2）**，皆 flag-gated 預設關、另開實驗。
-> ⚠️ 提醒：誠實性修正讓回測更真實（防假正），但**不破 CAGR≤0 天花板**（根因 A，baseline.md §結構性結論）。
 > A3（lock_in magnitude-scaled）併入未來「比例 campaign」一起調。
+> ⚠️ 提醒：誠實性修正讓回測更真實（防假正），但**不破 CAGR≤0 天花板**（根因 A，baseline.md §結構性結論）。
+
+> **2026-06-08 A7/A8 funding 結論（用戶「OHLCV 優先」）**：
+> - **funding rate 本質是 OHLCV 以外資訊**——交易所依 premium index 每 8h 設定、會在正/負間波動，OHLC 算不出。
+> - 現行用**常數 scalar** `funding_rate`（[params.py:428](../modules/params.py#L428)，且 `<0 raise ValueError`）近似 → symmetric 雙向永扣（A7 旗標的「問題」），但**偏悲觀=安全、無 farming 漏洞**。
+> - **「按 side 正負」+ 常數 rate 是陷阱**：rate 恆 ≥0 下方向性 → 空單每結算「收」無風險 carry，在根因 A（DA≈0.5）下 agent 學「抱空收 funding」→ **假性正報酬=假正**，反違誠實性。
+> - **無法同時「OHLCV-only」+「無偏方向性 funding」**：要無偏方向性，rate 必須是真實有號時變序列＝外部資料。
+> - 真實序列**已存在** `Datas/external/BTCUSDT_funding_rate.parquet`（L-MO10 收集，6183 筆/5.7 年，有號）但**只用於 oracle-MI gate（funding 作特徵，L-MO10 證冗餘）、未接 broker 作成本**。
+> - **決議**：OHLCV-only 下 **維持現行 symmetric 保守 funding，不做 A7/A8 方向性**；A7/A8 歸「**待新資料模態 campaign（funding 序列接 broker）**」一起做。
+> - 訂正：先前「A7 最小修正零外部資料」只看公式、漏看 farming 漏洞——方向性的**正確性綁在外部 funding 序列**上。
+>
+> **剩餘可在 OHLCV-only 安全執行 = 僅 A4（bug，feedback-aware，與 funding 無關）**。
 
 ## 🟢 B 類 — 不改 reward 公式（只改 observation / IC / MI）→ 本次研究目標變數
 
