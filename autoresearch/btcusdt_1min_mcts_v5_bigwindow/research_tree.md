@@ -17,8 +17,19 @@ root: [mcts_oracle closure root cause A — per-bar marginal oracle-MI 0.0135, G
         Decision → GateFail → [report](reports/gate_001.md)
 ```
 
+  └─✗ G2 Walk-forward × 多 TF 預檢（gate 002）| GateFail（診斷精緻化）
+        假設：固定分割不公平 + 高 TF resample 可能浮現訊號
+        結果：WF median MI_LB 從 gate001 −0.05 拉回 ≈0~+0.03（使用者「固定分割不公平」
+              直覺正確）；gross Sharpe 全 fold/TF 一致正＝**微弱真 edge**；但 net Sharpe
+              全 TF 深負且 **leverage-invariant** → 牆=edge≪成本(7bps)，非 leverage/非零訊號
+              （L-V5G02）。15min 最不差（1 fold sig_p=0.027）
+        Decision → GateFail → [report](reports/gate_002.md)
+```
+
 ## 狀態
 
-- ✗ G1：序列聯合預檢 GateFail。v5+window60 仍無 1min 可交易訊號（紅燈）。
-- ⏸ Phase 2（V*-shaping RL 完整訓練）：**gate 未過，暫不投入**——待使用者定奪
-  （接受 root cause A 穩健 / 軟標籤 robustness / 轉 Tier 1 新資料模態）。
+- ✗ G1：固定分割預檢 GateFail（事後證實過度悲觀）。
+- ✗ G2：walk-forward × TF 預檢 GateFail，但精緻化——**有微弱真 edge（gross+），
+  但 net 深負且 leverage-invariant → 牆是 edge ≪ 交易成本**。
+- ⏸ Phase 2：gate 未過經濟線，暫不投 RL。下一步候選：①信心門檻執行（高把握才交易，
+  唯一可能翻轉 net 的廉價槓桿）②降成本敏感度 ③轉 Tier 1 強 edge 資料。待使用者定奪。
