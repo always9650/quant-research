@@ -1,0 +1,2 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	use_rsi	w_hold_pos	w_hold_flat	w_close	decision	report_link
+001	btcusdt_1min_combined_v2_norsi/Training_2	0.0	0.0	0.0	0.0	-	0	false	0.3	0.1	1.0	Noise	reports/fb_001.md
