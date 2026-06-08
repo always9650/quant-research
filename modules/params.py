@@ -728,7 +728,14 @@ class FeedbackConfig:
         metadata={"說明": "combined_v2 RSI shaping correct 邏輯反轉旗標。"
                   "False=mean-revert（超賣利多 / 超買利空，預設）；"
                   "True=trend-follow（超賣利空 / 超買利多）。bug_001 T04 假設驗證軸。"})
-    # ── OPEN realized-forward-return shaping（方法 1，bug_001 後續實驗） ──
+    combined_v2_use_rsi: bool = field(
+        default=True,
+        metadata={"說明": "combined_v2 是否啟用 RSI shaping（主開關）。"
+                  "True=既有行為（OPEN 由 RSI 提供、HOLD/CLOSE 以 ρ 混入 RSI，HOLD_FLAT 用影子多單）。"
+                  "False=移除 RSI：所有桶 rsi_r=0 且 ρ_eff=0（PnL 分量吃滿權重）→ "
+                  "OPEN reward=0（開倉時機改交由 MCTS/未來解）、HOLD_POS=per-step return、"
+                  "HOLD_FLAT 改用方向感知機會成本（見 _flat_opportunity_cost）、CLOSE=realized（含手續費）。"
+                  "依據：rsi_multitimeframe.md 顯示 RSI edge ~1-2bp ≪ round-trip 14bp。"})
     combined_v2_open_realized: bool = field(
         default=False,
         metadata={"說明": "True 時 OPEN bucket reward 改用 realized forward return；"

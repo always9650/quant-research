@@ -59,6 +59,10 @@ class CombinedV2Feedback(ExpertFeedbackBase):
         self.w_close = float(getattr(hyperparameters, 'combined_v2_w_close', 1.0))
         self.rsi_ratio = float(getattr(hyperparameters, 'combined_v2_rsi_ratio', 0.5))
 
+        # 主開關：False 時移除 RSI（所有桶 rsi_r=0、ρ_eff=0、OPEN reward=0、
+        # HOLD_FLAT 改用方向感知機會成本）。預設 True 行為不變、可逆。
+        self._use_rsi = bool(getattr(hyperparameters, 'combined_v2_use_rsi', True))
+
         self._trading_direction = getattr(hyperparameters, 'trading_direction', 'long')
 
         # OPEN realized-forward-return shaping（方法 1）
@@ -130,6 +134,29 @@ class CombinedV2Feedback(ExpertFeedbackBase):
         shadow_ret = (float(price) - self._shadow_entry_price) / self._shadow_entry_price
         return float(-np.tanh(shadow_ret / self._scale))
 
+    def _flat_opportunity_cost(self, current_state) -> float:
+        """無倉觀望的機會成本（方向感知；RSI 移除模式 use_rsi=False 用）。
+
+        以「第一個 flat bar 的 Close」為影子進場價，量空手期間錯過的價格動能：
+          - long_short：上漲/下跌皆有機會成本（總有一邊該進）→ 兩向皆小負值。
+          - long-only：上漲漏接多單 → 小負值懲罰；下跌時 flat 是正確動作
+            （不能做空）→ 0，不給負值（用戶 2026-06-08：long 熊市空手不該被罰）。
+        magnitude 由 w_hold_flat 縮放（campaign 探索）。
+        """
+        price = current_state.get('Close') if hasattr(current_state, 'get') else None
+        if price is None or not np.isfinite(price):
+            return 0.0
+        if self._shadow_entry_price is None:
+            # 第一個 flat 當影子進場價，當步不評價。
+            self._shadow_entry_price = float(price)
+            return 0.0
+        shadow_ret = (float(price) - self._shadow_entry_price) / self._shadow_entry_price
+        mag = float(np.tanh(abs(shadow_ret) / self._scale))
+        if self._trading_direction == 'long_short':
+            return -mag
+        # long-only：僅上漲（漏接多單）罰；下跌 flat 正確 → 0。
+        return -mag if shadow_ret > 0 else 0.0
+
     # ── 主介面 ────────────────────────────────────────────────────────────────
 
     def calculate_reward(
@@ -155,6 +182,8 @@ class CombinedV2Feedback(ExpertFeedbackBase):
 
         rsi = current_state.get('RSI_20') if hasattr(current_state, 'get') else None
         td = self._trading_direction
+        # use_rsi=False：rsi_r 全桶歸零、ρ_eff=0（PnL 分量吃滿權重）。
+        rho = self.rsi_ratio if self._use_rsi else 0.0
 
         is_open = (prev_position == 0) and (curr_position != 0)
         is_close = (prev_position != 0) and (curr_position == 0)
@@ -171,7 +200,8 @@ class CombinedV2Feedback(ExpertFeedbackBase):
                 if entry_close is not None and np.isfinite(entry_close) and entry_close > 0:
                     self._open_pending = (self._open_realized_h, float(entry_close), pos_sign)
             else:
-                rsi_r = self._rsi.shaping_score(rsi, 'open', pos_sign, td)
+                # use_rsi=False：rsi_r=0 → OPEN reward=0（開倉時機交由 MCTS/未來解）。
+                rsi_r = self._rsi.shaping_score(rsi, 'open', pos_sign, td) if self._use_rsi else 0.0
                 risk_r = 0.0
                 total = self.w_open * rsi_r
             bucket = 0
@@ -180,9 +210,9 @@ class CombinedV2Feedback(ExpertFeedbackBase):
 
         elif is_close:
             pos_sign = 1 if prev_position > 0 else -1
-            rsi_r = self._rsi.shaping_score(rsi, 'close', pos_sign, td)
+            rsi_r = self._rsi.shaping_score(rsi, 'close', pos_sign, td) if self._use_rsi else 0.0
             risk_r = self._realized_reward(curr_pv)
-            total = self.w_close * (self.rsi_ratio * rsi_r + (1.0 - self.rsi_ratio) * risk_r)
+            total = self.w_close * (rho * rsi_r + (1.0 - rho) * risk_r)
             bucket = 3
             self._entry_pv = None
             self._shadow_entry_price = None
@@ -191,15 +221,20 @@ class CombinedV2Feedback(ExpertFeedbackBase):
 
         elif is_hold_pos:
             pos_sign = 1 if curr_position > 0 else -1
-            rsi_r = self._rsi.shaping_score(rsi, 'hold_pos', pos_sign, td)
+            rsi_r = self._rsi.shaping_score(rsi, 'hold_pos', pos_sign, td) if self._use_rsi else 0.0
             risk_r = sortino_ema
-            total = self.w_hold_pos * (self.rsi_ratio * rsi_r + (1.0 - self.rsi_ratio) * risk_r)
+            total = self.w_hold_pos * (rho * rsi_r + (1.0 - rho) * risk_r)
             bucket = 1
 
         else:  # HOLD_FLAT：prev==0 且 curr==0
-            rsi_r = self._rsi.shaping_score(rsi, 'hold_flat', 0, td)
-            risk_r = self._shadow_reward(current_state)
-            total = self.w_hold_flat * (self.rsi_ratio * rsi_r + (1.0 - self.rsi_ratio) * risk_r)
+            if self._use_rsi:
+                rsi_r = self._rsi.shaping_score(rsi, 'hold_flat', 0, td)
+                risk_r = self._shadow_reward(current_state)
+            else:
+                # 移除 RSI 模式：改用方向感知機會成本（long 熊市空手不罰）。
+                rsi_r = 0.0
+                risk_r = self._flat_opportunity_cost(current_state)
+            total = self.w_hold_flat * (rho * rsi_r + (1.0 - rho) * risk_r)
             bucket = 2
 
         # Deferred OPEN realized reward（is_open 自己不發放，於 t+h 加總到該步 total）。
