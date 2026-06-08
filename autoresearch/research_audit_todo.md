@@ -11,14 +11,15 @@
 
 ---
 
-## 邊界定義（待用戶拍板）
+## 邊界定義
 
-- [ ] **D1**：`RSI_20` 同時是特徵與 reward 輸入。feature 研究動到 RSI 家族是否一律視為 A 類？
-      （建議：是 — 把 RSI_20 當 reward 合約一部分，RSI 改動單獨開實驗）
-- [ ] **D2**：PnL-dynamics（slippage / funding / 清算）算 A 還是 B？
-      （建議：A 類、flag 預設關 — 它不改公式但位移 reward 數值，破壞跨 trial 可比性）
-- [ ] **D3**：`technical_indicators` 的 `rolling(252)` 語意 — 是「1 年窗」（應隨 TF 縮放，1min≠252）
-      還是「長回看窗」（與市場無關）？決定 1b 改法（具名 config vs 綁市場）。
+- [x] **D1 — 已消解（2026-06-08，RSI 移除）**：原問題「RSI_20 既是特徵又是 reward 輸入，RSI 特徵研究是否算 A 類」。
+      `combined_v2_use_rsi=false`（commit `fe838b5`）後 **reward 不再讀 RSI_20** → dual role 消失，
+      **RSI_20 變純特徵**，RSI 家族特徵研究歸 B 類、無 reward 耦合。核心耦合事實降為兩輸入（Close + PV）。
+- [ ] **D2 — 部分決**：PnL-dynamics（slippage / funding / 清算）算 A 還是 B？
+      - **slippage**：已決 = **延後但保留參數**（用戶 2026-06-08）；視為未來 A 類，現不接 broker（見 A6）。
+      - **funding（A7/A8）**：仍待拍板（建議：A 類、flag 預設關 — 不改公式但位移 reward 數值，破壞跨 trial 可比性）。
+- [x] **D3 — 已決**：具名 config、預設維持現值、不綁市場 → 解鎖 B10（已 live）。
 
 ---
 
@@ -26,15 +27,21 @@
 
 | # | 項目 | 檔案位置 | 類型 | 狀態 |
 |---|------|---------|------|------|
-| A1 | RSI shaping 改 potential-based | combined_v2.py / rsi.py | reward 公式 | ☐ |
-| A2 | 移除 combined_v2 flat-hold 豁免 | single_target_env.py:209-212 | reward 公式 | ☐ |
-| A3 | lock_in_bonus 改 magnitude-scaled | combined_v2.py:117-118 | reward 公式 | ☐ |
-| A4 | terminal/bankruptcy penalty 去重複計 | single_target_env.py:218-228 | reward 公式 | ☐ |
-| A5 | 修 RSI_20 計算（窗/多TF/prefilter去噪後算） | technical_indicators.py | reward 輸入耦合 | ☐ |
-| A6 | 套用 slippage（fill price） | broker.py（params.py:238 dead） | PnL→reward 數值 | ☐ |
-| A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ☐ |
-| A8 | 清算時點納入 funding 侵蝕 margin | broker.py:160-180 | PnL→reward 數值 | ☐ |
-| A9 | multi_target 跨標的估值 bug | multi_target_env.py:122,239 | PnL→reward（multi） | ☐ |
+| A1 | ~~RSI shaping 改 potential-based~~ | combined_v2.py / rsi.py | reward 公式 | ✅ **超越**（改為移除 RSI，非重塑；`use_rsi` 開關 `fe838b5`）|
+| A2 | ~~移除 combined_v2 flat-hold 豁免~~ | modules/env/single_target_env.py:211-217 | reward 公式 | ⊘ **不做**（用戶要 flat 有 reward；豁免保留）|
+| A3 | lock_in_bonus 改 magnitude-scaled | combined_v2.py:117-118 | reward 公式 | ☐（併入比例 campaign）|
+| A4 | terminal/bankruptcy penalty 去重複計 | modules/env/single_target_env.py:225-230 | reward 公式 | ☐ **誠實性批次** |
+| A5 | ~~修 RSI_20 計算（窗/多TF/prefilter去噪後算）~~ | technical_indicators.py | reward 輸入耦合 | ✅ **超越**（RSI 不再進 reward → RSI_20 純特徵，窗/多TF 研究歸 B 類/data）|
+| A6 | 套用 slippage（fill price） | broker.py（**params.py:370** `slippage_rate=0.0002` dead）| PnL→reward 數值 | ⏸ **延後**（用戶：保留參數、暫不接 broker；未來 slippage 研究）|
+| A7 | funding 雙向永扣 → 按 side 正負 | account.py:204 / broker.py:176 | PnL→reward 數值 | ☐ **誠實性批次**（待 D2）|
+| A8 | 清算時點納入 funding 侵蝕 margin | broker.py:160-180 | PnL→reward 數值 | ☐ **誠實性批次**（待 D2）|
+| A9 | multi_target 跨標的估值 bug | multi_target_env.py:122,239 | PnL→reward（multi） | ⏸ **延後**（用戶：multi 非當前目標）|
+
+> **2026-06-08 RSI 移除連帶更新**（commit `fe838b5`，campaign `btcusdt_1min_combined_v2_norsi`）：
+> A1/A5 由「移除 RSI」超越、D1 消解、A2 確定不做；A6/A9 依用戶決策延後。
+> **剩餘可執行 = 誠實性批次 A4（bug）+ A7/A8（funding，待 D2）**，皆 flag-gated 預設關、另開實驗。
+> ⚠️ 提醒：誠實性修正讓回測更真實（防假正），但**不破 CAGR≤0 天花板**（根因 A，baseline.md §結構性結論）。
+> A3（lock_in magnitude-scaled）併入未來「比例 campaign」一起調。
 
 ## 🟢 B 類 — 不改 reward 公式（只改 observation / IC / MI）→ 本次研究目標變數
 
