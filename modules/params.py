@@ -637,6 +637,12 @@ class FeedbackConfig:
     bankruptcy_penalty: float = field(
         default=-10.0,
         metadata={"說明": "episode 因破產終止時的一次性懲罰，疊加在最後一步的 reward 上。"})
+    fix_terminal_pnl_double_count: bool = field(
+        default=False,
+        metadata={"說明": "A4：終端 bankruptcy penalty 去重複計。True 且 feedback 的 per-step reward "
+                  "已累積 realized PnL（reward_accumulates_pnl=True，如 raw_pnl）時，終端不再加 "
+                  "proportional_loss（避免累積虧損被計兩次），只保留 flat bankruptcy_penalty。"
+                  "預設 False=既有行為。對 shaping feedback（combined_v2/sortino/kline）無作用（本就不重複）。"})
     liquidation_penalty: float = field(
         default=-2.0,
         metadata={"說明": "isolated 模式下單次強平的 reward 懲罰（episode 不終止，較 bankruptcy 輕）。"

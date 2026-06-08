@@ -225,6 +225,11 @@ class SingleTargetEnv(BaseTradingEnv):
         if episode_terminated:
             pv = acc['portfolio_value']
             proportional_loss = (pv - self.account.initial_cash) / self.account.initial_cash
+            # A4：feedback 的 per-step reward 已累積 realized PnL（如 raw_pnl）時，
+            # proportional_loss 會與已累積的 step reward 雙重計虧損 → flag 開時略過，只留 flat penalty。
+            if (getattr(self.hp.feedback, 'fix_terminal_pnl_double_count', False)
+                    and getattr(self.expert_feedback_module, 'reward_accumulates_pnl', False)):
+                proportional_loss = 0.0
             bankruptcy_penalty_value = self.hp.feedback.bankruptcy_penalty + proportional_loss
             reward += bankruptcy_penalty_value
             expert_rewards['bankruptcy_penalty'] = float(bankruptcy_penalty_value)

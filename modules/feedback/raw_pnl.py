@@ -21,6 +21,10 @@ from modules.feedback.base import ExpertFeedbackBase
 class RawPnlFeedback(ExpertFeedbackBase):
     """純 raw PnL，無 shaping（V* aux / shaping 啟用時的 base reward）。"""
 
+    # A4: per-step reward = (PV_t-PV_{t-1})/initial → 整段加總 = 累積總報酬，
+    # 終端 proportional_loss 會雙計（見 base.py / fix_terminal_pnl_double_count）。
+    reward_accumulates_pnl: bool = True
+
     def __init__(self, hyperparameters: Hyperparameters):
         self.hp = hyperparameters
         self._initial_balance: float = float(getattr(hyperparameters, 'initial_balance', 1.0)) or 1.0
