@@ -34,10 +34,34 @@ root: [mcts_oracle closure root cause A — per-bar marginal oracle-MI 0.0135, G
         Decision → GateFail → [report](reports/gate_003.md)
 ```
 
-## 狀態（CAMPAIGN CLOSED — 結構性 GateFail）
+  └─✗ G4 殘差能量 ablation（gate 004）| 方向軸零增量
+        GBDT+tinyTF × D-sweep，with/without 殘差欄：MI_LB Δ 符號對半、gross Δ≈0
+        → vol 特徵方向死、≤ Trailing_RV（L-V5G04） → [report](reports/gate_004_residual_ablation.md)
 
-- ✗ G1/G2/G3 三 gate 一致：OHLCV 衍生方向 edge 真實但 ~數 bps，**結構性 < 7bps 成本**，
-  橫跨 per-bar/序列、固定/walk-forward、1min/15min/1h、D=30–300、全 τ。
-- ⛔ Phase 2（V*-shaping RL）：**不投入**——RL 是 probe 上界，必撞同牆。
-- → 唯一方向：Tier 1 新資料模態（order book / on-chain / cross-asset），先過離線 gate
-  證明 edge > 成本再投 RL。詳見 [closure.md](closure.md)。
+  └─✗ G5 capacity + regime（gate 005）| regime 否證、capacity 邊際
+        (A) dir_hit 跨 regime 均勻 54% → 否證「不同 regime 需不同提取器」；
+        (B) 1min sweet-spot d128（>d64 但飽和、net 仍負）→ 54% 是資訊極限非容量（L-V5G05）
+        → [report](reports/gate_005_capacity_regime.md)
+
+  └─✗ G6a pooled 多標的（gate 006a）| 助泛化不助 edge
+        BTC-only vs 池化4標的：MI_LB −0.23→~0（正則化）但 gross 降、net 仍 −145
+        → majors 同類型 OHLCV 無新訊號 → [report](reports/gate_006a_pooled_multisymbol.md)
+
+  └─◐ G6b cross-sectional 橫斷面（gate 006b）| **第一個正向**
+        BTC v5 + 18 CS 特徵：MI_LB 0.0136→0.035（WF **翻倍**）= 真實新資訊；
+        net −88→−64；但 gross 平（增益在校準）→ cross-asset 訊號真實（L-V5G06）
+        → [report](reports/gate_006b_cross_sectional.md)
+
+  └─◐ G6c 信心門檻 × augmented（gate 006c）| **史上最接近**
+        augmented 全 τ 優於 baseline；τ=0.7 net −3.2→**−1.2**（15% cov）；仍未穩健 net>0
+        → 距破牆一哩，需加深 CS 抬 gross → [report](reports/gate_006c_confidence_xsec.md)
+```
+
+## 狀態（CAMPAIGN CLOSED — OHLCV NoGo，cross-asset 為前進軸）
+
+- ✗ G1-G6a：單一標的 OHLCV 衍生方向 edge 結構性 NoGo（窮盡特徵/窗口/序列/容量/regime/pooling），
+  天花板 ~54% dir_hit、edge≪7bps 成本、leverage-invariant。
+- ◐ **G6b/c：cross-sectional 跨標的橫斷面 = 第一個真實新訊號**（MI_LB WF 翻倍，
+  augmented+gate net −1.2 / 15% cov），距破成本牆一哩。
+- → **衍生焦點 cross-asset 新 campaign**（`exp/btcusdt_1min-cross_asset`）：加深 CS 抬 gross →
+  過 gate → 投 RL（d128 network + 棄權機制）。詳見 [closure.md](closure.md)。
