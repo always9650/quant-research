@@ -72,23 +72,35 @@ def build_btc_v5():
     return out["Date"].to_numpy(), out["Close"].to_numpy(float), out[feat].to_numpy(np.float32), feat
 
 
-def build_cs_features(btc_dates: np.ndarray) -> tuple[np.ndarray, list[str]]:
-    """在 BTC 處理後的時間網格上算 CS 特徵。"""
+def build_cs_features(btc_dates: np.ndarray, universe: list[str] | None = None,
+                      live_mask: bool = False) -> tuple[np.ndarray, list[str]]:
+    """在 BTC 處理後的時間網格上算 CS 特徵。
+
+    universe: 參與橫斷面的標的（須含 BTCUSDT）；None → core5 預設。
+    live_mask: False（預設，舊行為）= 上市前 bfill 首價（報酬 0，會稀釋 breadth/disp）；
+               True = 上市前保留 NaN，CS 統計（mean/std/rank/breadth）只跨「當下在世」標的，
+               避免異質歷史長度的回填 artifact。core5 全程在世時兩者等價。
+    """
+    universe = universe or UNIVERSE
+    assert "BTCUSDT" in universe, "universe 必須包含 BTCUSDT（被預測標的）"
     grid = pd.DatetimeIndex(btc_dates)
-    # 各標的 close 對齊 grid + ffill
+    # 各標的 close 對齊 grid + ffill（上市後缺口補上一價）
     closes = {}
-    for s in UNIVERSE:
-        c = load_close(s).reindex(grid).ffill().bfill()
+    for s in universe:
+        c = load_close(s).reindex(grid).ffill()
+        if not live_mask:
+            c = c.bfill()  # 上市前回填首價（舊行為）
         closes[s] = c
-    logc = pd.DataFrame({s: np.log(closes[s]) for s in UNIVERSE}, index=grid)
+    logc = pd.DataFrame({s: np.log(closes[s]) for s in universe}, index=grid)
     r1 = logc.diff()  # 1-bar log return per symbol
     feats = {}
     for w in CS_WINS:
         Rw = logc.diff(w)  # w-bar log return per symbol
-        basket_mean = Rw.mean(axis=1)
+        n_live = Rw.notna().sum(axis=1).clip(lower=1)  # 當下在世標的數
+        basket_mean = Rw.mean(axis=1)  # skipna
         feats[f"CS_RelStr_{w}"] = Rw["BTCUSDT"] - basket_mean
         feats[f"CS_Rank_{w}"] = Rw.rank(axis=1, pct=True)["BTCUSDT"] * 2 - 1
-        feats[f"CS_Breadth_{w}"] = (Rw > 0).mean(axis=1) * 2 - 1
+        feats[f"CS_Breadth_{w}"] = (Rw > 0).sum(axis=1) / n_live * 2 - 1  # 在世標的中 >0 比例
         feats[f"CS_Disp_{w}"] = Rw.std(axis=1)
         feats[f"CS_BasketMom_{w}"] = basket_mean
     for k in CS_LAGS:
@@ -106,13 +118,21 @@ def main():
     ap.add_argument("--leverage", type=float, default=50.0)
     ap.add_argument("--pratio", type=float, default=0.85)
     ap.add_argument("--gbdt-iter", type=int, default=250)
+    ap.add_argument("--universe", type=str, nargs="+", default=UNIVERSE,
+                    help="參與橫斷面的標的（須含 BTCUSDT）；預設 core5")
+    ap.add_argument("--cs-live-mask", action="store_true",
+                    help="上市前保留 NaN、CS 統計只跨在世標的（異質歷史長度建議開）")
+    ap.add_argument("--out-dir", type=str, default=str(OUT_DIR),
+                    help="結果 TSV 輸出目錄（預設舊 campaign reports/，可指向新 campaign）")
     args = ap.parse_args()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
 
     print("building BTC v5 + CS features ...")
+    print(f"  universe={args.universe}  live_mask={args.cs_live_mask}")
     dates, close, Xb, featb = build_btc_v5()
-    Xcs, featcs = build_cs_features(dates)
+    Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask)
     Xaug = np.ascontiguousarray(np.concatenate([Xb, Xcs], axis=1))
     print(f"  BTC v5 feat={len(featb)}  CS feat={len(featcs)} ({featcs})")
     print(f"  bars={len(close):,}")
@@ -148,7 +168,7 @@ def main():
               f"gross={r['sharpe_gross_delta']:+.2f} net={r['sharpe_net_delta']:+.1f}")
 
     df = pd.DataFrame(rows)
-    out = OUT_DIR / "cross_sectional_results.tsv"
+    out = out_dir / "cross_sectional_results.tsv"
     df.to_csv(out, sep="\t", index=False, float_format="%.5f")
     print(f"\nwrote {out}")
     print("\n判定：augmented gross/dir/MI_LB 顯著 > baseline 且超 fold noise → CS 帶來新方向 edge；")

@@ -26,7 +26,7 @@ import tools.mcts_oracle.sequence_joint_probe as sjp
 from tools.mcts_oracle.sequence_joint_probe import economic_ceiling
 from tools.mcts_oracle.sequence_joint_probe_wf import walk_forward_blocks, OUT_DIR
 from tools.mcts_oracle.confidence_gate_probe import fold_proba
-from tools.mcts_oracle.cross_sectional_probe import build_btc_v5, build_cs_features
+from tools.mcts_oracle.cross_sectional_probe import build_btc_v5, build_cs_features, UNIVERSE
 
 
 def main():
@@ -38,13 +38,21 @@ def main():
     ap.add_argument("--leverage", type=float, default=50.0)
     ap.add_argument("--pratio", type=float, default=0.85)
     ap.add_argument("--gbdt-iter", type=int, default=250)
+    ap.add_argument("--universe", type=str, nargs="+", default=UNIVERSE,
+                    help="參與橫斷面的標的（須含 BTCUSDT）；預設 core5")
+    ap.add_argument("--cs-live-mask", action="store_true",
+                    help="上市前保留 NaN、CS 統計只跨在世標的（異質歷史長度建議開）")
+    ap.add_argument("--out-dir", type=str, default=str(OUT_DIR),
+                    help="結果 TSV 輸出目錄（預設舊 campaign reports/，可指向新 campaign）")
     args = ap.parse_args()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
 
     print("building BTC v5 + CS ...")
+    print(f"  universe={args.universe}  live_mask={args.cs_live_mask}")
     dates, close, Xb, featb = build_btc_v5()
-    Xcs, featcs = build_cs_features(dates)
+    Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask)
     Xaug = np.ascontiguousarray(np.concatenate([Xb, Xcs], axis=1))
     print(f"  bars={len(close):,}  v5={len(featb)}  +CS={len(featcs)}")
     folds = walk_forward_blocks(len(close), args.folds)
@@ -86,7 +94,7 @@ def main():
                 print(f"  [D={D} {mname:9s} τ={t}] cov={cov:.3f} net={net:+.2f} (IQR {iqr:.2f}) gross={gross:+.2f}{flag}")
 
     df = pd.DataFrame(rows)
-    out = OUT_DIR / "confidence_gate_xsec_results.tsv"
+    out = out_dir / "confidence_gate_xsec_results.tsv"
     df.to_csv(out, sep="\t", index=False, float_format="%.5f")
     print(f"\nwrote {out}")
     print("\n判定：augmented 某 τ median net>0（且 IQR 不過大、coverage 非 ~0）→ 高把握 cross-asset pocket 可交易；")
