@@ -255,6 +255,18 @@ class DataConfig:
     signed_structure_periods: List[int] = field(
         default_factory=lambda: [5, 30, 240, 1440],
         metadata={"說明": "V4 ATR-normalized return 與 volume-weighted momentum 的週期列表（bar 數）。"})
+    enable_residual_features: bool = field(
+        default=True,
+        metadata={"說明": "V5 是否啟用 ResidualFeatures（prefilter 殘差能量 Resid_*_Std/Abs + Trailing_RV，"
+                  "vol 幅度通道）。方向 IC 預期 no_power 屬正常；用途為 vol-aware sizing。"
+                  "False 時 v5 行為與接線前完全一致（消融用）。"})
+    residual_filters: List[str] = field(
+        default_factory=lambda: ["ema60", "kalman", "hp", "butter", "supersmoother"],
+        metadata={"說明": "V5 ResidualFeatures 的 causal filter label 列表"
+                  "（ema60/kalman/hp/butter/supersmoother，數學複用 residual_vol_ic.py）。"})
+    residual_windows: List[int] = field(
+        default_factory=lambda: [30, 240],
+        metadata={"說明": "V5 ResidualFeatures 的殘差 rolling std 與 Trailing_RV 視窗（bar 數）。"})
     enable_ehlers_features: bool = field(
         default=True,
         metadata={"說明": "V4 是否啟用 EhlersFeatures（因果 IIR SuperSmoother / Roofing band-pass）。"})
