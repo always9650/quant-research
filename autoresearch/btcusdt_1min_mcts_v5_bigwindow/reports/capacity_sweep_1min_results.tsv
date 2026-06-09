@@ -1,0 +1,4 @@
+mi_lb	balanced_acc	acc	sharpe_gross	sharpe_net	tf	D	config	params_dim	layers	n_folds
+0.02650	0.38082	0.61091	1.48571	-40.16547	1min	240	d64_L2	64	2	3
+0.03212	0.36806	0.60874	2.15509	-31.43475	1min	240	d128_L3	128	3	3
+0.02765	0.36813	0.60800	1.33296	-40.06861	1min	240	d256_L4	256	4	3

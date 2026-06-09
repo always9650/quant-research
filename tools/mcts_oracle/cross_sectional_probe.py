@@ -1,0 +1,159 @@
+"""Cross-sectional probe（gate 006-b）— 跨標的橫斷面是否帶來新方向 edge？
+
+(a) pooled 證實 majors 同類型 OHLCV 無新訊號、池化只助泛化。(b) 測**真正的新資訊源**：
+跨標的**同時刻**橫斷面特徵（相對強弱/領先-落後/廣度/離散度）——任何單一標的 OHLCV 都沒有。
+這是 closure Tier-1（cross-asset）的第一步。
+
+目標：預測 BTC 的 dp_solver 方向最優動作。觀察 A/B：
+  baseline = BTC v5 only
+  augmented = BTC v5 + CS（cross-sectional）特徵
+walk-forward eval BTC valid，看 CS 是否抬升 gross edge / dir_hit / 破成本牆。
+
+對齊：core5 = BTC,ETH,BNB,XRP,ADA（dev 共同 1.92M bars，2018-05 起）。各標的 close
+reindex 到 BTC 時間網格 + ffill（保 BTC 完整序列，小 gap 補上一價→該 bar 報酬 0）。
+
+CS 特徵（causal，只用 ≤t）：
+  CS_RelStr_{w}   BTC w-bar log-ret − 籃子平均（相對強弱）
+  CS_Rank_{w}     BTC w-bar ret 在 universe 的百分位 [0,1]
+  CS_Breadth_{w}  籃子 w-bar ret > 0 的比例
+  CS_Disp_{w}     橫斷面 w-bar ret 標準差
+  CS_BasketMom_{w} 籃子平均 w-bar ret（領先-落後 / 共同因子）
+  CS_BasketLag_{k} 籃子平均 1-bar ret 滯後 k（籃子是否領先 BTC）
+
+執行：
+  uv run --active python tools/mcts_oracle/cross_sectional_probe.py --ds 60 240 --folds 4
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import numpy as np
+import pandas as pd
+
+from modules.params import Hyperparameters
+from modules.processors.realtime_dataprocessor_v5 import RealTimeDataProcessorV5
+from tools.mcts_oracle.dp_solver import solve_dp, FLAT
+import tools.mcts_oracle.sequence_joint_probe as sjp
+from tools.mcts_oracle.sequence_joint_probe import run_gbdt, NON_FEAT
+from tools.mcts_oracle.sequence_joint_probe_wf import walk_forward_blocks
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+OUT_DIR = REPO_ROOT / "autoresearch" / "btcusdt_1min_mcts_v5_bigwindow" / "reports"
+DEV_END = pd.Timestamp("2022-01-01")
+UNIVERSE = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"]
+CS_WINS = [5, 30, 240]
+CS_LAGS = [1, 5, 30]
+
+
+def load_close(symbol: str) -> pd.Series:
+    a = np.load(REPO_ROOT / "Datas" / f"{symbol}_1min.npy", mmap_mode="r")
+    t = pd.to_datetime(np.asarray(a[:, 0]), unit="s")
+    c = pd.Series(np.asarray(a[:, 4], float), index=t)
+    return c[c.index < DEV_END]
+
+
+def build_btc_v5():
+    a = np.load(REPO_ROOT / "Datas" / "BTCUSDT_1min.npy", mmap_mode="r")
+    t = pd.to_datetime(np.asarray(a[:, 0]), unit="s")
+    df = pd.DataFrame({"Date": t, "Open": np.asarray(a[:, 1], float),
+                       "High": np.asarray(a[:, 2], float), "Low": np.asarray(a[:, 3], float),
+                       "Close": np.asarray(a[:, 4], float), "Volume": np.asarray(a[:, 5], float)})
+    df = df[df["Date"] < DEV_END].reset_index(drop=True)
+    hp = Hyperparameters()
+    hp.data.processor_version = "v5"; hp.data.enable_data_volume = True
+    hp.data.enable_mtf_broadcast = False; hp.data.enable_data_augmentation = False
+    hp.data.enable_hour_minute_features = False
+    out = RealTimeDataProcessorV5(hp=hp).process(df)
+    feat = [c for c in out.columns if c not in NON_FEAT]
+    return out["Date"].to_numpy(), out["Close"].to_numpy(float), out[feat].to_numpy(np.float32), feat
+
+
+def build_cs_features(btc_dates: np.ndarray) -> tuple[np.ndarray, list[str]]:
+    """在 BTC 處理後的時間網格上算 CS 特徵。"""
+    grid = pd.DatetimeIndex(btc_dates)
+    # 各標的 close 對齊 grid + ffill
+    closes = {}
+    for s in UNIVERSE:
+        c = load_close(s).reindex(grid).ffill().bfill()
+        closes[s] = c
+    logc = pd.DataFrame({s: np.log(closes[s]) for s in UNIVERSE}, index=grid)
+    r1 = logc.diff()  # 1-bar log return per symbol
+    feats = {}
+    for w in CS_WINS:
+        Rw = logc.diff(w)  # w-bar log return per symbol
+        basket_mean = Rw.mean(axis=1)
+        feats[f"CS_RelStr_{w}"] = Rw["BTCUSDT"] - basket_mean
+        feats[f"CS_Rank_{w}"] = Rw.rank(axis=1, pct=True)["BTCUSDT"] * 2 - 1
+        feats[f"CS_Breadth_{w}"] = (Rw > 0).mean(axis=1) * 2 - 1
+        feats[f"CS_Disp_{w}"] = Rw.std(axis=1)
+        feats[f"CS_BasketMom_{w}"] = basket_mean
+    for k in CS_LAGS:
+        feats[f"CS_BasketLag_{k}"] = r1.mean(axis=1).shift(k)
+    cs = pd.DataFrame(feats, index=grid).replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    names = list(cs.columns)
+    return cs.to_numpy(np.float32), names
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ds", type=int, nargs="+", default=[60, 240])
+    ap.add_argument("--folds", type=int, default=4)
+    ap.add_argument("--cost", type=float, default=0.0007)
+    ap.add_argument("--leverage", type=float, default=50.0)
+    ap.add_argument("--pratio", type=float, default=0.85)
+    ap.add_argument("--gbdt-iter", type=int, default=250)
+    args = ap.parse_args()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
+
+    print("building BTC v5 + CS features ...")
+    dates, close, Xb, featb = build_btc_v5()
+    Xcs, featcs = build_cs_features(dates)
+    Xaug = np.ascontiguousarray(np.concatenate([Xb, Xcs], axis=1))
+    print(f"  BTC v5 feat={len(featb)}  CS feat={len(featcs)} ({featcs})")
+    print(f"  bars={len(close):,}")
+    folds = walk_forward_blocks(len(close), args.folds)
+
+    rows = []
+    for D in args.ds:
+        acc = {"baseline": [], "augmented": []}
+        for tr_idx, va_idx in folds:
+            ytr = solve_dp(close[tr_idx], D, args.cost, args.leverage, args.pratio)["best_target"][:, FLAT].astype(np.int64)
+            yva = solve_dp(close[va_idx], D, args.cost, args.leverage, args.pratio)["best_target"][:, FLAT].astype(np.int64)
+            if (yva >= 0).sum() < 500 or (ytr >= 0).sum() < 5000:
+                continue
+            acc["baseline"].append(run_gbdt(Xb[tr_idx], ytr, Xb[va_idx], yva, D, close, va_idx, args))
+            acc["augmented"].append(run_gbdt(Xaug[tr_idx], ytr, Xaug[va_idx], yva, D, close, va_idx, args))
+        if not acc["baseline"]:
+            continue
+        agg = {}
+        for mode in ("baseline", "augmented"):
+            agg[mode] = {k: float(np.median([r[k] for r in acc[mode]]))
+                         for k in ["mi_lb", "balanced_acc", "sharpe_gross", "sharpe_net", "sig_pvalue"]}
+        r = {"D": D, "n_folds": len(acc["baseline"])}
+        for k in ["mi_lb", "balanced_acc", "sharpe_gross", "sharpe_net", "sig_pvalue"]:
+            r[f"{k}_base"] = agg["baseline"][k]; r[f"{k}_aug"] = agg["augmented"][k]
+            r[f"{k}_delta"] = agg["augmented"][k] - agg["baseline"][k]
+        rows.append(r)
+        print(f"\n  [D={D}] eval BTC valid (median across {r['n_folds']} folds):")
+        print(f"    baseline  MI_LB={r['mi_lb_base']:+.4f} bal_acc={r['balanced_acc_base']:.4f} "
+              f"gross={r['sharpe_gross_base']:+.2f} net={r['sharpe_net_base']:.1f} sig_p={r['sig_pvalue_base']:.3g}")
+        print(f"    augmented MI_LB={r['mi_lb_aug']:+.4f} bal_acc={r['balanced_acc_aug']:.4f} "
+              f"gross={r['sharpe_gross_aug']:+.2f} net={r['sharpe_net_aug']:.1f} sig_p={r['sig_pvalue_aug']:.3g}")
+        print(f"    Δ(aug-base) MI_LB={r['mi_lb_delta']:+.4f} bal_acc={r['balanced_acc_delta']:+.4f} "
+              f"gross={r['sharpe_gross_delta']:+.2f} net={r['sharpe_net_delta']:+.1f}")
+
+    df = pd.DataFrame(rows)
+    out = OUT_DIR / "cross_sectional_results.tsv"
+    df.to_csv(out, sep="\t", index=False, float_format="%.5f")
+    print(f"\nwrote {out}")
+    print("\n判定：augmented gross/dir/MI_LB 顯著 > baseline 且超 fold noise → CS 帶來新方向 edge；")
+    print("     net 轉正或大幅縮負 → 值得投 RL。持平 → 橫斷面在 1min 亦無足夠 edge。")
+
+
+if __name__ == "__main__":
+    main()
