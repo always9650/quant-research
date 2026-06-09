@@ -1,0 +1,4 @@
+tf	D	n_folds	mi_lb_with	mi_lb_without	mi_lb_delta	balanced_acc_with	balanced_acc_without	balanced_acc_delta	sharpe_gross_with	sharpe_gross_without	sharpe_gross_delta	sharpe_net_with	sharpe_net_without	sharpe_net_delta	sig_pvalue_with	sig_pvalue_without	sig_pvalue_delta
+1min	240	4	0.01026	0.00910	0.00116	0.39016	0.38906	0.00111	12.10777	11.86323	0.24454	-102.74714	-102.27638	-0.47076	0.77970	0.75629	0.02341
+15min	240	4	0.00043	0.00391	-0.00348	0.38658	0.38734	-0.00075	4.91432	5.15980	-0.24549	-16.01972	-16.88042	0.86070	0.29790	0.39185	-0.09394
+1h	240	4	-0.00665	-0.00564	-0.00102	0.36769	0.36905	-0.00137	1.73619	1.47699	0.25919	-4.20307	-4.51018	0.30712	0.95221	0.69572	0.25648
