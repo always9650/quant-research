@@ -36,6 +36,22 @@
 - 對**vol 預測 / position sizing**（其真正用途）：本探針不量測；offline 已知其 vol IC 真實但
   **≤ 樸素 Trailing_RV**（0.696 < 0.798）→ 即使在 vol 軸，filter 殘差版亦無增量，Trailing_RV 為首選。
 
+## 6. 完整版（tinyTF + GBDT × D-sweep 6 點 × 3 TF × WF，K=3）
+
+應使用者要求補跑完整序列版（[residual_ablation_full_results.tsv](residual_ablation_full_results.tsv)），
+關死「殘差可能只助序列模型（per-bar GBDT 看不到的時序結構）」這個縫隙：
+
+| probe | MI_LB Δ 符號（18 格） | mean gross Δ | mean \|MI_LB Δ\| | balanced_acc Δ |
+|---|---|---|---|---|
+| GBDT | +11 / −7 | +0.12 | 0.0023 | ±0.003 |
+| **tinyTF** | **+9 / −9**（完美對半） | **−0.04** | 0.0028 | ±0.005 |
+
+- **tinyTF（序列）同樣零增量**：MI_LB Δ 符號完美對半、gross Δ≈0 → 序列模型**沒有**從殘差的
+  window 內時序演化（vol regime）獲益。先前 GBDT-only 篩檢留的縫隙**已關死**。
+- net Δ 看似 tinyTF mean +1.58，但為 1min net IQR~90 的單格 artifact（1min D=60 單格 +28）；
+  gross Δ（乾淨訊號）≈0 才是真相。
+- 全 |Δ| ≪ fold IQR、符號不一致、無一格顯著 → **方向軸零增量，per-bar 與序列皆確認。**
+
 ## 5. 對 campaign 的影響
 
 **不改變 closure**。三 gate 的 `edge ≪ 成本` 牆是**方向 edge 不足**問題；殘差是 vol 特徵，
