@@ -34,6 +34,7 @@ from modules.processors.core.multi_scale_returns import MultiScaleReturns
 from modules.processors.core.multi_tf_broadcast import MultiTFBroadcastFeatures
 from modules.processors.core.price_features import PriceFeatures
 from modules.processors.core.regime_features import RegimeFeatures
+from modules.processors.core.residual_features import ResidualFeatures
 from modules.processors.core.signed_structure_features import SignedStructureFeatures
 from modules.processors.core.spectral_features import SpectralFeatures
 from modules.processors.core.statistical_features import StatisticalFeatures
@@ -91,6 +92,10 @@ class RealTimeDataProcessorV5(RealTimeDataProcessorV4):
         if getattr(d, "enable_wavelet_features", True):
             groups.append(WaveletFeatures())
 
+        # V5 補洞：殘差能量（vol 幅度）通道，補 v5 只有殘差「方向」的局限。
+        if getattr(d, "enable_residual_features", True):
+            groups.append(ResidualFeatures())
+
         # Kronos forecast-as-feature（預設關，需外部 npy）。
         if getattr(d, "enable_kronos_features", False):
             groups.append(KronosFeatures())
@@ -119,6 +124,12 @@ class RealTimeDataProcessorV5(RealTimeDataProcessorV4):
         ms_periods = getattr(d, "multi_scale_return_periods", [1, 5, 30, 240, 1440])
         if ms_periods:
             candidates.append(max(ms_periods))
+        # 殘差通道：warmup 覆蓋最長殘差 rolling 視窗（+ filter 暖機由 apply_causal_filter
+        # 自身 fallback 處理；max(residual_windows) 為主導項）。
+        if getattr(d, "enable_residual_features", True):
+            res_windows = getattr(d, "residual_windows", [30, 240])
+            if res_windows:
+                candidates.append(max(res_windows))
         self.warmup_period = max(candidates)
 
         self._calculate_num_columns()
