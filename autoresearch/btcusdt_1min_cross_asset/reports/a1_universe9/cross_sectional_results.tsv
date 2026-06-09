@@ -1,0 +1,2 @@
+D	n_folds	mi_lb_base	mi_lb_aug	mi_lb_delta	balanced_acc_base	balanced_acc_aug	balanced_acc_delta	sharpe_gross_base	sharpe_gross_aug	sharpe_gross_delta	sharpe_net_base	sharpe_net_aug	sharpe_net_delta	sig_pvalue_base	sig_pvalue_aug	sig_pvalue_delta
+240	4	0.01361	0.03282	0.01922	0.37700	0.38428	0.00727	9.88671	10.47045	0.58374	-87.86024	-71.49337	16.36687	0.59757	0.42410	-0.17347

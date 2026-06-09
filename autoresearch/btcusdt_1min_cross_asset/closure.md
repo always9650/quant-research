@@ -43,11 +43,25 @@ augmented+gate τ≈0.7 的離線 edge 須：MI_LB ≥ ~0.1（`_common §3.1`）
 
 | trial | 變因 | MI_LB lift | net_gated@τ0.7 | cov | decision |
 |---|---|---|---|---|---|
-| null | core5 raw + time-shuffle（破壞對齊）→ lift 應歸零 | ⌛ | — | — | ⌛ |
-| A2 | core5 + beta-adjusted 殘差（剔市場共因子）→ 純 alpha | ⌛ | ⌛ | ⌛ | ⌛ |
-| A1 | universe core5→9（+live-mask 正確處理異質上市）（存檔，不主導） | ⌛ | ⌛ | ⌛ | ⌛ |
-| A3 | per-symbol lead-lag | — | — | — | ⏸ |
+| null | core5 raw + time-shuffle（破壞對齊） | **−0.0085**（歸零） | — | — | **Keep**（真，非 artifact） |
+| A2 | core5 + beta-adjusted 殘差（剔市場共因子） | **+0.0208**（≈raw） | −1.39（IQR 1.63↓） | 0.157 | **Keep**（真 alpha，非 beta） |
+| A1 | universe core5→9 + live-mask（存檔） | +0.0192（略降） | −0.77（IQR 1.65） | 0.123 | Noise（稀釋 alpha） |
+| A3 | per-symbol lead-lag（建議下一步） | — | — | — | ⏸ |
 | A4 | 橫斷面 flow/vol proxy | — | — | — | ⏸ |
+
+### 裁決結論（null + A2，2026-06-10）
+
+**用戶問題「巧合 / 模型太強需更多資料干擾」已由兩個獨立測試裁決 → 都不是**：
+1. **null（time-shuffle）通過**：CS 與標籤時間錯位後 MI_LB lift 歸零（+0.021→−0.0085）→ lift 是**真實
+   時間相依**，非 GBDT 自由度 artifact（排除「模型太強造假」）。
+2. **A2（beta-adjusted）refute 了 beta 假設**：剔除市場共因子後 lift 完整存活（+0.0208 ≈ raw +0.0213）
+   且跨 fold IQR 縮小（2.22→1.63，更穩）→ 是**真 idiosyncratic cross-asset alpha**，非 market-beta、
+   非 regime-fragile 巧合。**我先前（起點校正）的「最可能 market-beta」假設方向錯誤，由此實驗修正。**
+
+> **再校正**：訊號**比想像中更實在**（真、beta-正交、更穩定）。**但經濟裁決仍不變**：MI 0.034 ≪ 0.1 gate、
+> augmented τ0.7 net 仍負（−0.77~−1.39）、sig_p 0.42-0.47 不顯著 → **P-METHO-01 仍未過，禁止進 Phase B**。
+> 「確認為真 ≠ 可交易」。A1 擴大 universe 證實**稀釋** alpha（加更多相關幣=加 beta）→ 非槓桿。
+> **唯一出路 = amplify 已確認的 alpha（A3 per-symbol lead-lag）或降 cost。**
 
 ## 終態結論
 

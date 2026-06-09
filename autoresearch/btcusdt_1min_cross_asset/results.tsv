@@ -1,1 +1,4 @@
-trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	decision	report_link
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	mi_lb_lift	gross_lift	net_iqr_t07	coverage_t07	sig_p_aug	decision	report_link
+null	btcusdt_1min_cross_asset	-	-	-	-	-	-	-0.0085	-0.89	-	-	0.665	Keep	reports/cs_null.md
+A2	btcusdt_1min_cross_asset	-1.39	-	-	-	-	-	+0.0208	+1.61	1.63	0.157	0.469	Keep	reports/cs_002.md
+A1	btcusdt_1min_cross_asset	-0.77	-	-	-	-	-	+0.0192	+0.58	1.65	0.123	0.424	Noise	reports/cs_001.md
