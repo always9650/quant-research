@@ -28,6 +28,12 @@
 3. **cross-asset 是真實新訊號源**：跨標的橫斷面（相對強弱/領先-落後/廣度/離散度）首次乾淨抬升
    MI_LB（WF 翻倍）+ net（−88→−64），augmented+gate 達 net −1.2（15% cov）。**方向找到、距離量化。**
 
+   > **⚠️ 校正（2026-06-09，cross_asset campaign 對抗驗證 P-METHO-03）**：「距破牆一哩」過度樂觀。
+   > augmented τ0.7 net −1.2 仍**負**、IQR 2.22（≈2×|median|，**跨 fold 跨 0**）、sig_pvalue 0.25（方向技能
+   > **不顯著**）、balanced_acc lift 僅 +0.003、gross lift 換 horizon 即消失（D60 −0.01）。**實際 = 未過 gate**，
+   > 最可能機制是弱共因子（market-beta）、regime-fragile。是否為真 alpha 由後續 A2（beta-adjusted）+
+   > time-shuffle null 裁決。見 `../btcusdt_1min_cross_asset/closure.md`。
+
 ## 使用者假設的逐一裁決（教學相長）
 
 | 假設 | 裁決 |
