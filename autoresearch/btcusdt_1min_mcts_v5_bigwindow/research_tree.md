@@ -26,10 +26,18 @@ root: [mcts_oracle closure root cause A — per-bar marginal oracle-MI 0.0135, G
         Decision → GateFail → [report](reports/gate_002.md)
 ```
 
-## 狀態
+  └─✗ G3 信心門檻執行（gate 003, K=6）| GateFail（鎖死）
+        假設：只在高把握（max-proba>τ）時交易，高信心子集 net 可轉正
+        結果：τ sweep 至 0.9，net 隨 τ 趨 0 但**從不穩健 > 0**；正格子 coverage<0.5%、
+              ~3 trades/fold、IQR≫median＝噪音；gross 高 τ 不飆高＝信心無法辨識高 edge bar
+              → 數 bps edge 連峰值信心都扣不掉成本（L-V5G03）。Q1：K4→6 median 穩定
+        Decision → GateFail → [report](reports/gate_003.md)
+```
 
-- ✗ G1：固定分割預檢 GateFail（事後證實過度悲觀）。
-- ✗ G2：walk-forward × TF 預檢 GateFail，但精緻化——**有微弱真 edge（gross+），
-  但 net 深負且 leverage-invariant → 牆是 edge ≪ 交易成本**。
-- ⏸ Phase 2：gate 未過經濟線，暫不投 RL。下一步候選：①信心門檻執行（高把握才交易，
-  唯一可能翻轉 net 的廉價槓桿）②降成本敏感度 ③轉 Tier 1 強 edge 資料。待使用者定奪。
+## 狀態（CAMPAIGN CLOSED — 結構性 GateFail）
+
+- ✗ G1/G2/G3 三 gate 一致：OHLCV 衍生方向 edge 真實但 ~數 bps，**結構性 < 7bps 成本**，
+  橫跨 per-bar/序列、固定/walk-forward、1min/15min/1h、D=30–300、全 τ。
+- ⛔ Phase 2（V*-shaping RL）：**不投入**——RL 是 probe 上界，必撞同牆。
+- → 唯一方向：Tier 1 新資料模態（order book / on-chain / cross-asset），先過離線 gate
+  證明 edge > 成本再投 RL。詳見 [closure.md](closure.md)。
