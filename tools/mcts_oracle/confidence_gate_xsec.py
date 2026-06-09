@@ -42,6 +42,11 @@ def main():
                     help="參與橫斷面的標的（須含 BTCUSDT）；預設 core5")
     ap.add_argument("--cs-live-mask", action="store_true",
                     help="上市前保留 NaN、CS 統計只跨在世標的（異質歷史長度建議開）")
+    ap.add_argument("--cs-residualize", action="store_true",
+                    help="A2：CS 特徵建在 rolling-beta 殘差（剔市場共因子）上，裁決 alpha vs beta")
+    ap.add_argument("--beta-window", type=int, default=1440, help="rolling-beta 估計視窗（bars）")
+    ap.add_argument("--cs-shuffle-offset", type=int, default=0,
+                    help="null：CS 特徵沿時間 circular roll 此 offset，破壞與標籤對齊（保留邊際/自相關）")
     ap.add_argument("--out-dir", type=str, default=str(OUT_DIR),
                     help="結果 TSV 輸出目錄（預設舊 campaign reports/，可指向新 campaign）")
     args = ap.parse_args()
@@ -50,9 +55,11 @@ def main():
     sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
 
     print("building BTC v5 + CS ...")
-    print(f"  universe={args.universe}  live_mask={args.cs_live_mask}")
+    print(f"  universe={args.universe}  live_mask={args.cs_live_mask}  "
+          f"residualize={args.cs_residualize}  shuffle_offset={args.cs_shuffle_offset}")
     dates, close, Xb, featb = build_btc_v5()
-    Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask)
+    Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask,
+                                    args.cs_residualize, args.beta_window, args.cs_shuffle_offset)
     Xaug = np.ascontiguousarray(np.concatenate([Xb, Xcs], axis=1))
     print(f"  bars={len(close):,}  v5={len(featb)}  +CS={len(featcs)}")
     folds = walk_forward_blocks(len(close), args.folds)
