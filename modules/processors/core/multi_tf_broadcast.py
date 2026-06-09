@@ -9,6 +9,11 @@ skip them in normalize stage (they are pre-normalized at source TF).
 
 Default specs are the 9 winners from Phase 2'(b) MVP (broadcast_mi_D60_valid.tsv).
 Specs come from hp.data.mtf_broadcast_specs if set, else use this default.
+
+TF set is fully parameterizable via hp.data.mtf_broadcast_specs — the default 9
+specs (1D/12h/6h) are kept for backward-compat, but the v5 analysis 母體 can plug
+arbitrary (source_TF, feature) pairs (e.g. 15min/1h × any V3 feature) by overriding
+that list; no logic change needed (each spec = (resample_rule, feature_name)).
 """
 
 from __future__ import annotations
