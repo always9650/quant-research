@@ -159,6 +159,15 @@ RL 是否會開倉，**本質取決於資料中是否存在可學 edge**。
 | action mask（`action_masks.py`、`trading_rules.py`） | P-RL-06 |
 | 預訓練 / imitation | P-RL-09 |
 | 整體 campaign 立項 | P-RL-10（先論證 edge 存在） |
+| 新 config / 新資料模態的**首個** campaign | **P-METHO-01**（先過離線 MI gate，未過 → `GateFail`） |
+| 一個 campaign 含 **≥3** 候選假說 / 參數軸 | **P-METHO-02**（先 pairwise 排序，只投 Top-K） |
+| 引入**外部資料模態**（funding/OI/basis/外部序列） | **P-METHO-03**（外部真實序列前置落地，禁 proxy 先跑） |
+| 任何 **`Keep` 突破 / 結構性結論**（軸封死、物理上限） | **P-METHO-03**（報告附對抗驗證段） |
+
+> P-METHO-01/02/03 為 Robin 架構對照導出的**流程原則**，完整定義與出處見
+> [methodology_robin_comparison.md](./methodology_robin_comparison.md)。
+> 與 P-RL-10 的關係：P-RL-10 論「edge 是否存在」，P-METHO-01 把它升級為
+> **day-1 硬性前置 gate**（先量測、後干預）。
 
 ---
 

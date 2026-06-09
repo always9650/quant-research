@@ -60,7 +60,7 @@ trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trade
 新 campaign 啟動或新 trial 規劃時，agent **只讀**：
 
 1. `_common.md`（本檔）
-2. `rl_design_principles.md`（RL 要領 gate）
+2. `rl_design_principles.md`（RL 要領 gate；含 P-METHO 流程原則對齊表）
 3. `baseline.md` §A 冠軍 + §B 飽和軸 + §C Lesson
 4. 當前 campaign 的 `<type>_results.tsv` + `research_tree.md`
 5. 對應 playbook（依研究類型 1 份）
@@ -127,9 +127,30 @@ trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trade
 | action mask（`action_masks.py`、`trading_rules.py`） | P-RL-06 |
 | 預訓練 / imitation | P-RL-09 |
 | 整體 campaign 立項 | P-RL-10（先論證 edge 存在） |
+| 新 config / 新資料模態的**首個** campaign | **P-METHO-01**（硬 gate，見下 §3.1） |
+| 一個 campaign 含 **≥3** 候選假說 / 參數軸 | **P-METHO-02**（先 pairwise 排序，只投 Top-K） |
+| 引入**外部資料模態** | **P-METHO-03**（外部真實序列前置落地，禁 proxy 先跑） |
+| 任何 **`Keep` 突破 / 結構性結論** | **P-METHO-03**（報告附對抗驗證段） |
 
 不對齊**不阻止訓練**；但偏離原則的 trial 若為 Noise/Crash，`reports/` 完整診斷段必須明確引用偏離的原則 ID。
 同一原則被連續 3 個 trial 偏離且皆失敗 → baseline.md §C 新增 Lesson，標 `principle: P-RL-NN`。
+
+### 3.1 P-METHO-01 硬 gate（唯一會「阻止訓練」的 gate）
+
+> 與其他軟性對齊不同，本 gate **未過則禁止進入任何 reward/network/sizing campaign**。
+> 出處與完整論證見 [methodology_robin_comparison.md](./methodology_robin_comparison.md)（Robin assay-first 對照）。
+
+**觸發**：新 config 或新資料模態的**第一個** campaign，且該 campaign 改動 observation / 資料來源。
+
+**動作**：立項前先跑
+
+```bash
+uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml --data.processor_version <PV>
+```
+
+**判定**：離線 MI 未過門檻（btcusdt 1MIN ~0.1）→ 該前置 trial `decision=GateFail`，
+**禁止**在同一資料模態上開 reward / network / sizing campaign（先換資料模態或補外部序列）。
+通過則在 [baseline.md](./baseline.md) §B 標註「上游 edge gate 通過日期 + MI 值」，後續干預 campaign 引用為立項前置。
 
 ---
 
