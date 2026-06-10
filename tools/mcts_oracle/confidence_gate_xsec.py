@@ -47,6 +47,11 @@ def main():
     ap.add_argument("--beta-window", type=int, default=1440, help="rolling-beta 估計視窗（bars）")
     ap.add_argument("--cs-shuffle-offset", type=int, default=0,
                     help="null：CS 特徵沿時間 circular roll 此 offset，破壞與標籤對齊（保留邊際/自相關）")
+    ap.add_argument("--cs-per-symbol-lag", action="store_true",
+                    help="A3：加逐標的（排除 BTC）領先動能 CS_LeadRet_{s}_{k}，找領先 BTC 者")
+    ap.add_argument("--lag-scan", type=int, nargs="+", default=[1, 3, 5, 10, 20, 30],
+                    help="逐標的 lead-lag 掃描的滯後 k 列表")
+    ap.add_argument("--lead-window", type=int, default=5, help="領先動能視窗（bars）")
     ap.add_argument("--out-dir", type=str, default=str(OUT_DIR),
                     help="結果 TSV 輸出目錄（預設舊 campaign reports/，可指向新 campaign）")
     args = ap.parse_args()
@@ -56,10 +61,12 @@ def main():
 
     print("building BTC v5 + CS ...")
     print(f"  universe={args.universe}  live_mask={args.cs_live_mask}  "
-          f"residualize={args.cs_residualize}  shuffle_offset={args.cs_shuffle_offset}")
+          f"residualize={args.cs_residualize}  shuffle_offset={args.cs_shuffle_offset}  "
+          f"per_symbol_lag={args.cs_per_symbol_lag} lag_scan={args.lag_scan}")
     dates, close, Xb, featb = build_btc_v5()
     Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask,
-                                    args.cs_residualize, args.beta_window, args.cs_shuffle_offset)
+                                    args.cs_residualize, args.beta_window, args.cs_shuffle_offset,
+                                    args.cs_per_symbol_lag, args.lag_scan, args.lead_window)
     Xaug = np.ascontiguousarray(np.concatenate([Xb, Xcs], axis=1))
     print(f"  bars={len(close):,}  v5={len(featb)}  +CS={len(featcs)}")
     folds = walk_forward_blocks(len(close), args.folds)
