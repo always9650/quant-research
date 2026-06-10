@@ -11,14 +11,16 @@ root: [v5 closure — cross-asset 為前進軸; 起點校正: augmented+gate net
   ├─✓ null core5 raw + time-shuffle | MI_LB lift +0.021→−0.0085 歸零 | 真實時間相依非 DOF-artifact | Keep → [report](reports/cs_null.md)
   ├─✓ A2 core5 beta-adjusted 殘差 | lift 剔 beta 仍 +0.0208≈raw, IQR 2.22→1.63↓ | 真 idiosyncratic alpha 非 beta（refute beta 假設） | Keep → [report](reports/cs_002.md)
   ├─✗ A1 universe9+live-mask | MI lift 略降 +0.0192, gross lift +0.58<core5 | 擴大=加 beta 稀釋 alpha，非槓桿 | Noise → [report](reports/cs_001.md)
-  ├─⏸ A3 per-symbol lead-lag（建議下一步：amplify 已確認 alpha，basket 平均掉領先資訊）
-  ├─⏸ A4 橫斷面 flow/vol proxy
-  │     （目標 augmented+gate τ=0.7 穩健 net>0 / MI_LB≥~0.1；現仍 net<0、MI 0.034<0.1、sig_p 不顯著）
+  ├─✗ A3 per-symbol lead-lag | MI lift +0.0222≈A2, gross lift +0.99<A2, τ0.7 net −0.87 | basket 已捕捉領先資訊, 拆 per-symbol 稀釋 gross; A3-null 過 | Saturate → [report](reports/cs_003.md)
+  ├─⏸ A4 橫斷面 flow/vol proxy（飽和後低優先；預期校準向）
+  ├─◐ cost 結構敏感度（cost 0.0007→0.0002 maker；binding constraint，便宜+決定性，建議下一步）
   └─⏸ B  RL（gate 過才做）：BTC v5+CS obs / window60 / d128 / bounded reward + abstention
 ```
 
 ## 狀態
 
-- ✓ 裁決完成（null + A2）：cross-asset = **真 idiosyncratic alpha**（非巧合/非 beta/非 artifact），
-  但**經濟上 sub-gate**（MI 0.034<0.1、net 仍負、sig 不顯著）→ P-METHO-01 未過、禁進 Phase B。
-- ⏸ **首個 trial 後強制 STOP（現在）**：等用戶確認下一步（建議 A3 per-symbol lead-lag 抬 gross）。
+- ✓ 裁決完成（null + A2）：cross-asset = **真 idiosyncratic alpha**（非巧合/非 beta/非 artifact）。
+- ✗ **特徵工程軸飽和（A1/A2/A3 3-trial 收斂）**：universe 大小 / beta-adj / lead-lag 全部收斂到
+  MI_LB lift ~+0.021、τ0.7 net ~−1（仍負）→ cross-asset 方向 edge 真實但**結構性封頂於成本牆之下**。
+- ⏸ **STOP（_common §10 3-trial 飽和）**：binding constraint = cost。等用戶定：cost 敏感度（maker，建議）
+  / 外圈資料 / A4。

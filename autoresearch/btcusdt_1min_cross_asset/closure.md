@@ -46,8 +46,17 @@ augmented+gate τ≈0.7 的離線 edge 須：MI_LB ≥ ~0.1（`_common §3.1`）
 | null | core5 raw + time-shuffle（破壞對齊） | **−0.0085**（歸零） | — | — | **Keep**（真，非 artifact） |
 | A2 | core5 + beta-adjusted 殘差（剔市場共因子） | **+0.0208**（≈raw） | −1.39（IQR 1.63↓） | 0.157 | **Keep**（真 alpha，非 beta） |
 | A1 | universe core5→9 + live-mask（存檔） | +0.0192（略降） | −0.77（IQR 1.65） | 0.123 | Noise（稀釋 alpha） |
-| A3 | per-symbol lead-lag（建議下一步） | — | — | — | ⏸ |
-| A4 | 橫斷面 flow/vol proxy | — | — | — | ⏸ |
+| A3 | per-symbol lead-lag（+A3-null 過） | +0.0222（≈A2） | −0.87（IQR 1.71） | 0.173 | **Saturate**（basket 已捕捉） |
+| A4 | 橫斷面 flow/vol proxy | — | — | — | ⏸（飽和後低優先） |
+| cost | cost 0.0007→0.0002 maker 敏感度 | — | — | — | ⏸（建議下一步） |
+
+### 特徵工程軸飽和（A1/A2/A3 收斂，2026-06-10）
+
+universe 大小（A1）/ beta-adjustment（A2）/ per-symbol lead-lag（A3）三種特徵工程**全部收斂到
+MI_LB lift ~+0.021、gross lift ~+1、augmented τ0.7 net ~−1（仍負）**。cross-asset 方向 edge **真實
+（null 過、beta-正交）但結構性封頂於成本牆之下**——特徵工程打不破。binding constraint = **cost**
+（net 全程被 7bps/side 拖累；gross 已正但量級小）。下一步只剩：(a) cost 結構敏感度（maker 0.0002，
+便宜+決定性）；(b) 外圈資料（order book L2 / on-chain，Tier 1）。
 
 ### 裁決結論（null + A2，2026-06-10）
 
