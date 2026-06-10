@@ -20,23 +20,16 @@ MI_LB ≥ ~0.1 **或** augmented+gate τ≈0.7 穩健 net>0（cov>10%、跨 fold
 | cost | decoupled maker(2bps) | — | **+0.27**（τ0.6 +1.07） | 0.157 | Keep（conditional GO） |
 | A4 | 橫斷面 flow/vol | — | — | — | ⏸（低優先） |
 
-## 終態結論（截至 2026-06-10，cost gate-robustness 確證中）
+## 結案 verdict（effectively NoGo）
 
-1. **cross-asset = 真 idiosyncratic alpha**（null 過 lift 需對齊；A2 剔 beta lift 完整存活+更穩）——
-   **非巧合、非 market-beta、非模型 artifact**（裁決 reports/cs_null + cs_002）。
-2. **特徵工程軸飽和**：universe / beta-adj / lead-lag 三軸收斂於 MI_LB lift ~+0.021、taker net ~−1
-   （reports/cs_001 + cs_003）。binding constraint = **cost**。
-3. **cost decoupled → effectively NoGo（gate-robustness 確證）**：augmented τ0.6 net −5.55(7bps)→**+1.07(2bps,
-   4/4 fold ROBUST, cov 0.48)**，純 maker 費+完美成交下穩健過 gate（saga 首次）。**但 +1bp 逆選擇折讓(3bps)即翻
-   2/4 中位數負(−0.27)**。breakeven ~2.5bps、零逆選擇容忍度；1-min 方向限價單必帶逆選擇 → 實務 sub-economic。
-   （reports/cs_cost §7）
-
-## 結案 verdict
-
-cross-asset 橫斷面 = **真 idiosyncratic alpha**（null+beta-adj 確證，非巧合/beta/artifact），但**經濟上結構性
-sub-economic**：taker net 深負；net>0 僅存於 maker≤2.5bps+零逆選擇刀鋒，+1bp 即翻負。RL 無法改善執行成本、
-且 saga 所有 RL 在更寬鬆假設下皆 collapse → **不投 Phase B**。**唯一可能前進方向 = 更強訊號源（外圈資料：
-order book L2 / on-chain），把 edge 從刀鋒抬到有逆選擇緩衝的量級；仍先過離線 gate。**
+1. **cross-asset = 真 idiosyncratic alpha**：null 過（lift 需時間對齊）+ A2 剔 beta lift 完整存活且更穩 →
+   **非巧合、非 market-beta、非模型 artifact**（cs_null + cs_002）。
+2. **特徵工程軸飽和**：universe / beta-adj / lead-lag 三軸收斂 MI_LB lift ~+0.021、taker net ~−1（cs_001+cs_003）。
+3. **經濟上 sub-economic（致命關卡）**：decoupled cost τ0.6 net −5.55(7bps)→**+1.07(2bps, 4/4 ROBUST, cov 0.48,
+   saga 首次穩健 net>0）**，但 **+1bp 逆選擇(3bps)即翻 2/4 負(−0.27)**；breakeven ~2.5bps、零逆選擇容忍度 →
+   1-min 方向限價單必帶逆選擇 → 實務 NoGo（cs_cost §7）。
+4. **不投 Phase B**：RL 無法改善執行成本 + saga 所有 RL 在更寬鬆假設皆 collapse。前進方向 = 更強訊號源
+   （外圈 order book L2 / on-chain）把 edge 抬離刀鋒、留逆選擇緩衝；仍先過離線 gate。
 
 ## baseline.md diff（已寫入 §B/§C/§D + 第五次修訂，見 L-CA01~03）
 
