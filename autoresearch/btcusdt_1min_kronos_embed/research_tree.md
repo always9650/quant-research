@@ -13,13 +13,15 @@ T0a root：量化消毒（encode→decode 重建是否抹平 7bps 微結構）
 └─ ✓ T0a | close 1-bar return recon corr=+0.973（n=300 window）；量化保留微結構，7bps 風險解除 | PASS
 
 T1/2 root：BTC 單標的臂（null 對照）— v5+CS vs +Kronos embed(base d_model=832, PCA64), 7636 anchor, 4-fold WF
-└─ ✗ T1 | ΔMI_LB D60=+0.0062 D240=+0.0033（落在 L-KRONOS-09「<0.015 不可信」區）；
-│        絕對 MI_LB 兩臂皆負（~−0.03, bal_acc~0.36≈隨機）→ OOS 預測不贏先驗 | 需 shuffle-null 裁決
-   └─ ✗ T1-shufNull | shuffle-null ΔMI_LB D60=+0.0105 D240=+0.0249 **≥ 真實臂**；
-            正 ΔMI_LB 全是 GBDT 多吃 64 維自由度 artifact；embedding 零真實增量 MI | **NoGo（單標的臂）**
+└─ ✗ T1 | ΔMI_LB D60=+0.0062 D240=+0.0033；絕對 MI_LB 兩臂皆負（bal_acc~0.36≈隨機）| 需 null 裁決
+   ├─ ✗ T1-shufNull | 3-offset null：D60 {+0.0105,+0.0188,+0.0092} D240 {+0.0006,+0.0151,+0.0171}
+   │        → 真實 Δ 落在 null 分布內；正 Δ 是 GBDT 自由度/正則化 artifact | **NoGo（單標的臂）**
+   └─ ✓ T1-posCtrl | v5→+CS（已知真訊號）D60 Δ=+0.0131 vs null −0.0141（分離 0.027）
+            → probe 在 n=7636 有偵測力，排除 underpowered 疑慮；NoGo 升級可信 | PASS
 
-T3 root：cross-sectional 臂（賭注）— core5 per-symbol embedding 橫斷面
-└─ ⏳ 待 alt（ETH/BNB/XRP/ADA）OHLCV 私有雲更新；同套 probe + shuffle-null 裁決
+T3 root：cross-sectional 臂（賭注）— core5 per-symbol embedding 橫斷面（rel=BTC−alts mean + basket），6400 全齊 anchor
+└─ ✗ T3 | real ΔMI_LB D60=+0.0058（null {−0.012~+0.008} 內）D240=−0.0096（為負）；
+         bal_acc Δ 全負、net_edge 深負；無 posCtrl 式分離 | **NoGo（CS 臂）→ campaign 結案** → [closure](closure.md)
 ```
 
 ## 結論（單標的臂）

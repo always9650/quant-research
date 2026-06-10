@@ -27,8 +27,26 @@
 → 路徑 B 假設「embedding 救回純量 forecast 丟掉的非線性」在單標的上**證偽**；
 與路徑 A 結案、DPI、專案 cost wall 三方一致。賭注移交 cross-sectional 臂（待 alt OHLCV）。
 
+## 補強驗證（第二輪：positive control + 3-offset null + per-fold）
+
+初版兩個方法學缺口（無 positive control = power 未驗證；單 offset null = 地板單點估計）已補：
+
+| 臂 | real Δ | null Δ 分布 | 判讀 |
+|---|---|---|---|
+| posCtrl v5→+CS D=60 | **+0.0131**（bal_acc +0.025）| −0.0141 | **分離 ~0.027 → probe 有偵測力** |
+| posCtrl v5→+CS D=240 | +0.0036 | −0.0069 | 弱分離（D=240 偵測力較弱） |
+| embed D=60 | +0.0062 | {+0.0105, +0.0188, +0.0092} | 落在 null 內 |
+| embed D=240 | +0.0033 | {+0.0006, +0.0151, +0.0171} | 落在 null 內 |
+
+- probe 在 n=7,636 能抓到已知 CS 真訊號（排除「測不到」疑慮）→ **NoGo 升級為可信**。
+- per-fold ΔMI_LB 擺幅 ±0.03（null 與 real 皆然）→ 任何 |Δ|<0.02 級的 median 都不可單獨採信。
+- 旁證：CS null（18 維垃圾）Δ 為負、embedding null（64 維 PCA 垃圾）Δ 為正——
+  「垃圾當正則化器」虛漲效應隨維度放大（baseline 過擬合、絕對 MI_LB<0 時尤甚）。
+
 ## Lessons 候選
-- **L-KEMB-01**：hidden embedding 在單標的 BTC 方向零真實增量 MI（shuffle-null 裁決，real ≤ null）；
-  確認 DPI——同源 OHLCV 的高維表徵打不破單標的天花板。降維/非線性表徵 ≠ 新資訊。
-- **L-KEMB-02**：高維 embedding 進 GBDT 必配 shuffle-null。此設定噪音地板 ΔMI_LB ~0.01–0.025；
-  真實增量未超地板即 artifact。cross-sectional 臂沿用同裁決。
+- **L-KEMB-01**：hidden embedding 在單標的 BTC 方向零真實增量 MI（shuffle-null 裁決，real 落在 null 分布內；
+  positive control 證實 probe 有偵測力）；確認 DPI——同源 OHLCV 高維表徵打不破單標的天花板。
+- **L-KEMB-02**：高維 embedding 進 GBDT 必配 **多 offset** shuffle-null + **positive control**。
+  此設定噪音地板 ΔMI_LB 分布 ~0.00–0.025、per-fold ±0.03；未同時過兩關的正 Δ 即 artifact。
+- **L-KEMB-03**：baseline 過擬合（絕對 MI_LB<0）時，加任何高維垃圾都會因隱性正則化推高 OOS MI_LB，
+  且效應隨維度放大——增量特徵評估**不可**只看 augmented−baseline 的正號。
