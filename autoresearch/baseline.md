@@ -34,9 +34,11 @@
 > 缺 edge」**精緻化**：單一標的 OHLCV 衍生方向 edge 結構性 NoGo（L-V5G01~06，飽和軸新增），但 **cross-sectional 跨標的
 > 橫斷面是真實 idiosyncratic alpha**（L-CA01：null 過 + beta-adjusted 存活，非巧合/beta/artifact）。**修正「唯一出路=新資料
 > 模態過 oracle-MI 0.1 gate」**：cross-asset alpha 雖在 0.1 gate 之下（MI 0.034）、taker sub-economic，但 **decoupled cost
-> 顯示 maker≤3bps 下 augmented τ0.7 net 跨 0（+0.27，saga 首次；L-CA03）**——edge 存在性是**連續**的（不是 0.1 二元門檻），
-> 低費率執行可把已確認的弱 alpha 變 conditional-tradeable。gate-robustness（per-fold IQR + 成交折讓）確證中。**方法學：cost
-> 敏感度必 decouple 標籤/執行成本（L-CA02）**。
+> 顯示純 maker 費(2bps)+完美成交下 augmented τ0.6 net 4/4 fold robust +1.07（saga 首次穩健 net>0；L-CA03）**——edge 存在性
+> 是**連續**的（不是 0.1 二元門檻）。**但 gate-robustness 確證：+1bp 逆選擇折讓即翻負（breakeven ~2.5bps，零逆選擇容忍度）→
+> effectively NoGo**，不投 Phase B。**精緻化「唯一出路」**：弱 alpha 確實存在於 0.1 gate 之下，但要 tradeable 需訊號強到
+> 留逆選擇緩衝 → 仍須更強訊號源（外圈 order book L2 / on-chain）。**方法學：cost 敏感度必 decouple 標籤/執行成本(L-CA02)
+> + per-fold robustness + 逆選擇折讓(L-CA03)**。
 >
 > **2026-06-02 第四次修訂（根因確認）**：mcts_oracle 並存的兩個 root cause 已由 **OQ-34 spot 決定性實驗 disambiguate** →
 > **根因 A（observation 缺方向 edge）確認，根因 B（leverage 清算尾部）非 binding**。spot（leverage=1、無清算）跑滿 3M：
@@ -313,7 +315,7 @@ uv run python main.py \
 | **L-V5G01~06** | **v5 全特徵 6-gate：單一標的 OHLCV 衍生方向 edge 結構性 NoGo**。窮盡頻域/小波/HLC3/microstructure/volume/MTF/殘差能量 × 大窗口 × 序列模型 × 容量(d128 sweet-spot, d256 過擬合) × regime（否證, dir_hit 均勻 54%）→ 方向天花板 ~54% dir_hit、edge≪7bps、**net Sharpe leverage-invariant**（降 leverage/sizing 不解，印證 L-SPOT01）。gate 006a pooling 只助泛化不助 edge。**但 gate 006b cross-sectional 橫斷面 = 第一個真實新訊號**（MI_LB WF 0.0136→0.035 翻倍）→ 衍生 cross_asset campaign。`principle: P-RL-10`（edge 來源=cross-asset）。 | v5_bigwindow 結案 |
 | **L-CA01** | **cross-asset 橫斷面 = 真 idiosyncratic alpha，非巧合/非 market-beta/非模型 artifact——但特徵工程飽和於成本牆下**。兩個獨立對抗測試裁決：(1) **time-shuffle null 過**（CS 與標籤時間錯位後 MI_LB lift +0.021→−0.0085 歸零）→ lift 是真實時間相依非 GBDT 自由度 artifact；(2) **beta-adjusted 殘差（rolling-beta 剔等權市場共因子）lift 完整存活**（+0.0208≈raw +0.0213）且跨 fold IQR 縮小（2.22→1.63 更穩）→ 是 beta-正交的 idiosyncratic alpha 非共因子。但 universe 擴大(A1)/beta-adj(A2)/per-symbol lead-lag(A3) **三軸特徵工程收斂於 MI_LB lift ~+0.021、taker net 仍負**——basket aggregate 已捕捉 cross-asset 方向成分，擴大=加 beta 稀釋、拆 per-symbol 稀釋 gross。**確認為真 ≠ 可交易**：MI 0.034≪0.1 gate、taker net<0、sig_p 0.33-0.47 不顯著。 | cross_asset null/A2/A1/A3 |
 | **L-CA02** | **cost 敏感度必須 decouple 標籤成本與執行成本（coupled 是陷阱）**。confidence_gate / dp_solver 的 `--cost` 同時決定 oracle 標籤與評估：直接降 cost → oracle 交易更兇、FLAT 暴跌 → 換成「低成本世界的另一個 oracle」，高 τ coverage 崩到 ~0（假象「降 cost 無效」，coupled maker τ0.7 cov 0.001）。**正解 `--exec-cost`**：dp 標籤固定現實成本（0.0007 模型學的 oracle 不變），只把 economic_ceiling 的 net 評估降到 maker → 測「同一高把握 pocket 換低費率」。任何「降成本是否救活弱 edge」的測試都須這樣解耦。 | cross_asset cost |
-| **L-CA03** | **cross-asset alpha = maker-conditional GO（saga 首次 augmented net>0）**。decoupled cost 曲線：augmented τ0.7 net **−1.39(7bps)→−0.51(4bps)→+0.27(2bps)**，單調跨 0、breakeven ≈3bps/side；τ0.6 maker +1.07（cov 0.48）。**baseline（v5-only）在 maker 仍負（−1.45）→ 翻正純來自 cross-asset alpha**。整個 saga（v5 13 gate + cross_asset A1-A3）首次 augmented net median>0 且 coverage 非 trivial。**caveat（非乾淨過 gate）**：(1) τ0.7 IQR 0.82≈3×median 很可能跨 0（fold-robustness 確證中）；(2) economic_ceiling 不模型限價成交率/逆選擇 → maker net 是上界。verdict = conditional GO，gate-robustness（per-fold + exec 0.0002/0.0003）確證後定 Phase B vs 結案。 | cross_asset cost |
+| **L-CA03** | **cross-asset alpha = effectively NoGo（maker 刀鋒、零逆選擇容忍度）**。decoupled cost 曲線 augmented τ0.6 net **−5.55(7bps)→+1.07(2bps)**，純 maker 費+完美成交下 **4/4 fold ROBUST net>0**（cov 0.48，saga 首次穩健過 gate，baseline v5-only 在 maker 仍負 → 翻正純來自 cross-asset alpha）。**但 gate-robustness 加 +1bp 逆選擇折讓（→3bps）即把 τ0.6 從 4/4 robust 翻成 2/4 中位數負(−0.27)**。breakeven ~2.5bps、零逆選擇容忍度；1-min 方向限價單必帶逆選擇（掛訊號方向被動成交=逆選擇）→ 實務 all-in ≥3bps → sub-economic。**RL 無法改善執行成本 + saga 所有 RL 在更寬鬆假設下皆 collapse → 不投 Phase B**。**方法學**：cost gate 須跑 per-fold（n_pos_folds）+ 逆選擇折讓敏感度，median+IQR 不足判 robust。前進方向 = 更強訊號源（外圈 order book L2 / on-chain）把 edge 抬離刀鋒、留逆選擇緩衝。 | cross_asset cost gate-robustness |
 
 ---
 
@@ -336,7 +338,7 @@ uv run python main.py \
 | 13 | `btcusdt_1min_spot_oq34` | 06-02~03 | OQ-34 決定性實驗：spot（leverage=1、無清算）隔離根因 A（缺 edge）vs B（清算尾部）| 前期 trade-lose CAGR −1.0/DA 0.50；後期 always-hold $39940 純 beta | 結案 PASS gate（L-SPOT01）：**根因 A 確認、根因 B 非 binding**——移除清算後仍全損；降曝險/sizing/leverage 軸永久封死。原存於 `exp/btc1m-kronos_forecast`，06-04 回填主線。見 reports/spot_001.md |
 | 14 | `btcusdt_1min_kronos_forecast` | 06-02~03 | Kronos foundation model forecast-as-feature（路徑 A）：離線 IC/MI gate（mini/small/base × 1min/15min/1hour × h=5~240）→ Phase B mini@1hour h=240 RL 500K | base@1min IC_edge 0.11（MI 全負）；唯一存活 mini@1hour h=240（MI_edge +0.003）；Phase B CAGR −1.0 | 結案 GateFail-PhaseB（L-KR01）：forecast 特徵通過離線 gate 但 RL 與 baseline 無異，印證根因 A；n=1500 MI 假陽性（須 n≥5000+bins20）。最終 code+報告 06-05 整佐回 autoresearch，分支封存 `archive/kronos`。見 closure.md |
 | 15 | `btcusdt_1min_mcts_v5_bigwindow` | 06-09 | v5 全特徵聯集 6-gate：單一標的 OHLCV 方向 edge（序列+大窗口+容量+regime+pooling）+ gate 006 cross-sectional 橫斷面 | 單一標的 NoGo（~54% dir_hit, edge≪7bps, net leverage-invariant）；006b cross-sectional MI_LB WF 翻倍 | 結案（L-V5G01~06）：單一標的 OHLCV 方向結構性 NoGo；**cross-sectional = 第一個真實新訊號** → 衍生 cross_asset campaign。見 closure.md |
-| 16 | `btcusdt_1min_cross_asset` | 06-09~ | cross-asset 橫斷面 edge：null/A2(beta-adj)/A1(universe)/A3(lead-lag) + cost decoupled 敏感度 | cross-asset = 真 idiosyncratic alpha（null 過+剔 beta 存活）；特徵工程飽和 MI lift ~+0.021；cost decoupled maker τ0.7 net +0.27 | **WIP / conditional GO**（L-CA01~03）：真 alpha 但 taker sub-economic；maker≤3bps+理想成交下跨 0；gate-robustness 確證中。見 closure.md |
+| 16 | `btcusdt_1min_cross_asset` | 06-09~10 | cross-asset 橫斷面 edge：null/A2(beta-adj)/A1(universe)/A3(lead-lag) + cost decoupled + gate-robustness | cross-asset = 真 idiosyncratic alpha；特徵工程飽和 MI lift ~+0.021；maker τ0.6 4/4 robust +1.07 但 +1bp 逆選擇翻負 | **結案 effectively NoGo**（L-CA01~03）：真 alpha 但 net>0 僅存於 maker≤2.5bps+零逆選擇刀鋒；不投 Phase B；前進=外圈資料。見 closure.md |
 
 ---
 
