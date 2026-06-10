@@ -54,7 +54,12 @@ def main():
     ap.add_argument("--lead-window", type=int, default=5, help="領先動能視窗（bars）")
     ap.add_argument("--out-dir", type=str, default=str(OUT_DIR),
                     help="結果 TSV 輸出目錄（預設舊 campaign reports/，可指向新 campaign）")
+    ap.add_argument("--exec-cost", type=float, default=None,
+                    help="解耦執行成本：dp 標籤用 --cost（現實 oracle 不變），net 評估改用此 exec_cost。"
+                         "用於『固定高把握 alpha pocket、只降執行費率（maker）』的乾淨 cost 測試。"
+                         "None → 與 --cost 相同（舊耦合行為）。")
     args = ap.parse_args()
+    exec_cost = args.exec_cost if args.exec_cost is not None else args.cost
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
@@ -62,7 +67,8 @@ def main():
     print("building BTC v5 + CS ...")
     print(f"  universe={args.universe}  live_mask={args.cs_live_mask}  "
           f"residualize={args.cs_residualize}  shuffle_offset={args.cs_shuffle_offset}  "
-          f"per_symbol_lag={args.cs_per_symbol_lag} lag_scan={args.lag_scan}")
+          f"per_symbol_lag={args.cs_per_symbol_lag} lag_scan={args.lag_scan}  "
+          f"label_cost={args.cost} exec_cost={exec_cost}")
     dates, close, Xb, featb = build_btc_v5()
     Xcs, featcs = build_cs_features(dates, args.universe, args.cs_live_mask,
                                     args.cs_residualize, args.beta_window, args.cs_shuffle_offset,
@@ -83,10 +89,10 @@ def main():
                 continue
             for mname, Xm in MODELS:
                 maxp, pred = fold_proba(Xm[tr_idx], ytr, Xm[va_idx], yva, args.gbdt_iter)
-                base0[mname].append(economic_ceiling(pred, close, va_idx, args.cost, args.leverage, args.pratio))
+                base0[mname].append(economic_ceiling(pred, close, va_idx, exec_cost, args.leverage, args.pratio))
                 for t in args.taus:
                     gated = np.where(maxp > t, pred, FLAT).astype(np.int64)
-                    ec = economic_ceiling(gated, close, va_idx, args.cost, args.leverage, args.pratio)
+                    ec = economic_ceiling(gated, close, va_idx, exec_cost, args.leverage, args.pratio)
                     per[(mname, t)].append({**ec, "coverage": float((maxp > t).mean())})
         for mname, _ in MODELS:
             if base0[mname]:
