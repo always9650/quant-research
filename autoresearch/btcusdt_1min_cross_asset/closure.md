@@ -48,7 +48,19 @@ augmented+gate τ≈0.7 的離線 edge 須：MI_LB ≥ ~0.1（`_common §3.1`）
 | A1 | universe core5→9 + live-mask（存檔） | +0.0192（略降） | −0.77（IQR 1.65） | 0.123 | Noise（稀釋 alpha） |
 | A3 | per-symbol lead-lag（+A3-null 過） | +0.0222（≈A2） | −0.87（IQR 1.71） | 0.173 | **Saturate**（basket 已捕捉） |
 | A4 | 橫斷面 flow/vol proxy | — | — | — | ⏸（飽和後低優先） |
-| cost | cost 0.0007→0.0002 maker 敏感度 | — | — | — | ⏸（建議下一步） |
+| cost | decoupled maker(2bps) augmented τ0.7 | — | **+0.27**（τ0.6 +1.07） | 0.157 | **Keep**（conditional GO） |
+
+### cost 敏感度 = conditional GO（2026-06-10，決定性）
+
+**coupled 陷阱**：`--cost` 同改 dp 標籤 → 降 cost 讓 oracle 交易更兇、高 τ cov 崩 0（假象「降 cost 無效」）。
+**decoupled（`--exec-cost`，標籤固定 0.0007、只降執行費率）= 正確測試**：augmented τ0.7 net cost 曲線
+**−1.39(7bps) → −0.51(4bps) → +0.27(2bps)**，單調跨 0、breakeven ≈3bps；τ0.6 maker +1.07（cov 0.48）。
+**baseline（v5-only）在 maker 仍負（−1.45）→ 翻正純來自 cross-asset alpha**。整個 saga **首次** augmented
+net median>0 且 cov 非 trivial。
+
+**但非乾淨過 gate（2 caveat）**：(1) τ0.7 IQR 0.82≈3×median → 很可能跨 0（fold-robustness 未確證，工具未存
+per-fold net）；(2) maker 成交理想化（economic_ceiling 不模型限價成交率/逆選擇 → maker net 是上界）。
+→ verdict = **conditional GO**：真 alpha 在 maker≤3bps + 理想成交下可交易。下一步見 reports/cs_cost.md §6。
 
 ### 特徵工程軸飽和（A1/A2/A3 收斂，2026-06-10）
 
