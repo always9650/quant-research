@@ -104,14 +104,21 @@ def main():
                 lst = per[(mname, t)]
                 if not lst:
                     continue
-                net = float(np.median([r["sharpe_net"] for r in lst]))
-                iqr = float(np.percentile([r["sharpe_net"] for r in lst], 75) - np.percentile([r["sharpe_net"] for r in lst], 25))
+                net_folds = [float(r["sharpe_net"]) for r in lst]
+                net = float(np.median(net_folds))
+                iqr = float(np.percentile(net_folds, 75) - np.percentile(net_folds, 25))
+                n_pos = int(sum(1 for v in net_folds if v > 0))  # 多少 fold net>0
                 cov = float(np.median([r["coverage"] for r in lst]))
                 gross = float(np.median([r["sharpe_gross"] for r in lst]))
                 rows.append({"D": D, "model": mname, "tau": t, "coverage": cov,
-                             "net_med": net, "net_iqr": iqr, "gross_med": gross})
-                flag = "  <== net>0" if net > 0 else ""
-                print(f"  [D={D} {mname:9s} τ={t}] cov={cov:.3f} net={net:+.2f} (IQR {iqr:.2f}) gross={gross:+.2f}{flag}")
+                             "net_med": net, "net_iqr": iqr, "gross_med": gross,
+                             "net_folds": ";".join(f"{v:+.2f}" for v in net_folds),
+                             "n_pos_folds": f"{n_pos}/{len(net_folds)}"})
+                robust = "  [ROBUST net>0: all folds]" if n_pos == len(net_folds) else (
+                         "  <== median net>0 (IQR spans 0)" if net > 0 else "")
+                print(f"  [D={D} {mname:9s} τ={t}] cov={cov:.3f} net={net:+.2f} (IQR {iqr:.2f}) "
+                      f"gross={gross:+.2f}  folds=[{';'.join(f'{v:+.2f}' for v in net_folds)}] "
+                      f"pos={n_pos}/{len(net_folds)}{robust}")
 
     df = pd.DataFrame(rows)
     out = out_dir / "confidence_gate_xsec_results.tsv"
