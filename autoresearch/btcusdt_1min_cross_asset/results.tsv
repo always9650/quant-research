@@ -4,6 +4,8 @@ A2	btcusdt_1min_cross_asset	-1.39	-	-	-	-	-	+0.0208	+1.61	1.63	0.157	0.469	Keep	
 A1	btcusdt_1min_cross_asset	-0.77	-	-	-	-	-	+0.0192	+0.58	1.65	0.123	0.424	Noise	reports/cs_001.md
 A3	btcusdt_1min_cross_asset	-0.87	-	-	-	-	-	+0.0222	+0.99	1.71	0.173	0.334	Saturate	reports/cs_003.md
 A3-null	btcusdt_1min_cross_asset	-	-	-	-	-	-	-0.0140	-1.95	-	-	0.633	Keep	reports/cs_003.md
-cost-maker-decpl	btcusdt_1min_cross_asset	+0.27	-	-	-	-	-	-	+1.17	0.82	0.157	-	Keep	reports/cs_cost.md
+cost-maker-decpl	btcusdt_1min_cross_asset	+0.27	-	-	-	-	-	-	+1.17	0.82	0.157	-	GateFail	reports/cs_cost.md
 cost-4bps-decpl	btcusdt_1min_cross_asset	-0.51	-	-	-	-	-	-	+1.17	0.70	0.157	-	Noise	reports/cs_cost.md
 cost-maker-coupled	btcusdt_1min_cross_asset	-1.57	-	-	-	-	-	-	-	2.42	0.001	-	Noise	reports/cs_cost.md
+cost-maker-2bps-pf	btcusdt_1min_cross_asset	+1.07	-	-	-	-	-	-	+3.70	1.94	0.475	-	GateFail	reports/cs_cost.md
+cost-3bps-haircut	btcusdt_1min_cross_asset	-0.27	-	-	-	-	-	-	+3.70	2.64	0.475	-	GateFail	reports/cs_cost.md

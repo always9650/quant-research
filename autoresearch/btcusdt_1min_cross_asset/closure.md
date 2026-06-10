@@ -1,7 +1,9 @@
 # Closure — btcusdt_1min cross_asset
 
-> **Status: WIP（開 2026-06-09）**。承接 `mcts_v5_bigwindow`：單一標的 OHLCV 方向 NoGo，cross-sectional
-> 橫斷面為第一個真實新訊號。本 campaign 把它推過成本牆。詳述全在 `reports/`，本檔只留骨架。
+> **Status: CLOSED（2026-06-10）— cross-asset = 真 idiosyncratic alpha 但經濟上 sub-economic（effectively NoGo）**。
+> 承接 `mcts_v5_bigwindow`：單一標的 OHLCV 方向 NoGo，cross-sectional 橫斷面為第一個真實新訊號。本 campaign
+> 確證其為真 alpha（非巧合/beta/artifact），但 net>0 僅存在於 maker≤2.5bps + 零逆選擇的刀鋒，+1bp 即翻負 →
+> 不投 Phase B。詳述全在 `reports/`，本檔只留骨架。
 
 ## 硬 gate（P-METHO-01，未過禁進 Phase B）
 
@@ -24,17 +26,19 @@ MI_LB ≥ ~0.1 **或** augmented+gate τ≈0.7 穩健 net>0（cov>10%、跨 fold
    **非巧合、非 market-beta、非模型 artifact**（裁決 reports/cs_null + cs_002）。
 2. **特徵工程軸飽和**：universe / beta-adj / lead-lag 三軸收斂於 MI_LB lift ~+0.021、taker net ~−1
    （reports/cs_001 + cs_003）。binding constraint = **cost**。
-3. **cost decoupled = conditional GO**：augmented τ0.7 net −1.39(7bps)→−0.51(4bps)→**+0.27(2bps)**，
-   breakeven ~3bps；baseline 在 maker 仍負 → 翻正純來自 cross-asset alpha（saga 首次 net>0）。
-   **caveat**：IQR 可能跨 0（per-fold 確證中）+ maker 成交理想化（net 為上界）。（reports/cs_cost）
+3. **cost decoupled → effectively NoGo（gate-robustness 確證）**：augmented τ0.6 net −5.55(7bps)→**+1.07(2bps,
+   4/4 fold ROBUST, cov 0.48)**，純 maker 費+完美成交下穩健過 gate（saga 首次）。**但 +1bp 逆選擇折讓(3bps)即翻
+   2/4 中位數負(−0.27)**。breakeven ~2.5bps、零逆選擇容忍度；1-min 方向限價單必帶逆選擇 → 實務 sub-economic。
+   （reports/cs_cost §7）
 
-## Open threads
+## 結案 verdict
 
-- gate-robustness run（per-fold + exec 0.0002/0.0003）確證 maker net>0 是否 4/4 fold 穩健 → 定 GO/結案。
-- 若 robust：Phase B（v5+CS obs / window60 / d128 / maker cost / bounded reward + abstention）。
-- 若否：結案 conditional，轉外圈資料（order book L2 / on-chain，Tier 1）。
+cross-asset 橫斷面 = **真 idiosyncratic alpha**（null+beta-adj 確證，非巧合/beta/artifact），但**經濟上結構性
+sub-economic**：taker net 深負；net>0 僅存於 maker≤2.5bps+零逆選擇刀鋒，+1bp 即翻負。RL 無法改善執行成本、
+且 saga 所有 RL 在更寬鬆假設下皆 collapse → **不投 Phase B**。**唯一可能前進方向 = 更強訊號源（外圈資料：
+order book L2 / on-chain），把 edge 從刀鋒抬到有逆選擇緩衝的量級；仍先過離線 gate。**
 
-## baseline.md diff（已寫入 §B/§C，見 L-CA01~03）
+## baseline.md diff（已寫入 §B/§C/§D + 第五次修訂，見 L-CA01~03）
 
 ## 可重用資產
 

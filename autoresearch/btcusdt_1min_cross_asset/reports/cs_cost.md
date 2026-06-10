@@ -1,7 +1,8 @@
 # cs_cost — cost 結構敏感度（coupled vs decoupled；cross-asset alpha 是否在 maker 下可交易）
 
-> **Decision: Keep（conditional GO）— augmented cross-asset gate 在 maker 費率（≤~3bps）下 median net 首次跨 0；
-> 但 IQR 可能跨 0 + maker 理想化成交 = 條件式、非乾淨過 gate。**
+> **Decision: GateFail（effectively NoGo）— maker τ0.6 在純費率(2bps)+完美成交下 4/4 fold robust net>0，
+> 但 +1bp 逆選擇折讓(3bps)即翻 2/4 中位數負。breakeven ~2.5bps 刀鋒、零逆選擇容忍度 → 實務 sub-economic。**
+> （§7 robustness 確證後由 conditional GO 降為 GateFail；§1-6 為過程記錄，最終 verdict 見 §7。）
 > core5 + residualize（A2 confirmed-alpha baseline）。D=240、4-fold walk-forward、eval BTC valid。
 
 ## 1. 背景
@@ -58,3 +59,21 @@ alpha pocket、換 maker 費率，net 是否跨 0」。
 - **B. 直接進 Phase B（maker cost 0.0002 + abstention）**：接受 maker 假設，讓 RL 驗證能否實現此條件 edge。
   風險：理想化成交、IQR 未證穩健。
 - **C. 結案 conditional**：記錄「cross-asset = 真 alpha，僅 maker≤3bps+理想成交下可交易」，RL 待執行模型驗證。
+
+## 7. gate-robustness 確證（per-fold + 逆選擇折讓，2026-06-10）
+
+加 per-fold net logging 重跑 maker，並加 exec 0.0003（+1bp 逆選擇折讓）：
+
+| τ | exec 0.0002（純 maker 費、完美成交） | exec 0.0003（+1bp 逆選擇） | baseline(v5) 0.0003 |
+|---|---|---|---|
+| τ0.6 | net +1.07, folds [+0.16,+2.80,+1.93,+0.21] **4/4 ROBUST** | net −0.27, folds [−1.52,+2.25,+0.86,−1.40] **2/4** | −4.62, 1/4 |
+| τ0.7 | net +0.27, folds [+0.12,+2.19,−0.21,+0.42] 3/4 | net −0.18, folds [−0.31,+2.09,−0.36,−0.05] 1/4 | −1.84, 0/4 |
+
+**結論**：caveat #1（fold-robustness）在 **exec=0.0002 τ0.6 確證為 4/4 全正穩健過 gate**（非少數 fold artifact）——
+但 caveat #2（成交理想化）是**致命**的：**只加 1bp 逆選擇折讓（→3bps），τ0.6 即從 4/4 robust 翻成 2/4 中位數負**。
+breakeven ~2.5bps，且需**零逆選擇 + 完美限價成交**。1-min 方向性限價單必然帶逆選擇（掛在訊號方向、被動成交=逆選擇）
+→ 實務 all-in 成本 ≥3bps → **effectively NoGo**。
+
+**最終 verdict**：cross-asset = 真 idiosyncratic alpha（null+beta-adj 確證），但**經濟上結構性 sub-economic**——
+taker(7bps) net 深負；maker 僅在「零逆選擇 + 完美成交」的刀鋒（≤2.5bps）下 net>0，+1bp 即翻負。RL（Phase B）
+無法改善執行成本，且 saga 所有 RL 在更寬鬆假設下皆 collapse → **不值得投 Phase B**。建議結案。
