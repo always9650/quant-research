@@ -120,12 +120,42 @@ def run_arm(label, Xb_base, Xemb, A, close, dates_unix, args):
               f"net_edge={r['net_edge_bps_aug']:+.2f}bps")
         print(f"    Δ(aug-base) MI_LB={r['mi_lb_delta']:+.4f} bal_acc={r['bal_acc_delta']:+.4f} "
               f"net_edge={r['net_edge_bps_delta']:+.2f}bps")
+        pf = [a["mi_lb"] - b["mi_lb"] for a, b in zip(acc["augmented"], acc["baseline"])]
+        print(f"    per-fold ΔMI_LB: {['%+.4f' % v for v in pf]}")
     return rows
+
+
+def build_cs_embed(emb_btc: np.ndarray, ts_btc: np.ndarray, alt_symbols: list[str],
+                   emb_dir: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Cross-sectional embedding 特徵（在 BTC anchor 時間戳上）。
+
+    對齊 CS_RelStr 的精神，但在 embedding 空間：
+      rel    = emb_BTC − basket_mean(alts)   （BTC 相對籃子的表徵偏移）
+      basket = mean(all 5)                    （共同因子表徵）
+    只保留 5 標的 embedding 全齊的 anchor。回傳 (keep_ts, X_csemb (n, 2*d_model))。
+    """
+    mats = {"BTCUSDT": pd.DataFrame(emb_btc, index=ts_btc)}
+    for s in alt_symbols:
+        e = np.load(emb_dir / f"{s}_1min_kembed.npy").astype(np.float32)
+        t = np.load(emb_dir / f"{s}_1min_kembed_ts.npy").astype(np.int64)
+        mats[s] = pd.DataFrame(e, index=t)
+    common = mats["BTCUSDT"].index
+    for s in alt_symbols:
+        common = common.intersection(mats[s].index)
+    common = common.sort_values()
+    stack = np.stack([mats[s].loc[common].to_numpy(np.float32) for s in mats], axis=0)  # (5, n, d)
+    basket = stack.mean(axis=0)
+    alt_mean = stack[1:].mean(axis=0)
+    rel = stack[0] - alt_mean
+    return common.to_numpy(np.int64), np.concatenate([rel, basket], axis=1)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--emb-npy", default="Datas/BTCUSDT_1min_kembed.npy")
+    ap.add_argument("--cs-emb", action="store_true",
+                    help="cross-sectional 臂：emb 特徵改為 rel(BTC−alts)+basket（5 標的全齊 anchor）")
+    ap.add_argument("--alt-symbols", nargs="+", default=["ETHUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"])
     ap.add_argument("--ds", type=int, nargs="+", default=[60, 240])
     ap.add_argument("--folds", type=int, default=4)
     ap.add_argument("--cost", type=float, default=0.0007)
@@ -135,6 +165,9 @@ def main():
     ap.add_argument("--pca", type=int, default=64, help="embedding PCA 維度（0=raw 832，per-fold fit train）")
     ap.add_argument("--no-cs", action="store_true", help="baseline 僅 v5（排除 CS，純單標的對照）")
     ap.add_argument("--shuffle-null", action="store_true", help="加跑 embedding circular-roll null 對照")
+    ap.add_argument("--null-offsets", type=int, default=3, help="shuffle-null 的 roll offset 數（估噪音地板分布）")
+    ap.add_argument("--positive-control", action="store_true",
+                    help="加跑 v5-only vs v5+CS（已知真訊號）驗證 probe 在此 n 下有偵測力")
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "autoresearch" / "btcusdt_1min_kronos_embed" / "reports"))
     args = ap.parse_args()
     sjp.BARS_PER_YEAR_1MIN = 365.25 * 24 * 60
@@ -157,18 +190,38 @@ def main():
     order = np.argsort(A); A = A[order]; emb = emb[order]
     print(f"  embeddings={len(emb_ts):,} matched-to-grid={len(A):,}  d_model={emb.shape[1]}  pca={args.pca}")
 
+    if args.cs_emb:
+        # cross-sectional 臂：emb 換成 rel+basket，anchor 縮至 5 標的交集
+        keep_ts, emb_cs = build_cs_embed(emb, np.asarray(dates_unix)[A], args.alt_symbols,
+                                         REPO_ROOT / "Datas")
+        sel = pd.Series(np.arange(len(A)), index=np.asarray(dates_unix)[A]).loc[keep_ts].to_numpy()
+        A = A[sel]; emb = emb_cs
+        print(f"  cross-sectional anchors（5 標的全齊）={len(A):,}  csemb dims={emb.shape[1]}")
+
     Xbase_A = Xbase[A]
-    lbl = "single" if args.no_cs else "single+CS"
+    lbl = ("crossSec" if args.cs_emb else "single") + ("" if args.no_cs else "+CS")
     rows = run_arm(lbl, Xbase_A, emb, A, close, dates_unix, args)
     # shuffle-null：circular-roll embedding 列破壞與標籤時間對齊（保留 emb 邊際分布）。
     # 若 null Δ ≈ real Δ → 正號增量是 GBDT 多吃自由度 artifact，非真訊號。
+    # 多 offset：單一 roll 只是 null 分布的一個樣本，噪音地板須以多 offset 估計。
     if args.shuffle_null:
-        off = len(emb) // 3
-        emb_sh = np.ascontiguousarray(np.roll(emb, off, axis=0))
-        rows += run_arm(lbl + "-shufNull", Xbase_A, emb_sh, A, close, dates_unix, args)
+        n_off = max(args.null_offsets, 1)
+        for j in range(n_off):
+            off = (j + 1) * len(emb) // (n_off + 1)
+            emb_sh = np.ascontiguousarray(np.roll(emb, off, axis=0))
+            rows += run_arm(f"{lbl}-shufNull{j+1}", Xbase_A, emb_sh, A, close, dates_unix, args)
+    # positive control：v5-only vs v5+CS（CS 是 cross_asset campaign 已證實的真訊號）。
+    # 若本 probe 設定（n、fold、GBDT）連已知真訊號都偵測不到（Δ ≯ 其 null），
+    # 代表 probe underpowered，embedding 的 NoGo 只是「測不到」而非「不存在」。
+    if args.positive_control:
+        Xcs_A = Xcs[A].astype(np.float32)
+        rows += run_arm("posCtrl-CS", Xb[A], Xcs_A, A, close, dates_unix, args)
+        off = len(Xcs_A) // 2
+        cs_sh = np.ascontiguousarray(np.roll(Xcs_A, off, axis=0))
+        rows += run_arm("posCtrl-CS-shufNull", Xb[A], cs_sh, A, close, dates_unix, args)
 
     df = pd.DataFrame(rows)
-    out = out_dir / "kronos_embed_results.tsv"
+    out = out_dir / ("kronos_embed_cs_results.tsv" if args.cs_emb else "kronos_embed_results.tsv")
     df.to_csv(out, sep="\t", index=False, float_format="%.5f")
     print(f"\nwrote {out}")
     print("\n判定（主信號 MI_LB 增量）：")

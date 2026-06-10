@@ -83,6 +83,9 @@ def main():
     ap.add_argument("--clip", type=float, default=5.0)
     ap.add_argument("--stride", type=int, default=1,
                     help="anchor 取樣間隔（gate 階段可放大以控算力）")
+    ap.add_argument("--anchor-ts", default=None,
+                    help="cross-sectional 對齊：讀此 _ts.npy（int64 unix 秒，通常為 BTC anchor），"
+                         "只在這些時間戳（且本 symbol 有足夠 ctx 歷史）抽 embedding；覆蓋 stride")
     ap.add_argument("--n-anchors", type=int, default=0,
                     help=">0 則只取前 N 個（經 stride 後）anchor")
     ap.add_argument("--smoke", action="store_true", help="8 anchors 端到端驗證")
@@ -116,7 +119,20 @@ def main():
           f"{df['Date'].iloc[0]} ~ {df['Date'].iloc[-1]}", flush=True)
 
     ctx = args.ctx_len
-    anchors = np.arange(ctx - 1, len(df))[:: args.stride]
+    if args.anchor_ts:
+        # 在指定時間戳（BTC anchor）抽：exact match 本 symbol 的 grid，
+        # 上市前 / 歷史不足 ctx 的 anchor 跳過（probe 端以 ts 交集對齊）。
+        want = np.load(args.anchor_ts).astype(np.int64)
+        own = (df["Date"].astype("int64") // 10**9).to_numpy()
+        pos = pd.Series(np.arange(len(own)), index=own)
+        hit = pos.reindex(want)
+        ok = hit.notna().to_numpy()
+        anchors = hit[ok].to_numpy().astype(np.int64)
+        anchors = anchors[anchors >= ctx - 1]
+        print(f"  anchor-ts: want={len(want):,} matched={len(anchors):,} "
+              f"(missing={len(want)-len(anchors):,}: 上市前/缺 bar/不足 ctx)", flush=True)
+    else:
+        anchors = np.arange(ctx - 1, len(df))[:: args.stride]
     if args.smoke:
         anchors = anchors[:8]; args.batch_size = 4
     elif args.n_anchors > 0:
