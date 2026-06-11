@@ -342,6 +342,7 @@ uv run python main.py \
 | 15 | `btcusdt_1min_mcts_v5_bigwindow` | 06-09 | v5 全特徵聯集 6-gate：單一標的 OHLCV 方向 edge（序列+大窗口+容量+regime+pooling）+ gate 006 cross-sectional 橫斷面 | 單一標的 NoGo（~54% dir_hit, edge≪7bps, net leverage-invariant）；006b cross-sectional MI_LB WF 翻倍 | 結案（L-V5G01~06）：單一標的 OHLCV 方向結構性 NoGo；**cross-sectional = 第一個真實新訊號** → 衍生 cross_asset campaign。見 closure.md |
 | 16 | `btcusdt_1min_cross_asset` | 06-09~10 | cross-asset 橫斷面 edge：null/A2(beta-adj)/A1(universe)/A3(lead-lag) + cost decoupled + gate-robustness | cross-asset = 真 idiosyncratic alpha；特徵工程飽和 MI lift ~+0.021；maker τ0.6 4/4 robust +1.07 但 +1bp 逆選擇翻負 | **結案 effectively NoGo**（L-CA01~03）：真 alpha 但 net>0 僅存於 maker≤2.5bps+零逆選擇刀鋒；不投 Phase B；前進=外圈資料。見 closure.md |
 | 17 | `btcusdt_1hour_macro_xasset` | 06-11 | 非加密 macro lead-lag（1h 免費 yfinance）：A1 股指 NQ/ES → A2 黃金 GC → A3 美元 DXY/EURUSD；session live-mask + WF K=3 gate | 3 臂三機制全無 gross-lift（aug<base）；lead-lag IC 0.12→0.016→0.037 噪音；baseline 自身 MI_LB<0 | **結案 effectively NoGo / §10 early-abort**（L-MX01）：3 連敗但 binding=樣本（11K bars/15.5 月）非訊號，**未否證假設本體**；A4 未跑；前進=付費長歷史補樣本。見 closure.md |
+| 18 | `crypto_universal` | 06-11 | **問題重構**：頻率/成本 regime（1H/4H/1D）× breadth（universe9）× zero-shot universality；全離線 G1→G2→G3→A4→OOS | rule TSMOM 4H L=168h + vol-sizing；G1 60/66 / G2 規則 4×GBDT / G3 B_eff 2.52 / **OOS 18mo net@maker +12.6%/yr Sharpe 0.22** | **結案 G1-G3 全 PASS + OOS 不否證**（saga 首個 OOS 淨正載體）；oos/dev ratio 0.18 不加冕；不投 Phase B，走 live 監測/擴 universe。見**獨立 config 區段（下）**+ closure.md |
 
 ---
 
@@ -353,6 +354,48 @@ uv run python main.py \
 | only_on_close 分歧 | yaml 鎖 `enable_risk_reward_only_on_close=true`（long-only 線）；longShort Phase 3 在 long_short 線測 `false` + scale 0.05 曾打破訓練停滯（Trial 015）。long-only 線是否該重測 false 待評估。 |
 | Trial 008 未評 test | tagV2_5_1 Trial 008 best model（Sortino 10.72 @ 2.29M）尚未在 test split 評估，指令見該 final_report。 |
 | memory 時效 | memory `project_network3_regression.md` 描述 Network3 **Phase 1**（Trial 001–005 always-hold collapse）；Network3 後續經 reward 重設計於 Trial 013 突破，該 memory 不反映 campaign 終態。 |
+
+---
+---
+
+# ═══════════ crypto_universal（4H universe9，離線規則線）═══════════
+
+> Campaign：`autoresearch/crypto_universal/`（2026-06-11 結案）｜無 RL config——載體是離線規則。
+> 資料：`Datas/universal/{SYM}_{1hour,4hour,1day}.npy`（SQL 迄 2026-06-11；`tools/universal_probe/resample_ohlcv.py` 重建）。
+
+## §A 冠軍載體（凍結，OOS 已耗用）
+
+| 項 | 值 | 來源 |
+|---|---|---|
+| 載體 | rule TSMOM：4H、`sign(r_168h)`、rebalance 24h | G1/G2（uni_002/004） |
+| overlay | per-symbol vol-sizing：`pos=sign×clip(σ*_s/σ_t,0.25,1.5)`，σ*_s=dev 中位 EWMA(span180) σ | A4（uni_006） |
+| universe | 等權 9（BTC/ETH/BNB/ADA/XRP/TRX/DOGE/SOL/AVAX；TRX 降權候選） | G3/OOS |
+| 成本前提 | maker 2bps per-side；breakeven OOS 9.5bps（taker 仍正） | uni_007 |
+| **OOS 18mo（2024-12→2026-06，一次性已耗用）** | net@maker +12.6%/yr、Sharpe 0.219、6/9 標的正 | uni_007 |
+
+## §B 飽和/已決軸
+
+| 軸 | 結論 | 來源 |
+|---|---|---|
+| GBDT on OHLC-衍生特徵（4H 跨標的） | 無增量：+11.1bps 未脫 24-offset pooled null，僅規則 1/4 | uni_004（L-UNI-02） |
+| 快速 lookback L=72h | 2025–26 結構性失效；L≥168h 健在 | uni_003（L-UNI-03） |
+| 閾值特化（global/per-symbol τ） | 無增量（τ*=0）/ 過擬合彩票 | uni_006（L-UNI-04） |
+| L=24h（短反轉區） | G1 唯一系統性失敗區 | uni_002 |
+
+## §C Lessons
+
+| ID | 通則 | 來源 |
+|----|------|------|
+| L-UNI-01 | **頻率/成本 regime 是 saga 首個證實的破牆軸**：1min breakeven ~2.5bps → 4H/1D 60–90bps（25–180×）；1min 的資訊牆/成本牆結論不外推到慢頻跨標的設定 | uni_002/003 |
+| L-UNI-02 | zero-shot universality 載體=**零參數規則**（按構造完美轉移）；ML 同特徵同 grid 無增量——composite ceiling 在 4H 跨標的複現 | uni_004 |
+| L-UNI-03 | momentum 衰減有 **lookback 結構**（快死慢活）；「衰減」敘事必按 lookback 分層檢驗 | uni_003 |
+| L-UNI-04 | 特化僅 vol-targeting sizing 有效（+10.3pp med、8/9）；與 L-SPOT01 不衝突（前提=載體有 edge） | uni_006 |
+| L-UNI-05 | （流程）`Datas/` 一層子目錄是 npy-first 搜尋根——**封存 npy 必須放 Datas/ 之外**；資料重建後必驗 shape/末日 vs 來源 DB | uni_003 |
+| L-UNI-06 | （方法）probe 的 null 裁決必須 **pooled 口徑 + ≥20 offsets**；per-fold null（數百 bets）噪音 ±150bps 會誤導；G2 的 GBDT「+11bps」即被 3-offset null 誤判過、24-offset pooled 才現形 | uni_004 |
+
+## §D Open threads
+
+live/paper 監測冠軍載體（每月對帳）→ 擴 universe（B_eff 隨 N 升）→ 慢速第二載體（L≥720h）→ TRX 降權規則 → point-in-time universe（解 survivorship）。**Phase B RL 不建議**（OOS Sharpe 0.22 + L-KRONOS-11）。
 
 ---
 ---
