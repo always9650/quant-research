@@ -11,6 +11,8 @@ A0 root：資料就緒（universe9 OHLCV + 1H/4H/1D resample）
 G1 root：cost-regime scan（TSMOM family pooled，maker2/taker7 decoupled）
 └─✓ T002 | 1H/4H/1D 存在 net@maker>0 且 ≥3/4 folds | **G1 PASS 決定性**：60/66 過 gate、breakeven 中位 60-90bps（vs 1min ~2.5）、失敗全集中 L=24h；對抗驗證排除 beta 嫌疑（corr≈-0.2~+0.08，residual Sharpe 1.2-1.55，去牛市 0.79-1.29）| Keep → [report](reports/uni_002_g1_tsmom.md)
 
-⏸ STOP（強制）：G1 結果交用戶判讀。待定 Q1 主力 freq / Q2 split 協定 / Q3 資料增量 / Q4 G2 特徵範圍
-   → 判讀後進 A2(G2 zero-shot LOSO) → A3(G3 breadth) → A4(Q4 特化)
+✅ 用戶判讀（2026-06-11）：Q1=4H主力 / Q2=WF+末18月OOS / Q3=私有雲增量 / Q4=TSMOM族+vol-scaled returns
+└─✓ T003 | SQL 增量至 2026-06-11（+13.4mo，alts4 補 Volume）+ G1 延長重驗 | G1 維持 PASS（55/66）；衰減裁決：L=72h 快速家族 2025-26 失效、L≥168h 健在（2026 H1 +22~31%）；npy-first 封存陷阱記錄 | Keep → [report](reports/uni_003_data_refresh_g1ext.md)
+
+→ 進行中：A2（G2 zero-shot LOSO，dev = 起點→2024-12-11；OOS 2024-12-11→2026-06-11 不動）→ A3(G3 breadth) → A4(Q4 特化)
 ```
