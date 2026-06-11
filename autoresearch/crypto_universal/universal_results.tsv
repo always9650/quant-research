@@ -1,1 +1,3 @@
 trial	project_name	phase	freq	params_changed	net_edge_bps	breakeven_bps	n_pos_folds	transfer_ratio	decision	report_link
+001	crypto_universal	A0	1H/4H/1D	resample universe9（資料已在，免下載）	-	-	-	-	Keep	reports/uni_001_a0_data.md
+002	crypto_universal	A1-G1	4H(主)	TSMOM grid 66 combos maker2/taker7 decoupled	+26.8(L168/H4)	28.8(中位59.7)	4/4(60/66過gate)	-	Keep	reports/uni_002_g1_tsmom.md
