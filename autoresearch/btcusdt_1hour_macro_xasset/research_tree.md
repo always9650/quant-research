@@ -4,5 +4,7 @@
 ROOT 假設：非同質 macro 資產（NQ/ES/GC/DXY/TNX）lead-lag 可抬 BTC 1h 方向 gross edge
 （非又一個濾波器）。母體：cross_asset closure（同質籃子=濾波器，effectively NoGo, L-CA01~03）。
 標籤/probe 沿 saga：dp_solver(0.0007/50/0.85) + GBDT + walk-forward K=3 + economic_ceiling。
-窗口：2023-08-25 → 2025-05-02（yfinance 1h 硬上限），~14.7K bars。
+窗口：2024-01-18 → 2025-05-02（yfinance 1h 實測硬上限 730d；非設計時的 2023-08），11,281 bars。
 ```
+
+├─✗ T001 | A1 NQ/ES 股指族 lead-lag 抬 gross | aug<base（gross lift 0/3 與 1/3 fold 正；MI_LB lift 全負）；ES_Ret24→BTC fwd24 IC −0.12 僅 ~2σ 且 GBDT 不可用；baseline 自身 MI_LB<0（11K bars 小樣本過擬合） | GateFail → [report](reports/mx_001.md)
