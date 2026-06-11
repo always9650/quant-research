@@ -1,15 +1,14 @@
-"""crypto_universal Phase A0 — universe9 1min OHLC(V) → 1H/4H/1D resample.
+"""crypto_universal Phase A0 — universe9 1min OHLCV → 1H/4H/1D resample.
 
-資料來源（皆已落地，無需下載；2026-06-11 盤點）：
-  core5 (BTC/ETH/BNB/ADA/XRP)：Datas/{SYM}_1min_OHLCV.npy
+資料來源（2026-06-11 私有雲 SQL 更新後由 process2npy 重建，迄 2026-06-11）：
+  universe9 全部：Datas/{SYM}_1min_OHLCV.npy
       cols = Date(pd.Timestamp), Open, High, Low, Close, Volume
-  alts4 (TRX/DOGE/SOL/AVAX)  ：Datas/{SYM}_1min.npy（V1-processed cache）
-      cols 0-4 = Date(epoch sec), Open, High, Low, Close（raw 價格）
-      ⚠️ col5 不是 Volume——已驗證為 hard-clip [0,3] 的 V1 特徵（74% 飽和於 3.0）。
-      （tools/mcts_oracle/pooled_multisymbol_probe.py docstring 宣稱 col5=Volume 有誤。）
+
+歷史備註：更新前 alts4 只有 V1 cache（cols 0-4 = raw OHLC、無 Volume；col5 為 hard-clip
+特徵非 Volume——tools/mcts_oracle/pooled_multisymbol_probe.py docstring 有誤，見 uni_001）。
 
 輸出：Datas/universal/{SYM}_{freq}.npy + 同名 .txt 欄位清單
-  freq ∈ {1hour, 4hour, 1day}；cols = Date(epoch sec), O, H, L, C[, Volume core5 限定]
+  freq ∈ {1hour, 4hour, 1day}；cols = Date(epoch sec), O, H, L, C, Volume
   聚合：O=first / H=max / L=min / C=last / V=sum，UTC 左閉左標；無 bar 的窗直接略過（不補 0）。
 
 QA：每 (symbol, freq) 報 bar 數、起迄、相對連續網格的缺口率、缺口最長段。
@@ -35,26 +34,16 @@ FREQS = {"1hour": "1h", "4hour": "4h", "1day": "1D"}
 
 
 def load_1min(symbol: str) -> pd.DataFrame:
-    """回傳 DataFrame[Date index(UTC-naive), Open, High, Low, Close, (Volume)]。"""
-    if symbol in CORE5:
-        arr = np.load(DATA_DIR / f"{symbol}_1min_OHLCV.npy", allow_pickle=True)
-        df = pd.DataFrame({
-            "Date": pd.to_datetime(arr[:, 0]),
-            "Open": arr[:, 1].astype(np.float64),
-            "High": arr[:, 2].astype(np.float64),
-            "Low": arr[:, 3].astype(np.float64),
-            "Close": arr[:, 4].astype(np.float64),
-            "Volume": arr[:, 5].astype(np.float64),
-        })
-    else:
-        arr = np.load(DATA_DIR / f"{symbol}_1min.npy", allow_pickle=True)
-        df = pd.DataFrame({
-            "Date": pd.to_datetime(np.asarray(arr[:, 0], dtype=np.float64), unit="s"),
-            "Open": np.asarray(arr[:, 1], dtype=np.float64),
-            "High": np.asarray(arr[:, 2], dtype=np.float64),
-            "Low": np.asarray(arr[:, 3], dtype=np.float64),
-            "Close": np.asarray(arr[:, 4], dtype=np.float64),
-        })
+    """回傳 DataFrame[Date index(UTC-naive), Open, High, Low, Close, Volume]。"""
+    arr = np.load(DATA_DIR / f"{symbol}_1min_OHLCV.npy", allow_pickle=True)
+    df = pd.DataFrame({
+        "Date": pd.to_datetime(arr[:, 0]),
+        "Open": arr[:, 1].astype(np.float64),
+        "High": arr[:, 2].astype(np.float64),
+        "Low": arr[:, 3].astype(np.float64),
+        "Close": arr[:, 4].astype(np.float64),
+        "Volume": arr[:, 5].astype(np.float64),
+    })
     df = df.dropna(subset=["Close"]).sort_values("Date")
     df = df[~df["Date"].duplicated(keep="last")]
     return df.set_index("Date")
