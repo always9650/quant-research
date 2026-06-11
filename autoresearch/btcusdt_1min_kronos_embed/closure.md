@@ -5,13 +5,12 @@
 
 ## 立項與方法
 
-承接 `kronos_forecast`（路徑 A）結案：base@1min IC_edge 強（0.07–0.11）但 MI_edge 全負
-=「線性排名器、無非線性增量」。本 campaign 測 hidden state（`decode_s1` 第二回傳值，
-d_model=832，無需生成、lookahead-safe、比 forecast 便宜 ~240×）是否帶回那塊非線性。
+承接 `kronos_forecast`（路徑 A）結案：base@1min IC_edge 強但 MI_edge 全負=「線性排名器、無非線性增量」。
+本 campaign 測 hidden state（`decode_s1` 回傳 x，d_model=832，無需生成、比 forecast 便宜 ~240×）是否帶回非線性。
 
-Probe：v5(151)+CS(18) baseline vs +embedding(PCA64)，GBDT 4-fold WF，主信號 MI_LB（Barber-Agakov）增量，
-**3-offset shuffle-null 裁決 + positive control（v5→+CS 已知真訊號）驗證偵測力**。
-7,636 BTC anchor（stride 300, dev<2022）；CS 臂 6,400 五標的全齊 anchor，emb 特徵 = rel(BTC−alts)+basket。
+Probe：v5(151)+CS(18) baseline vs +embedding(PCA64)，GBDT 4-fold WF，主信號 MI_LB 增量，
+**3-offset shuffle-null + positive control（v5→+CS 已知真訊號）**。7,636 BTC anchor（stride 300,
+dev<2022）；CS 臂 6,400 五標的全齊 anchor，emb 特徵 = rel(BTC−alts)+basket。
 
 ## 結果
 
@@ -41,14 +40,11 @@ embedding 連這條飽和線都沒摸到）。**Kronos 對本專案的兩條路�
 - **L-KEMB-03**：baseline 過擬合（絕對 MI_LB<0）時，加高維垃圾因隱性正則化推高 OOS MI_LB
   且隨維度放大（64 維 PCA 垃圾 > 18 維垃圾）——增量評估不可只看 Δ 正號。
 
-## 未測殘軸（先驗均低）
+## Open threads（先驗均低）
 
-- mean-pool / 多層 hidden / raw-832 無 PCA / per-symbol PCA 的 CS 構造變體；
-- 全量 anchor（stride=1）重跑——posCtrl 已證現 n 有偵測力，動機弱；
-- Kronos fine-tune on BTC（成本高、且 DPI 上界不變）。
+mean-pool/多層 hidden/CS 構造變體；stride=1 全量（posCtrl 已證偵測力足，動機弱）；fine-tune（DPI 上界不變）。
 
-## 工具資產（可重用）
+## 工具資產
 
-- `tools/kronos_embed/extract_kronos_embed.py`：任意 symbol/anchor-ts 的 hidden embedding 抽取（MPS ~30 anchor/s）。
-- `tools/kronos_embed/kronos_embed_probe.py`：增量 MI gate harness（多 offset null + positive control +
-  per-fold + stride-safe net_edge）——**任何未來高維特徵候選（不限 Kronos）皆可直接套用**。
+`tools/kronos_embed/{extract_kronos_embed,kronos_embed_probe}.py`：embedding 抽取（MPS ~30 anchor/s）+
+增量 MI gate harness（多 offset null + posCtrl + per-fold）——**任何高維特徵候選可直接重用**。

@@ -1,0 +1,7 @@
+trial	project_name	arm	D	mi_lb_delta_real	null_delta_range	net_edge_bps_base	decision	report_link
+T0a	kronos_embed	quant-recon	-	-	-	-	Keep	reports/kronos_embed_001.md
+T1	kronos_embed	single+CS	60	+0.0062	+0.009~+0.019	-13.75	GateFail	reports/kronos_embed_001.md
+T1	kronos_embed	single+CS	240	+0.0033	+0.001~+0.017	-21.34	GateFail	reports/kronos_embed_001.md
+T1p	kronos_embed	posCtrl(v5->+CS)	60	+0.0131	-0.0141	-13.59	Keep	reports/kronos_embed_001.md
+T3	kronos_embed	crossSec	60	+0.0058	-0.012~+0.008	-16.90	GateFail	reports/kronos_embed_cs_results.tsv
+T3	kronos_embed	crossSec	240	-0.0096	-0.009~+0.001	-33.69	GateFail	reports/kronos_embed_cs_results.tsv
