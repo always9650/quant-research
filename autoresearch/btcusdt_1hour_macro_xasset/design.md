@@ -11,7 +11,9 @@
   v5 特徵在**全歷史**上計算（避免 warmup 吃掉重疊區），再切共同窗口。
 - Macro：yfinance 1h，7 ticker：`NQ=F ES=F GC=F DX-Y.NYB EURUSD=X ^IXIC ^TNX`。
   intraday 硬上限 ~2 年（最早 2023-08）。落地 `Datas/external/macro/*.parquet`（P-METHO-03）。
-- **共同窗口**：2023-08-25 → 2025-05-02（BTC cache 終點），約 14.7K 個 1h bar。
+- **共同窗口（2026-06-11 實測修正）**：2024-01-18 → 2025-05-02（BTC cache 終點），11,281 個 1h bar。
+  yfinance 1h 實際硬上限 = 730 天回溯，futures/DXY 最早 2024-01-18（僅 EURUSD 到 2023-08）；
+  比 prompt 預估的 2023-08-25 再短 ~5 個月。
 - **時區**：yfinance 回傳 exchange-tz aware → 一律轉 UTC 對齊 BTC（UTC epoch）網格。
 - **causal 保守化**：macro bar 以 open-time 戳記；對齊時統一 shift ≥1 grid bar
   （Yahoo 期貨延遲 ~15min，同戳 bar close 與 BTC bar close 同時刻屬刀鋒）。
