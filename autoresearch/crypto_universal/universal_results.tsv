@@ -2,3 +2,7 @@ trial	project_name	phase	freq	params_changed	net_edge_bps	breakeven_bps	n_pos_fo
 001	crypto_universal	A0	1H/4H/1D	resample universe9（資料已在，免下載）	-	-	-	-	Keep	reports/uni_001_a0_data.md
 002	crypto_universal	A1-G1	4H(主)	TSMOM grid 66 combos maker2/taker7 decoupled	+26.8(L168/H4)	28.8(中位59.7)	4/4(60/66過gate)	-	Keep	reports/uni_002_g1_tsmom.md
 003	crypto_universal	A0/A1-G1ext	4H(主)	SQL增量至2026-06-11 + G1延長重驗	+24.6(L168/H4)	26.6(中位54.3)	4/4(55/66過gate)	-	Keep	reports/uni_003_data_refresh_g1ext.md
+004	crypto_universal	A2-G2	4H	LOSO GBDT vs rule，24-offset pooled null	+9.1(loso net)	11.1(rule 44.5)	8/9 sym net>0	1.589	Keep	reports/uni_004_g2_loso.md
+005	crypto_universal	A3-G3	4H	rule 策略報酬相關矩陣→B_eff	-	-	-	-	Keep	reports/uni_005_g3_breadth.md
+006	crypto_universal	A4-Q4	4H	特化四臂 calib/eval 切分	sym_vol +10.3pp med	-	8/9 sym Δ>0	-	Keep	reports/uni_006_a4_specialize.md
+007	crypto_universal	OOS	4H	凍結 rule+vol-sizing 一次性 18mo	+7.5(net@maker)	9.5	6/9 sym net>0	0.18(oos/dev Sharpe)	Keep	reports/uni_007_final_oos.md

@@ -14,5 +14,18 @@ G1 root：cost-regime scan（TSMOM family pooled，maker2/taker7 decoupled）
 ✅ 用戶判讀（2026-06-11）：Q1=4H主力 / Q2=WF+末18月OOS / Q3=私有雲增量 / Q4=TSMOM族+vol-scaled returns
 └─✓ T003 | SQL 增量至 2026-06-11（+13.4mo，alts4 補 Volume）+ G1 延長重驗 | G1 維持 PASS（55/66）；衰減裁決：L=72h 快速家族 2025-26 失效、L≥168h 健在（2026 H1 +22~31%）；npy-first 封存陷阱記錄 | Keep → [report](reports/uni_003_data_refresh_g1ext.md)
 
-→ 進行中：A2（G2 zero-shot LOSO，dev = 起點→2024-12-11；OOS 2024-12-11→2026-06-11 不動）→ A3(G3 breadth) → A4(Q4 特化)
+G2 root：zero-shot universality（LOSO，dev only）
+└─✓ T004 | K−1 訓練可轉移第 K 標的 | 形式 PASS（8/9 net>0、ratio 1.59）；**深層發現：零參數規則 +44.5bps = 4× GBDT(+11.1，未脫 24-offset pooled null)** → 通用載體=規則，ML 無增量（composite ceiling 跨設定複現）| Keep → [report](reports/uni_004_g2_loso.md)
+
+G3 root：breadth（B_eff，策略報酬相關）
+└─✓ T005 | crypto 高相關恐假 breadth | **PASS**：ρ̄=0.321、B_eff=2.52>2；組合 Sharpe 0.94 vs median 0.66（1.42×）；TRX 三度墊底 | Keep → [report](reports/uni_005_g3_breadth.md)
+
+A4（Q4 特化，無殺點）
+└─✓ T006 | per-symbol calibration 有無增量 | 閾值=噪音（global τ*=0，sym_τ 3/9）；**vol-sizing +10.3pp median 8/9 穩健**（vol-managed momentum 文獻一致）→ 冠軍=rule+vol overlay | Keep → [report](reports/uni_006_a4_specialize.md)
+
+最終 OOS（凍結一次性，2024-12-11→2026-06-11）
+└─✓ T007 | 18mo OOS 不否證 | net@maker +12.6%/yr Sharpe 0.219（**saga 首次 OOS 淨正**，taker 亦正）；但 oos/dev ratio 0.18≪0.7、t≈0.27 不顯著；2025 −10.4% / 2026H1 +33.8% 符合衰減結構 | Keep → [report](reports/uni_007_final_oos.md)
+
+⏹ Phase A 結案：G1/G2/G3 全 PASS + A4 定冠軍 + OOS 不否證但不加冕。
+   建議：不投 Phase B RL；走 live 監測 / 擴 universe / 慢速第二載體（見 closure.md）
 ```
