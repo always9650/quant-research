@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
 from sqlalchemy.engine.base import Engine
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, text
 from typing import Dict, Any, Optional, List, Tuple
 from collections import Counter
 from modules.params import Hyperparameters
@@ -44,7 +44,9 @@ class DataLoader:
         self.PORT = os.getenv('psql_port')
         self.USER = os.getenv('psql_user')
         self.PSWORD = os.getenv('psql_psword')
-        self.engine = None
+        # 新版資料庫：四個資料源共用同一個 DB，以 schema 區分（預設 netget_stocks）
+        self.DB = os.getenv('psql_db') or 'netget_stocks'
+        self.engine: Optional[Engine] = None
         self.train_end_date = hyperparameters.train_end_date
         self.window_sizes = hyperparameters.window_sizes
         self.test_start_date = hyperparameters.test_start_date
@@ -55,11 +57,6 @@ class DataLoader:
             if hasattr(hyperparameters, 'network')
             else 'single_long'
         )
-
-        # DB 懶加載：第一次呼叫 _get_engine() 時才初始化
-        self.engines_name = ['stock_tw_daily', 'stocksTW_min_shioaji', 'cryptocoin', 'stock_us_daily']
-        self.table_name_to_engine_map: Dict[str, str] = {}
-        self._db_initialized = False
 
         # npy columns 懶加載：_load_from_npy() 第一次呼叫時載入
         self._npy_columns: Optional[List[str]] = None
@@ -159,86 +156,84 @@ class DataLoader:
             return max(ws)
         return max(0, p)
 
-    def _connect_db(self, dataset: str) -> Engine:
-        """
-        建立與數據庫的連接。
-        """
+    def _connect_db(self) -> Engine:
+        """建立與資料庫的連接（單一 DB `netget_stocks`，四資料源以 schema 區分）。"""
         if not all([self.IP, self.PORT, self.USER, self.PSWORD]):
             raise ValueError("數據庫連接參數 (IP, PORT, USER, PSWORD) 未完整配置。")
         return create_engine(
-            f'postgresql://{self.USER}:{self.PSWORD}@{self.IP}:{self.PORT}/{dataset}', echo=False)
+            f'postgresql://{self.USER}:{self.PSWORD}@{self.IP}:{self.PORT}/{self.DB}', echo=False)
 
-    def _ensure_db_initialized(self):
-        """懶加載：第一次需要 SQL 時才掃描所有 DB table names。"""
-        if self._db_initialized:
-            return
-        self._db_initialized = True
-        for engine_name in self.engines_name:
-            try:
-                engine = self._connect_db(engine_name)
-                inspector = inspect(engine)
-                table_names = inspector.get_table_names()
-                for table_name in table_names:
-                    self.table_name_to_engine_map[table_name] = engine_name
-            except Exception as e:
-                print(f"警告: 無法連接到資料庫 '{engine_name}' 或獲取表名: {e}")
+    def _get_engine(self) -> Engine:
+        """單一 DB engine，懶加載 + 快取。"""
+        if self.engine is None:
+            self.engine = self._connect_db()
+        return self.engine
 
-    def _get_engine(self, symbol: str) -> Optional[Engine]:
-        self._ensure_db_initialized()
-        if symbol in self.table_name_to_engine_map:
-            engine_name = self.table_name_to_engine_map[symbol]
-            engine = self._connect_db(engine_name)
-        elif os.path.exists(symbol):
-            engine = None
-        else:
-            raise ValueError(f"Symbol '{symbol}' 不正確或未在任何資料庫中找到。")
-        return engine
+    def get_tw_daily_kline(self, engine: Engine, symbol: str) -> pd.DataFrame:
+        """從 `tw_daily.bars` 寬表取單一標的日線（symbol 為欄位，走主鍵）。"""
+        query = text(
+            'SELECT date AS "Date", open AS "Open", high AS "High", '
+            'low AS "Low", close AS "Close", volume AS "Volume" '
+            'FROM tw_daily.bars WHERE symbol = :symbol ORDER BY date'
+        )
+        return pd.read_sql(query, engine, params={'symbol': symbol})
 
-    def get_stock_OHLC(self, engine: Engine, stock: str) -> pd.DataFrame:
-        """Fetches stock price from dataset. """
-        query = f'SELECT * FROM public."{stock}"'
-        df = pd.read_sql(query, engine)
-        return df
+    def get_tw_stock_min_kline(self, engine: Engine, symbol: str) -> pd.DataFrame:
+        """從 `tw_min.klines` 寬表取單一標的 1 分 K（symbol 為欄位，走主鍵）。"""
+        query = text(
+            'SELECT ts AS "Date", open AS "Open", high AS "High", '
+            'low AS "Low", close AS "Close", volume AS "Volume" '
+            'FROM tw_min.klines WHERE symbol = :symbol ORDER BY ts'
+        )
+        return pd.read_sql(query, engine, params={'symbol': symbol})
 
-    def get_crypto_n_kline(self, engine: Engine, stock: str, freq: str) -> pd.DataFrame:
-        """Fetches stock price from dataset. """
-        freqs = {'1MIN': 1*60, "5MIN": 5*60,"15MIN": 15*60, "1HOUR": 60*60, "1DAY": 24*60*60, "1WEEK": 7*24*60*60, }
+    def get_crypto_n_kline(self, engine: Engine, symbol: str, freq: str) -> pd.DataFrame:
+        """從 `crypto.klines` 寬表取單一幣種 K 線；非 1MIN 以 epoch floor 重採樣。"""
+        freqs = {'1MIN': 60, "5MIN": 5*60, "15MIN": 15*60,
+                 "1HOUR": 60*60, "1DAY": 24*60*60, "1WEEK": 7*24*60*60}
+        if freq not in freqs:
+            raise ValueError(f"不支援的 crypto kline_freq='{freq}'。")
 
-        query = f'WITH grouped_data AS ( \
-                    SELECT  \
-                        FLOOR("Open_time" / ({freqs[freq]}*1000)) * ({freqs[freq]}*1000) AS Open_time, \
-                        FIRST_VALUE("Open") OVER ( \
-                            PARTITION BY FLOOR("Open_time" / ({freqs[freq]}*1000))  \
-                            ORDER BY "Open_time" \
-                        ) AS period_open, \
-                        "Hight", \
-                        "Low", \
-                        LAST_VALUE("Close") OVER ( \
-                            PARTITION BY FLOOR("Open_time" / ({freqs[freq]}*1000))  \
-                            ORDER BY "Open_time" \
-                            RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING \
-                        ) AS period_close, \
-                        "Volume" \
-                    FROM public."{stock}" \
-                ) \
-                SELECT   \
-                    Open_time,  \
-                    period_open AS "Open", \
-                    MAX("Hight") AS "Hight",  \
-                    MIN("Low") AS "Low", \
-                    period_close AS "Close", \
-                    SUM("Volume") AS "Volume" \
-                FROM grouped_data \
-                GROUP BY Open_time, period_open, period_close \
-                ORDER BY Open_time;'
+        if freq == "1MIN":
+            # crypto.klines 原生即 1 分 K，免重採樣
+            query = text(
+                'SELECT ts AS "Date", open AS "Open", high AS "High", '
+                'low AS "Low", close AS "Close", volume AS "Volume" '
+                'FROM crypto.klines WHERE symbol = :symbol ORDER BY ts'
+            )
+            return pd.read_sql(query, engine, params={'symbol': symbol})
 
-        df = pd.read_sql(query, engine)
-        return df
-
-    def get_tw_stock_min_kline(self, engine: Engine, stock: str) -> pd.DataFrame:
-        """Fetches 1-min kline from stocksTW_min_shioaji."""
-        query = f'SELECT * FROM public."{stock}"'
-        return pd.read_sql(query, engine)
+        sec = freqs[freq]
+        query = text(
+            'WITH grouped_data AS ( '
+            '    SELECT '
+            '        floor(extract(epoch FROM ts) / :sec) AS bucket, '
+            '        FIRST_VALUE(open) OVER w AS period_open, '
+            '        high, low, '
+            '        LAST_VALUE(close) OVER ( '
+            '            PARTITION BY floor(extract(epoch FROM ts) / :sec) '
+            '            ORDER BY ts '
+            '            RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING '
+            '        ) AS period_close, '
+            '        volume '
+            '    FROM crypto.klines '
+            '    WHERE symbol = :symbol '
+            '    WINDOW w AS ( '
+            '        PARTITION BY floor(extract(epoch FROM ts) / :sec) ORDER BY ts '
+            '    ) '
+            ') '
+            'SELECT '
+            '    to_timestamp(bucket * :sec) AS "Date", '
+            '    period_open               AS "Open", '
+            '    MAX(high)                 AS "High", '
+            '    MIN(low)                  AS "Low", '
+            '    period_close              AS "Close", '
+            '    SUM(volume)               AS "Volume" '
+            'FROM grouped_data '
+            'GROUP BY bucket, period_open, period_close '
+            'ORDER BY bucket'
+        )
+        return pd.read_sql(query, engine, params={'sec': sec, 'symbol': symbol})
 
     def _load_npy_columns(self) -> List[str]:
         """懶加載 npy 欄位定義（後備：當 per-file `{stem}.txt` 不存在時使用）。"""
@@ -351,18 +346,16 @@ class DataLoader:
 
             if not from_npy:
                 symbol_lower = symbol.lower()
-                engine = self._get_engine(symbol_lower)
 
-                if symbol_lower.endswith("usdt"):
-                    df = self.get_crypto_n_kline(engine, symbol_lower, self.kline_freq)
-                elif os.path.exists(symbol_lower):  # csv 相容
+                if os.path.exists(symbol_lower):  # csv 相容
                     df = pd.read_csv(symbol_lower)
+                elif symbol_lower.endswith("usdt"):
+                    df = self.get_crypto_n_kline(self._get_engine(), symbol_lower, self.kline_freq)
                 elif self.kline_freq == "1DAY":
-                    df = self.get_stock_OHLC(engine, symbol_lower)
+                    df = self.get_tw_daily_kline(self._get_engine(), symbol_lower)
                 elif self.kline_freq == "1MIN":
                     min_symbol = symbol_lower.replace(".tw", "")
-                    min_engine = self._connect_db("stocksTW_min_shioaji")
-                    df = self.get_tw_stock_min_kline(min_engine, min_symbol)
+                    df = self.get_tw_stock_min_kline(self._get_engine(), min_symbol)
                 else:
                     raise ValueError(
                         f"台股僅支援 kline_freq='1DAY' 或 '1MIN'，不支援 '{self.kline_freq}'。"
@@ -378,6 +371,11 @@ class DataLoader:
 
             if not from_npy:
                 df['Date'] = df['Date'].apply(parse_date)
+                # 新版 ts 為 TIMESTAMPTZ → 轉為 tz-naive，避免後續與 naive 日期比較報錯
+                date_dt = pd.to_datetime(df['Date'])
+                if getattr(date_dt.dt, "tz", None) is not None:
+                    date_dt = date_dt.dt.tz_localize(None)
+                df['Date'] = date_dt
                 keep_cols = ['Date', 'Open', 'High', 'Low', 'Close']
                 if getattr(getattr(self.hp, 'data', None), 'enable_data_volume', False):
                     keep_cols.append('Volume')
