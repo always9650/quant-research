@@ -7,7 +7,8 @@ A0 資料就緒
 └─✓ cae_000 | yfinance 25 檔美股日線 → Datas/universal/{SYM}_1day.npy（drop-in）；25/25 OK，min 14.0y/max 26.4y，無 >7d 缺口 | Keep
 
 A1 G1 美股 TSMOM edge（breadth 前提）
-└─○ cae_001 | tsmom_scan 日線口徑掃 25 檔，per-symbol + pooled net@cost / per-fold / 四檢查 → 哪些標的 edge 正
+├─✓ cae_001 | tsmom_scan 日線掃 25 檔 | 慢速 L≥120d net@maker +299bps Sharpe 0.36，20/25 正，快速全負（慢活快死跨資產）；輸家=HPQ/INTC/TXN/IBM/ADI（survivorship 控制有效） | Keep → [report](reports/cae_001.md)
+└─✓ cae_001b | beta 分解 | **beta 假設推翻**：beta −0.055 近市場中性，residual ann +8.9%/Sharpe 0.42 去牛市存活 → edge 非 equity-beta、B_eff 將是訊號分散 | Keep → [report](reports/cae_001b.md)
 
 A2 G2 跨資產類別 ML 普適
 └─○ cae_002 | loso_probe 改 leave-one-asset-class-out（crypto↔美股）+ XGB/HGB 並列 + ≥20-offset null + posctrl
