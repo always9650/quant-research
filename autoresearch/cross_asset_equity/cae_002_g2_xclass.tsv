@@ -1,0 +1,5 @@
+model	arm	cross_be	in_be	rule_be	transfer_ratio	n_pos_sym	null_pct	cross_mi_lb	null_med
+hgb	X2E	67.74	204.87	404.22	0.331	13/20	0.67	-0.3915	51.4
+hgb	E2X	325.96	-1.73	595.78		8/9	0.79	-0.0676	259.65
+xgb	X2E	67.23	275.01	404.22	0.244	14/20	0.5	-0.2937	65.29
+xgb	E2X	440.59	-83.75	595.78		9/9	0.83	-0.0518	293.5

@@ -1,0 +1,2 @@
+L_days	H_days	n_crypto	n_equity	rho_cc	rho_ee	rho_ce	rho_all	beff_crypto	beff_combined	sharpe_crypto_port	sharpe_combined_port	sym_median_sharpe
+7	1	9	20	0.296	0.204	0.064	0.15	2.67	5.58	0.546	0.085	-0.011

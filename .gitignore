@@ -28,6 +28,7 @@ Result/
 /Report/TrainingReport/
 Doc/
 tools/
+Datas/
 
 saved_models*/
 logs*/
