@@ -7,3 +7,5 @@ cae_alloc_002	cross_asset_alloc	-	-	-	-	-	-	-	-	-	A	valid_ic=-0.001	GateFail	rep
 cae_alloc_002	cross_asset_alloc	-	-	-	-	-	-	-	-	-	B	valid_ic=+0.088	GateFail	reports/cae_alloc_002.md
 cae_alloc_004	cross_asset_alloc	0.484	-	-	-	-	-	-	0.497	-	A	valid_rl_k5	GateFail	reports/cae_alloc_004.md
 cae_alloc_004	cross_asset_alloc	0.723	-	-	-	-	-	-	1.000	-	B	valid_rl_k5	GateFail	reports/cae_alloc_004.md
+cae_alloc_005	cross_asset_alloc	-	-	-	-	-	-	-	-	-	A	auc0.64_icflip4of10	Refine	reports/cae_alloc_005.md
+cae_alloc_005	cross_asset_alloc	-	-	-	-	-	-	-	-	-	B	auc0.69_icflip2of10	Refine	reports/cae_alloc_005.md

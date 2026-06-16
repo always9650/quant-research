@@ -1,0 +1,3 @@
+split	domain_auc	psi_big	psi_mod	ic_top10_flips	ic_train_valid_corr	label_mu_tr	label_mu_va
+A	0.636	2	11	4	0.251	0.101	0.081
+B	0.69	5	8	2	0.429	0.099	0.237

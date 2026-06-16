@@ -17,6 +17,10 @@
   equal-weight（A k5 .484 vs .497；B k5 .723 vs 1.0）、≤ supervised、seed variance 大；policy valid IC
   .002/.043 = 與 GBDT 同一天花板（範式無關）。
 - ◆ **Stage A1 整體 NoGo（sup∥RL 雙否證）**。下一步：Path B（組合權重）或重議 campaign（待用戶定）。
+- ◐ Stage A1 shift 診斷（cae_alloc_005）：valid IC ~0.05 的真因 = **concept drift（regime-conditional 訊號）非
+  covariate shift**——domain AUC 只 0.64-0.69（中度）、99/112 特徵分布穩；但 bear valid 4/10 強特徵 IC 變號、
+  IC(train,valid) 相關 +0.25。valid IC 追隨關係穩定度（B +0.43→IC+0.04；A +0.25→IC≈0）。根因精緻化為
+  「訊號 regime-conditional + 池內只 1 個熊市（2022）無法訓練熊市選股器」。
 
 ## 暫定 Lesson 候選（待結案確認）
 
@@ -33,6 +37,11 @@
 - **L-CAA04（暫）**：selection 訊號天花板 **model-and-paradigm agnostic**——GBDT（regression，train IC 0.82）
   與 full-feedback policy gradient（RL proxy，train IC 0.14）過擬合程度差 6×，但 valid IC 都收斂到同一
   ~0.05（A regime 翻至 0）。**牆是訊號的性質，非學習器/範式缺陷**；reward 調參榨不出不存在的訊號。
+- **L-CAA06（暫，方法學）**：判別「valid IC 低 = 無訊號 vs 分布偏移 vs 關係漂移」三因——用 domain-classifier
+  AUC（covariate shift）+ PSI（哪些特徵漂）+ **per-feature IC train vs valid 變號 / IC(train,valid) 相關**
+  （concept drift）三聯診斷。本案：AUC 中度但 IC 相關隨 regime 變（bear 0.25 / bull 0.43）證**根因是
+  concept drift 非 covariate shift**；且 valid IC 追隨「關係穩定度」而非「輸入分布相似度」。可重用於任何
+  「OOS 退化是過擬合還是 regime」的歸因。
 - **L-CAA05（infra/方法學）**：MultiTargetEnv multi-target 訓練路徑**從未端到端驗證**（obs 取全欄含
   Date/raw OHLCV、price=最後欄與 V3 佈局衝突、`self.datetime` 未串、dates 未從 DataLoader→make_env 傳入）。
   要跑需動 4 shared 檔。**輕量離線 RL proxy（contextual bandit / policy gradient 直接在特徵上選股）可在不碰
