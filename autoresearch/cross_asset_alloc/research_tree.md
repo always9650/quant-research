@@ -7,7 +7,8 @@
 ● root | cae closure：固定等權/vol-parity 近上界 → 測模型配置
 ├─✓ cae_alloc_000 | Stage 0 切分+四benchmark | equal-weight 6/6 窗壓過 vol-parity；vol-parity<null p50；opt上界~2.0集中於少數名字 | Keep → [report](reports/cae_alloc_000.md)
 │   └─✓ 主對手裁示：equal-weight 為主 gate（vol-parity 降次要參考）
-├─⌛ Stage A1 | Path A k=1 輪動 固定方向 sup∥RL | (待跑)
+├─✗ cae_alloc_001 | Stage A1 supervised top-k 輪動 | model 兩切法皆未顯著贏 equal-weight（A k5 .529vs.497；B k3 1.004vs1.000）；vs null 弱且不一致；perfect 上界~3-4.5 未捕捉 | GateFail → [report](reports/cae_alloc_001.md)
+│   └─⏸ RL 臂（PPO MultiTargetEnv）是否投入待用戶裁示（supervised 已 powered 否證 selection edge）
 ├─⏸ Stage A2 | Path A 開放方向 multi_longShort（前置 mask 驗證 gate） | (待)
 ├─⏸ Stage B1 | Path B 組合權重 固定方向 sup∥RL | (待)
 ├─⏸ Stage B2 | Path B 開放方向 | (待)
