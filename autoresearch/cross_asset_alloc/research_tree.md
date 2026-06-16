@@ -8,7 +8,8 @@
 ├─✓ cae_alloc_000 | Stage 0 切分+四benchmark | equal-weight 6/6 窗壓過 vol-parity；vol-parity<null p50；opt上界~2.0集中於少數名字 | Keep → [report](reports/cae_alloc_000.md)
 │   └─✓ 主對手裁示：equal-weight 為主 gate（vol-parity 降次要參考）
 ├─✗ cae_alloc_001 | Stage A1 supervised top-k 輪動 | model 兩切法皆未顯著贏 equal-weight（A k5 .529vs.497；B k3 1.004vs1.000）；vs null 弱且不一致；perfect 上界~3-4.5 未捕捉 | GateFail → [report](reports/cae_alloc_001.md)
-│   └─⏸ RL 臂（PPO MultiTargetEnv）是否投入待用戶裁示（supervised 已 powered 否證 selection edge）
+│   └─✗ cae_alloc_002 | 完整 V3 109特徵（=RL obs）重測 | train IC 0.47→0.82 更過擬合；valid IC A −0.001/B +0.088 未破天花板、regime 翻 | GateFail → [report](reports/cae_alloc_002.md)
+│       └─⏸ A1 RL 臂建議不投（proc_only=RL obs 已 powered 否證）；下一步 Path B 或重議
 ├─⏸ Stage A2 | Path A 開放方向 multi_longShort（前置 mask 驗證 gate） | (待)
 ├─⏸ Stage B1 | Path B 組合權重 固定方向 sup∥RL | (待)
 ├─⏸ Stage B2 | Path B 開放方向 | (待)

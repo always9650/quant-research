@@ -3,3 +3,5 @@ cae_alloc_000	cross_asset_alloc	1.286	-	-	-	-	-	1.019	1.286	2.008	A	test	Keep	re
 cae_alloc_000	cross_asset_alloc	1.110	-	-	-	-	-	0.897	1.110	2.019	B	test	Keep	reports/cae_alloc_000.md
 cae_alloc_001	cross_asset_alloc	0.529	-	-	-	-	-	-	0.497	3.121	A	valid	GateFail	reports/cae_alloc_001.md
 cae_alloc_001	cross_asset_alloc	1.004	-	-	-	-	-	-	1.000	4.475	B	valid	GateFail	reports/cae_alloc_001.md
+cae_alloc_002	cross_asset_alloc	-	-	-	-	-	-	-	-	-	A	valid_ic=-0.001	GateFail	reports/cae_alloc_002.md
+cae_alloc_002	cross_asset_alloc	-	-	-	-	-	-	-	-	-	B	valid_ic=+0.088	GateFail	reports/cae_alloc_002.md
