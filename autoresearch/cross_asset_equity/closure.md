@@ -7,7 +7,7 @@
 
 **saga 首個「OOS 正 + 成本穩健 + 可實作」的跨資產結果**：美股日線慢速 TSMOM 是一條
 **beta-neutral、與 crypto 近零相關、成本不敏感**的獨立 alpha sleeve；與 crypto 以 walk-forward
-vol-parity 合併，可實作 Sharpe 由 crypto-only ~0.5 抬到 **0.74–0.89（full）/ 0.648（OOS 2022-26）**。
+vol-parity 合併，可實作 Sharpe 由 crypto-only ~0.5 抬到 **0.88（long_short）；改用 equity long_only sleeve 更升至 1.10**（cae_006，long_only 交叉相關 −0.016 更低、僅犧牲市場中性）。
 **但**增益主來自美股 sleeve 自身品質 + 去相關（非 crypto 載體、非 ML）；逐年 lumpy；不加冕、不投 RL。
 
 ## 五道 gate 結果
@@ -49,7 +49,8 @@ vol-parity 合併，可實作 Sharpe 由 crypto-only ~0.5 抬到 **0.74–0.89�
 
 ## Open threads
 
-1. **frozen-OOS 加冕**：切 pre-2020 dev / post-2020 OOS 重跑 G1 選載體 + G3/G4 一次性評估。
+1. **frozen-OOS 加冕**：切 pre-2020 dev / post-2020 OOS 重跑 G1 選載體 + G3/G4 一次性評估（含 long_only vs long_short sleeve 抉擇=事後選擇須凍結驗）。
+0. **補充探針已做**（cae_005/006）：美股幅度過濾器有料(Q3)；long_only equity sleeve 嚴格更優(合併 vp_WF 1.10)但失市場中性(Q5)。
 2. **point-in-time universe 解 survivorship**（需付費資料源或歷史指數成分）。
 3. **第三條 sleeve**：商品/外匯/債（TSMOM 文獻跨資產）進一步抬 B_eff。
 4. 慢速第二載體（crypto_universal_expand uxp_005 L≥720h）× equity 慢載體去相關疊加。

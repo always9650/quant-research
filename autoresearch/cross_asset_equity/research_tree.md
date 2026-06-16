@@ -17,6 +17,8 @@ A3 G3 breadth【主獎】
 └─✓ cae_003 | g3_breadth crypto9+美股20 日線【主獎】 | 交叉 ρ̄≈0.04-0.06（saga最乾淨），B_eff 2.6→5.8(2.2×)；per-symbol 等權 breadth≠edge 仍成立，但 **2-basket vol-parity Sharpe 0.5→0.73-0.84 逼近上界=首次 breadth 可捕捉**；增益主來自 equity sleeve 本身好+去相關 | Keep → [report](reports/cae_003.md)
 
 A4 成本 + 結案
+├─✓ cae_005 | trend-strength 探針(Q3) | 美股 hit-rate 隨動量強度單調↑(0.518→0.586,Δ+0.068),幅度過濾器有料;crypto 雜亂無料(複現A4) → 修正「幅度沒用」結論 | Keep → [report](reports/cae_005_006.md)
+├─✓ cae_006 | long-only vs long_short(Q5) | 美股 long_only dev0.94/OOS1.12 完勝 long_short(0.31/0.86)且不崩;空單腿結構性虧→移除更好,多頭artifact未複現uxp_006;**long_only 合併 vp_WF 1.10>0.88,交叉corr−0.016更低** → 修正 Q5 | Keep → [report](reports/cae_005_006.md)
 └─✓ cae_004 | 真實成本 + walk-forward vol-parity | equity edge 10bps 下幾乎不動(breakeven 300bps)；**vp_WF 0.74-0.89 略勝 in-sample=可實作非 look-ahead**；OOS 2022-26 0.648 撐住但逐年 lumpy(2018/19/22 平負) → [closure](closure.md)
 
 ## Open threads（暫不做）

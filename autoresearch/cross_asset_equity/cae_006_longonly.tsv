@@ -1,0 +1,3 @@
+mode	dev_sharpe	dev_ann_pct	oos_sharpe	oos_ann_pct	oos_dev_ratio
+long_short	0.312	6.7	0.855	20.5	2.74
+long_only	0.937	15.1	1.12	26.6	1.2
