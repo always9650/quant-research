@@ -11,7 +11,7 @@ A1 G1 美股 TSMOM edge（breadth 前提）
 └─✓ cae_001b | beta 分解 | **beta 假設推翻**：beta −0.055 近市場中性，residual ann +8.9%/Sharpe 0.42 去牛市存活 → edge 非 equity-beta、B_eff 將是訊號分散 | Keep → [report](reports/cae_001b.md)
 
 A2 G2 跨資產類別 ML 普適
-└─○ cae_002 | loso_probe 改 leave-one-asset-class-out（crypto↔美股）+ XGB/HGB 並列 + ≥20-offset null + posctrl
+└─✓ cae_002 | leave-one-asset-class-out XGB/HGB 並列【用戶主軸】 | **NoGo：規則完勝 ML**（rule_be +404/+596 >> cross ML +67/+326）；ML 未脫 null、MI_LB 全負、transfer<0.7；XGB≡HGB（非 artifact）；副發現=美股訓→crypto 勝 crypto 自訓(過擬合)但仍輸規則→通用動量真實且簡單 | Keep → [report](reports/cae_002.md)
 
 A3 G3 breadth【主獎】
 └─✓ cae_003 | g3_breadth crypto9+美股20 日線【主獎】 | 交叉 ρ̄≈0.04-0.06（saga最乾淨），B_eff 2.6→5.8(2.2×)；per-symbol 等權 breadth≠edge 仍成立，但 **2-basket vol-parity Sharpe 0.5→0.73-0.84 逼近上界=首次 breadth 可捕捉**；增益主來自 equity sleeve 本身好+去相關 | Keep → [report](reports/cae_003.md)
