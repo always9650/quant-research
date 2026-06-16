@@ -1,0 +1,16 @@
+# cross_asset_alloc — Closure（work-in-progress）
+
+> Campaign 進行中。結案時填冠軍配置、飽和軸、open threads、baseline.md diff。
+
+## 狀態
+
+- ✅ Stage 0：切分固定（2018 起、A/B 兩切法）、四 benchmark 量齊。
+  **關鍵發現**：vol-parity 為池中最弱合理 benchmark，equal-weight 6/6 窗壓過；opt 上界 ~2.0 但集中。
+- ⏸ 主對手定義待用戶裁示。
+- ⌛ Stage A1+ 待跑。
+
+## 暫定 Lesson 候選（待結案確認）
+
+- **L-CAA01（暫）**：跨資產（高波動 crypto + 低波動 equity）TSMOM 池中，inverse-vol 配置系統性
+  砍掉高風險調整報酬的 crypto 腿 → **vol-parity 反輸 equal-weight**。配置 benchmark 應以
+  equal-weight（≈ random-null p50）為真實門檻，非 vol-parity。

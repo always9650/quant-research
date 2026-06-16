@@ -1,0 +1,7 @@
+split	window	n_days	n_assets	equal_sharpe	volparity_sharpe	volparity_ann_pct	null_p50	null_p95	null_max	optimal_sharpe	optimal_ann_pct	vp_beats_eq	vp_above_null_p95	opt_top5
+A	train	1461	34	1.097	0.391	10.9	1.071	1.266	1.414	1.783	45.7	False	False	AAPL:0.26, AMD:0.18, SOLUSDT:0.13, NVDA:0.13, INTU:0.11
+A	valid	730	34	0.435	0.153	2.6	0.831	1.186	1.408	2.008	32.3	False	False	META:0.47, AVGO:0.22, INTC:0.09, SOLUSDT:0.07, ADAUSDT:0.05
+A	test	895	34	1.286	1.019	17.2	1.064	1.338	1.567	2.008	31.1	False	False	CSCO:0.25, NFLX:0.23, AMAT:0.18, BTCUSDT:0.11, MU:0.07
+B	train	1826	34	0.893	0.293	7.8	0.9	1.093	1.243	1.556	40.7	False	False	AAPL:0.36, AMD:0.22, SOLUSDT:0.19, BNBUSDT:0.07, MSFT:0.07
+B	valid	547	34	1.626	1.134	14.4	1.693	2.07	2.468	2.977	72.4	False	False	NVDA:0.39, META:0.23, BTCUSDT:0.10, NFLX:0.09, AVGO:0.08
+B	test	713	34	1.11	0.897	15.3	0.902	1.229	1.477	2.019	31.7	False	False	CSCO:0.29, NFLX:0.17, INTC:0.12, BTCUSDT:0.10, LRCX:0.10

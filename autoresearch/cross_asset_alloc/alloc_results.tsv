@@ -1,0 +1,3 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	benchmark_volparity	benchmark_equal	benchmark_optimal	split	window	decision	report_link
+cae_alloc_000	cross_asset_alloc	1.286	-	-	-	-	-	1.019	1.286	2.008	A	test	Keep	reports/cae_alloc_000.md
+cae_alloc_000	cross_asset_alloc	1.110	-	-	-	-	-	0.897	1.110	2.019	B	test	Keep	reports/cae_alloc_000.md
