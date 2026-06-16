@@ -6,8 +6,8 @@
 
 - ✅ Stage 0：切分固定（2018 起、A/B 兩切法）、四 benchmark 量齊。
   **關鍵發現**：vol-parity 為池中最弱合理 benchmark，equal-weight 6/6 窗壓過；opt 上界 ~2.0 但集中。
-- ⏸ 主對手定義待用戶裁示。
-- ⌛ Stage A1+ 待跑。
+- ✅ 主對手裁示（2026-06-16）：**equal-weight 為主 gate**，vol-parity 降次要參考。
+- ⌛ Stage A1+ 待跑（valid 須顯著 > equal-weight）。
 
 ## 暫定 Lesson 候選（待結案確認）
 

@@ -29,10 +29,14 @@ joint 期 2018-01-01 →（crypto 有意義介入起點）。兩種切法當 abl
 
 ## Benchmark（Stage 0 已量；見 cae_alloc_000）
 
+> **主對手定義（2026-06-16 用戶裁示）**：Stage 0 證 vol-parity 為池中最弱合理 benchmark，
+> equal-weight 才是真正難打的啟發式。**後續每個 gate 以 equal-weight 為主 gate**（valid 須顯著 >
+> equal-weight 才往下），vol-parity 降為次要參考。
+
 | benchmark | 角色 | 定義 |
 |---|---|---|
-| equal_weight | **實際強對手** | w_i = 1/N_avail |
-| vol_parity_wf | 名目主對手 | w_i ∝ 1/σ_{trailing 60d, shift1}（walk-forward 可實作） |
+| equal_weight | **主 gate（裁示）** | w_i = 1/N_avail |
+| vol_parity_wf | 次要參考 | w_i ∝ 1/σ_{trailing 60d, shift1}（walk-forward 可實作） |
 | random_null | 地板 | Dirichlet 靜態權重 × 2000 → Sharpe 分佈（p5/p50/p95/max） |
 | ex_post_optimal | 上界 | 該 split in-sample max-Sharpe simplex 權重（含 look-ahead） |
 
