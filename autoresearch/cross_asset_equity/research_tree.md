@@ -14,7 +14,7 @@ A2 G2 跨資產類別 ML 普適
 └─○ cae_002 | loso_probe 改 leave-one-asset-class-out（crypto↔美股）+ XGB/HGB 並列 + ≥20-offset null + posctrl
 
 A3 G3 breadth【主獎】
-└─○ cae_003 | g3_breadth 重算 crypto9 + 美股25 日線 ρ̄ / B_eff / 組合 Sharpe vs crypto-only
+└─✓ cae_003 | g3_breadth crypto9+美股20 日線【主獎】 | 交叉 ρ̄≈0.04-0.06（saga最乾淨），B_eff 2.6→5.8(2.2×)；per-symbol 等權 breadth≠edge 仍成立，但 **2-basket vol-parity Sharpe 0.5→0.73-0.84 逼近上界=首次 breadth 可捕捉**；增益主來自 equity sleeve 本身好+去相關 | Keep → [report](reports/cae_003.md)
 
 A4 成本 + 結案
 └─○ cae_004 | 股票日線真實成本校準 + 逐十年/去牛市 robustness → closure
