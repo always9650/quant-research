@@ -400,6 +400,46 @@ live/paper 監測冠軍載體（每月對帳）→ 擴 universe（B_eff 隨 N �
 ---
 ---
 
+# ═══════════ cross_asset_alloc（34 標的日線配置，離線 supervised 線）═══════════
+
+> Campaign：`autoresearch/cross_asset_alloc/`（2026-06-17 結案）｜無 RL config——載體離線 supervised tilt。
+> 資料：`Datas/universal/{SYM}_1day.npy`（25 美股+9 crypto）。承 cross_asset_equity（固定等權近上界）。
+> **問題**：模型能否贏 equal-weight 的「配置」？（方向維持零參數 TSMOM 規則，模型只決定配置）
+
+## §A 冠軍配方（frozen-GO，OOS 已耗用 test≥2024-01）
+
+**Path B 組合權重 supervised tilt**：GBDT 預測方向化 fwd_radj → `w_i ∝ softmax(z_i/τ=1.5)`（z=候選集分數 z-score），
+**方向固定 = TSMOM 規則**（equity long_only/crypto long_short），walk-forward 長窗 W≥48 rebalance（≥2.6y）。
+frozen test：tilt Sharpe **+0.645 vs equal +0.517（Δ+0.129）**、+24.2%/yr、fold 勝率 71%、**dev Δ≈test Δ 零退化**。
+**saga 首個 OOS-confirmed 配置 edge**。modest（+4.3%/yr）+ supervised-specific → live-forward 監測，不投 RL。
+
+## §B 飽和/已決軸
+
+- 選股（Path A k=1）/ 方向預測（B2 開放方向）：**NoGo 封死**（模型輸規則；selection valid IC 天花板 ~0.05 regime-conditional）。
+- RL（PPO/policy gradient）：NoGo，RL≤supervised（edge 在 predict→tilt）。
+- 特徵豐富化（V3 109=RL obs）：飽和，只增過擬合不破 valid IC 天花板。
+- vol-parity 配置：劣於 equal-weight（砍高波動 crypto 腿）。過度集中 tilt（τ<0.75）：退化成 Path A 即崩。
+
+## §C Lessons
+
+| ID | 教訓 | 來源 |
+|---|---|---|
+| L-CAA01 | 跨資產（高波動 crypto+低波動 equity）TSMOM 池 inverse-vol **反輸 equal-weight**；配置真實門檻=equal-weight（≈random-null p50）非 vol-parity | cae_alloc_000 |
+| **L-CAA02** | **模型贏 equal-weight 唯一方式=分散保留下的軟權重 tilt（固定方向）**；硬選股(A)全押 regime-conditional 弱訊號→崩、開放方向(B2)模型 sign 輸規則+equity 空單腿結構虧 → 模型只在 sizing 軸加值，選股/方向軸皆輸規則 | cae_alloc 全 |
+| L-CAA03 | 完整 V3 109 特徵(=env obs)重測 selection：train IC 0.47→0.82 更過擬合但 valid IC 未升 → 否證「特徵太薄」，OHLCV 衍生 valid IC 天花板 ~0.05 | cae_alloc_002 |
+| L-CAA04 | selection 天花板 **model-and-paradigm agnostic**：GBDT(train IC 0.82)/policy gradient(0.14) 過擬合差 6× 但 valid IC 都 ~0.05；牆是訊號性質非學習器 | cae_alloc_004 |
+| L-CAA05 | （infra）MultiTargetEnv 訓練路徑**從未端到端驗證**（obs 含 Date/raw OHLCV、price=末欄與 V3 衝突、datetime/dates 未串，需動 4 shared 檔）；**離線 RL proxy（policy gradient 直接在特徵上）=不碰 env 補 sup∥RL 對照的高投報替代** | cae_alloc_003/004 |
+| L-CAA06 | （方法）判別「valid IC 低=無訊號 vs 分布偏移 vs 關係漂移」三聯診斷：domain-AUC(covariate shift)+PSI+**per-feature IC train-vs-valid 變號/相關**(concept drift)；本案根因=concept drift 非 covariate shift，valid IC 追隨「關係穩定度」非「輸入相似度」 | cae_alloc_005 |
+| L-CAA07 | （方法）① 時序連續區塊 covariate shift 內生（WF 相鄰 fold AUC≈0.94），換 WF 不消除分布差、但 IC 與 AUC 解耦；② **regime-conditional 訊號 rolling window 與常規相反**：短窗過擬合單 regime(IC 轉負)、長窗(≥3y 跨 regime)才穩且 Δ 隨窗單調強化；綁定約束=regime cycle 數非樣本數 | cae_alloc_006 |
+
+## §D Open threads
+
+frozen 7 folds 小樣本 + test 期良性 regime（無熊市）→ 熊市行為未測；成本壓測 + vol-parity 對照未跑；
+live-forward 監測 2-sleeve+tilt book；第三 sleeve（商品/FX/債）/ point-in-time universe 解 survivorship。
+
+---
+---
+
 # ═══════════ tw_stock / tw_stock_swing / tw_stock_daytrading ═══════════
 
 > 尚無 autoresearch campaign。首次對該 config 啟動 campaign 時，於此新增對應區段
