@@ -13,3 +13,5 @@ cae_alloc_006	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	W48_medIC+0.050_pos69	Refin
 cae_alloc_006	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	W12_medIC-0.038_pos45	Refine	reports/cae_alloc_006.md
 cae_alloc_007	cross_asset_alloc	1.234	-	-	-	-	-	-	0.994	-	wf	W48k5_PASS_but_configdep	GateFail	reports/cae_alloc_007.md
 cae_alloc_007	cross_asset_alloc	0.806	-	-	-	-	-	-	0.994	-	wf	W48k1_FAIL	GateFail	reports/cae_alloc_007.md
+cae_alloc_008	cross_asset_alloc	1.014	-	-	-	-	-	-	0.994	-	wf	RL_W48k5_+0.02<noise	GateFail	reports/cae_alloc_008.md
+cae_alloc_008	cross_asset_alloc	0.794	-	-	-	-	-	-	0.994	-	wf	RL_W48k1_FAIL	GateFail	reports/cae_alloc_008.md

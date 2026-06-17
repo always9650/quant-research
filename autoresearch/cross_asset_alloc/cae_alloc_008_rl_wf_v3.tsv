@@ -1,0 +1,4 @@
+window_reb	k	rl_oos_sharpe_mean	rl_oos_sharpe_std	equal_sharpe	beats_equal	fold_winrate_pct
+48	1	0.794	0.103	0.994	False	44.0
+48	3	0.958	0.087	0.994	False	40.0
+48	5	1.014	0.028	0.994	True	52.0

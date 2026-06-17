@@ -27,8 +27,10 @@
   → regime-conditional 訊號要**長窗**（推翻「短窗=自適應較好」）；但天花板 +0.05 受 regime cycle 數封頂。
 - ✗ Stage A1 walk-forward **實際 gate**（cae_alloc_007）：組合 Sharpe vs equal-weight 在 WF 下 **PASS/FAIL 隨
   W,k 翻轉**（W36 全勉強過但 <noise floor；W48 k1/3 輸、k5 +0.24 過但多重比較不顯著），逐 fold 勝率近 coin-flip
-  → 不一致本身即無 robust edge。**回答用戶「Path A 需否重做」= 不需要**：WF 即 Path A gate 的嚴謹版，結論與
-  單切割一致（model 未 robust 贏 equal-weight）。sup∥RL∥WF-IC∥WF-gate 四路徑一致 NoGo。
+  → 不一致本身即無 robust edge。sup∥RL∥WF-IC∥WF-gate 四路徑一致 NoGo。
+- ✗ Stage A1 **強制重做**（cae_alloc_008，用戶指示）：以 walk-forward 為主協定重評 + 補齊 RL-WF 缺口。
+  RL-WF（W48）k1/k3 FAIL、k5 +1.014 僅勝 +0.020（<<noise）、fold 勝率 52%。**sup∥RL × single/walk-forward
+  2×2 四格全部一致：model 未 robust 贏 equal-weight**。重做以更嚴謹協定確證原結論，Path A 確定 NoGo。
 
 ## 暫定 Lesson 候選（待結案確認）
 

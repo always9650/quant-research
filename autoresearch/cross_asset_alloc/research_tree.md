@@ -14,7 +14,8 @@
 │   └─◆ Stage A1 整體 NoGo（sup∥RL 雙否證）；下一步 Path B 或重議 campaign
 ├─◐ cae_alloc_005 | A1 診斷：valid IC~0.05 是分布差還是無訊號？ | covariate shift 只中度(AUC0.64-0.69)非主因；真因=concept drift(bear valid 4/10 特徵變號、IC相關+0.25)；valid IC 追隨關係穩定度非輸入相似度 → regime-conditional+regime樣本少(1熊市) | Refine → [report](reports/cae_alloc_005.md)
 ├─◐ cae_alloc_006 | walk-forward IC × rolling window | 分布差非單切割artifact(wf每fold AUC≈0.94更高)、消不掉；但IC與shift解耦(AUC平IC擺)確證concept drift；短窗(1-2y)medIC負(過擬合單regime)、長窗(4y)+0.05(跨regime較穩)→訊號regime-conditional要長窗；但天花板+0.05受regime cycle數封頂 | Refine → [report](reports/cae_alloc_006.md)
-├─✗ cae_alloc_007 | walk-forward 實際 gate(組合Sharpe vs equal) | PASS/FAIL隨W,k翻轉(W36全勉強過<noise；W48 k1/3輸、k5+0.24過但多重比較不顯著)、逐fold勝率近coin-flip → 不一致=無robust edge → **Path A NoGo在WF下成立、無需重做** | GateFail → [report](reports/cae_alloc_007.md)
+├─✗ cae_alloc_007 | walk-forward 實際 gate(組合Sharpe vs equal) | PASS/FAIL隨W,k翻轉(W36全勉強過<noise；W48 k1/3輸、k5+0.24過但多重比較不顯著)、逐fold勝率近coin-flip → 不一致=無robust edge | GateFail → [report](reports/cae_alloc_007.md)
+├─✗ cae_alloc_008 | **Path A 強制重做**：補RL-WF缺口+整合2×2矩陣 | RL-WF k1/k3 FAIL、k5+0.02<<noise、勝率52%；sup∥RL × single/WF **四格全一致未robust贏equal** → Path A NoGo經完整矩陣確證 | GateFail → [report](reports/cae_alloc_008.md)
 ├─⏸ Stage A2 | Path A 開放方向 multi_longShort（前置 mask 驗證 gate） | (待)
 ├─⏸ Stage B1 | Path B 組合權重 固定方向 sup∥RL | (待)
 ├─⏸ Stage B2 | Path B 開放方向 | (待)
