@@ -28,6 +28,7 @@ robust 且 **OOS-confirmed** 地贏——**saga 首個 frozen-test 加冕的配�
 | 選股 / 方向預測（Path A、B2） | **NoGo 封死**：模型方向/選股輸規則；selection valid IC 天花板 ~0.05 regime-conditional |
 | RL（PPO/policy gradient） | **NoGo**：RL≤supervised（Path A cae_004/008、Path B cae_011）；edge 在 predict→tilt |
 | 特徵豐富化（V3 109 = RL obs） | **飽和**：更多特徵只增過擬合不破 valid IC 天花板（cae_002） |
+| input 時序表徵（snapshot vs 序列窗） | **三證封死**：cae_002 特徵豐富化 / cae_015 過去 K 個 rebalance 快照（K=2 噪音內、K=3 崩）/ cae_016 連續日線時序窗 time_freq∈{5,10,20}（Δ 全 < floor、frozen tf=10 NoGo）→ snapshot 充分、序列 RL 先驗無增量 |
 | vol-parity 配置 | **劣於 equal-weight**（Stage 0）；inverse-vol 砍高波動 crypto 腿 |
 | 過度集中 tilt（τ<0.75） | NoGo（退化成 Path A） |
 
@@ -51,6 +52,13 @@ robust 且 **OOS-confirmed** 地贏——**saga 首個 frozen-test 加冕的配�
 - **L-CAA07（方法學）**：① 時序連續區塊 covariate shift 內生（WF 相鄰 fold AUC≈0.94 比遠切割還高），**換 WF 不消除
   分布差**；但 IC 與 AUC 解耦 → 分布差非 IC 限制因子。② **regime-conditional 訊號的 rolling window 與常規相反**：
   短窗過擬合單 regime（IC 轉負）、長窗（≥3y 跨 regime）才穩且 Δ 隨窗單調強化；綁定約束 = regime cycle 數非樣本數。
+- **L-CAA08**：frozen GO = 「框架內贏 benchmark」，**非**「贏大盤」——2024-26 多頭下 buy-and-hold（恆多等權）
+  Sharpe 0.83 勝冠軍 tilt 0.65；momentum 擇時在多頭純減損 risk-adjusted（絕對報酬大半是 beta）。**任何配置
+  campaign 加冕都應附 buy-and-hold 大盤對照分 alpha/beta**；擇時/tilt 避險價值須含熊市 regime 才可能浮現（未測）。
+- **L-CAA09**：小資料 + V3 多尺度特徵已內建時序下，顯式堆疊時序窗只增過擬合不加 edge。**雙路徑 + frozen 三證**：
+  ① cae_015 過去 K 個 rebalance 快照（K=2 噪音內、K=3 330 特徵崩）；② cae_016 連續日線時序窗 time_freq∈{5,10,20}
+  （Δ 從 snapshot +0.116 掉到 +0.03~0.06 **全 < floor 0.10**、fold 勝率 ↓，最佳 tf=10 frozen Δ+0.094 NoGo 且 MaxDD 惡化）。
+  → **GBDT 2D snapshot 與真實序列輸入在此問題上表徵等價**，表徵非天花板，序列 RL（LSTM/Transformer 吃 3D）先驗無增量。
 
 ## Open threads
 
@@ -65,4 +73,5 @@ robust 且 **OOS-confirmed** 地贏——**saga 首個 frozen-test 加冕的配�
 ## 工具
 
 `tools/universal_probe/alloc_{stage0, a1_supervised, a1_features, a1_rl_proxy, a1_shift, a1_walkforward,
-a1_wf_gate, a1_rl_wf, b1_supervised, b1_robust, b1_rl, b1_frozen, b2}.py`（全 flag-free 離線 probe）。
+a1_wf_gate, a1_rl_wf, b1_supervised, b1_robust, b1_rl, b1_frozen, b2, b1_tempwin, b1_seqwin}.py`（全 flag-free 離線 probe）。
+（`b1_tempwin`=過去 K 個 rebalance 快照 sweep；`b1_seqwin`=連續日線時序窗 time_freq sweep + frozen，模仿 env slide_window。）

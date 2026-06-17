@@ -20,6 +20,10 @@
 │   └─◆ **saga 首個 OOS-confirmed 配置 edge**；caveat：7 folds小樣本、test期良性regime、modest、supervised-specific
 ├─✗ cae_alloc_013 | **Stage B2** 開放方向(模型決定sign) | B2 Δ−0.62~−0.74(W48)至±0.04(W60)全面<<B1；模型方向輸規則+equity空單腿結構虧 → 確認設計正確 | GateFail → [report](reports/cae_alloc_013.md)
 │   └─◆ 模型價值嚴格限「分散保留下的權重tilt」單軸：選股(A)+方向(B2)皆NoGo，唯權重(B1)GO
+├─◐ cae_alloc_014 | frozen 完整指標 + buy&hold 大盤對照 | tilt Sharpe0.65/Sortino0.76/年化24.2/MaxDD-38.9；**buy&hold恆多等權0.83>tilt0.65(beta為王)**→GO=框架內贏benchmark非贏大盤 | Refine(L-CAA08) → [report](reports/cae_alloc_014.md)
+├─◇ cae_alloc_015 | 時序窗K sweep(堆疊過去K個rebalance快照) | K=1+0.128/K=2+0.148(噪音內)/K=3崩-0.119(330特徵過擬合)；valid IC三者~0 → snapshot充分、V3多尺度已吸收時序 | Saturate(L-CAA09) → [report](reports/cae_alloc_015.md)
+│   └─◇ cae_alloc_016 | **連續日線時序窗(time_freq)3D→2D sweep+frozen** | tf=1重現Δ+0.116；tf=5/10/20 Δ≤0.063**全<floor0.10**、fold勝率↓≤56；frozen最佳tf=10 Δ+0.094<floor**NoGo**(MaxDD-49.3惡化)、僅tf=1守GO → 密集連續bar亦無料、序列RL先驗無增量 | **Saturate**(強化L-CAA09) → [report](reports/cae_alloc_016.md)
+│       └─◆ input時序表徵軸**三證封死**(cae_002特徵豐富化/cae_015 rebalance快照/cae_016連續日線窗)：表徵非天花板，綁定約束=signal天花板+regime cycle數+小資料
 ├─◐ cae_alloc_005 | A1 診斷：valid IC~0.05 是分布差還是無訊號？ | covariate shift 只中度(AUC0.64-0.69)非主因；真因=concept drift(bear valid 4/10 特徵變號、IC相關+0.25)；valid IC 追隨關係穩定度非輸入相似度 → regime-conditional+regime樣本少(1熊市) | Refine → [report](reports/cae_alloc_005.md)
 ├─◐ cae_alloc_006 | walk-forward IC × rolling window | 分布差非單切割artifact(wf每fold AUC≈0.94更高)、消不掉；但IC與shift解耦(AUC平IC擺)確證concept drift；短窗(1-2y)medIC負(過擬合單regime)、長窗(4y)+0.05(跨regime較穩)→訊號regime-conditional要長窗；但天花板+0.05受regime cycle數封頂 | Refine → [report](reports/cae_alloc_006.md)
 ├─✗ cae_alloc_007 | walk-forward 實際 gate(組合Sharpe vs equal) | PASS/FAIL隨W,k翻轉(W36全勉強過<noise；W48 k1/3輸、k5+0.24過但多重比較不顯著)、逐fold勝率近coin-flip → 不一致=無robust edge | GateFail → [report](reports/cae_alloc_007.md)
