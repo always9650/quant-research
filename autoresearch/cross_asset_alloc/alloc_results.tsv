@@ -21,3 +21,4 @@ cae_alloc_011	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	PathB_RL_W48Δ+0.02_W60neg_
 cae_alloc_012	cross_asset_alloc	0.645	-	24.2	-	-	-	-	0.517	-	test	FROZEN_GO_Δ+0.129_win71_dev≈test	Keep	reports/cae_alloc_012.md
 cae_alloc_013	cross_asset_alloc	0.376	-	-	-	-	-	-	0.994	-	wf	B2_opendir_Δ-0.62to+0.04_model方向輸規則	GateFail	reports/cae_alloc_013.md
 cae_alloc_014	cross_asset_alloc	0.645	0.755	24.2	-38.9	-	-	-	-	-	test	frozen_metrics+buyhold_Sharpe0.83>tilt0.65	Refine	reports/cae_alloc_014.md
+cae_alloc_015	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	tempwin_K2_Δ+0.148(noise)_K3崩_snapshot充分	Saturate	reports/cae_alloc_015.md
