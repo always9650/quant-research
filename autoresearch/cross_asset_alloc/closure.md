@@ -21,6 +21,10 @@
   covariate shift**——domain AUC 只 0.64-0.69（中度）、99/112 特徵分布穩；但 bear valid 4/10 強特徵 IC 變號、
   IC(train,valid) 相關 +0.25。valid IC 追隨關係穩定度（B +0.43→IC+0.04；A +0.25→IC≈0）。根因精緻化為
   「訊號 regime-conditional + 池內只 1 個熊市（2022）無法訓練熊市選股器」。
+- ◐ Stage A1 walk-forward 診斷（cae_alloc_006）：① 分布差**非單切割 artifact**、walk-forward 消不掉（每 fold
+  domain-AUC≈0.94 更高，連續區塊本質可分）；② IC 與 shift **解耦**（AUC 平、IC 擺）→ 確證 concept drift；
+  ③ **window 大小有實質影響**：短窗 1-2y median IC 負（過擬合單 regime 翻號）、長窗 4y +0.05（跨 regime 較穩）
+  → regime-conditional 訊號要**長窗**（推翻「短窗=自適應較好」）；但天花板 +0.05 受 regime cycle 數封頂。
 
 ## 暫定 Lesson 候選（待結案確認）
 
@@ -42,6 +46,11 @@
   （concept drift）三聯診斷。本案：AUC 中度但 IC 相關隨 regime 變（bear 0.25 / bull 0.43）證**根因是
   concept drift 非 covariate shift**；且 valid IC 追隨「關係穩定度」而非「輸入分布相似度」。可重用於任何
   「OOS 退化是過擬合還是 regime」的歸因。
+- **L-CAA07（暫，方法學）**：① 時序連續區塊的 covariate shift 是**內生**的（walk-forward 相鄰 fold domain-AUC
+  ≈0.94，比單一遠切割還高），**換 walk-forward 不會消除分布差異**；但 IC 與 domain-AUC **解耦**（AUC 平、
+  median IC 隨 W 從 −0.04 擺到 +0.05）→ 分布差異非 IC 限制因子。② **regime-conditional 訊號的 rolling window
+  選擇與常規相反**：短窗過擬合單一 regime（median IC 轉負、%pos<50%），**長窗（≥4y 跨多 regime）才穩**
+  （+0.05、%pos 69%）；綁定約束是 regime cycle 數非樣本數，故 window 大小無法突破天花板。
 - **L-CAA05（infra/方法學）**：MultiTargetEnv multi-target 訓練路徑**從未端到端驗證**（obs 取全欄含
   Date/raw OHLCV、price=最後欄與 V3 佈局衝突、`self.datetime` 未串、dates 未從 DataLoader→make_env 傳入）。
   要跑需動 4 shared 檔。**輕量離線 RL proxy（contextual bandit / policy gradient 直接在特徵上選股）可在不碰

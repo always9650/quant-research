@@ -13,6 +13,7 @@
 ├─✗ cae_alloc_004 | A1 RL proxy（full-feedback policy gradient，不動 env） | 兩切法皆未贏 equal-weight(A k5 .484vs.497；B k5 .723vs1.0)、≤supervised、seed var大；policy valid IC .002/.043=同GBDT天花板(範式無關) | GateFail → [report](reports/cae_alloc_004.md)
 │   └─◆ Stage A1 整體 NoGo（sup∥RL 雙否證）；下一步 Path B 或重議 campaign
 ├─◐ cae_alloc_005 | A1 診斷：valid IC~0.05 是分布差還是無訊號？ | covariate shift 只中度(AUC0.64-0.69)非主因；真因=concept drift(bear valid 4/10 特徵變號、IC相關+0.25)；valid IC 追隨關係穩定度非輸入相似度 → regime-conditional+regime樣本少(1熊市) | Refine → [report](reports/cae_alloc_005.md)
+├─◐ cae_alloc_006 | walk-forward IC × rolling window | 分布差非單切割artifact(wf每fold AUC≈0.94更高)、消不掉；但IC與shift解耦(AUC平IC擺)確證concept drift；短窗(1-2y)medIC負(過擬合單regime)、長窗(4y)+0.05(跨regime較穩)→訊號regime-conditional要長窗；但天花板+0.05受regime cycle數封頂 | Refine → [report](reports/cae_alloc_006.md)
 ├─⏸ Stage A2 | Path A 開放方向 multi_longShort（前置 mask 驗證 gate） | (待)
 ├─⏸ Stage B1 | Path B 組合權重 固定方向 sup∥RL | (待)
 ├─⏸ Stage B2 | Path B 開放方向 | (待)
