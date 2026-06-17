@@ -16,6 +16,8 @@
 ├─★ cae_alloc_010 | B1 對抗驗證(跨窗×seed×fold勝率×延長窗) | 方向跨窗100%正；長窗(≥3y)Δ+0.19~0.34遠超floor且隨窗單調強化；fold勝率64-73%+中位Δ正(非少數驅動) → **saga首個robust贏equal** | **Keep** → [report](reports/cae_alloc_010.md)
 │   └─★ cae_alloc_011 | B1 RL臂(policy gradient→連續權重) | RL≤supervised全面：W48僅Δ+0.02、W60轉負(-0.06)；edge在GBDT predict→tilt非RL；saga再證RL無增量 | GateFail → [report](reports/cae_alloc_011.md)
 │       └─⏳ B1 sup∥RL 完成(sup Keep/RL GateFail)；待 frozen test 加冕 supervised 贏家
+├─★★ cae_alloc_012 | **FROZEN TEST**（test≥2024-01 單次，預註冊 W48 τ1.5） | tilt Sharpe+0.645 vs equal+0.517 **Δ+0.129**(>floor)、年化+24.2%vs19.9%、fold勝率71%；dev Δ+0.128≈test Δ+0.129 零退化；4設定全正(W60更強Δ+0.26勝率86%) | **GO 加冕** → [report](reports/cae_alloc_012.md)
+│   └─◆ **saga 首個 OOS-confirmed 配置 edge**；caveat：7 folds小樣本、test期良性regime、modest、supervised-specific
 ├─◐ cae_alloc_005 | A1 診斷：valid IC~0.05 是分布差還是無訊號？ | covariate shift 只中度(AUC0.64-0.69)非主因；真因=concept drift(bear valid 4/10 特徵變號、IC相關+0.25)；valid IC 追隨關係穩定度非輸入相似度 → regime-conditional+regime樣本少(1熊市) | Refine → [report](reports/cae_alloc_005.md)
 ├─◐ cae_alloc_006 | walk-forward IC × rolling window | 分布差非單切割artifact(wf每fold AUC≈0.94更高)、消不掉；但IC與shift解耦(AUC平IC擺)確證concept drift；短窗(1-2y)medIC負(過擬合單regime)、長窗(4y)+0.05(跨regime較穩)→訊號regime-conditional要長窗；但天花板+0.05受regime cycle數封頂 | Refine → [report](reports/cae_alloc_006.md)
 ├─✗ cae_alloc_007 | walk-forward 實際 gate(組合Sharpe vs equal) | PASS/FAIL隨W,k翻轉(W36全勉強過<noise；W48 k1/3輸、k5+0.24過但多重比較不顯著)、逐fold勝率近coin-flip → 不一致=無robust edge | GateFail → [report](reports/cae_alloc_007.md)

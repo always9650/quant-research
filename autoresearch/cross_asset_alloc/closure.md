@@ -40,6 +40,11 @@
   Δ+0.02、W60 supervised 最強處 RL 反轉負 −0.06）。**Path B edge 在 GBDT predict→tilt，不在 RL**——saga 再證
   「RL/ML 不勝較簡單 supervised」。sup∥RL 對照完成（sup Keep / RL GateFail）。輕微 caveat：RL 直接優化組合
   reward 卻打不過 supervised，frozen test 為最終仲裁。
+- ★★ **Stage B1 FROZEN TEST（cae_alloc_012）= GO 加冕**。預註冊 W48 τ1.5，test≥2024-01 單次：tilt Sharpe
+  +0.645 vs equal +0.517 **Δ+0.129**（>floor）、年化 +24.2% vs 19.9%、fold 勝率 71%；**dev Δ+0.128 ≈ test
+  Δ+0.129 零退化**（§7 ratio≈1.0）；4 設定全正（W60 更強 Δ+0.26/86%）。**saga 首個 OOS-confirmed 配置 edge**。
+  caveat：7 folds 小樣本（個別 binomial 不顯著，靠跨設定+dev/test 一致）、test 期良性 regime（無熊市）、
+  modest（+4.3%/yr）、supervised-specific。
 
 ## 暫定 Lesson 候選（待結案確認）
 
