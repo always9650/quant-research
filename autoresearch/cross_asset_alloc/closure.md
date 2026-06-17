@@ -54,6 +54,9 @@ robust 且 **OOS-confirmed** 地贏——**saga 首個 frozen-test 加冕的配�
 
 ## Open threads
 
+- **⚠️ frozen GO = 框架內贏 benchmark，非贏大盤（cae_014）**：2024-26 多頭下 buy-and-hold（恆多等權）Sharpe
+  0.83 / Sortino 1.15 / MaxDD −28.9% **勝過冠軍 tilt** 0.65 / 0.76 / −38.9%；TSMOM 擇時在多頭純減損 risk-adjusted
+  （equal-TSMOM Sharpe 0.52 vs buy&hold 0.83、同年化）。冠軍絕對報酬大半是 beta；momentum 擇時價值須含熊市才可能浮現（未測）。
 - frozen test 7 folds 小樣本、test 期（2024-26）為良性 regime（無熊市）→ tilt edge 熊市行為未測；待更多 OOS / live-forward。
 - 成本壓力測試（tilt 增 turnover）未跑；vol-parity 對照於 frozen test 未呈。
 - B1 tilt edge modest（+4.3%/yr）+ supervised-specific；live-forward 監測 2-sleeve + tilt book 是合理下一步。
