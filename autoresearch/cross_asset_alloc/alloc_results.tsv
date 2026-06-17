@@ -17,3 +17,4 @@ cae_alloc_008	cross_asset_alloc	1.014	-	-	-	-	-	-	0.994	-	wf	RL_W48k5_+0.02<nois
 cae_alloc_008	cross_asset_alloc	0.794	-	-	-	-	-	-	0.994	-	wf	RL_W48k1_FAIL	GateFail	reports/cae_alloc_008.md
 cae_alloc_009	cross_asset_alloc	1.122	-	-	-	-	-	-	0.994	-	wf	PathB_tilt_tau1.5_W48_Δ+0.13	Keep	reports/cae_alloc_009.md
 cae_alloc_010	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	PathB_robust_longW_Δ+0.2to0.34_win64-73	Keep	reports/cae_alloc_010.md
+cae_alloc_011	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	PathB_RL_W48Δ+0.02_W60neg_RL≤sup	GateFail	reports/cae_alloc_011.md

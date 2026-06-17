@@ -35,7 +35,11 @@
   軟 tilt `w∝softmax(z/τ)`：小-中度 tilt（τ=1.5-3.0）跨 4 窗 100% 正、長窗（≥3y）Δ+0.19~0.34 遠超 noise floor
   且隨窗單調強化、fold 勝率 64-73% + per-fold 中位 Δ 正（廣泛非少數驅動）。**為何 B 成 A 敗**：硬選股全押
   regime-conditional 訊號→翻就崩；軟 tilt 用分散當地板、弱訊號小加成→不賭身家。equal-weight 可超越，
-  但**超越方式必須保留分散**。`Keep`（候選）。待：RL 臂 B1、frozen test 加冕、成本壓測。
+  但**超越方式必須保留分散**。`Keep`（候選）。待：frozen test 加冕、成本壓測。
+- ★ Stage B1 RL 臂（cae_alloc_011）：`GateFail`。policy gradient→連續權重 **RL≤supervised 全面**（W48 僅
+  Δ+0.02、W60 supervised 最強處 RL 反轉負 −0.06）。**Path B edge 在 GBDT predict→tilt，不在 RL**——saga 再證
+  「RL/ML 不勝較簡單 supervised」。sup∥RL 對照完成（sup Keep / RL GateFail）。輕微 caveat：RL 直接優化組合
+  reward 卻打不過 supervised，frozen test 為最終仲裁。
 
 ## 暫定 Lesson 候選（待結案確認）
 
