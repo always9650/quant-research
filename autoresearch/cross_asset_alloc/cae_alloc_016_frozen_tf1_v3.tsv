@@ -1,0 +1,4 @@
+strategy	time_freq	span	n_folds	sharpe	sortino	ann_pct	maxdd_pct	daily_win_pct	fold_winrate_pct	delta_vs_equal	GO
+seqwin_tilt	1	2024-01-11→2026-04-09	7	0.646	0.602	24.2	-39.5	53.9	71.0	0.129	True
+equal_tsmom	1	2024-01-11→2026-04-09	7	0.517	0.48	19.9	-49.5	53.7			
+buyhold	1	2024-01-11→2026-04-09	7	0.833	0.837	19.9	-28.9	53.8			
