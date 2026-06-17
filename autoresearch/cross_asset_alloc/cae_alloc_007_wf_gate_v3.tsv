@@ -1,0 +1,7 @@
+window_reb	k	oos_model_sharpe	oos_equal_sharpe	model_beats_equal	fold_winrate_pct
+36	1	1.068	0.999	True	50.0
+36	3	1.026	0.999	True	56.0
+36	5	1.079	0.999	True	56.0
+48	1	0.806	0.994	False	44.0
+48	3	0.921	0.994	False	69.0
+48	5	1.234	0.994	True	75.0

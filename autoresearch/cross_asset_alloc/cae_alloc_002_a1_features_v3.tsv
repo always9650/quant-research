@@ -1,0 +1,5 @@
+split	featset	n_feat	train_ic	valid_ic
+A	proc_only	109	0.8156	-0.0013
+A	proc_plus_xs	112	0.8166	-0.003
+B	proc_only	109	0.8031	0.0876
+B	proc_plus_xs	112	0.8143	0.0683

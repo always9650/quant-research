@@ -1,0 +1,7 @@
+split	window	k	model_sharpe	null_p50	null_p95	model_null_pct	perfect_sharpe	equal_all_sharpe	beats_equal
+A	valid	1	0.191	0.26	1.093	42.4	3.109	0.497	False
+A	valid	3	0.427	0.369	0.917	56.4	3.699	0.497	False
+A	valid	5	0.529	0.434	0.822	65.4	3.121	0.497	True
+B	valid	1	0.814	0.495	1.552	71.0	3.405	1.0	False
+B	valid	3	1.004	0.767	1.532	71.0	4.475	1.0	True
+B	valid	5	0.867	0.82	1.448	54.2	4.344	1.0	False
