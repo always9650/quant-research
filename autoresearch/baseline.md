@@ -418,6 +418,7 @@ frozen test：tilt Sharpe **+0.645 vs equal +0.517（Δ+0.129）**、+24.2%/yr�
 - 選股（Path A k=1）/ 方向預測（B2 開放方向）：**NoGo 封死**（模型輸規則；selection valid IC 天花板 ~0.05 regime-conditional）。
 - RL（PPO/policy gradient）：NoGo，RL≤supervised（edge 在 predict→tilt）。
 - 特徵豐富化（V3 109=RL obs）：飽和，只增過擬合不破 valid IC 天花板。
+- **input 時序表徵（snapshot vs 序列窗）：三證封死**（cae_002 特徵豐富化 / cae_015 過去 K rebalance 快照 / cae_016 連續日線時序窗 time_freq∈{5,10,20}）→ snapshot 充分、序列 RL 先驗無增量（L-CAA09）。
 - vol-parity 配置：劣於 equal-weight（砍高波動 crypto 腿）。過度集中 tilt（τ<0.75）：退化成 Path A 即崩。
 
 ## §C Lessons
@@ -431,6 +432,8 @@ frozen test：tilt Sharpe **+0.645 vs equal +0.517（Δ+0.129）**、+24.2%/yr�
 | L-CAA05 | （infra）MultiTargetEnv 訓練路徑**從未端到端驗證**（obs 含 Date/raw OHLCV、price=末欄與 V3 衝突、datetime/dates 未串，需動 4 shared 檔）；**離線 RL proxy（policy gradient 直接在特徵上）=不碰 env 補 sup∥RL 對照的高投報替代** | cae_alloc_003/004 |
 | L-CAA06 | （方法）判別「valid IC 低=無訊號 vs 分布偏移 vs 關係漂移」三聯診斷：domain-AUC(covariate shift)+PSI+**per-feature IC train-vs-valid 變號/相關**(concept drift)；本案根因=concept drift 非 covariate shift，valid IC 追隨「關係穩定度」非「輸入相似度」 | cae_alloc_005 |
 | L-CAA07 | （方法）① 時序連續區塊 covariate shift 內生（WF 相鄰 fold AUC≈0.94），換 WF 不消除分布差、但 IC 與 AUC 解耦；② **regime-conditional 訊號 rolling window 與常規相反**：短窗過擬合單 regime(IC 轉負)、長窗(≥3y 跨 regime)才穩且 Δ 隨窗單調強化；綁定約束=regime cycle 數非樣本數 | cae_alloc_006 |
+| **L-CAA08** | frozen GO=「框架內贏 benchmark」**非**「贏大盤」：2024-26 多頭 buy-and-hold(恆多等權)Sharpe 0.83 勝冠軍 tilt 0.65；momentum 擇時在多頭純減損 risk-adjusted(絕對報酬大半 beta)。**任何配置加冕須附 buy-and-hold 對照分 alpha/beta**；避險價值須含熊市才浮現(未測) | cae_alloc_014 |
+| **L-CAA09** | 小資料+V3 多尺度特徵已內建時序下，顯式時序窗只增過擬合不加 edge。**雙路徑+frozen 三證**：cae_015 過去 K rebalance 快照(K=3 崩) + cae_016 連續日線窗 time_freq∈{5,10,20}(Δ 從 snapshot +0.116 掉到 +0.03~0.06 全<floor、最佳 tf=10 frozen Δ+0.094 NoGo+MaxDD 惡化)。**GBDT 2D snapshot ≡ 真實序列輸入**(表徵非天花板)，序列 RL(LSTM/Transformer 3D)先驗無增量；綁定約束=signal 天花板+regime cycle 數+小資料 | cae_alloc_015/016 |
 
 ## §D Open threads
 
