@@ -31,6 +31,11 @@
 - ✗ Stage A1 **強制重做**（cae_alloc_008，用戶指示）：以 walk-forward 為主協定重評 + 補齊 RL-WF 缺口。
   RL-WF（W48）k1/k3 FAIL、k5 +1.014 僅勝 +0.020（<<noise）、fold 勝率 52%。**sup∥RL × single/walk-forward
   2×2 四格全部一致：model 未 robust 贏 equal-weight**。重做以更嚴謹協定確證原結論，Path A 確定 NoGo。
+- ★ **Stage B1 supervised（cae_alloc_009/010）= saga 首個 robust 贏 equal-weight 的結果**。Path B 組合權重
+  軟 tilt `w∝softmax(z/τ)`：小-中度 tilt（τ=1.5-3.0）跨 4 窗 100% 正、長窗（≥3y）Δ+0.19~0.34 遠超 noise floor
+  且隨窗單調強化、fold 勝率 64-73% + per-fold 中位 Δ 正（廣泛非少數驅動）。**為何 B 成 A 敗**：硬選股全押
+  regime-conditional 訊號→翻就崩；軟 tilt 用分散當地板、弱訊號小加成→不賭身家。equal-weight 可超越，
+  但**超越方式必須保留分散**。`Keep`（候選）。待：RL 臂 B1、frozen test 加冕、成本壓測。
 
 ## 暫定 Lesson 候選（待結案確認）
 
