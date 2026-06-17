@@ -11,3 +11,5 @@ cae_alloc_005	cross_asset_alloc	-	-	-	-	-	-	-	-	-	A	auc0.64_icflip4of10	Refine	r
 cae_alloc_005	cross_asset_alloc	-	-	-	-	-	-	-	-	-	B	auc0.69_icflip2of10	Refine	reports/cae_alloc_005.md
 cae_alloc_006	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	W48_medIC+0.050_pos69	Refine	reports/cae_alloc_006.md
 cae_alloc_006	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	W12_medIC-0.038_pos45	Refine	reports/cae_alloc_006.md
+cae_alloc_007	cross_asset_alloc	1.234	-	-	-	-	-	-	0.994	-	wf	W48k5_PASS_but_configdep	GateFail	reports/cae_alloc_007.md
+cae_alloc_007	cross_asset_alloc	0.806	-	-	-	-	-	-	0.994	-	wf	W48k1_FAIL	GateFail	reports/cae_alloc_007.md

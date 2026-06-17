@@ -25,6 +25,10 @@
   domain-AUC≈0.94 更高，連續區塊本質可分）；② IC 與 shift **解耦**（AUC 平、IC 擺）→ 確證 concept drift；
   ③ **window 大小有實質影響**：短窗 1-2y median IC 負（過擬合單 regime 翻號）、長窗 4y +0.05（跨 regime 較穩）
   → regime-conditional 訊號要**長窗**（推翻「短窗=自適應較好」）；但天花板 +0.05 受 regime cycle 數封頂。
+- ✗ Stage A1 walk-forward **實際 gate**（cae_alloc_007）：組合 Sharpe vs equal-weight 在 WF 下 **PASS/FAIL 隨
+  W,k 翻轉**（W36 全勉強過但 <noise floor；W48 k1/3 輸、k5 +0.24 過但多重比較不顯著），逐 fold 勝率近 coin-flip
+  → 不一致本身即無 robust edge。**回答用戶「Path A 需否重做」= 不需要**：WF 即 Path A gate 的嚴謹版，結論與
+  單切割一致（model 未 robust 贏 equal-weight）。sup∥RL∥WF-IC∥WF-gate 四路徑一致 NoGo。
 
 ## 暫定 Lesson 候選（待結案確認）
 
