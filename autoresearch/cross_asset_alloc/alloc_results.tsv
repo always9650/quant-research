@@ -19,3 +19,4 @@ cae_alloc_009	cross_asset_alloc	1.122	-	-	-	-	-	-	0.994	-	wf	PathB_tilt_tau1.5_W
 cae_alloc_010	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	PathB_robust_longW_Δ+0.2to0.34_win64-73	Keep	reports/cae_alloc_010.md
 cae_alloc_011	cross_asset_alloc	-	-	-	-	-	-	-	-	-	wf	PathB_RL_W48Δ+0.02_W60neg_RL≤sup	GateFail	reports/cae_alloc_011.md
 cae_alloc_012	cross_asset_alloc	0.645	-	24.2	-	-	-	-	0.517	-	test	FROZEN_GO_Δ+0.129_win71_dev≈test	Keep	reports/cae_alloc_012.md
+cae_alloc_013	cross_asset_alloc	0.376	-	-	-	-	-	-	0.994	-	wf	B2_opendir_Δ-0.62to+0.04_model方向輸規則	GateFail	reports/cae_alloc_013.md

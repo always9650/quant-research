@@ -50,4 +50,4 @@ tests/
 !autoresearch/btcusdt_1min*/_archive/*.md
 .claude/tmp/
 # cross_asset_alloc derived sample cache (rebuildable)
-autoresearch/cross_asset_alloc/_a1_samples_*.pkl
+autoresearch/cross_asset_alloc/_*_samples_*.pkl

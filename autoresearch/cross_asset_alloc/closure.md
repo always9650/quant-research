@@ -45,6 +45,9 @@
   Δ+0.129 零退化**（§7 ratio≈1.0）；4 設定全正（W60 更強 Δ+0.26/86%）。**saga 首個 OOS-confirmed 配置 edge**。
   caveat：7 folds 小樣本（個別 binomial 不顯著，靠跨設定+dev/test 一致）、test 期良性 regime（無熊市）、
   modest（+4.3%/yr）、supervised-specific。
+- ✗ Stage B2 開放方向（cae_alloc_013）：`GateFail`。模型決定 sign → B2 Δ−0.62~−0.74(W48)至±0.04(W60)，
+  全面 << B1。模型方向輸 TSMOM 規則 + equity 空單腿結構虧（cae_006）→ **乾淨確認設計決策正確**：
+  模型價值嚴格限「分散保留下的權重 tilt」單軸——選股(Path A)+方向(B2)皆 NoGo，唯權重(B1)GO。
 
 ## 暫定 Lesson 候選（待結案確認）
 
