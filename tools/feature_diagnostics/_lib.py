@@ -118,6 +118,73 @@ def compute_log_returns(close: pd.Series, horizon: int) -> pd.Series:
     return np.log(ratio).replace([np.inf, -np.inf], np.nan)
 
 
+def compute_label(
+    close: pd.Series,
+    horizon: int,
+    *,
+    cost: float = 0.0,
+    vol_window: int = 0,
+    vol_min_periods: Optional[int] = None,
+    clip_k: float = 0.0,
+    hard_limit: float = 0.0,
+) -> pd.Series:
+    """Cost-aware, risk-normalized, bounded forward log-return label.
+
+    A drop-in, parameterized generalization of :func:`compute_log_returns`.
+    With all knobs at their defaults it returns exactly the raw signed forward
+    log return (``log(close_{t+h} / close_t)``), so the baseline is recoverable.
+
+    The four transforms are applied in this order, each guarding a distinct
+    failure mode discussed in the IC-label design review:
+
+    1. ``hard_limit`` — STRUCTURAL clip (data hygiene). Exchange daily price
+       limits (TW ±10%) make moves beyond the limit physically impossible on a
+       1-bar daily label; anything larger is a split/bad-tick artifact. Pass the
+       per-day limit as a fraction (e.g. ``0.10``); it is compounded over the
+       horizon (``cap = horizon * log1p(hard_limit)``). Only justified where a
+       real exchange rule exists — NOT a free winsorizer for US/crypto.
+    2. ``cost`` — ECONOMIC deadband (round-trip cost as a return fraction, e.g.
+       ``0.006`` for TW incl. tax). A move you cannot clear after round-trip cost
+       is economically zero, so ``r → sign(r)·max(|r|−cost, 0)``. This kills the
+       "sub-cost noise counts as a win" optimism bias. It mutates the LABEL for
+       all rows (no sample is dropped) → no look-ahead selection on the target.
+    3. ``vol_window`` — RISK normalization. Divide by the horizon-scaled per-bar
+       volatility ``σ·√h`` (σ = rolling std of 1-bar log returns over the past
+       ``vol_window`` bars, strictly backward-looking → no leakage). Makes the
+       label comparable across assets and regimes; this is the term that lets a
+       cross-asset pool rank features fairly. ``0`` disables it.
+    4. ``clip_k`` — winsorize the (vol-normalized, if enabled) label at ±clip_k.
+       The vol-relative alternative to a fixed-% bound for markets with no
+       exchange limit. ``0`` disables it.
+
+    Spearman IC is invariant to global monotone maps but NOT to the row-wise
+    vol division (σ varies in time) nor to the deadband (ties at 0) — so unlike
+    a pure clip, transforms 2-3 genuinely re-rank the target and can move IC.
+    """
+    future = close.shift(-horizon)
+    r = np.log(future / close.replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)
+
+    if hard_limit and hard_limit > 0:
+        cap = horizon * math.log1p(hard_limit)
+        r = r.clip(lower=-cap, upper=cap)
+
+    if cost and cost > 0:
+        c = math.log1p(cost)  # express round-trip cost in log-return units
+        r = np.sign(r) * (r.abs() - c).clip(lower=0.0)
+
+    if vol_window and vol_window > 0:
+        mp = vol_min_periods if vol_min_periods is not None else max(2, vol_window // 2)
+        bar_ret = np.log(close / close.shift()).replace([np.inf, -np.inf], np.nan)
+        sigma = bar_ret.rolling(vol_window, min_periods=mp).std()
+        denom = (sigma * math.sqrt(horizon)).replace(0, np.nan)
+        r = r / denom
+
+    if clip_k and clip_k > 0:
+        r = r.clip(lower=-clip_k, upper=clip_k)
+
+    return r.replace([np.inf, -np.inf], np.nan)
+
+
 def compute_realized_vol(close: pd.Series, horizon: int) -> pd.Series:
     """Future realized volatility over the next `horizon` bars — the MAGNITUDE target.
 
