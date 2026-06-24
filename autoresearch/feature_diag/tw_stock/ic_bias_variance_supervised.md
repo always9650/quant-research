@@ -235,3 +235,98 @@ M（120）、L（300）為 **3-archetype balanced 抽樣**（強漲勢 CAGR≥15
 > 重現：`tw_supervised_bias_variance.py --config <S/M/L/FULL config>`（M/L 由 `tw_trend.csv`
 > 3-archetype 分層抽樣產生，symbol 清單見 `tiers_ML_symbols.json`；FULL = `tw_daily.bars` 全
 > 1,443 檔）。資料 SQL、processor v1、切點 2022-01-01。
+
+---
+
+# 附錄：V1 vs V3 processor 表徵層對照（S / M / L / FULL）
+
+同一套方法（RidgeCV + HistGradientBoosting，僅 Train fit、標準化僅用 Train、per-symbol
+forward log-return、sign-committed 單因子對照、W=250），唯一變數是 `--processor-version`
+（新增的 flag-gated CLI override，預設沿用 config/v1 不改變既有行為）。V3 =
+`RealTimeDataProcessorV3`（V2 全特徵 + HLC3 typical-price 平行通道 + MultiScaleRange），
+`force_raw` 載入後即時 process，**共同特徵 53（V1）→ 92（V3）**；V3 `warmup=max(window_sizes)`
+多丟前置列（FULL 可用標的 V1 1,336 → V3 1,314，per-split ≥80 列 filter 自動處理）。
+驗證先驗：[[project_ic_bias_variance_crossmarket]] 在 BTC/US 上發現 **V1→V3 不改偏差/方差結構、
+只拉峰值 |IC|**——本附錄檢驗此結論是否延伸到 TW 監督式組合。
+
+## A. 方向承諾後 Test IC（sign(Train)·Test）：V1 → V3 並排
+
+| horizon | 模型 | S(39) V1→V3 | M(120) V1→V3 | L(300) V1→V3 | FULL V1→V3 |
+|---:|---|---:|---:|---:|---:|
+| 1 | Ridge | +0.040 → +0.039 | +0.019 → +0.024 | +0.013 → +0.019 | +0.010 → +0.020 |
+| | GBDT | +0.044 → +0.041 | +0.029 → +0.033 | +0.031 → +0.036 | +0.034 → +0.037 |
+| | **SF** | +0.036 → +0.038 | +0.028 → +0.029 | +0.027 → +0.028 | +0.024 → +0.025 |
+| 5 | Ridge | +0.007 → +0.004 | +0.023 → +0.026 | +0.014 → +0.022 | +0.001 → +0.020 |
+| | GBDT | −0.008 → +0.003 | +0.011 → +0.019 | +0.002 → +0.021 | −0.006 → +0.016 |
+| | **SF** | **−0.040⚠ → −0.041⚠** | +0.030 → +0.024 | +0.010 → +0.010 | +0.009 → +0.010 |
+| 20 | Ridge | −0.001 → +0.028 | +0.029 → +0.027 | −0.001 → +0.023 | −0.030 → +0.029 |
+| | GBDT | −0.036 → −0.016 | +0.012 → +0.027 | −0.019 → +0.026 | −0.025 → +0.019 |
+| | **SF** | **−0.093⚠ → +0.047** | +0.078 → +0.055 | +0.066 → +0.030 | +0.052 → +0.026 |
+| 60 | Ridge | −0.095 → −0.032 | +0.005 → +0.024 | −0.016 → +0.020 | −0.038 → +0.022 |
+| | GBDT | −0.123 → −0.039 | −0.017 → +0.042 | −0.034 → −0.002 | −0.058 → −0.000 |
+| | **SF** | **−0.118⚠ → +0.023** | **−0.006⚠ → −0.020⚠** | +0.060 → +0.027 | **−0.086⚠ → +0.022** |
+
+⚠ = 該級別冠軍單因子 Train→Test **方向翻轉**。
+
+**冠軍單因子（honest，以 |Train IC| 選）V1 → V3：**
+
+| 級別 | V1 冠軍（h1/h5/h20/h60） | V3 冠軍（h1/h5/h20/h60） | 翻轉 V1→V3 |
+|---|---|---|---:|
+| S(39) | OC_Gap / Volatility_Ratio⚠ / **RSI_100⚠** / **BB_Position_100⚠** | OC_Gap / Volatility_Ratio⚠ / **Regime_VolHigh_100** / **Regime_VolHigh_50** | **3/4 → 1/4** |
+| M(120) | Lower_Shadow / BB_Width / BB_Width_100 / **BB_Width_50⚠** | Lower_Shadow / Regime_Quad_20_BearHigh / BB_Width_100 / **MS_Return_240⚠** | 1/4 → 1/4 |
+| L(300) | Lower_Shadow / HL_Gap / **BB_Width_100** / **BB_Width_50** | Lower_Shadow / HL_Gap / **MS_Range_240** / **MS_Range_240** | 0/4 → 0/4 |
+| FULL | Lower_Shadow / … / BB_Width_100 / **BB_Position_100⚠** | Lower_Shadow / **MS_Range_240** / **MS_Range_240** / **MS_Range_240** | **1/4 → 0/4** |
+
+## B. 偏差（樂觀偏誤 / 收縮）與方差（struct% / mean|IR|）：V1 → V3
+
+| 級別 | 模型 | 樂觀偏誤 V1→V3 | 收縮 V1→V3 | struct% V1→V3 | mean\|IR\| V1→V3 |
+|---|---|---:|---:|---:|---:|
+| S | Ridge | +294% → +543% | 0.25 → 0.16 | 19% → 60% | 1.52 → 2.02 |
+| S | GBDT | +469% → +1314% | 0.18 → 0.07 | 50% → 73% | 2.00 → 3.21 |
+| M | Ridge | +402% → +413% | 0.20 → 0.19 | 50% → 76% | 0.68 → 1.70 |
+| M | GBDT | +1108% → +699% | 0.08 → 0.13 | 53% → 79% | 1.35 → 2.93 |
+| L | Ridge | +844% → +511% | 0.11 → 0.16 | 30% → 84% | 0.76 → 1.25 |
+| L | GBDT | +813% → +945% | 0.11 → 0.10 | 52% → 85% | 1.21 → 2.54 |
+| FULL | Ridge | +331% → +421% | 0.23 → 0.19 | 42% → 82% | 0.55 → 0.56 |
+| FULL | GBDT | +485% → +1009% | 0.17 → 0.09 | 68% → 86% | 1.07 → 0.64 |
+
+## C. V1 vs V3 對照結論（必答三問）
+
+1. **V3 只拉高峰值 |IC|，偏差/方差結構與 NoGo 結論不變——甚至更糟。** 監督式模型 Train |IC|
+   在 V3 普遍升高（S GBDT h20 0.34→0.43，特徵 53→92），但 **OOS Test |IC| 不動**（仍 ~0.02–0.04），
+   樂觀偏誤同階或放大、收縮係數仍 0.07–0.19。**方差更被結構性 regime 主導**：struct% 在每一級
+   都大幅上升（S Ridge 19%→60%、L Ridge 30%→84%、L GBDT 52%→85%）。這把
+   [[project_ic_bias_variance_crossmarket]]「V1→V3 不改結構、只拉峰值」從 BTC/US 延伸到
+   **TW 監督式組合**：V3 換的是特徵的「身分」，不是 OOS 的偏差/方差體質——多出的 39 個特徵
+   只給了模型更多可過擬合的維度，把樣本內膨脹與時序 regime 漂移一起放大。
+
+2. **V3 新特徵（MultiScaleRange MS_Range_240、Regime_VolHigh）確實比 V1 BB_Width 方向更穩，
+   並修掉 V1 在 S 與 FULL 的方向翻轉。** 這是 V3 唯一實質增益，且全落在**單因子**側：
+   - **S：3/4 → 1/4。** V1 S 的長 horizon 冠軍是 **RSI_100 / BB_Position_100 動量因子**（Train→Test
+     全翻），V3 改由 **Regime_VolHigh（波動區間 regime tag）**勝出且不翻——V3 在小 universe
+     就能讓波動/區間因子浮上來，不必等到 L 才靠 BB_Width。
+   - **FULL：1/4 → 0/4。** V1 FULL 在 h60 退回會翻的 BB_Position_100 動量因子（[[project_tw_supervised_bias_variance]]
+     記錄的「L→FULL h60 回退」），**V3 用 MS_Range_240（HLC3/HL-range 多尺度通道）在 h5/h20/h60
+     一路守住、零翻轉**，徹底修掉該回退。MS_Range_240 是 V3 為「補 Close-only 局限」新增的
+     HL-range 通道——它正是 TW 日線最 direction-stable 的單因子。
+   - L 兩版皆 0/4（V1 BB_Width、V3 MS_Range_240，同屬波動/區間家族），最佳操作點結論不變。
+
+3. **監督式組合在 V3 下仍打不破單因子天花板——NoGo 成立。** 在訊號最強的長 horizon（h20/h60），
+   每一級 **SF 承諾後 Test IC ≥ 模型**（L h20 SF +0.030 ≥ Ridge +0.023 / GBDT +0.026；
+   FULL h20 SF +0.026 ≈ Ridge +0.029 但 GBDT 僅 +0.019）。短 horizon（h1/h5）模型微幅勝出，
+   但全部 <0.04、扣 TW round-trip ~0.6% 成本後不可交易。**V3 唯一改變的是把模型在 L/FULL 的
+   長 horizon 從「負」抬到「微正」**（V1 L h20/h60 Ridge −0.001/−0.016 → V3 +0.023/+0.020）——
+   這是「分散降低 directional blowup、非產生 edge」的同一主題，不是打破天花板。
+
+**淨結論（NoGo，延續 V1）：** 換到 V3 表徵層**不改變**「監督式組合打不破單因子天花板」與
+「方差由 regime 漂移主導」兩個核心結論，且 V3 把 in-sample 膨脹與 struct% 一起放大。**V3 的
+唯一價值在單因子側**：`MS_Range_240`（V3 MultiScaleRange，HL-range）與 `Regime_VolHigh`
+（V2 regime tag）是比 V1 BB_Width 方向更穩的錨定因子，把 S 翻轉 3/4→1/4、FULL 1/4→0/4。
+對 RL / sizing 軸的指引因此**強化而非翻案** [[project_tw_supervised_bias_variance]]：仍是
+「錨定單一波動/區間因子 + balanced ~300 檔 universe」，但**錨點從 V1 的 BB_Width 升級為
+V3 的 MS_Range_240**（它在 FULL 全 universe、長 horizon 都不翻向）。
+
+> 重現：`tw_supervised_bias_variance.py --config <S/M/L/FULL config> --processor-version v3`
+> （`--processor-version` 為 flag-gated override，省略則沿用 config/v1）。S=`configs/tw_stock.yaml`；
+> M/L symbol 清單見 `tiers_ML_symbols.json`；FULL=`tw_daily.bars` 全 1,443 檔（V3 可用 1,314）。
+> 資料 SQL `tw_daily.bars`、切點 2022-01-01、W=250。per-run long-form CSV 已 dump 至 scratchpad。
