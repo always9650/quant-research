@@ -330,3 +330,85 @@ V3 的 MS_Range_240**（它在 FULL 全 universe、長 horizon 都不翻向）�
 > （`--processor-version` 為 flag-gated override，省略則沿用 config/v1）。S=`configs/tw_stock.yaml`；
 > M/L symbol 清單見 `tiers_ML_symbols.json`；FULL=`tw_daily.bars` 全 1,443 檔（V3 可用 1,314）。
 > 資料 SQL `tw_daily.bars`、切點 2022-01-01、W=250。per-run long-form CSV 已 dump 至 scratchpad。
+
+---
+
+# 附錄：1MIN vs 日線 V3（頻率切換 × 微結構回歸）
+
+把同一套 V3 監督式診斷從**日線**換到 **1 分 K**（`tw_min.klines`，經 `DataLoader.load_stocks()`
+的 1MIN 分派，`symbol.replace(".tw","")` 去後綴）。**注意覆蓋與規模**：`tw_min.klines` 僅 580 檔，
+且 loader 的 `.replace(".tw","")` 對 `.TWO`（上櫃）會誤刪成 `xxxxo` 無法匹配 → 日線 L 的 300 檔
+經 loader 原樣只解析得 **84 檔 `.TW`**；84 檔全歷史 ~2,860 萬列（V3 + RidgeCV/HGB 記憶體不可行）。
+故取 **84 檔中 3-archetype balanced 子集 40 檔**（14 強勢 / 13 震盪 / 12 平穩 + 1 other，中位 2,295
+交易日），全歷史 1-min：**train 383 萬 / valid 164 萬 / test 903 萬列**（92 共同特徵，processor v3，
+切點 2022-01-01、W=250 bar）。symbol 清單見 scratchpad `tw_1min_sub_sel.json`。
+
+## A. 方向承諾後 Test IC：日線 V3 → 1MIN V3（同 processor，唯頻率不同）
+
+| horizon(bar) | 模型 | 日線 V3 S(39) | 日線 V3 L(300) | **1MIN V3 sub(40)** |
+|---:|---|---:|---:|---:|
+| 1 | Ridge | +0.039 | +0.019 | **+0.317** |
+| | GBDT | +0.041 | +0.036 | **+0.298** |
+| | **SF 承諾後** | +0.038 | +0.028 | **+0.218** |
+| 5 | Ridge | +0.004 | +0.022 | **+0.258** |
+| | GBDT | +0.003 | +0.021 | **+0.241** |
+| | **SF 承諾後** | −0.041⚠ | +0.010 | **+0.190** |
+| 20 | Ridge | +0.028 | +0.023 | **+0.162** |
+| | GBDT | −0.016 | +0.026 | **+0.145** |
+| | **SF 承諾後** | +0.047 | +0.030 | **+0.129** |
+| 60 | Ridge | −0.032 | +0.020 | **+0.082** |
+| | GBDT | −0.039 | −0.002 | **+0.088** |
+| | **SF 承諾後** | +0.023 | +0.027 | **+0.076** |
+
+**冠軍單因子（honest）**：1MIN **四個 horizon 全是 `Close_Position_vH20`**（收盤價在近 20 根
+高低區間的相對位置），強烈**負** IC、Train→Test **符號穩定零翻轉**、隨 horizon 單調衰減
+（Test IC h1 −0.218 → h60 −0.076，t≈670→29，收縮 0.89）。負號 = 收盤靠近區間頂 → 下一根回跌
+= **均值回歸**。
+
+## B. 偏差 / 方差：1MIN 幾乎不過擬合（與日線相反）
+
+| 指標 | 日線 V3 S | 日線 V3 L | **1MIN V3 sub** |
+|---|---:|---:|---:|
+| Ridge 樂觀偏誤 / 收縮 | +543% / 0.16 | +511% / 0.16 | **+11% / 0.90** |
+| GBDT 樂觀偏誤 / 收縮 | +1314% / 0.07 | +945% / 0.10 | **+12% / 0.89** |
+| SF 樂觀偏誤 / 收縮 | +117% / 0.46 | +193% / 0.34 | **+10% / 0.91** |
+| Ridge struct% / \|IR\| | 60% / 2.02 | 84% / 1.25 | 82% / 1.57 |
+| 冠軍因子方向翻轉 | 1/4 | 0/4 | **0/4** |
+
+日線模型 Train|IC| 0.16–0.35 → Test 0.02–0.03（收縮 0.07–0.16 = **純過擬合**）；1MIN
+Train|IC| 0.23 → Test 0.20（收縮 **0.90** = 幾乎不過擬合）。差別在 1MIN 的微結構回歸是
+**真實、穩定、9M 樣本**的統計效應，模型近乎完美泛化——這與日線「弱訊號被噪音淹沒、靠擬合
+膨脹」完全相反。
+
+## C. 成本檢驗：IC 0.22–0.32 是 bid-ask bounce 海市蜃樓，不可交易
+
+1MIN test era（2022+）實測 1-min 報酬幅度（樣本 2330/2884/1101/2316/3022）：
+**|ret| std ~11–27 bps、p90 ~15–39 bps、median ≈ 0 bps**（tick 離散，多數分鐘不動）。
+台股**來回成本 ~60 bps**（證交稅 30 + 2× 手續費 ~14 + 滑價）。即使方向預測正確（IC 0.22），
+可捕捉的幅度（11–27 bps 的一個分量）**比成本低 ~3–5×**；median |ret|≈0 更坐實「回歸」大半是
+tick 網格上的 bid-ask bounce。**任何承諾此訊號的多空在扣成本後必虧。**
+
+## D. 結論：有顯著差異，但是「頻率 × 微結構」非「表徵層」差異
+
+1. **統計上差異巨大**：1MIN 的 |IC| 比日線高約 **10×**（0.20–0.32 vs 0.02–0.04）、樂觀偏誤從
+   +500~1300% 崩到 **+11%**、收縮從 0.1 升到 **0.90**、且**符號 Train→Test 全穩定（0/4 翻轉）**
+   ——日線 TW 的「方向翻轉」失效模式在 1MIN **消失**。表面上「監督式組合終於穩定打破天花板」。
+
+2. **但差異的來源是頻率帶出的微結構均值回歸（`Close_Position_vH20` 負向 = 回跌），不是 V3 表徵
+   增益**。`Close_Position_vH20` 是價格區間位置特徵（非 V3 獨有），此回歸在 V1 同樣會浮現；日線
+   →1MIN 的躍升是**取樣頻率**造成，與 V1/V3 processor 無關。模型「破天花板」只是把單一回歸因子
+   的殘差回歸再榨一點（Ridge +0.317 vs SF +0.218，兩者同為回歸）。
+
+3. **扣成本後不可交易**（見 C）：1-min 訊號幅度（~11–27 bps）≪ 台股來回成本（~60 bps）。這正是
+   1-min reversal「alpha」對非 HFT 是鏡花水月的教科書案例。
+
+4. **淨結論：日線 NoGo 不被推翻、反而被強化**。日線靠 sign-flip 失效；1MIN「IC 漂亮」但只抓 sub-cost
+   bounce。兩個頻率都**沒有可交易的方向 edge**：日線是訊號太弱+方向翻轉，1MIN 是訊號被成本吃光。
+   對 RL/sizing 的指引不變——真正的前進方向仍是 regime conditioning / cross-sectional / sizing 軸，
+   **不是**換頻率或換 processor 表徵層。若日後要碰 1-min，唯一合理用途是 **execution/sizing**
+   （擇時下單、用回歸避開不利 tick），非方向 alpha。
+
+> 重現：`tw_supervised_bias_variance.py --config <1min_sub.yaml> --processor-version v3`
+> （config 內 `kline_freq: 1MIN`；40 檔子集從日線 L 的 84 檔 loader-resolvable `.TW` 取 3-archetype
+> balanced，清單見 scratchpad `tw_1min_sub_sel.json`）。資料 SQL `tw_min.klines`、切點 2022-01-01、
+> W=250 bar。⚠ loader 1MIN 對 `.TWO` 有 `.replace(".tw","")` 誤刪 latent bug（本研究自然跳過上櫃）。
