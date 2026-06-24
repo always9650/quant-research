@@ -73,16 +73,25 @@ SPLIT_ORDER = ["Train", "Validation", "Test"]
 # ──────────────────────────────────────────────────────────────────────────
 # Data assembly
 # ──────────────────────────────────────────────────────────────────────────
-def build_hp_from_config(config_path: str) -> Hyperparameters:
-    """Light hp from the YAML — only the data fields the diagnostic needs."""
+def build_hp_from_config(
+    config_path: str, processor_version: Optional[str] = None
+) -> Hyperparameters:
+    """Light hp from the YAML — only the data fields the diagnostic needs.
+
+    ``processor_version`` is a flag-gated override: when None (default) the
+    processor follows the YAML (``data.processor_version``), falling back to
+    ``v1`` — i.e. existing behaviour is unchanged. Pass ``"v3"`` to drive the
+    same config through the V3 processor without touching the YAML.
+    """
     with open(config_path, "r", encoding="utf-8") as fh:
         cfg = yaml.safe_load(fh) or {}
     data = cfg.get("data", {})
     hp = Hyperparameters()
     hp.data.symbols = data.get("symbols", hp.data.symbols)
     hp.data.kline_freq = data.get("kline_freq", "1DAY")
-    # processor_version defaults to v1 for tw_stock (config sets none)
-    hp.data.processor_version = data.get("processor_version", "v1")
+    # processor_version defaults to v1 for tw_stock (config sets none); the CLI
+    # override wins when supplied (does not mutate the YAML / default path).
+    hp.data.processor_version = processor_version or data.get("processor_version", "v1")
     # diagnostics never augment; force a clean raw->process path
     hp.data.enable_data_augmentation = False
     return hp
@@ -229,8 +238,9 @@ def variance_decomp(ic_std):
 # ──────────────────────────────────────────────────────────────────────────
 # Report
 # ──────────────────────────────────────────────────────────────────────────
-def run(config_path: str, output: Optional[str], dump_csv: Optional[str]):
-    hp = build_hp_from_config(config_path)
+def run(config_path: str, output: Optional[str], dump_csv: Optional[str],
+        processor_version: Optional[str] = None):
+    hp = build_hp_from_config(config_path, processor_version)
     print(f"Loading {len(hp.data.symbols)} TW symbols "
           f"(freq={hp.data.kline_freq}, processor={hp.data.processor_version}) ...",
           flush=True)
@@ -468,8 +478,11 @@ def main():
     ap.add_argument("--config", default="configs/tw_stock.yaml")
     ap.add_argument("--output", default=None, help="report md path (auto if omitted)")
     ap.add_argument("--dump-csv", default=None, help="long-form CSV dump path")
+    ap.add_argument("--processor-version", default=None,
+                    help="flag-gated override of data.processor_version (e.g. v3); "
+                         "default None → follow config/v1, unchanged behaviour")
     args = ap.parse_args()
-    run(args.config, args.output, args.dump_csv)
+    run(args.config, args.output, args.dump_csv, args.processor_version)
 
 
 if __name__ == "__main__":
