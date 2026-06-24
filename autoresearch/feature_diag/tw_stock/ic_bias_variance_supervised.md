@@ -158,3 +158,70 @@ sizing 軸（[[project_exposure_cost_axes_exhausted]] sizing 重開）。
 
 > 重現：`uv run python tools/feature_diagnostics/tw_supervised_bias_variance.py --config configs/tw_stock.yaml`
 > （long-form CSV：`--dump-csv <path>`）。資料 SQL `tw_daily.bars`，39 檔 pooled，processor v1。
+
+---
+
+# 附錄：資料量分級複現（S / M / L）—— 加大 balanced 資料量的影響
+
+延伸上述 S（39 檔）研究，從私有雲 `tw_daily.bars`（1,443 檔可用）依 **3-archetype
+balanced 抽樣**（強漲勢 CAGR≥15% / 平穩低波 vol≤25–28% / 震盪 |CAGR|<5%&vol>30%；CAGR
+分層等距取樣）建 M（120 檔）、L（300 檔）兩級，同方法重跑監督式組合研究。資料取用全程
+經 `DataLoader._get_engine()`（`python-dotenv` 讀環境變數，**不直接讀 `.env`**）。
+
+## 資料規模
+
+| 級別 | 標的數 | 強漲/平穩/震盪 | Train 列 | Valid | Test | 總列數 |
+|---|---:|---|---:|---:|---:|---:|
+| S（現況） | 39 | 19/15/15（偏大型權值） | 32,335 | 13,407 | 41,238 | 87k |
+| M | 120 | 48/24/48 | 103,310 | 42,906 | 126,554 | 273k |
+| L | 300 | 120/60/120 | 255,182 | 105,939 | 316,225 | **677k**（>US 150k） |
+
+## 方向承諾後 Test IC（sign(Train)·Test）
+
+| horizon | 模型 | S (39) | M (120) | L (300) |
+|---:|---|---:|---:|---:|
+| 1 | Ridge | +0.040 | +0.019 | +0.013 |
+| | GBDT | +0.044 | +0.029 | +0.031 |
+| | **SF 單因子** | +0.036 | +0.028 | +0.027 |
+| 5 | Ridge | +0.007 | +0.023 | +0.014 |
+| | GBDT | −0.008 | +0.011 | +0.002 |
+| | **SF 單因子** | **−0.040**⚠ | +0.030 | +0.010 |
+| 20 | Ridge | −0.001 | +0.029 | −0.001 |
+| | GBDT | −0.036 | +0.012 | −0.019 |
+| | **SF 單因子** | **−0.093**⚠ | **+0.078** | **+0.066** |
+| 60 | Ridge | −0.095 | +0.005 | −0.016 |
+| | GBDT | −0.123 | −0.017 | −0.034 |
+| | **SF 單因子** | **−0.118**⚠ | **−0.006**⚠ | **+0.060** |
+
+⚠ = 該冠軍特徵 Train→Test **方向翻轉**。**翻轉次數：S 3/4 → M 1/4 → L 0/4。**
+穩定主因子：S = RSI_100 / BB_Position_100（翻）；M = BB_Width_100；L = BB_Width_100 / BB_Width_50。
+
+## 偏差（樂觀偏誤 / 收縮）與方差（struct% / mean|IR|）
+
+| 模型 | S 偏誤/收縮 | M 偏誤/收縮 | L 偏誤/收縮 | S struct/IR | M struct/IR | L struct/IR |
+|---|---:|---:|---:|---:|---:|---:|
+| Ridge | +294%/0.25 | +402%/0.20 | **+844%/0.11** | 19%/1.52 | 50%/0.68 | 30%/0.76 |
+| GBDT | +469%/0.18 | +1108%/0.08 | +813%/0.11 | 50%/2.00 | 53%/1.35 | 52%/1.21 |
+| SF 單因子 | +1.1%*/0.99* | +53%/0.65 | +33%/0.75 | — | — | — |
+
+\* S 的 0.99 是「幅度穩但方向翻」的假穩定；M/L 的 0.65–0.75 才是方向真的較穩。
+
+## 跨級結論
+
+1. **監督式組合在 S/M/L、跨 8× 資料量全部 NoGo。** 複合/非線性打不破單因子天花板的結論
+   隨資料量**穩固成立**（h20 永遠是 SF 0.07–0.08 ≫ Ridge ≤0.03），且**模型隨資料量過擬合
+   更嚴重**（樂觀偏誤 +294%→+844%、收縮 0.25→0.11）——多出來的列只是讓多元權重有更多
+   噪音可擬合。印證 [[project_ic_bias_variance_crossmarket]]「加樣本不破天花板」。
+
+2. **加大 balanced 資料量的真正優勢 = 單因子方向的穩定化，不是打破天花板。** 方向翻轉
+   S 3/4 → M 1/4 → **L 0/4**。S（39 檔偏大型權值）選到的 RSI/BB_Position 動量因子在 2022
+   regime 邊界 sign 全翻；**L（300 檔 balanced）讓一個方向穩定的波動/區間因子 BB_Width
+   浮出**（h20/h60 committed OOS IC 穩定 +0.06）。balanced 抽樣把方向訊號從「regime 翻轉的
+   垃圾」轉成「弱但 sign-stable」。
+
+3. **浮現的穩定訊號是波動/區間（BB_Width），非動量/趨勢**——呼應 residual-vol「magnitude
+   訊號比 direction 穩」。對 RL：與其學多因子複合（過擬合），不如錨定此單一波動因子；且
+   balanced universe 能避免 S-tier 的方向不穩與 all-long-beta 退化。
+
+> 重現：`tw_supervised_bias_variance.py --config <M/L config>`（config 由 `tw_trend.csv` 的
+> 3-archetype CAGR 分層抽樣產生）。資料 SQL `tw_daily.bars`、processor v1、切點 2022-01-01。
