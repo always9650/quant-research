@@ -1,0 +1,221 @@
+"""Stage 0 — materialize raw OHLCV npy + build the universe manifest.
+
+This is the *transfer* + *classification* step of the distribution-stable
+dataset campaign. One pass over the full TW daily universe
+(``tw_daily.bars``, 1443 symbols) via :class:`DataLoader` (``force_raw``):
+
+  1. materialize a per-symbol label-agnostic canonical store
+     ``Datas/{SYMBOL}_1day_OHLCV.npy`` (raw OHLC + Volume; Date kept as datetime
+     so downstream tools re-derive labels/features cleanly), plus a per-file
+     ``{stem}.txt`` column list — same convention as ``tools/process2npy.py``;
+  2. compute per-symbol summary stats (first/last bar, n_bars, CAGR, annualized
+     vol, board .TW/.TWO, IPO late-entry flag, behaviour archetype) and write a
+     manifest CSV/JSON.
+
+The manifest is the single source of truth for Stage 1's L1 universe-composition
+axis (full vs balanced; include vs exclude late-entry IPOs).
+
+Design notes
+------------
+* DB access goes through ``DataLoader._get_engine()`` (python-dotenv) — never
+  reads ``.env`` directly (saga rule).
+* ``np.load`` mmap is used on re-runs to avoid re-hitting the private cloud and
+  to keep memory flat (``--skip-existing``).
+* Survivorship reality (verified 2026-06-30): ``tw_daily.bars`` holds only ~7
+  delisted symbols → it is a survivor-biased snapshot. The campaign's
+  composition-drift lever is therefore IPO left-truncation (late entry), the
+  mirror image of delisting. See ``late_entry``.
+
+Example
+-------
+    uv run python tools/feature_diagnostics/dist_stable/build_universe.py \
+        --train-end 2022-01-01 --datas-dir Datas --skip-existing
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import warnings
+
+warnings.filterwarnings("ignore")  # silence pandas PerformanceWarning / BLAS noise
+
+# Allow running from the tools/ subtree.
+sys.path.insert(0, os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
+
+import numpy as np
+import pandas as pd
+from sqlalchemy import text
+
+from modules.params import Hyperparameters
+from modules.load_data import DataLoader
+
+TRADING_DAYS = 252
+
+
+# ── archetype thresholds (from project_tw_supervised_bias_variance balanced sampling) ──
+# 強漲勢 (strong-trend): CAGR >= 15%
+# 平穩低波 (calm low-vol): annualized vol <= 28% and not strong-trend
+# 震盪 (choppy): |CAGR| < 5% and vol > 30%
+# other: everything else
+def classify_archetype(cagr: float, vol: float) -> str:
+    if not (math.isfinite(cagr) and math.isfinite(vol)):
+        return "unknown"
+    if cagr >= 0.15:
+        return "strong_trend"
+    if vol <= 0.28:
+        return "calm_lowvol"
+    if abs(cagr) < 0.05 and vol > 0.30:
+        return "choppy"
+    return "other"
+
+
+def per_symbol_stats(df: pd.DataFrame) -> dict:
+    """CAGR + annualized vol from a raw daily OHLCV frame (needs Date, Close)."""
+    df = df.sort_values("Date").reset_index(drop=True)
+    close = pd.to_numeric(df["Close"], errors="coerce").replace(0, np.nan)
+    dates = pd.to_datetime(df["Date"])
+    n = int(len(df))
+    first_t, last_t = dates.iloc[0], dates.iloc[-1]
+    years = max((last_t - first_t).days / 365.25, 1e-9)
+
+    c0, c1 = close.dropna().iloc[0], close.dropna().iloc[-1]
+    cagr = (c1 / c0) ** (1.0 / years) - 1.0 if c0 > 0 else float("nan")
+    logret = np.log(close / close.shift()).replace([np.inf, -np.inf], np.nan)
+    vol = float(logret.std() * math.sqrt(TRADING_DAYS))
+
+    return {
+        "n_bars": n,
+        "first_t": first_t.date().isoformat(),
+        "last_t": last_t.date().isoformat(),
+        "years": round(years, 3),
+        "cagr": float(cagr),
+        "vol_annual": vol,
+    }
+
+
+def list_daily_symbols(loader: DataLoader) -> list:
+    q = text('SELECT DISTINCT symbol FROM tw_daily.bars ORDER BY symbol')
+    return pd.read_sql(q, loader._get_engine())["symbol"].astype(str).tolist()
+
+
+def build_hp(enable_volume: bool) -> Hyperparameters:
+    hp = Hyperparameters()
+    hp.data.kline_freq = "1DAY"
+    hp.data.processor_version = "v3"
+    hp.data.enable_data_process = False  # raw export path
+    hp.data.enable_data_volume = enable_volume
+    return hp
+
+
+def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
+                 enable_volume: bool, skip_existing: bool) -> "pd.DataFrame | None":
+    """Materialize one symbol's raw npy + return the raw frame (for stats).
+
+    Returns None if no data. Re-uses an existing npy (mmap) when ``skip_existing``.
+    """
+    suffix = "_OHLCV" if enable_volume else "_raw"
+    stem = f"{symbol.upper()}_1day{suffix}"
+    npy_path = os.path.join(datas_dir, f"{stem}.npy")
+    txt_path = os.path.join(datas_dir, f"{stem}.txt")
+
+    if skip_existing and os.path.exists(npy_path) and os.path.exists(txt_path):
+        cols = [l.strip() for l in open(txt_path) if l.strip()]
+        arr = np.load(npy_path, allow_pickle=True, mmap_mode="r")
+        df = pd.DataFrame(np.asarray(arr), columns=cols)
+        df["Date"] = pd.to_datetime(df["Date"])
+        return df
+
+    # load_stocks(force_raw=True) returns SQL when npy absent; DataLoader keeps
+    # ['Date','Open','High','Low','Close'(+'Volume' if enable_data_volume)].
+    raw = None
+    for df, sym in loader.load_stocks([symbol], force_raw=True):
+        if sym == symbol and df is not None and not df.empty:
+            raw = df
+            break
+    if raw is None:
+        return None
+
+    out = raw.copy()
+    with open(txt_path, "w") as f:
+        for c in out.columns:
+            f.write(f"{c}\n")
+    np.save(npy_path, out.to_numpy())
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Stage 0: transfer raw npy + manifest")
+    ap.add_argument("--train-end", default="2022-01-01",
+                    help="late-entry boundary: first_t >= this → late_entry")
+    ap.add_argument("--datas-dir", default="Datas")
+    ap.add_argument("--out", default=None,
+                    help="manifest path stem (default autoresearch dir)")
+    ap.add_argument("--limit", type=int, default=0, help="smoke-test: first N symbols")
+    ap.add_argument("--no-volume", action="store_true",
+                    help="export _raw (OHLC only) instead of _OHLCV")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="reuse existing npy (mmap) instead of re-querying DB")
+    args = ap.parse_args()
+
+    enable_volume = not args.no_volume
+    os.makedirs(args.datas_dir, exist_ok=True)
+    hp = build_hp(enable_volume)
+    loader = DataLoader(hp)
+
+    symbols = list_daily_symbols(loader)
+    if args.limit:
+        symbols = symbols[: args.limit]
+    print(f"universe: {len(symbols)} daily symbols  "
+          f"(suffix={'_OHLCV' if enable_volume else '_raw'})", flush=True)
+
+    train_end = pd.to_datetime(args.train_end)
+    rows = []
+    for i, sym in enumerate(symbols, 1):
+        df = transfer_one(loader, sym, args.datas_dir, enable_volume,
+                          args.skip_existing)
+        if df is None:
+            print(f"  [{i}/{len(symbols)}] {sym}: EMPTY, skipped", flush=True)
+            continue
+        st = per_symbol_stats(df)
+        board = "two" if sym.lower().endswith(".two") else (
+            "tw" if sym.lower().endswith(".tw") else "other")
+        late = pd.to_datetime(st["first_t"]) >= train_end
+        rows.append({
+            "symbol": sym,
+            "board": board,
+            "late_entry": bool(late),
+            "archetype": classify_archetype(st["cagr"], st["vol_annual"]),
+            **st,
+        })
+        if i % 100 == 0 or i == len(symbols):
+            print(f"  [{i}/{len(symbols)}] processed", flush=True)
+
+    man = pd.DataFrame(rows)
+    out_stem = args.out or os.path.join(
+        "autoresearch", "feature_diag", "tw_dist_stable", "universe_manifest")
+    os.makedirs(os.path.dirname(out_stem), exist_ok=True)
+    man.to_csv(out_stem + ".csv", index=False)
+
+    summary = {
+        "n_symbols": int(len(man)),
+        "by_board": man["board"].value_counts().to_dict(),
+        "late_entry": int(man["late_entry"].sum()),
+        "by_archetype": man["archetype"].value_counts().to_dict(),
+        "cagr_median": float(man["cagr"].median()),
+        "vol_median": float(man["vol_annual"].median()),
+        "train_end": args.train_end,
+    }
+    with open(out_stem + "_summary.json", "w") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+    print("\n=== manifest summary ===")
+    print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
+    print(f"\n-> {out_stem}.csv")
+    print(f"-> {out_stem}_summary.json")
+
+
+if __name__ == "__main__":
+    main()
