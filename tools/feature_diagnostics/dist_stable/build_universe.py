@@ -73,6 +73,47 @@ def classify_archetype(cagr: float, vol: float) -> str:
     return "other"
 
 
+# ── corporate-action back-adjustment (TW total-return reconstruction) ──
+# TW enforces a ±10% daily price limit on the *reference* price. On a normal day
+# reference = previous close, so close-to-close simple return ∈ [-10%, +10%].
+# The ONLY way |simple return| exceeds 10% is a reference-price reset = corporate
+# action (ex-dividend / split / 減資 capital reduction) or a bad tick. We detect
+# in SIMPLE-return space (not log: a real limit-down is exactly -10% → log
+# -0.1054, which a symmetric log threshold would wrongly flag) and multiplicatively
+# back-adjust so the event-day adjusted return is ~0 — i.e. assume the full >10%
+# gap is the corporate action. Without per-event dividend data this is the
+# standard OHLC-only total-return reconstruction; it slightly over-smooths an
+# ex-div day that ALSO moved with the market (bounded by ≤10%, ≤~2 events/yr).
+CORP_ACTION_THR = 0.105  # simple-return magnitude above this ⇒ corporate action
+
+
+def back_adjust_ohlcv(df: pd.DataFrame, thr: float = CORP_ACTION_THR):
+    """Return (adjusted_df, n_events). Prices (O/H/L/C) are multiplied by a
+    piecewise-constant back-adjust factor anchored at the latest bar (factor=1);
+    Volume left raw. Operates on a Date-sorted copy."""
+    df = df.sort_values("Date").reset_index(drop=True)
+    close = pd.to_numeric(df["Close"], errors="coerce").to_numpy(dtype=float)
+    n = len(close)
+    factor = np.ones(n)
+    cum = 1.0
+    n_events = 0
+    # walk backward; on a corporate-action gap scale everything earlier
+    for i in range(n - 1, 0, -1):
+        factor[i] = cum
+        prev = close[i - 1]
+        if prev and np.isfinite(prev) and np.isfinite(close[i]):
+            simple = close[i] / prev - 1.0
+            if abs(simple) > thr:
+                cum *= close[i] / prev  # make earlier prices continuous w/ bar i
+                n_events += 1
+    factor[0] = cum
+    out = df.copy()
+    for col in ("Open", "High", "Low", "Close"):
+        if col in out.columns:
+            out[col] = pd.to_numeric(out[col], errors="coerce").to_numpy(dtype=float) * factor
+    return out, n_events
+
+
 def per_symbol_stats(df: pd.DataFrame) -> dict:
     """CAGR + annualized vol from a raw daily OHLCV frame (needs Date, Close)."""
     df = df.sort_values("Date").reset_index(drop=True)
@@ -112,10 +153,13 @@ def build_hp(enable_volume: bool) -> Hyperparameters:
 
 
 def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
-                 enable_volume: bool, skip_existing: bool) -> "pd.DataFrame | None":
-    """Materialize one symbol's raw npy + return the raw frame (for stats).
+                 enable_volume: bool, skip_existing: bool, back_adjust: bool):
+    """Materialize one symbol's canonical npy + return (frame, n_events).
 
-    Returns None if no data. Re-uses an existing npy (mmap) when ``skip_existing``.
+    The canonical store is total-return back-adjusted by default (TW daily prices
+    are unadjusted → 99% of symbols carry ex-div/split artifacts). Returns
+    (None, 0) if no data. Re-uses an existing npy (mmap) when ``skip_existing``
+    (n_events reported as -1 since the gap was already removed at write time).
     """
     suffix = "_OHLCV" if enable_volume else "_raw"
     stem = f"{symbol.upper()}_1day{suffix}"
@@ -127,7 +171,7 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
         arr = np.load(npy_path, allow_pickle=True, mmap_mode="r")
         df = pd.DataFrame(np.asarray(arr), columns=cols)
         df["Date"] = pd.to_datetime(df["Date"])
-        return df
+        return df, -1
 
     # load_stocks(force_raw=True) returns SQL when npy absent; DataLoader keeps
     # ['Date','Open','High','Low','Close'(+'Volume' if enable_data_volume)].
@@ -137,14 +181,18 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
             raw = df
             break
     if raw is None:
-        return None
+        return None, 0
 
+    n_events = 0
     out = raw.copy()
+    if back_adjust:
+        out, n_events = back_adjust_ohlcv(out)
+
     with open(txt_path, "w") as f:
         for c in out.columns:
             f.write(f"{c}\n")
     np.save(npy_path, out.to_numpy())
-    return out
+    return out, n_events
 
 
 def main():
@@ -159,7 +207,11 @@ def main():
                     help="export _raw (OHLC only) instead of _OHLCV")
     ap.add_argument("--skip-existing", action="store_true",
                     help="reuse existing npy (mmap) instead of re-querying DB")
+    ap.add_argument("--no-back-adjust", action="store_true",
+                    help="store raw unadjusted prices (default: total-return "
+                         "back-adjust corporate-action gaps)")
     args = ap.parse_args()
+    back_adjust = not args.no_back_adjust
 
     enable_volume = not args.no_volume
     os.makedirs(args.datas_dir, exist_ok=True)
@@ -170,13 +222,14 @@ def main():
     if args.limit:
         symbols = symbols[: args.limit]
     print(f"universe: {len(symbols)} daily symbols  "
-          f"(suffix={'_OHLCV' if enable_volume else '_raw'})", flush=True)
+          f"(suffix={'_OHLCV' if enable_volume else '_raw'}, "
+          f"back_adjust={back_adjust})", flush=True)
 
     train_end = pd.to_datetime(args.train_end)
     rows = []
     for i, sym in enumerate(symbols, 1):
-        df = transfer_one(loader, sym, args.datas_dir, enable_volume,
-                          args.skip_existing)
+        df, n_events = transfer_one(loader, sym, args.datas_dir, enable_volume,
+                                    args.skip_existing, back_adjust)
         if df is None:
             print(f"  [{i}/{len(symbols)}] {sym}: EMPTY, skipped", flush=True)
             continue
@@ -189,6 +242,7 @@ def main():
             "board": board,
             "late_entry": bool(late),
             "archetype": classify_archetype(st["cagr"], st["vol_annual"]),
+            "n_corp_actions": int(n_events),
             **st,
         })
         if i % 100 == 0 or i == len(symbols):
@@ -207,6 +261,9 @@ def main():
         "by_archetype": man["archetype"].value_counts().to_dict(),
         "cagr_median": float(man["cagr"].median()),
         "vol_median": float(man["vol_annual"].median()),
+        "back_adjust": back_adjust,
+        "corp_actions_total": int(man["n_corp_actions"].clip(lower=0).sum()),
+        "symbols_with_corp_action": int((man["n_corp_actions"] > 0).sum()),
         "train_end": args.train_end,
     }
     with open(out_stem + "_summary.json", "w") as f:
