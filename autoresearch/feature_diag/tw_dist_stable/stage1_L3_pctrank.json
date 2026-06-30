@@ -1,0 +1,196 @@
+{
+  "full_incl": {
+    "n_symbols": 1443,
+    "n_rows_pooled": 1495495,
+    "domain_auc": 0.9985300722503505,
+    "domain_auc_n": 200000,
+    "mean_feature_kl": 0.20014849284147965,
+    "top_drift_features": [
+      [
+        "weekday",
+        1.3573656592939083
+      ],
+      [
+        "MS_Return_240",
+        0.953643944578373
+      ],
+      [
+        "MS_BodyRatio_240",
+        0.9486382470163487
+      ],
+      [
+        "Skew_HLC3_State_20",
+        0.6179612049907145
+      ],
+      [
+        "Skew_State_20",
+        0.6086518319456062
+      ],
+      [
+        "Kurt_State_20",
+        0.5838840834612813
+      ],
+      [
+        "Kurt_HLC3_State_20",
+        0.5780992370783659
+      ],
+      [
+        "Low_Position_100",
+        0.5630056766699801
+      ],
+      [
+        "Open_Position_vH100",
+        0.5524487376379361
+      ],
+      [
+        "Close_Position_vH100",
+        0.5503912422722208
+      ]
+    ],
+    "label_diag": [
+      {
+        "h": 1,
+        "H_y": {
+          "fold0": 0.9604318337139934,
+          "fold1": 0.9680223376264885,
+          "fold2": 0.9243387561674615
+        },
+        "H_y_drift": 0.036093077546531904,
+        "signflip_rate": 0.0,
+        "n_features_tested": 61
+      },
+      {
+        "h": 5,
+        "H_y": {
+          "fold0": 0.83043633169318,
+          "fold1": 0.8349346288575203,
+          "fold2": 0.810642454461359
+        },
+        "H_y_drift": 0.019793877231821022,
+        "signflip_rate": 0.0,
+        "n_features_tested": 58
+      },
+      {
+        "h": 20,
+        "H_y": {
+          "fold0": 0.7647983840620545,
+          "fold1": 0.7648714266141101,
+          "fold2": 0.750385481990636
+        },
+        "H_y_drift": 0.014412902071418432,
+        "signflip_rate": 0.07142857142857142,
+        "n_features_tested": 56
+      }
+    ],
+    "behavior_diversity": {
+      "n_symbols": 1443,
+      "archetype_entropy": 1.3085229784781978,
+      "archetype_entropy_max": 1.3862943611198906,
+      "cagr_vol_grid_occupied": 25,
+      "cagr_vol_grid_total": 25,
+      "archetype_counts": {
+        "other": 535,
+        "strong_trend": 447,
+        "choppy": 283,
+        "calm_lowvol": 178
+      }
+    }
+  },
+  "balanced_incl": {
+    "n_symbols": 400,
+    "n_rows_pooled": 429740,
+    "domain_auc": 0.9989730139778066,
+    "domain_auc_n": 200000,
+    "mean_feature_kl": 0.1998986557548736,
+    "top_drift_features": [
+      [
+        "weekday",
+        1.3661044758895464
+      ],
+      [
+        "MS_Return_240",
+        0.9791958042270343
+      ],
+      [
+        "MS_BodyRatio_240",
+        0.9570036667216739
+      ],
+      [
+        "Kurt_State_20",
+        0.6331982351822679
+      ],
+      [
+        "Skew_State_20",
+        0.6066368620070935
+      ],
+      [
+        "Skew_HLC3_State_20",
+        0.5905209815892432
+      ],
+      [
+        "Kurt_HLC3_State_20",
+        0.5755066633893859
+      ],
+      [
+        "Kurt_State_50",
+        0.5367243656160274
+      ],
+      [
+        "Low_Position_100",
+        0.527290367900527
+      ],
+      [
+        "Low_Position_vH100",
+        0.525432089384429
+      ]
+    ],
+    "label_diag": [
+      {
+        "h": 1,
+        "H_y": {
+          "fold0": 0.9679254626591512,
+          "fold1": 0.9800726918915137,
+          "fold2": 0.9343291549950036
+        },
+        "H_y_drift": 0.03359630766414767,
+        "signflip_rate": 0.0,
+        "n_features_tested": 58
+      },
+      {
+        "h": 5,
+        "H_y": {
+          "fold0": 0.8365419561014142,
+          "fold1": 0.8432755886044034,
+          "fold2": 0.8186238552862899
+        },
+        "H_y_drift": 0.01791810081512435,
+        "signflip_rate": 0.0,
+        "n_features_tested": 53
+      },
+      {
+        "h": 20,
+        "H_y": {
+          "fold0": 0.768814273006182,
+          "fold1": 0.7703462425123077,
+          "fold2": 0.7542947995655686
+        },
+        "H_y_drift": 0.01451947344061344,
+        "signflip_rate": 0.1875,
+        "n_features_tested": 64
+      }
+    ],
+    "behavior_diversity": {
+      "n_symbols": 400,
+      "archetype_entropy": 1.3862943611198906,
+      "archetype_entropy_max": 1.3862943611198906,
+      "cagr_vol_grid_occupied": 25,
+      "cagr_vol_grid_total": 25,
+      "archetype_counts": {
+        "calm_lowvol": 100,
+        "choppy": 100,
+        "other": 100,
+        "strong_trend": 100
+      }
+    }
+  }
+}
