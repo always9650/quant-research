@@ -59,8 +59,9 @@ CACHE_DIR = os.path.join(
 
 
 # ───────────────────────── per-symbol v3 cache ─────────────────────────
-def build_hp(processor_version: str, normalize_method: str,
-             enable_volume: bool, datapath: str = "Datas/") -> Hyperparameters:
+def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
+             datapath: str = "Datas/", rank_window: int = 5000,
+             clip_strategy: str = "hard") -> Hyperparameters:
     hp = Hyperparameters()
     hp.datapath = datapath
     hp.data.kline_freq = "1DAY"
@@ -68,7 +69,37 @@ def build_hp(processor_version: str, normalize_method: str,
     hp.data.enable_data_process = False  # canonical store is raw; we process here
     hp.data.enable_data_volume = enable_volume
     hp.data.normalize_method = normalize_method
+    hp.data.long_window_rank = rank_window
+    hp.data.clip_strategy = clip_strategy
     return hp
+
+
+def norm_tag(norm: str, rank_window: int, clip: str) -> str:
+    """Cache-key suffix encoding the normalization variant (L3 axis). Keeps the
+    default (zscore/hard) tag == bare method so prior caches stay valid."""
+    tag = norm
+    if norm == "percentile_rank" and rank_window != 5000:
+        tag += f"rw{rank_window}"
+    if clip != "hard":
+        tag += f"_{clip}"
+    return tag
+
+
+def filter_features(feats, window_cap: int = 0, drop_substrs=()):
+    """L2 feature selection: keep features whose largest embedded window ≤
+    window_cap (0 = no cap), dropping any whose name contains a drop substr.
+    A feature with no embedded integer is always kept (e.g. weekday)."""
+    import re
+    out = []
+    for f in feats:
+        if any(s and s in f for s in drop_substrs):
+            continue
+        if window_cap:
+            nums = [int(x) for x in re.findall(r"\d+", f)]
+            if nums and max(nums) > window_cap:
+                continue
+        out.append(f)
+    return out
 
 
 def process_symbol(loader: DataLoader, processor, symbol: str,
@@ -93,22 +124,22 @@ def process_symbol(loader: DataLoader, processor, symbol: str,
     return proc
 
 
-def cache_path(symbol: str, pv: str, norm: str) -> str:
+def cache_path(symbol: str, pv: str, tag: str) -> str:
     safe = symbol.upper().replace(".", "_")
-    return os.path.join(CACHE_DIR, f"{safe}_{pv}_{norm}.npz")
+    return os.path.join(CACHE_DIR, f"{safe}_{pv}_{tag}.npz")
 
 
 def ensure_cache(symbols, pv, norm, enable_volume, train_end, datapath,
-                 feats_ref=None):
+                 tag, rank_window=5000, clip="hard", feats_ref=None):
     """Process+cache any missing symbols. Returns the canonical feature list."""
     os.makedirs(CACHE_DIR, exist_ok=True)
-    hp = build_hp(pv, norm, enable_volume, datapath)
+    hp = build_hp(pv, norm, enable_volume, datapath, rank_window, clip)
     loader = DataLoader(hp)
     processor = build_processor(hp)
     feats = feats_ref
     done, made, skipped = 0, 0, 0
     for sym in symbols:
-        cp = cache_path(sym, pv, norm)
+        cp = cache_path(sym, pv, tag)
         if os.path.exists(cp):
             done += 1
             if feats is None:
@@ -138,13 +169,13 @@ def ensure_cache(symbols, pv, norm, enable_volume, train_end, datapath,
 
 
 # ───────────────────────── pooled panel + sub-folds ─────────────────────────
-def load_pooled(symbols, pv, norm, feats, n_folds, max_rows_per_sym):
+def load_pooled(symbols, pv, tag, feats, n_folds, max_rows_per_sym):
     """Pool Train-internal rows across symbols, tag each row with its time
     sub-fold id (0..n_folds-1) computed PER SYMBOL (so every symbol contributes
     to every fold; drift = temporal not cross-sectional)."""
     F, Y_fold, CLOSE, SYM = [], [], [], []
     for sym in symbols:
-        cp = cache_path(sym, pv, norm)
+        cp = cache_path(sym, pv, tag)
         if not os.path.exists(cp):
             continue
         with np.load(cp, allow_pickle=True) as z:
@@ -217,7 +248,7 @@ def per_feature_kl(X, fold_id, feats, early=0, late=None, n_folds=3, bins=20):
     return sorted(out, key=lambda t: -t[1])
 
 
-def label_entropy_and_signflip(symbols, pv, norm, feats, h, train_end,
+def label_entropy_and_signflip(symbols, pv, tag, feats, h, train_end,
                                n_folds=3, eps=0.0):
     """Per sub-fold: proxy-label entropy H(y) (y = sign of future-h log return,
     3-class with deadband eps) and per-feature Spearman IC; sign-flip = fraction
@@ -227,7 +258,7 @@ def label_entropy_and_signflip(symbols, pv, norm, feats, h, train_end,
     pooled_y = {0: [], n_folds - 1: []}
     counts = {f: np.zeros(3) for f in range(n_folds)}
     for sym in symbols:
-        cp = cache_path(sym, pv, norm)
+        cp = cache_path(sym, pv, tag)
         if not os.path.exists(cp):
             continue
         with np.load(cp, allow_pickle=True) as z:
@@ -330,7 +361,19 @@ def main():
     ap.add_argument("--variant", action="append", required=True,
                     choices=["full_incl", "full_excl", "balanced_incl", "balanced_excl"])
     ap.add_argument("--processor-version", default="v3")
-    ap.add_argument("--normalize", default="zscore")
+    ap.add_argument("--normalize", default="zscore",
+                    help="zscore | percentile_rank | none (raw) | minmax | tanh")
+    ap.add_argument("--rank-window", type=int, default=5000,
+                    help="L3: percentile_rank window. 5000 acts as expanding on "
+                         "daily; use e.g. 250 for a truly-rolling fixed reference")
+    ap.add_argument("--clip-strategy", default="hard",
+                    help="hard | soft | winsorize | none (pair none with "
+                         "--normalize none for a raw baseline)")
+    ap.add_argument("--feature-window-cap", type=int, default=0,
+                    help="L2: keep only features whose max embedded window ≤ cap "
+                         "(0 = no cap)")
+    ap.add_argument("--drop-feature-substr", default="",
+                    help="L2: comma-list of substrings; drop features containing any")
     ap.add_argument("--no-volume", action="store_true")
     ap.add_argument("--datapath", default="Datas/")
     ap.add_argument("--train-end", default="2022-01-01")
@@ -348,33 +391,43 @@ def main():
     enable_volume = not args.no_volume
     train_end = pd.to_datetime(args.train_end)
     horizons = [int(x) for x in args.horizons.split(",") if x]
+    tag = norm_tag(norm, args.rank_window, args.clip_strategy)
+    drop_substrs = [s for s in args.drop_feature_substr.split(",") if s]
 
     results = {}
     feats = None
     for variant in args.variant:
         sub = select_variant(man, variant, args.n_per_archetype)
         syms = sub["symbol"].tolist()
-        print(f"\n=== variant {variant}: {len(syms)} symbols ===", flush=True)
+        print(f"\n=== variant {variant}: {len(syms)} symbols "
+              f"(norm={tag}) ===", flush=True)
         feats = ensure_cache(syms, pv, norm, enable_volume, train_end,
-                             args.datapath, feats)
+                             args.datapath, tag, args.rank_window,
+                             args.clip_strategy, feats)
         if not feats:
             print("  no features — skipped", flush=True)
             continue
-        pooled = load_pooled(syms, pv, norm, feats, args.n_folds, args.max_rows_per_sym)
+        feats_used = filter_features(feats, args.feature_window_cap, drop_substrs)
+        print(f"  features: {len(feats)} total → {len(feats_used)} after L2 filter",
+              flush=True)
+        pooled = load_pooled(syms, pv, tag, feats_used, args.n_folds,
+                             args.max_rows_per_sym)
         if pooled is None:
             print("  empty pool — skipped", flush=True)
             continue
         X, fold_id, close, sym_id = pooled
         auc, n_used = domain_classifier_auc(
             X, fold_id, n_folds=args.n_folds, max_pool=args.max_pool)
-        kl = per_feature_kl(X, fold_id, feats, n_folds=args.n_folds)
+        kl = per_feature_kl(X, fold_id, feats_used, n_folds=args.n_folds)
         mean_kl = float(np.mean([k for _, k in kl])) if kl else float("nan")
-        lab = [label_entropy_and_signflip(syms, pv, norm, feats, h, train_end,
+        lab = [label_entropy_and_signflip(syms, pv, tag, feats_used, h, train_end,
                                           args.n_folds) for h in horizons]
         beh = behavior_diversity(sub)
         results[variant] = {
             "n_symbols": len(syms),
             "n_rows_pooled": int(len(X)),
+            "norm_tag": tag,
+            "n_features": len(feats_used),
             "domain_auc": auc,
             "domain_auc_n": n_used,
             "mean_feature_kl": mean_kl,
