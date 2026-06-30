@@ -1,0 +1,20 @@
+{
+  "n_symbols": 1443,
+  "by_board": {
+    "tw": 871,
+    "two": 572
+  },
+  "late_entry": 69,
+  "by_archetype": {
+    "other": 535,
+    "strong_trend": 447,
+    "choppy": 283,
+    "calm_lowvol": 178
+  },
+  "cagr_median": 0.08783632729484792,
+  "vol_median": 0.3921580874383141,
+  "back_adjust": true,
+  "corp_actions_total": 2435,
+  "symbols_with_corp_action": 716,
+  "train_end": "2022-01-01"
+}
