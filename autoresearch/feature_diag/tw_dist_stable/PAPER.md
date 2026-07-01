@@ -225,6 +225,53 @@ label-roll 虛無 95th 百分位且為正 → 統計上有真實方向訊號；�
 分佈穩定的特徵選擇在每個 horizon 上 OOS 互資訊 **≥** 全特徵（h=5 明顯勝、h=20 全特徵
 過擬合至 -0.014 而穩定子集僅 -0.0007）。
 
+### 5.5 跨 Train→Test 邊界的分佈歸因（事後描述性）
+
+> **紅線框定**：§5.1–5.3 的分佈穩定「特徵選擇」全程僅用 **Train 內部時間子折**（前視紅線）。
+> 本節分析**觸及測試期**（Train vs Test 直接比較），定位為 Go/NoGo 完成後的**事後描述性
+> 驗證**，其結果**未、也不可**回頭聲稱參與任何特徵選擇或建模決策。目的僅在回答一個
+> §4 方法無法回答的問題：§5.1 已證「late-entry 軸對 Train 內部度量結構性失效」，那麼
+> 跨 split 的組成漂移在**測試期邊界**上究竟貢獻多少？
+
+**方法**。對全宇宙 1443 檔跑 v3 processor（zscore rolling window = max(window_sizes) = 100、
+hard clip[-3,3]，同 campaign 預設），於 `train_end = 2022-01-01` 切分，逐特徵並列兩種量測：
+
+- **pooled**：所有標的所有 bar 合併為單一 Train dist vs Test dist，**含**全部 1443 檔（即含
+  IPO 左截斷/倖存者等組成漂移）。mean/std/min/max 為 streaming 精確值，p1/p50/p99 由每檔
+  ≤100 列子抽樣估計。
+- **逐標的**：每檔各自算 Train/Test（需 Train ≥ 50、Test ≥ 20 finite 列），再跨標的取
+  median/IQR，**隔離** within-name 時間漂移。此門檻使 n_sym = 1361（被排除的 82 檔含
+  69 檔 IPO 左截斷，僅存在於測試期）。
+- **歸因**：`gap = Δmean_pooled − 逐標的中位 Δmean`，作為組成漂移的代理（pooled 多吃了被
+  逐標的量測排除的 82 檔）。
+
+| 特徵集 | pooled 平均 \|Δmean\| | 逐標的中位漂移平均 \|·\| | gap 平均 \|·\|（組成漂移代理） |
+|--------|------------------:|--------------------:|--------------------------:|
+| stable_49 | 0.0170 | 0.0188 | **0.0031** |
+| full_109 | 0.0365 | 0.0405 | **0.0056** |
+
+四點發現：
+
+1. **漂移是 within-name regime 非穩態，不是組成漂移**。pooled ≈ 逐標的（兩者平均 |Δmean|
+   高度一致），gap 平均僅 0.003（stable_49）/ 0.006（full_109），逐特徵 gap 幾乎全 < 0.06。
+   即便 pooled 多吃了被排除的 82 檔 late-entry，結構仍不變 → **組成漂移貢獻極小；漂移是
+   「同一批股票各自隨市場狀態漂」**。這定量回填了 §5.1「late-entry 軸僅在 Train→Test 邊界
+   可見」的懸念：即使在該邊界上，其效應也小到可忽略。
+2. **漂移集中在 L2 砍掉的那一類特徵**。full_109 pooled Δmean 最大者為 MS_Range_1440
+   (−0.62)、BB_Width_100 (−0.36)、MS_Range_240 (−0.25)、BB_Width_50 (−0.19)、
+   Regime_VolHigh_* (+0.11~0.12)——正是長視窗與絕對波動水位/regime tag，即 §5.2 移除的特徵。
+   這**在 Test 邊界上事後印證了 §5.2 的 Train-only 篩選方向**。
+3. **regime shift 鐵證**。Regime_VolHigh_20 0.444→0.560；Regime_Quad_20_BearHigh
+   0.197→0.271 (+7.4pp)；Regime_Quad_20_BullLow 0.264→0.196 (−6.9pp)；73.9% 標的個別
+   VolHigh 漂 > 0.1。→ Test 期（2022 後）全市場一致從「多頭低波」轉「熊市高波」。
+4. **長窗 *_1440 在日線有 warmup 尺度假影（非真訊號漂移）**。MS_Return_1440 / MS_BodyRatio_1440
+   的 Train std ≈ 0.24（0.2456 / 0.2400）但 Test std ≈ 1.08（1.1112 / 1.0804）——因 1440-bar
+   窗在日線 ≈ 5.7 年，Train（2012 起）到 ~2017 才滿窗，前半段特徵被壓成近常數。這給
+   「L2 砍長窗」加了一個**比「漂移大」更硬的理由**：Train/Test 尺度天生對不齊，非市場漂移。
+
+（明細三表——pooled 範圍、逐標的漂移、gap 歸因 × stable_49/full_109——見
+`train_test_feature_dist.md`；重生腳本 `tools/.../dist_stable/train_test_dist.py`。）
+
 ---
 
 ## 6. 討論
@@ -259,7 +306,8 @@ h=1 的 MI_LB +0.0156 nats 僅為 H(y) 的約 1.4%，是極微弱的方向訊號
 - domain-classifier 為單一容量設定；AUC 在高位（~0.97–0.99）對某些軸鑑別力較低，故輔以
   逐特徵 KL。
 - 標籤採三分位（平衡 H(y)）而非嚴格符號；兩者在對稱分佈下接近但非等價。
-- late-entry 軸的真實效應未在本輪測試（須跨 Train→Test 邊界，留待後續）。
+- late-entry 軸的真實效應**已由 §5.5 初步回填**（事後描述性）：跨 Train→Test 邊界的組成
+  漂移貢獻極小（gap 平均 |·| 0.003–0.006），漂移主體是 within-name regime 非穩態。
 
 ---
 
@@ -271,7 +319,8 @@ h=1 的 MI_LB +0.0156 nats 僅為 H(y) 的約 1.4%，是極微弱的方向訊號
 量化並修復了一個影響整條 saga 的還權息資料衛生問題，並確立「分佈穩定特徵選擇是免費
 OOS 改善」。依既有原則，**不加冕、不投 RL**。
 
-**未來工作**：(1) 在 Train→Test 邊界正式量測 late-entry 組成漂移；(2) 將分佈穩定特徵
+**未來工作**：(1) 在 Train→Test 邊界正式量測 late-entry 組成漂移（**已初步回填，見 §5.5**：
+組成漂移貢獻極小，漂移主體為 within-name regime 非穩態）；(2) 將分佈穩定特徵
 選擇套用於頻率階梯（L4，需先修 `.TWO` loader bug 與 1min→{5,15,60min} 重採樣）；
 (3) regime-conditioning 而非單一資料集；(4) 把焦點移出 OHLCV 觀測模態（L2/on-chain／
 跨資產橫斷面），呼應 saga「瓶頸在觀測模態」的方向。
@@ -287,6 +336,8 @@ OOS 改善」。依既有原則，**不加冕、不投 RL**。
   + KL + H(y) + sign-flip + 行為多樣性）。
 - `tools/feature_diagnostics/dist_stable/final_mi_probe.py`：Final MI_LB 方向 Go/NoGo
   （null + positive control）。
+- `tools/feature_diagnostics/dist_stable/train_test_dist.py`：§5.5 事後描述性——跨 Train→Test
+  邊界的 pooled vs 逐標的分佈歸因（重生 `train_test_feature_dist.md`）。
 
 ### B. 關鍵設定
 - 切分：`train_end = test_start = 2022-01-01`；Train 內 `train_valid_split_rate = 0.7`。
