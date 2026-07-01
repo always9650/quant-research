@@ -62,10 +62,11 @@ from tools.feature_diagnostics.dist_stable.domain_diag import (
 
 
 def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
-             datapath: str, train_end: str, test_start: str) -> Hyperparameters:
+             datapath: str, train_end: str, test_start: str,
+             kline_freq: str = "1DAY") -> Hyperparameters:
     hp = Hyperparameters()
     hp.datapath = datapath
-    hp.data.kline_freq = "1DAY"
+    hp.data.kline_freq = kline_freq  # L4: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN
     hp.data.processor_version = processor_version
     hp.data.enable_data_process = False
     hp.data.enable_data_volume = enable_volume
@@ -73,6 +74,17 @@ def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
     hp.data.train_end_date = train_end
     hp.data.test_start_date = test_start
     return hp
+
+
+def available_npy_symbols(syms, datapath, kline_freq, enable_volume=True):
+    """Restrict to symbols with a pre-built raw npy (non-daily) so the loader
+    never falls back to SQL (intraday freqs have no SQL path)."""
+    if kline_freq.upper() == "1DAY":
+        return list(syms)
+    suffix = "_OHLCV" if enable_volume else "_raw"
+    ft = kline_freq.lower()
+    return [s for s in syms
+            if os.path.exists(os.path.join(datapath, f"{s.upper()}_{ft}{suffix}.npy"))]
 
 
 def build_panel(hp, symbols, feats_ref=None):
@@ -145,6 +157,8 @@ def main():
                     choices=["full_incl", "full_excl", "balanced_incl", "balanced_excl"])
     ap.add_argument("--processor-version", default="v3")
     ap.add_argument("--normalize", default="zscore")
+    ap.add_argument("--kline-freq", default="1DAY",
+                    help="L4 frequency axis: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN")
     ap.add_argument("--datapath", default="Datas/")
     ap.add_argument("--train-end", default="2022-01-01")
     ap.add_argument("--test-start", default="2022-01-01")
@@ -165,6 +179,7 @@ def main():
     man = pd.read_csv(args.manifest)
     sub = select_variant(man, args.variant, args.n_per_archetype)
     syms = sub["symbol"].tolist()
+    syms = available_npy_symbols(syms, args.datapath, args.kline_freq)
     if args.max_symbols:
         syms = syms[: args.max_symbols]
     horizons = [int(x) for x in args.horizons.split(",") if x]
@@ -172,9 +187,9 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     hp = build_hp(args.processor_version, args.normalize, True, args.datapath,
-                  args.train_end, args.test_start)
-    print(f"=== Final MI_LB | variant={args.variant} | {len(syms)} symbols ===",
-          flush=True)
+                  args.train_end, args.test_start, args.kline_freq)
+    print(f"=== Final MI_LB | variant={args.variant} | freq={args.kline_freq} "
+          f"| {len(syms)} symbols ===", flush=True)
     panel, feats = build_panel(hp, syms)
     if not panel or not feats:
         raise SystemExit("empty panel")
@@ -220,7 +235,8 @@ def main():
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:
-        json.dump({"variant": args.variant, "n_symbols": len(panel),
+        json.dump({"variant": args.variant, "kline_freq": args.kline_freq,
+                   "n_symbols": len(panel),
                    "n_features": len(feats_used), "by_h": results}, f,
                   indent=2, ensure_ascii=False)
     print(f"\n-> {args.out}")
