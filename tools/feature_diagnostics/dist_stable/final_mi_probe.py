@@ -63,7 +63,8 @@ from tools.feature_diagnostics.dist_stable.domain_diag import (
 
 def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
              datapath: str, train_end: str, test_start: str,
-             kline_freq: str = "1DAY") -> Hyperparameters:
+             kline_freq: str = "1DAY", clip_strategy: str = "hard",
+             skip_prefixes: str = None) -> Hyperparameters:
     hp = Hyperparameters()
     hp.datapath = datapath
     hp.data.kline_freq = kline_freq  # L4: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN
@@ -71,8 +72,12 @@ def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
     hp.data.enable_data_process = False
     hp.data.enable_data_volume = enable_volume
     hp.data.normalize_method = normalize_method
+    hp.data.clip_strategy = clip_strategy
     hp.data.train_end_date = train_end
     hp.data.test_start_date = test_start
+    if skip_prefixes is not None:
+        # unified-normalization / ablation hook: "" = normalize ALL features
+        hp.data.normalize_skip_prefixes = skip_prefixes
     return hp
 
 
@@ -165,6 +170,15 @@ def main():
     ap.add_argument("--feature-window-cap", type=int, default=20)
     ap.add_argument("--drop-feature-substr",
                     default="weekday,Volatility_Ratio,Gap_Volatility")
+    ap.add_argument("--feature-list-json", default=None,
+                    help="path to a JSON file with an explicit feature-name "
+                         "list (e.g. an l2_selector.py selected set); "
+                         "overrides --feature-window-cap/--drop-feature-substr")
+    ap.add_argument("--clip-strategy", default="hard",
+                    help="hard | soft | winsorize | none")
+    ap.add_argument("--normalize-skip-prefixes", default=None,
+                    help="comma-list of prefixes exempt from normalization "
+                         "(v3 flag; None = processor default, '' = unified)")
     ap.add_argument("--horizons", default="1,5,20")
     ap.add_argument("--n-per-archetype", type=int, default=100)
     ap.add_argument("--null-offsets", type=int, default=20)
@@ -187,13 +201,25 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     hp = build_hp(args.processor_version, args.normalize, True, args.datapath,
-                  args.train_end, args.test_start, args.kline_freq)
+                  args.train_end, args.test_start, args.kline_freq,
+                  args.clip_strategy, args.normalize_skip_prefixes)
     print(f"=== Final MI_LB | variant={args.variant} | freq={args.kline_freq} "
           f"| {len(syms)} symbols ===", flush=True)
     panel, feats = build_panel(hp, syms)
     if not panel or not feats:
         raise SystemExit("empty panel")
-    feats_used = filter_features(feats, args.feature_window_cap, drop_substrs)
+    if args.feature_list_json:
+        with open(args.feature_list_json) as fh:
+            wanted = json.load(fh)
+        if isinstance(wanted, dict):  # accept l2_selector output JSON directly
+            wanted = wanted.get("selected_features", wanted.get("features"))
+        missing = [c for c in wanted if c not in feats]
+        if missing:
+            print(f"  WARNING: {len(missing)} listed features absent from "
+                  f"panel and skipped: {missing}", flush=True)
+        feats_used = [c for c in wanted if c in feats]
+    else:
+        feats_used = filter_features(feats, args.feature_window_cap, drop_substrs)
     feats_idx = [feats.index(c) for c in feats_used]
     print(f"features: {len(feats)} → {len(feats_used)} stable subset", flush=True)
 
