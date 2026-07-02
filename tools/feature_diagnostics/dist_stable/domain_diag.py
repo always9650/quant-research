@@ -61,10 +61,10 @@ CACHE_DIR = os.path.join(
 # ───────────────────────── per-symbol v3 cache ─────────────────────────
 def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
              datapath: str = "Datas/", rank_window: int = 5000,
-             clip_strategy: str = "hard") -> Hyperparameters:
+             clip_strategy: str = "hard", kline_freq: str = "1DAY") -> Hyperparameters:
     hp = Hyperparameters()
     hp.datapath = datapath
-    hp.data.kline_freq = "1DAY"
+    hp.data.kline_freq = kline_freq  # L4: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN
     hp.data.processor_version = processor_version
     hp.data.enable_data_process = False  # canonical store is raw; we process here
     hp.data.enable_data_volume = enable_volume
@@ -72,6 +72,29 @@ def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
     hp.data.long_window_rank = rank_window
     hp.data.clip_strategy = clip_strategy
     return hp
+
+
+def freq_prefix(kline_freq: str) -> str:
+    """Cache-tag prefix for the L4 frequency axis. Daily keeps the bare tag so
+    prior daily caches stay valid; intraday freqs get a distinct prefix so the
+    same symbol's 1min/5min/… features never collide in the cache."""
+    return "" if kline_freq.upper() == "1DAY" else f"{kline_freq.lower()}_"
+
+
+def available_npy_symbols(syms, datapath, kline_freq, enable_volume):
+    """Filter to symbols whose raw npy exists (non-daily). Prevents the loader
+    from falling back to SQL — the intraday freqs (5/15/60MIN) have no SQL path
+    and would raise. Daily passes through unchanged (SQL fallback allowed)."""
+    if kline_freq.upper() == "1DAY":
+        return list(syms)
+    suffix = "_OHLCV" if enable_volume else "_raw"
+    ft = kline_freq.lower()
+    keep = []
+    for s in syms:
+        p = os.path.join(datapath, f"{s.upper()}_{ft}{suffix}.npy")
+        if os.path.exists(p):
+            keep.append(s)
+    return keep
 
 
 def norm_tag(norm: str, rank_window: int, clip: str) -> str:
@@ -130,10 +153,11 @@ def cache_path(symbol: str, pv: str, tag: str) -> str:
 
 
 def ensure_cache(symbols, pv, norm, enable_volume, train_end, datapath,
-                 tag, rank_window=5000, clip="hard", feats_ref=None):
+                 tag, rank_window=5000, clip="hard", feats_ref=None,
+                 kline_freq="1DAY"):
     """Process+cache any missing symbols. Returns the canonical feature list."""
     os.makedirs(CACHE_DIR, exist_ok=True)
-    hp = build_hp(pv, norm, enable_volume, datapath, rank_window, clip)
+    hp = build_hp(pv, norm, enable_volume, datapath, rank_window, clip, kline_freq)
     loader = DataLoader(hp)
     processor = build_processor(hp)
     feats = feats_ref
@@ -375,6 +399,9 @@ def main():
     ap.add_argument("--drop-feature-substr", default="",
                     help="L2: comma-list of substrings; drop features containing any")
     ap.add_argument("--no-volume", action="store_true")
+    ap.add_argument("--kline-freq", default="1DAY",
+                    help="L4 frequency axis: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN "
+                         "(intraday reads pre-built {SYMBOL}_{freq}_OHLCV.npy)")
     ap.add_argument("--datapath", default="Datas/")
     ap.add_argument("--train-end", default="2022-01-01")
     ap.add_argument("--n-folds", type=int, default=3)
@@ -391,7 +418,8 @@ def main():
     enable_volume = not args.no_volume
     train_end = pd.to_datetime(args.train_end)
     horizons = [int(x) for x in args.horizons.split(",") if x]
-    tag = norm_tag(norm, args.rank_window, args.clip_strategy)
+    tag = freq_prefix(args.kline_freq) + norm_tag(norm, args.rank_window,
+                                                  args.clip_strategy)
     drop_substrs = [s for s in args.drop_feature_substr.split(",") if s]
 
     results = {}
@@ -399,11 +427,13 @@ def main():
     for variant in args.variant:
         sub = select_variant(man, variant, args.n_per_archetype)
         syms = sub["symbol"].tolist()
+        syms = available_npy_symbols(syms, args.datapath, args.kline_freq,
+                                     enable_volume)
         print(f"\n=== variant {variant}: {len(syms)} symbols "
-              f"(norm={tag}) ===", flush=True)
+              f"(freq={args.kline_freq}, norm={tag}) ===", flush=True)
         feats = ensure_cache(syms, pv, norm, enable_volume, train_end,
                              args.datapath, tag, args.rank_window,
-                             args.clip_strategy, feats)
+                             args.clip_strategy, feats, args.kline_freq)
         if not feats:
             print("  no features — skipped", flush=True)
             continue
@@ -426,6 +456,7 @@ def main():
         results[variant] = {
             "n_symbols": len(syms),
             "n_rows_pooled": int(len(X)),
+            "kline_freq": args.kline_freq,
             "norm_tag": tag,
             "n_features": len(feats_used),
             "domain_auc": auc,

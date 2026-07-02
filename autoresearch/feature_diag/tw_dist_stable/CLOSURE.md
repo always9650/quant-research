@@ -69,8 +69,29 @@ cap0(109) 0.9893 → cap20(52) 0.9713 → **cap20−{weekday,Volatility_Ratio,Ga
 ### L3 normalization（full）
 zscore 0.9893 / exp-pctrank 0.9985 / roll-pctrank250 0.9853；最佳 L2 子集上 zscore 0.807 < roll-pctrank250 0.900（聯合 AUC），但 pctrank250 marginal KL 較低（度量打架）。
 
+## L4 頻率階梯後記（事後補充，40 檔固定基底，2026-07-02）
+
+修 `.TWO` loader bug + session-aware 分K 重採樣後，把診斷沿頻率軸重跑（1DAY/60/15/5MIN，
+同 40 檔基底、同 v3 特徵；1MIN 因成本 ~8-9hr 停跑）：
+
+| 頻率 | full-AUC | stable-AUC | full mean_kl | MI h1/h5/h20 |
+|------|--------:|-----------:|-------------:|:--|
+| 1DAY | 0.9997 | 0.890 | 0.121 | +0.0004 GO / −0.027 / −0.047 |
+| 60MIN | 0.9985 | 0.901 | 0.056 | +0.0094 GO / −0.002 / −0.020 |
+| 15MIN | 0.937 | 0.846 | 0.037 | +0.028 GO / +0.013 GO / +0.003 GO |
+| 5MIN | 0.903 | 0.870 | 0.020 | −0.016 / +0.025 GO / +0.007 GO |
+
+- **降頻→分佈更穩**（full-AUC 與 mean_kl 單調降）：日線 AUC 近 1.0 是被 regime 級非穩態撐起，
+  分K 平均掉跨 session regime 漂移 → 在頻率軸再確認「主因是 regime」。
+- **降頻→統計 MI 變強但不可交易**：15min 三 horizon 全 GO，但幅度小（h1≈H(y)的2.6%）且為
+  微結構均值回歸（bid-ask bounce，11–27bps≪60bps 成本；5min h1 翻負=反持續指紋）。
+- **L2 穩定特徵子集頻率不變**（stable-AUC ~0.85–0.90 跨 288× 頻率）= 免費泛化性質延伸。
+- **判定：L4 交易性 NoGo**；分佈穩定性結構為正向發現。細節見 `l4_frequency_ladder.md`。
+
 ## 方法學 lessons
 - TW 日線研究**必先 total-return back-adjust**（未還權息會污染 label/特徵/製造假漂移）。
+- **L4：降頻同時提升分佈穩定性與統計 MI，但兩者皆不轉化為可交易 edge**（穩定來自稀釋
+  regime、MI 來自微結構雜訊）；換頻率只改變雜訊組成，不產生 OOS edge。
 - 分佈穩定度量：**聯合 domain-AUC 與 1-d marginal mean_kl 可不一致**，以聯合為主；純日曆
   特徵（weekday）須排除。
 - MI_LB Go/NoGo 必配 positive control（證 power）+ 多 offset label-roll null（破對齊保邊際）。

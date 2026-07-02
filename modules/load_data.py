@@ -354,7 +354,15 @@ class DataLoader:
                 elif self.kline_freq == "1DAY":
                     df = self.get_tw_daily_kline(self._get_engine(), symbol_lower)
                 elif self.kline_freq == "1MIN":
-                    min_symbol = symbol_lower.replace(".tw", "")
+                    # 去交易所後綴：tw_min.klines 用裸代號。先剝 .two 再剝 .tw，
+                    # 用 anchored suffix 避免舊 `.replace(".tw","")` 把 `xxxx.two`
+                    # 誤刪成 `xxxxo`（影響全部 572 檔上櫃股）。
+                    if symbol_lower.endswith(".two"):
+                        min_symbol = symbol_lower[:-4]
+                    elif symbol_lower.endswith(".tw"):
+                        min_symbol = symbol_lower[:-3]
+                    else:
+                        min_symbol = symbol_lower
                     df = self.get_tw_stock_min_kline(self._get_engine(), min_symbol)
                 else:
                     raise ValueError(
