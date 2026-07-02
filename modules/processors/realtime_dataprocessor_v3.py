@@ -40,6 +40,8 @@ from modules.processors.core.time_features import TimeFeatures
 from modules.processors.core.volume_features import VolumeFeatures
 
 
+# 預設豁免正規化的前綴；可由 hp.data.normalize_skip_prefixes（逗號字串）覆寫，
+# 設 "" = 統一正規化（全特徵走 normalize_method + clip_strategy）。
 _NORMALIZE_SKIP_PREFIXES = (
     "RSI_",
     "BB_Position_",
@@ -280,10 +282,16 @@ class RealTimeDataProcessorV3(DataProcessorBase):
             max(self.hp.window_sizes) if self.hp.window_sizes else 20
         )
 
+        skip_cfg = getattr(self.hp.data, "normalize_skip_prefixes", None)
+        skip_prefixes = (
+            _NORMALIZE_SKIP_PREFIXES if skip_cfg is None
+            else tuple(p for p in skip_cfg.split(",") if p)
+        )
+
         for col in df.columns:
             if col in price_cols or col in ("Date", "Volume"):
                 continue
-            if any(col.startswith(p) for p in _NORMALIZE_SKIP_PREFIXES):
+            if any(col.startswith(p) for p in skip_prefixes):
                 out[col] = df[col]
                 continue
             normalized = self._normalize_one(
