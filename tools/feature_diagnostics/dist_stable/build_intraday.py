@@ -187,6 +187,12 @@ def main():
             os.path.exists(os.path.join(
                 args.datas_dir, f"{sym.upper()}_{FREQ_TAG[k]}_OHLCV.npy"))
                 for k in freqs):
+            # already built — still record in the basis so the CSV is complete
+            fine_p = os.path.join(args.datas_dir, f"{sym.upper()}_1min_OHLCV.npy")
+            n1 = int(len(np.load(fine_p, allow_pickle=True, mmap_mode="r"))) \
+                if os.path.exists(fine_p) else -1
+            rows.append({"symbol": sym, "n_1min": n1, "first_t": "",
+                         "last_t": "", "n_corp_actions": -1})
             continue
         native = load_native_1min(loader, sym)
         if native is None or len(native) < 300:
