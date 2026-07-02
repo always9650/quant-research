@@ -99,6 +99,13 @@ class DataConfig:
         default=5000,
         metadata={"說明": "V2 percentile_rank normalize 使用的長視窗 bar 數。"
                   "1MIN 5000 ≈ 3.5 天；1DAY 5000 ≈ 20 年；應依資料頻率調整。"})
+    normalize_skip_prefixes: str = field(
+        default="RSI_,BB_Position_,BB_Width_,Regime_",
+        metadata={"說明": "[flag-gated|V3] 正規化豁免的特徵名前綴（逗號分隔）。"
+                  "預設＝V3 既有 _NORMALIZE_SKIP_PREFIXES → 行為零變化。"
+                  "設空字串 ''＝統一正規化（全特徵走 normalize_method + clip_strategy，"
+                  "建議搭配 zscore + soft；勿用 percentile_rank，expanding rank 會注入時間性）。"
+                  "移除單一前綴（如去掉 BB_Width_）＝僅該族改走正規化，供 ablation 用。"})
     long_rank_window: int = field(
         default=252,
         metadata={"說明": "[B類|單位:bar] 特徵 long rolling-rank 回看視窗，用於 Momentum / "

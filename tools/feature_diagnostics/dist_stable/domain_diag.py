@@ -61,7 +61,8 @@ CACHE_DIR = os.path.join(
 # ───────────────────────── per-symbol v3 cache ─────────────────────────
 def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
              datapath: str = "Datas/", rank_window: int = 5000,
-             clip_strategy: str = "hard", kline_freq: str = "1DAY") -> Hyperparameters:
+             clip_strategy: str = "hard", kline_freq: str = "1DAY",
+             skip_prefixes: str = None) -> Hyperparameters:
     hp = Hyperparameters()
     hp.datapath = datapath
     hp.data.kline_freq = kline_freq  # L4: 1DAY | 1MIN | 5MIN | 15MIN | 60MIN
@@ -71,6 +72,9 @@ def build_hp(processor_version: str, normalize_method: str, enable_volume: bool,
     hp.data.normalize_method = normalize_method
     hp.data.long_window_rank = rank_window
     hp.data.clip_strategy = clip_strategy
+    if skip_prefixes is not None:
+        # unified-normalization / ablation hook: "" = normalize ALL features
+        hp.data.normalize_skip_prefixes = skip_prefixes
     return hp
 
 
@@ -97,14 +101,26 @@ def available_npy_symbols(syms, datapath, kline_freq, enable_volume):
     return keep
 
 
-def norm_tag(norm: str, rank_window: int, clip: str) -> str:
+DEFAULT_SKIP_PREFIXES = "RSI_,BB_Position_,BB_Width_,Regime_"
+
+
+def norm_tag(norm: str, rank_window: int, clip: str,
+             skip_prefixes: str = None) -> str:
     """Cache-key suffix encoding the normalization variant (L3 axis). Keeps the
-    default (zscore/hard) tag == bare method so prior caches stay valid."""
+    default (zscore/hard/default-skip) tag == bare method so prior caches stay
+    valid; non-default normalize_skip_prefixes gets a distinct suffix."""
     tag = norm
     if norm == "percentile_rank" and rank_window != 5000:
         tag += f"rw{rank_window}"
     if clip != "hard":
         tag += f"_{clip}"
+    if skip_prefixes is not None and skip_prefixes != DEFAULT_SKIP_PREFIXES:
+        if skip_prefixes == "":
+            tag += "_uni"  # unified normalization: no exemptions
+        else:
+            import hashlib
+            tag += "_nsp" + hashlib.md5(
+                skip_prefixes.encode()).hexdigest()[:6]
     return tag
 
 
@@ -154,10 +170,11 @@ def cache_path(symbol: str, pv: str, tag: str) -> str:
 
 def ensure_cache(symbols, pv, norm, enable_volume, train_end, datapath,
                  tag, rank_window=5000, clip="hard", feats_ref=None,
-                 kline_freq="1DAY"):
+                 kline_freq="1DAY", skip_prefixes=None):
     """Process+cache any missing symbols. Returns the canonical feature list."""
     os.makedirs(CACHE_DIR, exist_ok=True)
-    hp = build_hp(pv, norm, enable_volume, datapath, rank_window, clip, kline_freq)
+    hp = build_hp(pv, norm, enable_volume, datapath, rank_window, clip,
+                  kline_freq, skip_prefixes)
     loader = DataLoader(hp)
     processor = build_processor(hp)
     feats = feats_ref
@@ -393,6 +410,13 @@ def main():
     ap.add_argument("--clip-strategy", default="hard",
                     help="hard | soft | winsorize | none (pair none with "
                          "--normalize none for a raw baseline)")
+    ap.add_argument("--normalize-skip-prefixes", default=None,
+                    help="comma-list of feature-name prefixes EXEMPT from "
+                         "normalization (v3 flag). Default None = processor "
+                         "default (RSI_,BB_Position_,BB_Width_,Regime_). "
+                         "'' = unified normalization (normalize everything); "
+                         "e.g. 'RSI_,BB_Position_,Regime_' normalizes only "
+                         "BB_Width_ (the #1 ablation)")
     ap.add_argument("--feature-window-cap", type=int, default=0,
                     help="L2: keep only features whose max embedded window ≤ cap "
                          "(0 = no cap)")
@@ -419,7 +443,8 @@ def main():
     train_end = pd.to_datetime(args.train_end)
     horizons = [int(x) for x in args.horizons.split(",") if x]
     tag = freq_prefix(args.kline_freq) + norm_tag(norm, args.rank_window,
-                                                  args.clip_strategy)
+                                                  args.clip_strategy,
+                                                  args.normalize_skip_prefixes)
     drop_substrs = [s for s in args.drop_feature_substr.split(",") if s]
 
     results = {}
@@ -433,7 +458,8 @@ def main():
               f"(freq={args.kline_freq}, norm={tag}) ===", flush=True)
         feats = ensure_cache(syms, pv, norm, enable_volume, train_end,
                              args.datapath, tag, args.rank_window,
-                             args.clip_strategy, feats, args.kline_freq)
+                             args.clip_strategy, feats, args.kline_freq,
+                             args.normalize_skip_prefixes)
         if not feats:
             print("  no features — skipped", flush=True)
             continue

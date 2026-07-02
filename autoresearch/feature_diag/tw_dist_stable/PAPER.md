@@ -189,6 +189,13 @@ floor 是被少數高漂移特徵撐住的。剩餘漂移擴散化（最大單�
 Upper_Shadow / Lower_Shadow / OC_Gap / HL_Gap 等 K 棒形狀特徵），屬 vol-regime 驅動的
 廣泛 residual。
 
+> **校準升級（2026-07-02）**：本節原始程序（window-cap + 觀察 top-drift KL 斷層 +
+> 手動砍 3 特徵）屬肉眼工程做法，事後已升級為無肉眼的校準統計程序（§5.7）：兩個
+> 單軸選擇器（逐特徵 roll-null 漂移門、domain-classifier RFE）被證明**退化**（純穩定
+> 性目標由空集最小化、無內在停止點），而加入 Train 內部晚子折 MI floor 的**穩定性×
+> 資訊 frontier 規則**在 20 個候選集中恰好選回本表的 49-set（audit AUC 0.8068 精確
+> 重現）——肉眼選擇的**最優性**被校準程序重現，其隱含的資訊保留約束被顯式化。
+
 ### 5.3 L3 normalization：弱槓桿，且度量相互矛盾
 
 | normalize | 全特徵 AUC / mean_kl | 最佳 L2 子集 AUC / mean_kl |
@@ -201,6 +208,14 @@ Upper_Shadow / Lower_Shadow / OC_Gap / HL_Gap 等 K 棒形狀特徵），屬 vol
 更糟**（AUC 0.999）。公平的 rolling-250 在 1-d marginal 上優於 zscore（mean_kl 0.077 <
 0.113），**但在聯合 domain-AUC 上反而更差**（最佳子集 0.900 > 0.807）：rank 化使邊際均勻、
 卻保留／引入可被判別器利用的聯合時間結構。依主度量（聯合 AUC），**zscore 勝**。
+
+> **統一正規化對照（2026-07-02，flag-gated 衛生檢查）**：v3 processor 對 RSI_/
+> BB_Position_/BB_Width_/Regime_ 豁免二次正規化。取消豁免（全特徵 rolling zscore +
+> tanh soft-bound，刻意不用 rank 以避免重現本節 expanding-rank 教訓）後：full-109 AUC
+> 幾乎不動（0.9899 vs 0.9893），但 49-set 聯合 AUC **反升至 0.8481**（vs 0.8068），
+> frontier 最優點兩軸皆被 baseline 支配（0.8437/+0.0159 vs 0.8068/+0.0169，見 §5.7）
+> → **否決**。對已有界/自正規化特徵二次 rolling 正規化製造新的可判別時間結構——
+> 豁免清單是設計 feature 而非 bug，與本節「變換可注入聯合結構」的教訓一致。
 
 ### 5.4 最終誠實判定（MI_LB，測試期，最佳資料集 = full + zscore + 49 特徵）
 
@@ -300,6 +315,43 @@ hard clip[-3,3]，同 campaign 預設），於 `train_end = 2022-01-01` 切分�
 結構為正向發現——穩定性隨頻率單調改善（源自稀釋 regime，非增加訊號），且不買到可交易性。
 細節見 `l4_frequency_ladder.md`。
 
+### 5.7 L2 校準選擇器：方法嚴謹度升級（事後補充，2026-07-02）
+
+把 §5.2 的肉眼程序升級為校準統計程序（工具 `l2_selector.py` / `mi_frontier.py`；
+全程 Train 內部早/晚子折，Test 僅用於最後的不變性驗收；細節與全表見
+`l2_methods_upgrade.md`）。三個組件、三個結論：
+
+**(a) 逐特徵 roll-null 漂移門——退化**。Null 與 Final 的 label-roll null 同構（每檔
+循環滾動子折標籤，保留自相關、破壞日曆對齊，20 replicates）。pooled n≈1.5M 下 89 個
+可量測特徵**全數** real KL > null p95 → 字面規則給出空集；weekday 正控被正確標記
+（ratio 11.0）。且 null-normalized ratio 排序與 raw KL 排序**不同構**（長窗高自相關
+特徵 null 肥、ratio 反小），ratio 分佈無斷層——**肉眼「KL 斷層」讀的是 raw KL，混雜
+漂移幅度與自相關結構，逐特徵邊際程序無法校準出 49-set**。
+
+**(b) domain-classifier RFE——單調、無平台**。Permutation-importance 貪婪剔除 80
+rounds：AUC 0.987→0.662 一路單調。同基數（49）時 RFE 集比 reference_49 更穩
+（0.7533 < 0.8068）**但晚子折 MI +0.0106 遠低於 floor**——兩個單軸選擇器暴露同一
+結構：**空集就是完美穩定，純穩定性目標退化**；肉眼 49-set 隱含編碼了資訊保留約束。
+
+**(c) 穩定性×資訊 frontier——校準決策規則選回 49-set**。資訊錨＝晚子折（fold2）
+MI_LB（fit 於 fold0+1，per-symbol 三分位標籤只用早折擬合邊界）；規則＝「MI ≥
+full-109 floor（+0.01633）的候選中取最低 domain-AUC」。20 個候選（RFE 軌跡每 5
+rounds + reference_49 + cap20 + full_109）中 **PICK = reference_49**（0.8068 /
++0.01694）；MI 斷崖在 ~65–69 特徵（rfe_r40 +0.0158 → r45 +0.0120 跌破 floor）。
+**肉眼選擇的最優性被無肉眼程序重現**；成員資格非唯一（RFE 路徑產生更穩但丟訊號的
+替代集）。
+
+**BB_Width ablation（#1 對照）**：僅把 BB_Width_ 族改走正規化（其餘不動）：
+stable-49 不變（0.8130 vs 0.8068，如預測——BB_Width_50/100 已被 window-cap 排除）；
+但 full-109 **也不變**（0.9895 vs 0.9893）——「skip 特徵中唯有 BB_Width raw 經未穩定
+化漂移貢獻 domain-AUC」的前提被否證：在 AUC≈0.99 飽和區其漂移貢獻與其他長窗通道
+**冗餘**，單通道 ablation 讀不出貢獻。
+
+**重現性與不變性驗收**：reference 49-set 全強度 audit AUC = 0.8068 精確重現；Final
+MI_LB h=1 經顯式特徵清單路徑重跑 = +0.01563 / null95 −0.00447 / posctrl +1.092 →
+GO（= §5.4 已發表值）。**升級後 Go/NoGo 不變**（h1/h5 統計 GO、h20 NoGo、不可交易
+定位不變）。
+
 ---
 
 ## 6. 討論
@@ -322,6 +374,11 @@ h=1 的 MI_LB +0.0156 nats 僅為 H(y) 的約 1.4%，是極微弱的方向訊號
 聯合 domain-AUC 與 1-d marginal mean_kl 可給出相反排序（L3 案例）：normalization 可使每個
 邊際更均勻、卻保留聯合時間結構。實務上應以聯合度量為主；單看 marginal KL 會被「邊際穩定
 但聯合可分」的變換誤導。
+
+§5.7 把此教訓推進兩步：(1) 大 n（~10⁶）下逐特徵邊際漂移檢定全數顯著、無鑑別力，漂移
+判定必須在聯合度量＋效果量 frontier 上做；(2) **分佈穩定性本身不是合法的單獨目標函數**
+——空集最穩，任何原則性特徵選擇器都需要顯式的資訊保留錨（晚子折 MI floor），否則
+選擇程序退化。
 
 ### 6.4 在分佈層級證實 regime 非穩態瓶頸
 
@@ -371,6 +428,12 @@ OOS 改善」。依既有原則，**不加冕、不投 RL**。
 - `tools/feature_diagnostics/dist_stable/build_intraday.py`：§5.6 L4——session-aware 1min→
   {5,15,60min} 重採樣 + 日級 back-adjust，產各頻率 raw npy（`domain_diag.py` / `final_mi_probe.py`
   以 `--kline-freq` 消費）。loader `.TWO` 1MIN bug 一併修復（`modules/load_data.py`）。
+- `tools/feature_diagnostics/dist_stable/l2_selector.py`：§5.7——(a) roll-null 逐特徵
+  漂移門 + (b) domain-classifier RFE（permutation importance + 1-SE 式選集）。
+- `tools/feature_diagnostics/dist_stable/mi_frontier.py`：§5.7——(c) 穩定性×資訊
+  frontier（晚子折 MI floor + 最低 AUC 決策規則）。`final_mi_probe.py` 增
+  `--feature-list-json`（顯式特徵清單驗收）與 `--normalize-skip-prefixes`
+  （v3 flag-gated 正規化豁免覆寫，預設行為零變化）。
 
 ### B. 關鍵設定
 - 切分：`train_end = test_start = 2022-01-01`；Train 內 `train_valid_split_rate = 0.7`。

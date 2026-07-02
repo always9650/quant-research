@@ -88,6 +88,23 @@ zscore 0.9893 / exp-pctrank 0.9985 / roll-pctrank250 0.9853；最佳 L2 子集�
 - **L2 穩定特徵子集頻率不變**（stable-AUC ~0.85–0.90 跨 288× 頻率）= 免費泛化性質延伸。
 - **判定：L4 交易性 NoGo**；分佈穩定性結構為正向發現。細節見 `l4_frequency_ladder.md`。
 
+## L2 校準選擇器後記（方法嚴謹度升級，2026-07-02）
+
+把 §L2 的肉眼程序（window-cap + 肉眼 KL 斷層 + 手動砍 3 特徵）升級為校準統計程序
+（`l2_selector.py` + `mi_frontier.py`，Train-only；細節見 `l2_methods_upgrade.md` 與
+PAPER §5.7）。**結論不變、程序可辯護**：
+
+- **單軸選擇器皆退化**：roll-null 漂移門在 n≈1.5M 下 89/89 特徵全「顯著漂移」→ 空集
+  （weekday 正控通過）；RFE AUC 單調降無平台。**純穩定性目標由空集最小化**。
+- **穩定性×資訊 frontier（晚子折 MI ≥ full-109 floor 中取最低 AUC）在 20 個候選中
+  恰好選回 49-set**（0.8068 精確重現）——肉眼選擇的最優性被無肉眼程序重現；MI 斷崖
+  在 ~65 特徵。
+- **統一正規化否決**（flag-gated `normalize_skip_prefixes`，預設零行為變化）：全特徵
+  二次正規化讓 49-set AUC 反升 0.8481、frontier 兩軸被支配——豁免有界特徵是設計 feature。
+- **BB_Width ablation**：stable-49 不變（0.8130 vs 0.8068，如預測）；full-109 也不變
+  （0.9895 vs 0.9893）→「BB_Width raw 唯一撐 AUC」前提否證（飽和區冗餘）。
+- **重現性**：49-set audit 0.8068 與 Final h1 +0.01563/GO 皆精確重現；Go/NoGo 不變。
+
 ## 方法學 lessons
 - TW 日線研究**必先 total-return back-adjust**（未還權息會污染 label/特徵/製造假漂移）。
 - **L4：降頻同時提升分佈穩定性與統計 MI，但兩者皆不轉化為可交易 edge**（穩定來自稀釋
@@ -96,6 +113,16 @@ zscore 0.9893 / exp-pctrank 0.9985 / roll-pctrank250 0.9853；最佳 L2 子集�
   特徵（weekday）須排除。
 - MI_LB Go/NoGo 必配 positive control（證 power）+ 多 offset label-roll null（破對齊保邊際）。
 - saga 核心「瓶頸是 regime 非穩態」在**分佈層級**獲證（不只 IC 層級）。
+- **L-DS-M1**：分佈穩定特徵選擇必須帶資訊保留錨（晚子折 MI floor）——純穩定性目標退化
+  （空集最穩），肉眼程序碰巧隱含此錨，校準程序把它顯式化。
+- **L-DS-M2**：大 n（~10⁶）下逐特徵邊際漂移檢定全數顯著、無鑑別力；漂移判定要做在
+  聯合度量＋效果量 frontier 上（§6.3 的加強版）。
+- **L-DS-M3**：roll-null 解耦「漂移幅度」與「特徵自相關」後 raw KL 排序不成立（長窗
+  null 肥、短窗 ratio 高）——「KL 斷層」肉眼讀法不可校準不可複現。
+- **L-DS-M4**：對已有界/自正規化特徵二次 rolling 正規化不減反增聯合可分性；
+  normalization 豁免清單是設計 feature。
+- **L-DS-M5**：判別器飽和區（AUC≈0.99）單通道 ablation 讀不出貢獻（冗餘覆蓋），
+  「某特徵撐住 AUC」必須在非飽和子集上驗證。
 
 ## 結論
 **Campaign 成功達成既定目標**：交付了乾淨（還權息）、原則性建構的分佈穩定資料集（full +
