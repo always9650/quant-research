@@ -1,0 +1,18 @@
+{
+  "variant": "full_incl",
+  "kline_freq": "1DAY",
+  "n_symbols": 1361,
+  "n_features": 49,
+  "by_h": {
+    "1": {
+      "n_fit": 300000,
+      "n_test": 300000,
+      "real_mi_lb": 0.01562800934657327,
+      "null_mean": -0.005089367532872535,
+      "null_p95": -0.004466628353003909,
+      "n_null": 20,
+      "posctrl_mi_lb": 1.092150451288609,
+      "go": true
+    }
+  }
+}
