@@ -1,0 +1,102 @@
+{
+  "full_incl": {
+    "n_symbols": 40,
+    "n_rows_pooled": 79511,
+    "kline_freq": "15MIN",
+    "norm_tag": "15min_zscore",
+    "n_features": 49,
+    "domain_auc": 0.8463511419726736,
+    "domain_auc_n": 53020,
+    "mean_feature_kl": 0.015609492949965904,
+    "top_drift_features": [
+      [
+        "MS_BodyRatio_1",
+        0.2857525912099175
+      ],
+      [
+        "Upper_Shadow",
+        0.05806472489530971
+      ],
+      [
+        "Lower_Shadow",
+        0.048980725326973874
+      ],
+      [
+        "OC_Gap_x_Hurst",
+        0.018953160971548366
+      ],
+      [
+        "OC_Gap",
+        0.017573425004549836
+      ],
+      [
+        "Body",
+        0.017450241658444957
+      ],
+      [
+        "Momentum_Bear_Regime",
+        0.016298319947720387
+      ],
+      [
+        "Return_1",
+        0.014816728729392254
+      ],
+      [
+        "MS_Return_1",
+        0.014707106959707493
+      ],
+      [
+        "RSI_Momentum_20",
+        0.011561516375177494
+      ]
+    ],
+    "label_diag": [
+      {
+        "h": 1,
+        "H_y": {
+          "fold0": 1.0981292480152731,
+          "fold1": 1.0815270065014304,
+          "fold2": 1.0768171955227477
+        },
+        "H_y_drift": 0.021312052492525435,
+        "signflip_rate": 0.0,
+        "n_features_tested": 30
+      },
+      {
+        "h": 5,
+        "H_y": {
+          "fold0": 1.0220278483772611,
+          "fold1": 0.9674694571963997,
+          "fold2": 0.9638859634283945
+        },
+        "H_y_drift": 0.05814188494886663,
+        "signflip_rate": 0.03125,
+        "n_features_tested": 32
+      },
+      {
+        "h": 20,
+        "H_y": {
+          "fold0": 0.9008243473244608,
+          "fold1": 0.8399432621123417,
+          "fold2": 0.8457637211854312
+        },
+        "H_y_drift": 0.05506062613902962,
+        "signflip_rate": 0.09090909090909091,
+        "n_features_tested": 22
+      }
+    ],
+    "behavior_diversity": {
+      "n_symbols": 40,
+      "archetype_entropy": 1.3605700206113298,
+      "archetype_entropy_max": 1.3862943611198906,
+      "cagr_vol_grid_occupied": 23,
+      "cagr_vol_grid_total": 25,
+      "archetype_counts": {
+        "other": 14,
+        "calm_lowvol": 9,
+        "choppy": 9,
+        "strong_trend": 8
+      }
+    }
+  }
+}

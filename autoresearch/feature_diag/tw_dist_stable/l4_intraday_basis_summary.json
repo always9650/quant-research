@@ -1,0 +1,14 @@
+{
+  "n_built": 90,
+  "n_no_min": 140,
+  "n_requested": 260,
+  "freqs": [
+    1,
+    5,
+    15,
+    60
+  ],
+  "back_adjust": true,
+  "corp_actions_total": 51,
+  "median_n_1min": 353213
+}
