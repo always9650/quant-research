@@ -272,6 +272,34 @@ hard clip[-3,3]，同 campaign 預設），於 `train_end = 2022-01-01` 切分�
 （明細三表——pooled 範圍、逐標的漂移、gap 歸因 × stable_49/full_109——見
 `train_test_feature_dist.md`；重生腳本 `tools/.../dist_stable/train_test_dist.py`。）
 
+### 5.6 L4 頻率階梯：分佈穩定性 vs 頻率（同基底單一變數）
+
+沿頻率軸把 L1–L3 診斷再跑一次。固定 **40 檔基底**（37 `.TW` + 3 `.TWO`，所有頻率共用
+以保單一變數；基底受 1min v3 處理成本 ~267s/檔上限約束，呼應 saga「40 檔子集」intraday
+先例），以 **session-aware 重採樣**（每日 09:00–13:30 獨立分桶，無跨隔夜黏桶）+ 日級公司
+行為 back-adjust 產各頻率 raw npy，**固定同一組 v3 特徵定義**（只動頻率）。跑到 1DAY /
+60MIN / 15MIN / 5MIN 四級（1MIN 因成本 ~8-9hr 且僅延續同一單調線而停跑）。
+
+| 頻率 | full-AUC | stable-AUC | full mean_kl | MI h1 / h5 / h20 |
+|------|--------:|-----------:|-------------:|:--|
+| 1DAY  | 0.9997 | 0.890 | 0.121 | +0.0004 GO / −0.027 / −0.047 |
+| 60MIN | 0.9985 | 0.901 | 0.056 | +0.0094 GO / −0.002 / −0.020 |
+| 15MIN | 0.937 | 0.846 | 0.037 | **+0.028 GO / +0.013 GO / +0.003 GO** |
+| 5MIN  | 0.903 | 0.870 | 0.020 | −0.016 / **+0.025 GO / +0.007 GO** |
+
+三點發現：(1) **降頻→分佈更穩**——full-AUC 與 mean_kl 皆單調下降（與直覺相反）：日線 domain-AUC
+近 1.0 是被 §5.5 的 regime 級非穩態撐起，分K 每根 bar 平均掉跨 session 的 regime 漂移，早/晚
+子折可分性隨之崩落——即在頻率軸上再確認「日線分佈不穩的主因是 regime」，拉高頻率是另一條
+降 AUC 的路徑。(2) **降頻→統計 MI 變強但不可交易**——15min 三個 horizon 全 GO（日線僅 h1），
+但幅度極小（15min h1 ≈ H(y) 的 2.6%）且本質是微結構均值回歸（saga 已量化 TW 1-min 均值回歸
+11–27bps ≪ 60bps 成本 = bid-ask bounce，5min h1 翻負是最細尺度反持續指紋）。(3) **L2 分佈穩定
+特徵子集跨頻率不變**——stable-AUC 在 1DAY→5MIN 的 288× 跨度上維持 ~0.85–0.90，§5.2 日線選出的
+穩定特徵是**頻率不變的**（延伸 §6.2 的免費泛化性質）。
+
+**判定：L4 交易性 NoGo**（所有 intraday 方向 GO 皆 microstructure/不可交易），但分佈穩定性
+結構為正向發現——穩定性隨頻率單調改善（源自稀釋 regime，非增加訊號），且不買到可交易性。
+細節見 `l4_frequency_ladder.md`。
+
 ---
 
 ## 6. 討論
@@ -319,11 +347,13 @@ h=1 的 MI_LB +0.0156 nats 僅為 H(y) 的約 1.4%，是極微弱的方向訊號
 量化並修復了一個影響整條 saga 的還權息資料衛生問題，並確立「分佈穩定特徵選擇是免費
 OOS 改善」。依既有原則，**不加冕、不投 RL**。
 
-**未來工作**：(1) 在 Train→Test 邊界正式量測 late-entry 組成漂移（**已初步回填，見 §5.5**：
+**未來工作**：(1) 在 Train→Test 邊界正式量測 late-entry 組成漂移（**已回填，見 §5.5**：
 組成漂移貢獻極小，漂移主體為 within-name regime 非穩態）；(2) 將分佈穩定特徵
-選擇套用於頻率階梯（L4，需先修 `.TWO` loader bug 與 1min→{5,15,60min} 重採樣）；
-(3) regime-conditioning 而非單一資料集；(4) 把焦點移出 OHLCV 觀測模態（L2/on-chain／
-跨資產橫斷面），呼應 saga「瓶頸在觀測模態」的方向。
+選擇套用於頻率階梯（**已完成，見 §5.6**：修 `.TWO` loader bug + session-aware 1min→{5,15,60min}
+重採樣；降頻→分佈更穩但統計 MI 增量為不可交易的微結構均值回歸，L2 子集頻率不變；
+1MIN 因成本停跑）；(3) regime-conditioning 而非單一資料集；(4) 把焦點移出 OHLCV 觀測模態
+（L2/on-chain／跨資產橫斷面），呼應 saga「瓶頸在觀測模態」的方向——**依 §5.6 頻率軸再確認，
+此為唯一未被否證的前進方向**。
 
 ---
 
@@ -338,6 +368,9 @@ OOS 改善」。依既有原則，**不加冕、不投 RL**。
   （null + positive control）。
 - `tools/feature_diagnostics/dist_stable/train_test_dist.py`：§5.5 事後描述性——跨 Train→Test
   邊界的 pooled vs 逐標的分佈歸因（重生 `train_test_feature_dist.md`）。
+- `tools/feature_diagnostics/dist_stable/build_intraday.py`：§5.6 L4——session-aware 1min→
+  {5,15,60min} 重採樣 + 日級 back-adjust，產各頻率 raw npy（`domain_diag.py` / `final_mi_probe.py`
+  以 `--kline-freq` 消費）。loader `.TWO` 1MIN bug 一併修復（`modules/load_data.py`）。
 
 ### B. 關鍵設定
 - 切分：`train_end = test_start = 2022-01-01`；Train 內 `train_valid_split_rate = 0.7`。
