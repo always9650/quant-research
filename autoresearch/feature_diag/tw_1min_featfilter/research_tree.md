@@ -15,5 +15,6 @@
 root（dist_stable §5.6 繼承）
 ├─✓ T001 | pilot 12 檔 family 歸因 | 1min drift 主源=MS_Range/BodyRatio 短period（no_ms_range AUC 0.950→0.736 但丟 h5 MI −0.045）；cap ladder 全平=長窗軸在 1min 失效（日線結論不可搬）；signflip=0（concept 穩）；h≤5 label 29-58% zero-return→h5 MI +0.154 混 activity 語意警告 | Refine → [report](reports/ff_001.md)
 ├─✓ T002 | 全 40 檔複測 + ms_range 2×2 拆解 | drift 載體=有號短 period BodyRatio（MS_BodyRatio_1 單特徵 KL 0.372；no_msr_short −4 特徵 AUC 0.917→0.741）；level/long 無辜；T001 h5 MI 損失在 40 檔反轉→no_ms_range 成 frontier PICK（0.7395/+0.0462≥floor）；殘餘=Shadow/Body 擴散（同日線 §5.2 結構）；12 檔 MI 排序不可靠（lesson） | Keep → [report](reports/ff_002.md)
-├─⏸ T003 | 最小砍集（drop BodyRatio_1 單特徵 / _1+_5）+ direction-only MI 分解 + combo（∪no_stat）frontier | 待跑 | ⏸
+├─✓ T003 | 最小砍集 + MI 語意分解 + combo | drop_body15（−2 特徵）AUC 0.7513 = no_msr_body（98% 效果，漂移由 BodyRatio_1+5 聯合攜帶）；MI 分解：h1 主體=dir|move +0.10（不可交易 bid-ask bounce）、h5 對半、h60=activity；被砍特徵兩種語意 MI 零貢獻=高漂移零增量；frontier PICK=msr_short_no_stat（0.7385/+0.0466） | Keep → [report](reports/ff_003.md)
+├─⏸ T004 | frozen test：final_mi_probe 1MIN，winner=msr_short_no_stat + 對照 full_v3（預登記，跑完結案） | 待確認 | ⏸
 ```
