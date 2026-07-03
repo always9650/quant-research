@@ -1,0 +1,2 @@
+trial	project_name	n_symbols	feature_set	best_candidate	full_auc	best_auc	full_mi_late	best_mi_late	archetype_entropy	decision	report_link
+001	persym_metrics_persistence	1308	full109+stable49	n-adj KL score(persist 0.12/0.20 p<1e-5; persym AUC 飽和無鑑別力; raw persistence 近半=n confound)	-	-	-	-	-	Keep	reports/ug_001.md
