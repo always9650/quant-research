@@ -319,7 +319,8 @@ hard clip[-3,3]，同 campaign 預設），於 `train_end = 2022-01-01` 切分�
 
 把 §5.2 的肉眼程序升級為校準統計程序（工具 `l2_selector.py` / `mi_frontier.py`；
 全程 Train 內部早/晚子折，Test 僅用於最後的不變性驗收；細節與全表見
-`l2_methods_upgrade.md`）。三個組件、三個結論：
+`l2_methods_upgrade.md`，完整學術體例寫作見姊妹篇 `PAPER_L2_selector.md`）。
+三個組件、三個結論：
 
 **(a) 逐特徵 roll-null 漂移門——退化**。Null 與 Final 的 label-roll null 同構（每檔
 循環滾動子折標籤，保留自相關、破壞日曆對齊，20 replicates）。pooled n≈1.5M 下 89 個

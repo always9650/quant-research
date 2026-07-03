@@ -1,5 +1,7 @@
 # L2 方法嚴謹度升級小記 — 校準選擇器 + 統一正規化否決 + BB_Width ablation
 
+> 學術體例完整版見姊妹篇 [PAPER_L2_selector.md](PAPER_L2_selector.md)（含討論與限制節）。
+
 > 2026-07-02 事後方法學升級（目標 A：可辯護性/可複現性，非找 edge）。範圍：把 §5.2 的
 > 「window-cap + 肉眼 KL 斷層 + 手動砍 3 特徵」升級為校準過的統計程序，並以兩個小成本
 > 對照（統一正規化、BB_Width ablation）驗證原設計的兩個隱含假設。
