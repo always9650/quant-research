@@ -1,0 +1,82 @@
+{
+  "variant": "full_incl",
+  "symbols_json": "autoresearch/feature_diag/tw_universe_gate/t004_universes/longhist200.json",
+  "kline_freq": "1DAY",
+  "n_symbols": 200,
+  "max_rows_per_split": 0,
+  "enable_hour_minute": false,
+  "sets": {
+    "full109": {
+      "n_features": 109,
+      "train_test_domain_auc": 0.8824415154320987,
+      "by_h": {
+        "1": {
+          "n_fit": 272057,
+          "n_test": 196041,
+          "real_mi_lb": 0.015705735200293613,
+          "null_mean": -0.0027191670806181456,
+          "null_p95": -0.0019206072038175923,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0984789456311206,
+          "go": true
+        },
+        "5": {
+          "n_fit": 271257,
+          "n_test": 195241,
+          "real_mi_lb": 0.007145267149414547,
+          "null_mean": -0.003494190262968455,
+          "null_p95": -0.002039282247656915,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0952065079097586,
+          "go": true
+        },
+        "20": {
+          "n_fit": 268257,
+          "n_test": 192241,
+          "real_mi_lb": -0.008962532192770212,
+          "null_mean": -0.005212802181225007,
+          "null_p95": -0.003550809714370129,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0940152373809406,
+          "go": false
+        }
+      }
+    },
+    "stable49": {
+      "n_features": 49,
+      "train_test_domain_auc": 0.6664896666666666,
+      "by_h": {
+        "1": {
+          "n_fit": 272057,
+          "n_test": 196041,
+          "real_mi_lb": 0.01566676496316921,
+          "null_mean": -0.0026864239118342347,
+          "null_p95": -0.0019522962297338963,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.096323772797356,
+          "go": true
+        },
+        "5": {
+          "n_fit": 271257,
+          "n_test": 195241,
+          "real_mi_lb": 0.008739582071817242,
+          "null_mean": -0.0026055242455813366,
+          "null_p95": -0.002055830810483705,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.095087536185404,
+          "go": true
+        },
+        "20": {
+          "n_fit": 268257,
+          "n_test": 192241,
+          "real_mi_lb": 6.800380150839835e-05,
+          "null_mean": -0.003963811111737059,
+          "null_p95": -0.0020812155519161816,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0961584033534684,
+          "go": true
+        }
+      }
+    }
+  }
+}

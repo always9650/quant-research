@@ -1,0 +1,82 @@
+{
+  "variant": "full_incl",
+  "symbols_json": "autoresearch/feature_diag/tw_universe_gate/t004_universes/rand200_s0.json",
+  "kline_freq": "1DAY",
+  "n_symbols": 200,
+  "max_rows_per_split": 0,
+  "enable_hour_minute": false,
+  "sets": {
+    "full109": {
+      "n_features": 109,
+      "train_test_domain_auc": 0.8871101975308642,
+      "by_h": {
+        "1": {
+          "n_fit": 214622,
+          "n_test": 195394,
+          "real_mi_lb": 0.017145517382002318,
+          "null_mean": -0.005138801006015703,
+          "null_p95": -0.003857144662494293,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.098184430155166,
+          "go": true
+        },
+        "5": {
+          "n_fit": 213822,
+          "n_test": 194594,
+          "real_mi_lb": 0.006210275189039827,
+          "null_mean": -0.004956612625098578,
+          "null_p95": -0.004027848116652754,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0981570508326755,
+          "go": true
+        },
+        "20": {
+          "n_fit": 210822,
+          "n_test": 191594,
+          "real_mi_lb": -0.01702065429629296,
+          "null_mean": -0.005769186482748312,
+          "null_p95": -0.004341963047804487,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.098172142651771,
+          "go": false
+        }
+      }
+    },
+    "stable49": {
+      "n_features": 49,
+      "train_test_domain_auc": 0.6869977839506173,
+      "by_h": {
+        "1": {
+          "n_fit": 214622,
+          "n_test": 195394,
+          "real_mi_lb": 0.018572071605372553,
+          "null_mean": -0.004437413462356954,
+          "null_p95": -0.0036921634724839114,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0973649083470605,
+          "go": true
+        },
+        "5": {
+          "n_fit": 213822,
+          "n_test": 194594,
+          "real_mi_lb": 0.009225288204077309,
+          "null_mean": -0.005145199726975769,
+          "null_p95": -0.004301809843489967,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0973614018335218,
+          "go": true
+        },
+        "20": {
+          "n_fit": 210822,
+          "n_test": 191594,
+          "real_mi_lb": -0.0026786528069517868,
+          "null_mean": -0.004028066122447382,
+          "null_p95": -0.0024377362452570493,
+          "n_null": 20,
+          "posctrl_mi_lb": 1.0973967840685348,
+          "go": false
+        }
+      }
+    }
+  }
+}
