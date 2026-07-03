@@ -236,6 +236,11 @@ def main():
     ap.add_argument("--null-offsets", type=int, default=20)
     ap.add_argument("--null-cap", type=int, default=120_000)
     ap.add_argument("--pool-cap", type=int, default=300_000)
+    ap.add_argument("--symbols-json", default=None,
+                    help="path to a JSON file with an explicit symbol list "
+                         "(or dict with a 'symbols' key): overrides --variant "
+                         "selection. L1 universe-gate frozen acceptance; "
+                         "default None = original behavior")
     ap.add_argument("--max-symbols", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=os.path.join(
@@ -243,8 +248,18 @@ def main():
     args = ap.parse_args()
 
     man = pd.read_csv(args.manifest)
-    sub = select_variant(man, args.variant, args.n_per_archetype)
-    syms = sub["symbol"].tolist()
+    if args.symbols_json:
+        with open(args.symbols_json) as fh:
+            wanted = json.load(fh)
+        if isinstance(wanted, dict):
+            wanted = wanted["symbols"]
+        known = set(man["symbol"])
+        syms = [s for s in wanted if s in known]
+        print(f"symbols-json: {len(wanted)} listed, {len(syms)} in manifest",
+              flush=True)
+    else:
+        sub = select_variant(man, args.variant, args.n_per_archetype)
+        syms = sub["symbol"].tolist()
     syms = available_npy_symbols(syms, args.datapath, args.kline_freq)
     if args.max_symbols:
         syms = syms[: args.max_symbols]
@@ -330,7 +345,8 @@ def main():
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     single = list(all_results.values())[0]
-    payload = {"variant": args.variant, "kline_freq": args.kline_freq,
+    payload = {"variant": args.variant, "symbols_json": args.symbols_json,
+               "kline_freq": args.kline_freq,
                "n_symbols": len(panel),
                "max_rows_per_split": args.max_rows_per_split,
                "enable_hour_minute": bool(args.enable_hour_minute)}
