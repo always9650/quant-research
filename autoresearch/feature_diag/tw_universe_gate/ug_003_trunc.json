@@ -1,0 +1,316 @@
+{
+ "config": {
+  "cmd": "sweep",
+  "manifest": "autoresearch/feature_diag/tw_dist_stable/universe_manifest.csv",
+  "cache_dir": "/private/tmp/claude-501/-Users-user-Documents-RLHF-Quant/5e221c8e-38cd-4fa7-b334-0b2a393e6d12/scratchpad/dist_stable_cache",
+  "datapath": "Datas/",
+  "train_end": "2022-01-01",
+  "min_train_bars": 600,
+  "seed": 0,
+  "metrics": "autoresearch/feature_diag/tw_universe_gate/symbol_metrics.csv",
+  "n_select": 400,
+  "n_folds": 3,
+  "max_rows_per_sym": 2000,
+  "max_pool": 200000,
+  "fit_cap": 150000,
+  "read_cap": 300000,
+  "horizons": "1,5",
+  "null_offsets": 8,
+  "skip_null": true,
+  "candidates": "full_all,longhist400,rand400_s0,rand400_s1,rand400_s2",
+  "ladder_sizes": "",
+  "align_tail_bars": 600,
+  "feature_sets": "stable49",
+  "out": "autoresearch/feature_diag/tw_universe_gate/ug_003_trunc.json"
+ },
+ "n_pool_rows": 784800,
+ "feature_sets": {
+  "stable49": 49
+ },
+ "cells": {
+  "full_all|stable49": {
+   "domain_auc": 0.8304694034134297,
+   "n_auc_rows": 200000,
+   "mean_kl": 0.01784348755310787,
+   "top_drift": [
+    [
+     "Volume_Change",
+     0.157
+    ],
+    [
+     "BB_Width_20",
+     0.0568
+    ],
+    [
+     "Momentum_Bear_Regime",
+     0.0546
+    ],
+    [
+     "Return_20",
+     0.0379
+    ],
+    [
+     "Volatility",
+     0.0379
+    ]
+   ],
+   "label": {
+    "H_y": {
+     "fold0": 0.8284017500558885,
+     "fold1": 0.8074682322073699,
+     "fold2": 0.8056549559836615
+    },
+    "H_y_drift": 0.022746794072226906
+   },
+   "mi_late": {
+    "h1": 0.02079714152242329,
+    "h5": 0.015338773140477047
+   },
+   "null_p95": {},
+   "n_symbols": 1308
+  },
+  "longhist400|stable49": {
+   "domain_auc": 0.8782518784722222,
+   "n_auc_rows": 160000,
+   "mean_kl": 0.02755977918677988,
+   "top_drift": [
+    [
+     "Volume_Change",
+     0.3611
+    ],
+    [
+     "BB_Width_20",
+     0.0823
+    ],
+    [
+     "Momentum_Bear_Regime",
+     0.0761
+    ],
+    [
+     "Return_20",
+     0.0556
+    ],
+    [
+     "Volatility",
+     0.0507
+    ]
+   ],
+   "label": {
+    "H_y": {
+     "fold0": 0.8282950392314945,
+     "fold1": 0.8044292891267033,
+     "fold2": 0.8081828841801016
+    },
+    "H_y_drift": 0.020112155051392855
+   },
+   "mi_late": {
+    "h1": 0.01643907283649715,
+    "h5": 0.005382887739995956
+   },
+   "null_p95": {},
+   "n_symbols": 400
+  },
+  "rand400_s0|stable49": {
+   "domain_auc": 0.8377171336805556,
+   "n_auc_rows": 160000,
+   "mean_kl": 0.018535142479066836,
+   "top_drift": [
+    [
+     "Volume_Change",
+     0.1766
+    ],
+    [
+     "BB_Width_20",
+     0.0559
+    ],
+    [
+     "Momentum_Bear_Regime",
+     0.0435
+    ],
+    [
+     "Return_20",
+     0.0401
+    ],
+    [
+     "Volatility",
+     0.037
+    ]
+   ],
+   "label": {
+    "H_y": {
+     "fold0": 0.8279837957259919,
+     "fold1": 0.809709107379929,
+     "fold2": 0.8080526208346182
+    },
+    "H_y_drift": 0.01993117489137375
+   },
+   "mi_late": {
+    "h1": 0.018996884967351635,
+    "h5": 0.011432613763028954
+   },
+   "null_p95": {},
+   "n_symbols": 400
+  },
+  "rand400_s1|stable49": {
+   "domain_auc": 0.8400897031250001,
+   "n_auc_rows": 160000,
+   "mean_kl": 0.01758033671707509,
+   "top_drift": [
+    [
+     "Volume_Change",
+     0.1724
+    ],
+    [
+     "BB_Width_20",
+     0.0591
+    ],
+    [
+     "Momentum_Bear_Regime",
+     0.0485
+    ],
+    [
+     "Volatility",
+     0.0397
+    ],
+    [
+     "Return_20",
+     0.0395
+    ]
+   ],
+   "label": {
+    "H_y": {
+     "fold0": 0.8259177502141462,
+     "fold1": 0.8069986246104226,
+     "fold2": 0.8058769897362124
+    },
+    "H_y_drift": 0.020040760477933794
+   },
+   "mi_late": {
+    "h1": 0.021840722935606127,
+    "h5": 0.01350708028240244
+   },
+   "null_p95": {},
+   "n_symbols": 400
+  },
+  "rand400_s2|stable49": {
+   "domain_auc": 0.8312347586805555,
+   "n_auc_rows": 160000,
+   "mean_kl": 0.017804802746809477,
+   "top_drift": [
+    [
+     "Volume_Change",
+     0.1433
+    ],
+    [
+     "BB_Width_20",
+     0.0543
+    ],
+    [
+     "Momentum_Bear_Regime",
+     0.0427
+    ],
+    [
+     "Return_20",
+     0.0424
+    ],
+    [
+     "Volatility",
+     0.0376
+    ]
+   ],
+   "label": {
+    "H_y": {
+     "fold0": 0.8306272220685523,
+     "fold1": 0.8104096085459587,
+     "fold2": 0.8067939036161917
+    },
+    "H_y_drift": 0.023833318452360586
+   },
+   "mi_late": {
+    "h1": 0.021680249549471453,
+    "h5": 0.01745774148815782
+   },
+   "null_p95": {},
+   "n_symbols": 400
+  }
+ },
+ "diversity": {
+  "full_all": {
+   "n_symbols": 1308,
+   "archetype_entropy": 1.3136943808703068,
+   "archetype_entropy_max": 1.3862943611198906,
+   "cagr_vol_grid_occupied": 25,
+   "cagr_vol_grid_total": 25,
+   "archetype_counts": {
+    "other": 465,
+    "strong_trend": 425,
+    "choppy": 247,
+    "calm_lowvol": 171
+   },
+   "archetype_train_entropy": 1.2772879811910354
+  },
+  "longhist400": {
+   "n_symbols": 400,
+   "archetype_entropy": 1.3459999397467177,
+   "archetype_entropy_max": 1.3862943611198906,
+   "cagr_vol_grid_occupied": 25,
+   "cagr_vol_grid_total": 25,
+   "archetype_counts": {
+    "strong_trend": 130,
+    "other": 123,
+    "calm_lowvol": 85,
+    "choppy": 62
+   },
+   "archetype_train_entropy": 1.2130758810733107
+  },
+  "rand400_s0": {
+   "n_symbols": 400,
+   "archetype_entropy": 1.32673356839492,
+   "archetype_entropy_max": 1.3862943611198906,
+   "cagr_vol_grid_occupied": 25,
+   "cagr_vol_grid_total": 25,
+   "archetype_counts": {
+    "other": 137,
+    "strong_trend": 130,
+    "choppy": 74,
+    "calm_lowvol": 59
+   },
+   "archetype_train_entropy": 1.2592395247323835
+  },
+  "rand400_s1": {
+   "n_symbols": 400,
+   "archetype_entropy": 1.328315621133871,
+   "archetype_entropy_max": 1.3862943611198906,
+   "cagr_vol_grid_occupied": 25,
+   "cagr_vol_grid_total": 25,
+   "archetype_counts": {
+    "strong_trend": 134,
+    "other": 133,
+    "choppy": 71,
+    "calm_lowvol": 62
+   },
+   "archetype_train_entropy": 1.2989363090889752
+  },
+  "rand400_s2": {
+   "n_symbols": 400,
+   "archetype_entropy": 1.3169627312528989,
+   "archetype_entropy_max": 1.3862943611198906,
+   "cagr_vol_grid_occupied": 25,
+   "cagr_vol_grid_total": 25,
+   "archetype_counts": {
+    "other": 143,
+    "strong_trend": 121,
+    "choppy": 88,
+    "calm_lowvol": 48
+   },
+   "archetype_train_entropy": 1.2885416913713184
+  }
+ },
+ "frontier": {
+  "stable49": {
+   "mi_floor": 0.01806795733145017,
+   "pick": "full_all",
+   "pick_auc": 0.8304694034134297
+  }
+ }
+}
