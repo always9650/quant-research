@@ -144,6 +144,14 @@ def build_candidates(feats: list[str]) -> dict[str, list[str]]:
         fam[f] == "ms_range" and f.endswith(_short))]
     cands["no_msr_long"] = [f for f in feats if not (
         fam[f] == "ms_range" and f.endswith(_long))]
+    # T003 — minimal-drop sets (T002: MS_BodyRatio_1 alone carries KL 0.372;
+    # test whether the AUC collapse is a single-point property) + the best-MI
+    # combo (no_msr_short ∪ no_stat)
+    cands["drop_body1"] = [f for f in feats if f != "MS_BodyRatio_1"]
+    cands["drop_body15"] = [f for f in feats
+                            if f not in ("MS_BodyRatio_1", "MS_BodyRatio_5")]
+    cands["msr_short_no_stat"] = [f for f in cands["no_msr_short"]
+                                  if fam[f] != "stat"]
     cands["no_ms_return"] = drop_fams("ms_return")
     cands["no_hlc3"] = drop_fams("hlc3_stat", "hlc3_tech")
     cands["no_stat"] = drop_fams("stat")
@@ -351,6 +359,16 @@ def main():
                          "HGB fit per candidate)")
     ap.add_argument("--signflip-h", type=int, default=5,
                     help="horizon used for the headline sign-flip rate")
+    ap.add_argument("--decompose",
+                    default="full_v3,no_ms_range,no_msr_short,drop_body15,"
+                            "msr_short_no_stat",
+                    help="comma-list of candidate names to additionally probe "
+                         "with the direction/activity MI decomposition "
+                         "(activity: y=(ret!=0) on all rows; direction: "
+                         "y=(ret>0) on nonzero rows; both 2-class, fit early "
+                         "folds, read late fold). '' = off. Answers how much "
+                         "of the tercile MI is vol-clustering activity vs "
+                         "tradable direction (zero-inflation caveat, ff_001 §4.3)")
     ap.add_argument("--max-rows-per-sym", type=int, default=15000)
     ap.add_argument("--max-pool", type=int, default=200_000)
     ap.add_argument("--fit-cap", type=int, default=150_000)
@@ -414,10 +432,9 @@ def main():
 
     fit_mask_all = fold_id < (args.n_folds - 1)
 
-    def late_mi(Xc, finite, h, seed):
-        y = y3_by_h[h]
-        fm = fit_mask_all & finite & (y >= 0)
-        rm = late_m & finite & (y >= 0)
+    def _capped_fit_read(Xc, y, valid):
+        fm = fit_mask_all & valid
+        rm = late_m & valid
         Xf, yf = Xc[fm], y[fm]
         Xr, yr = Xc[rm], y[rm]
         if len(yf) > args.fit_cap:
@@ -426,10 +443,32 @@ def main():
         if len(yr) > args.read_cap:
             s = rng.choice(len(yr), args.read_cap, replace=False); s.sort()
             Xr, yr = Xr[s], yr[s]
+        return Xf, yf, Xr, yr
+
+    def late_mi(Xc, finite, h, seed):
+        y = y3_by_h[h]
+        Xf, yf, Xr, yr = _capped_fit_read(Xc, y, finite & (y >= 0))
         return float(mi_lb_readout(Xf, yf, Xr, yr, seed=seed)), Xf, yf, Xr, yr
+
+    def decompose_mi(Xc, finite, h, seed):
+        """Split the tercile MI's semantics: activity = does it move at all
+        (2-class, all rows); direction = which way, given it moves (2-class,
+        nonzero-return rows only)."""
+        fut = fut_by_h[h]
+        ok = finite & np.isfinite(fut)
+        y_act = (fut != 0).astype(np.int64)
+        Xf, yf, Xr, yr = _capped_fit_read(Xc, y_act, ok)
+        mi_act = float(mi_lb_readout(Xf, yf, Xr, yr, seed=seed))
+        y_dir = (fut > 0).astype(np.int64)
+        Xf, yf, Xr, yr = _capped_fit_read(Xc, y_dir, ok & (fut != 0))
+        mi_dir = float(mi_lb_readout(Xf, yf, Xr, yr, seed=seed))
+        move_late = float((fut[late_m & ok] != 0).mean())
+        return {"mi_activity": mi_act, "mi_direction_given_move": mi_dir,
+                "move_frac_late": move_late}
 
     # ── candidate sweep ──
     candidates = build_candidates(feats)
+    decompose_set = {s for s in args.decompose.split(",") if s}
     results, full_row = [], None
     for name, fs in candidates.items():
         t0 = time.time()
@@ -464,6 +503,10 @@ def main():
                     "posctrl_feature": feats[cols[j]],
                 }
         mi_mean = float(np.mean(list(mis.values())))
+        decomp = {}
+        if name in decompose_set:
+            for h in mi_h:
+                decomp[str(h)] = decompose_mi(Xc, finite, h, args.seed)
         sf, sf_n = signflip(cols, args.signflip_h)
         row = {
             "name": name, "n_features": len(fs),
@@ -473,6 +516,7 @@ def main():
             "top_drift_features": kl[:8],
             "mi_late_by_h": mis, "mi_late_mean": mi_mean,
             "signflip_rate": sf, "signflip_n_tested": sf_n,
+            "mi_decompose": decomp,
             "family_counts": pd.Series([fam[f] for f in fs])
                                .value_counts().to_dict(),
             "features": fs,
@@ -484,6 +528,10 @@ def main():
         print(f"  {name:14s} n={len(fs):3d}  AUC={auc:.4f}  kl={mean_kl:.4f}  "
               f"MI_late={mi_mean:+.5f} {mis}  flip={sf if sf == sf else -1:.2f} "
               f"({time.time()-t0:.0f}s)", flush=True)
+        for hh, dd in decomp.items():
+            print(f"    decomp h={hh}: act={dd['mi_activity']:+.5f}  "
+                  f"dir|move={dd['mi_direction_given_move']:+.5f}  "
+                  f"move_frac={dd['move_frac_late']:.3f}", flush=True)
 
     # family drift attribution on the full set (mean KL / |Δmean| per family)
     kl_all = dict(per_feature_kl(X, fold_id, feats, n_folds=args.n_folds))
