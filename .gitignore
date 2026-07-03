@@ -49,5 +49,7 @@ tests/
 !autoresearch/btcusdt_1min*/_archive/
 !autoresearch/btcusdt_1min*/_archive/*.md
 .claude/tmp/
+# feature-diagnostics processed-feature cache (rebuildable, survives reboot unlike /tmp)
+.diag_cache/
 # cross_asset_alloc derived sample cache (rebuildable)
 autoresearch/cross_asset_alloc/_*_samples_*.pkl
