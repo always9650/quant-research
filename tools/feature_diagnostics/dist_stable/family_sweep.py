@@ -133,6 +133,17 @@ def build_candidates(feats: list[str]) -> dict[str, list[str]]:
                            and not f.startswith("BB_Width_")]
     cands["no_ms1440"] = [f for f in feats if not f.endswith("_1440")]
     cands["no_ms_range"] = drop_fams("ms_range")
+    # T002 — ms_range 2×2 interior split (T001: the family is BOTH the only
+    # strong drift lever AND an h5 information carrier; find which half is which)
+    cands["no_msr_level"] = [f for f in feats if not f.startswith("MS_Range_")]
+    cands["no_msr_body"] = [f for f in feats
+                            if not f.startswith("MS_BodyRatio_")]
+    _short = tuple(f"_{p}" for p in (1, 5))
+    _long = tuple(f"_{p}" for p in (240, 1440))
+    cands["no_msr_short"] = [f for f in feats if not (
+        fam[f] == "ms_range" and f.endswith(_short))]
+    cands["no_msr_long"] = [f for f in feats if not (
+        fam[f] == "ms_range" and f.endswith(_long))]
     cands["no_ms_return"] = drop_fams("ms_return")
     cands["no_hlc3"] = drop_fams("hlc3_stat", "hlc3_tech")
     cands["no_stat"] = drop_fams("stat")
