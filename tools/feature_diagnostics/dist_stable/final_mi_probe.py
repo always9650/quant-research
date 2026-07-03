@@ -184,6 +184,40 @@ def pool_split(panel, feats_idx, h):
             np.vstack(Xt), np.concatenate(Yt))
 
 
+def train_test_domain_auc(panel, feats_idx, per_sym_cap=300, max_pool=200_000,
+                          seed=0):
+    """Pooled domain-classifier AUC discriminating fit (Train+Valid) vs Test
+    rows — the Train→Test analog of domain_diag's Train-internal AUC. Rows are
+    per-symbol linspace-capped before pooling (memory + equal weighting)."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import train_test_split
+
+    def take(mat):
+        n = len(mat)
+        if n > per_sym_cap:
+            sel = np.linspace(0, n - 1, per_sym_cap).astype(int)
+            return mat[sel]
+        return mat
+    Xf = np.vstack([take(sd["fit_X"])[:, feats_idx] for sd in panel.values()])
+    Xt = np.vstack([take(sd["te_X"])[:, feats_idx] for sd in panel.values()])
+    X = np.vstack([Xf, Xt])
+    y = np.concatenate([np.zeros(len(Xf)), np.ones(len(Xt))]).astype(int)
+    finite = np.isfinite(X).all(axis=1)
+    X, y = X[finite], y[finite]
+    if len(y) > max_pool:
+        rng = np.random.RandomState(seed)
+        sub = rng.choice(len(y), max_pool, replace=False)
+        X, y = X[sub], y[sub]
+    Xtr, Xte, ytr, yte = train_test_split(
+        X, y, test_size=0.3, random_state=seed, stratify=y)
+    clf = HistGradientBoostingClassifier(
+        max_iter=200, learning_rate=0.1, max_depth=4,
+        l2_regularization=1.0, min_samples_leaf=200, random_state=seed)
+    clf.fit(Xtr, ytr)
+    return float(roc_auc_score(yte, clf.predict_proba(Xte)[:, 1])), int(len(y))
+
+
 def posctrl_labels(Xf, Xt, seed=0):
     """Synthetic 3-class label = tercile of a fixed feature column (in-sample
     signal present in BOTH splits) → proves probe power."""
@@ -236,6 +270,10 @@ def main():
     ap.add_argument("--null-offsets", type=int, default=20)
     ap.add_argument("--null-cap", type=int, default=120_000)
     ap.add_argument("--pool-cap", type=int, default=300_000)
+    ap.add_argument("--train-test-auc", action="store_true",
+                    help="also report the pooled Train(+Valid)-vs-Test "
+                         "domain-classifier AUC per feature set (descriptive; "
+                         "default off = original behavior)")
     ap.add_argument("--symbols-json", default=None,
                     help="path to a JSON file with an explicit symbol list "
                          "(or dict with a 'symbols' key): overrides --variant "
@@ -313,6 +351,12 @@ def main():
     for set_name, feats_used in feature_sets.items():
         feats_idx = [feats.index(c) for c in feats_used]
         results = {}
+        tt_auc = None
+        if args.train_test_auc:
+            tt_auc, tt_n = train_test_domain_auc(panel, feats_idx,
+                                                 seed=args.seed)
+            print(f"  [{set_name}] Train→Test domain AUC = {tt_auc:.4f} "
+                  f"(n={tt_n})", flush=True)
         for h in horizons:
             pooled = pool_split(panel, feats_idx, h)
             if pooled is None:
@@ -341,7 +385,9 @@ def main():
             print(f"  [{set_name}] h={h}: real={real:+.5f}  null95={null95:+.5f} "
                   f"(mean {null_mean:+.5f})  posctrl={pc:+.4f}  → "
                   f"{'GO' if go else 'NoGo'}", flush=True)
-        all_results[set_name] = {"n_features": len(feats_used), "by_h": results}
+        all_results[set_name] = {"n_features": len(feats_used),
+                                 "train_test_domain_auc": tt_auc,
+                                 "by_h": results}
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     single = list(all_results.values())[0]
