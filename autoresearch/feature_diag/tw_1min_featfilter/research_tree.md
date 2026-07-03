@@ -13,5 +13,7 @@
 
 ```
 root（dist_stable §5.6 繼承）
-├─⌛ T001 | pilot ~12 檔：16 候選集 family 歸因（AUC/KL/晚折MI/signflip + null/posctrl） | — | ⌛ → [report](reports/ff_001.md)
+├─✓ T001 | pilot 12 檔 family 歸因 | 1min drift 主源=MS_Range/BodyRatio 短period（no_ms_range AUC 0.950→0.736 但丟 h5 MI −0.045）；cap ladder 全平=長窗軸在 1min 失效（日線結論不可搬）；signflip=0（concept 穩）；h≤5 label 29-58% zero-return→h5 MI +0.154 混 activity 語意警告 | Refine → [report](reports/ff_001.md)
+├─⏸ T002 | 全 40 檔複測 + ms_range 2×2 拆解（level vs BodyRatio × 短 vs 長 period） | 待跑 | ⏸
+├─⏸ T003 | direction-only MI 分解（zero-return 條件化）+ combo frontier | 待跑 | ⏸
 ```

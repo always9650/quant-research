@@ -1,1 +1,2 @@
 trial	project_name	n_symbols	n_features_full	best_candidate	best_n_feat	full_auc	best_auc	full_mi_late	best_mi_late	signflip_h5	decision	report_link
+001	pilot12_family_sweep	12	111	no_ms1440(frontier);no_ms_range(drift_lever 0.7355/+0.0499)	108	0.9501	0.9464	+0.0632	+0.0635	0.00	Refine	reports/ff_001.md
