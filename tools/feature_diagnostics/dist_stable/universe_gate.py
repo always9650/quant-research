@@ -319,9 +319,16 @@ def drift_score(df: pd.DataFrame) -> pd.Series:
     ~year blocks are trivially separable through any slow feature), so it has
     no ranking power. The mirror of L-DS-M2: pooled level KL is insignificant
     and AUC discriminates; per-symbol level AUC saturates and effect-size KL
-    is the usable measure."""
-    return (df["kl_sel_full"].rank(pct=True)
-            + df["kl_sel_st49"].rank(pct=True)) / 2
+    is the usable measure.
+
+    KL ranks are computed WITHIN n_train_bars deciles: raw per-symbol KL is
+    mechanically deflated by history length (rho ~ -0.49, histogram estimator
+    bias), which inflates raw persistence (0.30/0.39 -> 0.12/0.20 after
+    adjustment, T001). The coverage axis is probed separately (longhist
+    control), not smuggled into the drift score."""
+    dec = pd.qcut(df["n_train_bars"], 10, labels=False, duplicates="drop")
+    return (df.groupby(dec)["kl_sel_full"].rank(pct=True)
+            + df.groupby(dec)["kl_sel_st49"].rank(pct=True)) / 2
 
 
 def build_candidates(df: pd.DataFrame, n_select: int, seed: int = 0) -> dict:
@@ -369,6 +376,11 @@ def build_candidates(df: pd.DataFrame, n_select: int, seed: int = 0) -> dict:
     out[f"ldrift_liq{n_select}"] = liq.nsmallest(
         min(n_select, len(liq)), "score")["symbol"].tolist()
 
+    # coverage-axis control: does "long history" alone reproduce whatever the
+    # drift selection buys? (separates the n_train_bars confound explicitly)
+    out[f"longhist{n_select}"] = eligible.nlargest(
+        n_select, "n_train_bars")["symbol"].tolist()
+
     # size-matched random controls
     rng = np.random.RandomState(seed)
     for s in range(3):
@@ -377,9 +389,32 @@ def build_candidates(df: pd.DataFrame, n_select: int, seed: int = 0) -> dict:
     return out
 
 
-def load_pooled_full(symbols, feats, n_folds=3, max_rows_per_sym=2000):
+def extend_ladder(out: dict, df: pd.DataFrame, sizes, seed: int = 0):
+    """T003 strength ladder on the surviving (coverage) axis: longhist{n} +
+    size-matched randoms per rung."""
+    score = drift_score(df)
+    eligible = df.assign(score=score)
+    eligible = eligible[np.isfinite(eligible["score"])].reset_index(drop=True)
+    rng = np.random.RandomState(seed + 1)
+    for n in sizes:
+        out[f"longhist{n}"] = eligible.nlargest(
+            n, "n_train_bars")["symbol"].tolist()
+        out[f"lowdrift{n}"] = eligible.nsmallest(n, "score")["symbol"].tolist()
+        for s in range(3):
+            out[f"rand{n}_s{s}"] = list(rng.choice(
+                eligible["symbol"], size=n, replace=False))
+    return out
+
+
+def load_pooled_full(symbols, feats, n_folds=3, max_rows_per_sym=2000,
+                     align_tail_bars=0):
     """Pool once over the largest universe; candidates become row masks and
-    feature sets become column masks (single IO pass)."""
+    feature sets become column masks (single IO pass).
+
+    align_tail_bars > 0 truncates every symbol to its LAST N Train rows before
+    fold assignment — a mechanism probe that calendar-aligns the per-symbol
+    relative folds across symbols (T003: is the longhist effect calendar
+    alignment or mature-name stationarity?)."""
     F, FOLD, CLOSE, SYM = [], [], [], []
     kept = []
     for sym in symbols:
@@ -390,6 +425,8 @@ def load_pooled_full(symbols, feats, n_folds=3, max_rows_per_sym=2000):
         if len(idx) != len(feats):
             continue
         feat, close = c["feat"][:, idx], c["close"]
+        if align_tail_bars and len(feat) > align_tail_bars:
+            feat, close = feat[-align_tail_bars:], close[-align_tail_bars:]
         n = len(feat)
         fold = (np.arange(n) * n_folds // max(n, 1)).clip(0, n_folds - 1)
         if max_rows_per_sym and n > max_rows_per_sym:
@@ -467,6 +504,9 @@ def stage_sweep(args):
     df = pd.read_csv(args.metrics)
     df = df[df["n_train_bars"] >= args.min_train_bars].reset_index(drop=True)
     cands = build_candidates(df, args.n_select, seed=args.seed)
+    if args.ladder_sizes:
+        sizes = [int(x) for x in args.ladder_sizes.split(",") if x]
+        cands = extend_ladder(cands, df, sizes, seed=args.seed)
     if args.candidates:
         keep = [c.strip() for c in args.candidates.split(",") if c.strip()]
         cands = {k: v for k, v in cands.items() if k in keep}
@@ -479,10 +519,14 @@ def stage_sweep(args):
     st49 = dd.filter_features(full_feats, STABLE49_CAP, STABLE49_DROP)
     X, fold_id, close, sym_id, kept = load_pooled_full(
         df["symbol"].tolist(), full_feats, n_folds=args.n_folds,
-        max_rows_per_sym=args.max_rows_per_sym)
+        max_rows_per_sym=args.max_rows_per_sym,
+        align_tail_bars=args.align_tail_bars)
     sym_of = {s: i for i, s in enumerate(kept)}
     fs_map = {"full109": (np.arange(len(full_feats)), full_feats),
               "stable49": (np.array([full_feats.index(f) for f in st49]), st49)}
+    if args.feature_sets:
+        want = [f.strip() for f in args.feature_sets.split(",") if f.strip()]
+        fs_map = {k: v for k, v in fs_map.items() if k in want}
     horizons = [int(h) for h in args.horizons.split(",") if h]
 
     results = {"config": vars(args), "n_pool_rows": int(len(X)),
@@ -562,6 +606,15 @@ def main():
     s.add_argument("--skip-null", action="store_true")
     s.add_argument("--candidates", default="",
                    help="comma list to restrict candidate names")
+    s.add_argument("--ladder-sizes", default="",
+                   help="comma sizes for longhist/lowdrift/random strength "
+                        "ladder candidates (T003)")
+    s.add_argument("--align-tail-bars", type=int, default=0,
+                   help="truncate every symbol to its last N Train rows "
+                        "before fold assignment (calendar-alignment probe)")
+    s.add_argument("--feature-sets", default="",
+                   help="comma list to restrict feature sets "
+                        "(full109/stable49); empty = both")
     s.add_argument("--out", required=True)
 
     args = ap.parse_args()
