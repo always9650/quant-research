@@ -1,2 +1,3 @@
 trial	project_name	n_symbols	feature_set	best_candidate	full_auc	best_auc	full_mi_late	best_mi_late	archetype_entropy	decision	report_link
 001	persym_metrics_persistence	1308	full109+stable49	n-adj KL score(persist 0.12/0.20 p<1e-5; persym AUC 飽和無鑑別力; raw persistence 近半=n confound)	-	-	-	-	-	Keep	reports/ug_001.md
+002	candidate_sweep_11x2	1308	full109+stable49	drift軸死(lowdrift 0.8184=random帶0.813-0.822中央;highdrift 0.8101同帶內);longhist400唯一帶外(0.7931,-0.02)但MI h5邊際踩線;frontier PICK=full_all(stable49)	0.8069	0.7931(longhist)	0.0166	0.0156(longhist)	1.21-1.39無塌	Refine	reports/ug_002.md

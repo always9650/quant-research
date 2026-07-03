@@ -23,7 +23,7 @@
 ```
 root（dist_stable L1 非槓桿先驗 + per-symbol selection 缺口）
 ├─✓ T001 | per-symbol 指標表 + persistence gate | per-symbol 聯合 AUC 結構性飽和(~1.0 無鑑別力=L-DS-M2 鏡像)；KL persistence raw 0.30/0.39 但近半是 n_train_bars confound(ρ−0.49)，n-adjusted 後 0.12/0.20(仍 p<1e-5，precision ~55%)=訊號真實但弱；score⊥liquidity(−0.15 偏高流動性)⊥vol⊥anchor IC | Keep → [report](reports/ug_001.md)
-├─⌛ T002 | 候選池掃描 × {full109, stable49}（Exp B+C train-internal；11 候選含 rand×3/highdrift/longhist 對照）
-├─⏸ T003 | frontier pick + size-matched random control
+├─✓ T002 | 候選池掃描 11×2（Exp B+C train-internal） | **drift-selection 軸死**：lowdrift400 AUC 0.8184 落 random 帶(0.813–0.822)正中、highdrift 0.8101 同帶內(雙側對照皆不動)=pooled 漂移是全市場 regime 共同分量(§5.5 佐證)；longhist400 0.7931 唯一帶外(coverage 軸=T001 confound 預言的真槓桿)但 MI h5 邊際損失；mifloor 設計錯誤(per-symbol IC 篩反更漂 0.833)；池變小本身升 AUC(full_all 0.8069 低於所有 400 池)；多樣性全未塌；L1 效果量 ~0.01–0.02 ≪ L2 0.18 | Refine → [report](reports/ug_002.md)
+├─⌛ T003 | coverage 軸機制分離：longhist 強度階梯(200/400/700) + tail-600 calendar 對齊對照 + h20 MI 損失重測
 └─⏸ T004 | frozen test（唯一一次 post-2022，最優少數候選 2×2）
 ```
