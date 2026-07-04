@@ -106,6 +106,12 @@ class DataConfig:
                   "設空字串 ''＝統一正規化（全特徵走 normalize_method + clip_strategy，"
                   "建議搭配 zscore + soft；勿用 percentile_rank，expanding rank 會注入時間性）。"
                   "移除單一前綴（如去掉 BB_Width_）＝僅該族改走正規化，供 ablation 用。"})
+    diag_skip_tail_fill: bool = field(
+        default=False,
+        metadata={"說明": "[flag-gated|診斷專用|V3] True＝processor 尾端不做 "
+                  "ffill().fillna(0)，保留 NaN 缺口（如 MS_BodyRatio 零振幅窗）。"
+                  "供離線 L3 診斷工具以正確順序（normalize→fill）事後重現正規化。"
+                  "訓練/評估禁用。預設 False → 行為零變化。"})
     long_rank_window: int = field(
         default=252,
         metadata={"說明": "[B類|單位:bar] 特徵 long rolling-rank 回看視窗，用於 Momentum / "
