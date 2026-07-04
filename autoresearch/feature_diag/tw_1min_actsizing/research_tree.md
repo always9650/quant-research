@@ -43,4 +43,5 @@
 root（L-FF01 + L-L3S01 + BTC sizing kill 先驗；40 檔 1min v3 雙 cache）
 ├─✓ T001 | 4 目標×14 基線矩陣（無 ML） | H1 證實：基線吃掉 const floor ~80% QLIKE gap（R² 0.59-0.78，act60 0.39）；probe 雙空間 powered（posctrl MI +0.07~+0.10 ≫ null、reg leak Δqlike −0.017=power 尺標）；協定修訂×3：VOL_FLOOR 1e-5（零RV窗 −18σ 病理）、主判準改 ΔQLIKE_trim（tercile-MI 於水位目標依賴 panel 寬度）、T002 frontier=M0 GBDT 非單一 OLS cell | Keep → [report](reports/as_001.md)
 ├─✓ T002 | 增量 kill gate：a=trailing 基線、b=+tod 季節性校正 | **H2 過 gate**：a 表面 Δ 大（rv60 trim −0.038）但含 tod 混淆（101 集有 hour/minute、M0 無；rvnext 無 tod 變異 Δ 僅 1/6 為旁證）；b 校正後存活 ~65%——rv60 **−0.0254~−0.0273**（null [−0.006,+0.004]、1.7× 尺標）、act60 **+0.051~+0.055**（≥posctrl）、rvnext −0.006（統計過、量級小）；**BTC Trailing_RV 零增量教訓不複現**；H3 否證：3 臂×2 集全等價（L3 協定對 sizing 無關、stable101≈full111 漂移特徵不誤導 sizing）→ 部署可維持 cacheref×stable101 | Keep → [report](reports/as_002.md)
+├─✗ T003 | 經濟 bound（解析、零新訓練）| **H4 kill 觸發**：常數μ+pooled s+最佳臂+30bps 單邊全慷慨仍 net≤0——bar 路徑（ΔR²0.067 但 τ 0.4-0.8/day）cost/gain 11-32×、session 路徑（τ 便宜但 ΔR² 剩 0.007）4.8-22×；**結構矛盾=增量載體在 60min 尺度，兌現須高頻調倉、省換手則增量消失**；唯一 net>0=futures 執行（範圍外、上界 0.09%/y≈0）；test 期完好未動 | Saturate → [report](reports/as_003.md)
 ```
