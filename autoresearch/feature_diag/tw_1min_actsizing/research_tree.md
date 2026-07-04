@@ -42,4 +42,5 @@
 ```
 root（L-FF01 + L-L3S01 + BTC sizing kill 先驗；40 檔 1min v3 雙 cache）
 ├─✓ T001 | 4 目標×14 基線矩陣（無 ML） | H1 證實：基線吃掉 const floor ~80% QLIKE gap（R² 0.59-0.78，act60 0.39）；probe 雙空間 powered（posctrl MI +0.07~+0.10 ≫ null、reg leak Δqlike −0.017=power 尺標）；協定修訂×3：VOL_FLOOR 1e-5（零RV窗 −18σ 病理）、主判準改 ΔQLIKE_trim（tercile-MI 於水位目標依賴 panel 寬度）、T002 frontier=M0 GBDT 非單一 OLS cell | Keep → [report](reports/as_001.md)
+├─✓ T002 | 增量 kill gate：a=trailing 基線、b=+tod 季節性校正 | **H2 過 gate**：a 表面 Δ 大（rv60 trim −0.038）但含 tod 混淆（101 集有 hour/minute、M0 無；rvnext 無 tod 變異 Δ 僅 1/6 為旁證）；b 校正後存活 ~65%——rv60 **−0.0254~−0.0273**（null [−0.006,+0.004]、1.7× 尺標）、act60 **+0.051~+0.055**（≥posctrl）、rvnext −0.006（統計過、量級小）；**BTC Trailing_RV 零增量教訓不複現**；H3 否證：3 臂×2 集全等價（L3 協定對 sizing 無關、stable101≈full111 漂移特徵不誤導 sizing）→ 部署可維持 cacheref×stable101 | Keep → [report](reports/as_002.md)
 ```
