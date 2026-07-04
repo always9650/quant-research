@@ -1,2 +1,3 @@
 trial	project_name	n_symbols	n_features	best_variant	full_auc_ref	best_auc	mi_floor	best_mi_late	body1_kl_ref	body1_kl_best	decision	report_link
 001	l3_native_rescan	40	111	prefill_zscore100(PICK);rank1350(0.7880/+0.0528部分救回);zscore270+_body退化;日線L3排序1min反轉	0.9172	0.7464	+0.0446	+0.0469	0.3724	0.0053	Keep	reports/l3s_001.md
+002	l2xl3_interaction_grid	40	111/101/109	prefill×msr101(PICK 0.7339);替代不疊加(prefill下drop_body15多餘Δ0.0001);prefill×full 0.7464=拒絕清單非必需;rank被prefill支配	0.9172	0.7339	+0.0446	+0.0472	0.3724	-	Keep	reports/l3s_002.md
