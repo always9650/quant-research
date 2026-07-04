@@ -203,6 +203,20 @@ def build_symbol_frame(close: np.ndarray, date: np.ndarray) -> dict:
     for k, v in har.items():
         P[k] = v.to_numpy()[sess_id]
 
+    # deterministic time-structure extras (T002b baseline amendment: intraday
+    # vol seasonality is free knowledge — the U-shaped time-of-day profile must
+    # sit in the baseline, not be credited to the feature set via hour/minute)
+    tod_min = (date % NS_DAY) // 60_000_000_000
+    tod_frac = ((tod_min - 540) / 270.0).astype(float)     # 09:00→0, 13:30→1
+    days_ep = date // NS_DAY
+    extras = {
+        "tod_frac": tod_frac,
+        "tod_sin": np.sin(np.pi * tod_frac),
+        "tod_cos": np.cos(np.pi * tod_frac),
+        "bars_left_log": np.log1p(np.maximum(remaining, 0)),
+        "weekday": ((days_ep + 3) % 7).astype(float),
+    }
+
     # leak positive control: forward 5-bar RV overlapping every target
     leak = np.full(n, np.nan)
     ok5 = idx + 5 < n
@@ -219,7 +233,7 @@ def build_symbol_frame(close: np.ndarray, date: np.ndarray) -> dict:
         "n": n, "fold": fold, "sess_id": sess_id,
         "targets": {"rv60": tgt_rv60, "rvrest": tgt_rvrest,
                     "rvnext": tgt_rvnext, "act60": tgt_act60},
-        "preds": P, "leak_rv5": leak,
+        "preds": P, "extras": extras, "leak_rv5": leak,
     }
 
 
@@ -232,8 +246,14 @@ BASELINE_GROUPS = {
 }
 
 
-def target_pred_names(target: str) -> list[str]:
-    return BASELINE_GROUPS["rv" if target in RV_TARGETS else "act"]
+EXTRA_NAMES = ("tod_frac", "tod_sin", "tod_cos", "bars_left_log", "weekday")
+
+
+def target_pred_names(target: str, extra_tod: bool = False) -> list[str]:
+    names = list(BASELINE_GROUPS["rv" if target in RV_TARGETS else "act"])
+    if extra_tod:
+        names += list(EXTRA_NAMES)
+    return names
 
 
 def to_model_scale(name_or_target: str, x: np.ndarray, is_rv: bool) -> np.ndarray:
@@ -241,7 +261,7 @@ def to_model_scale(name_or_target: str, x: np.ndarray, is_rv: bool) -> np.ndarra
 
 
 # ───────────────────────── pooling ─────────────────────────
-def pool_symbols(syms, cache_dir, max_rows_per_sym, seed):
+def pool_symbols(syms, cache_dir, max_rows_per_sym, seed, extra_tod=False):
     """Load caches, build full-series frames, subsample bar-based rows
     (rvnext keeps all session rows), pool across symbols."""
     frames, usable = {}, []
@@ -266,7 +286,7 @@ def pool_symbols(syms, cache_dir, max_rows_per_sym, seed):
     for target in ALL_TARGETS:
         is_rv = target in RV_TARGETS
         selkey = "sel_sess" if target == "rvnext" else "sel_bar"
-        names = target_pred_names(target)
+        names = target_pred_names(target, extra_tod)
         ys, Ps, folds, symid, y3s, leaks = [], [], [], [], [], []
         for si, sym in enumerate(usable):
             fr = frames[sym]
@@ -280,7 +300,9 @@ def pool_symbols(syms, cache_dir, max_rows_per_sym, seed):
                   else np.full(fr["n"], -1, np.int64))
             y3[~np.isfinite(ym)] = -1
             Pm = np.column_stack([
-                to_model_scale(nm, fr["preds"][nm], is_rv) for nm in names])
+                fr["extras"][nm] if nm in EXTRA_NAMES
+                else to_model_scale(nm, fr["preds"][nm], is_rv)
+                for nm in names])
             ys.append(ym[sel]); Ps.append(Pm[sel]); folds.append(fr["fold"][sel])
             symid.append(np.full(len(sel), si)); y3s.append(y3[sel])
             leaks.append(to_model_scale("leak", fr["leak_rv5"], True)[sel])
@@ -369,7 +391,8 @@ def mi_null_band_cols(Xcols, y3, fit_m, read_m, n_offsets, cap, rng, seed):
 def run_targets(args, syms):
     rng = np.random.default_rng(args.seed)
     pooled, usable = pool_symbols(syms, args.cache_dir,
-                                  args.max_rows_per_sym, args.seed)
+                                  args.max_rows_per_sym, args.seed,
+                                  extra_tod=args.baseline_extra == "tod")
     print(f"pooled: {len(usable)} symbols", flush=True)
 
     out_targets = {}
@@ -462,7 +485,8 @@ def run_increment(args, syms):
 
     rng = np.random.default_rng(args.seed)
     pooled, usable = pool_symbols(syms, args.cache_dir,
-                                  args.max_rows_per_sym, args.seed)
+                                  args.max_rows_per_sym, args.seed,
+                                  extra_tod=args.baseline_extra == "tod")
     with open(args.sets_json) as fh:
         raw_sets = json.load(fh)
 
@@ -682,6 +706,11 @@ def main():
     ap.add_argument("--max-rows-per-sym", type=int, default=15000)
     ap.add_argument("--fit-cap", type=int, default=150_000)
     ap.add_argument("--read-cap", type=int, default=300_000)
+    ap.add_argument("--baseline-extra", default="none", choices=["none", "tod"],
+                    help="tod = add deterministic time-structure columns "
+                         "(tod_frac/sin/cos, bars_left_log, weekday) to the "
+                         "baseline matrix — intraday seasonality belongs to "
+                         "the baseline, not the feature set (T002b)")
     ap.add_argument("--null-offsets", type=int, default=8)
     ap.add_argument("--null-offsets-q", type=int, default=4,
                     help="offsets for the regression-space (primary metric) "
