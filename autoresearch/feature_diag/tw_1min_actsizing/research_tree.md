@@ -41,4 +41,5 @@
 
 ```
 root（L-FF01 + L-L3S01 + BTC sizing kill 先驗；40 檔 1min v3 雙 cache）
+├─✓ T001 | 4 目標×14 基線矩陣（無 ML） | H1 證實：基線吃掉 const floor ~80% QLIKE gap（R² 0.59-0.78，act60 0.39）；probe 雙空間 powered（posctrl MI +0.07~+0.10 ≫ null、reg leak Δqlike −0.017=power 尺標）；協定修訂×3：VOL_FLOOR 1e-5（零RV窗 −18σ 病理）、主判準改 ΔQLIKE_trim（tercile-MI 於水位目標依賴 panel 寬度）、T002 frontier=M0 GBDT 非單一 OLS cell | Keep → [report](reports/as_001.md)
 ```

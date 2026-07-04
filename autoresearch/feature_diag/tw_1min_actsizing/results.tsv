@@ -1,1 +1,2 @@
 trial	project_name	n_symbols	targets	best_baseline	best_qlike	best_r2log	best_mi	delta_mi_stacked	delta_qlike_stacked	null_p95	decision	report_link
+001	target_baseline_map	40	rv60/rvrest/rvnext/act60	ewma_rv_120;ewma_rv_120;all_combo;all_combo	0.246/0.218/0.163/-（trim 0.175/0.154/0.126/-）	0.72/0.73/0.78/0.39	+0.090/+0.073/+0.078/+0.082	-	-	-0.002~-0.047（posctrl MI+0.07~+0.10;reg leak Δqlike−0.017）	Keep	reports/as_001.md
