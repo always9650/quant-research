@@ -138,9 +138,14 @@ class RealTimeDataProcessorV3(DataProcessorBase):
 
         df_processed = self._normalize_features(df_processed)
 
-        df_processed = (
-            df_processed.iloc[self.warmup_period:].ffill().fillna(0)
-        )
+        if getattr(self.hp.data, "diag_skip_tail_fill", False):
+            # diagnostic-only path: keep NaN gaps (e.g. MS_BodyRatio zero-range
+            # windows) so offline tools can replicate the normalize→fill order
+            df_processed = df_processed.iloc[self.warmup_period:]
+        else:
+            df_processed = (
+                df_processed.iloc[self.warmup_period:].ffill().fillna(0)
+            )
         df_processed.reset_index(drop=True, inplace=True)
 
         if "Date" in df.columns:
