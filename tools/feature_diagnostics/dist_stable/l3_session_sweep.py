@@ -314,6 +314,27 @@ def run_l3(args, syms, train_end):
     late_m = fold_id == (args.n_folds - 1)
     fit_mask_all = fold_id < (args.n_folds - 1)
 
+    # feature sets for the variant × set interaction grid (T002). full_v3 =
+    # all cached features; drop_body15 derived by rule; anything else resolved
+    # from --sets-json (e.g. msr_short_no_stat, the ff frozen winner)
+    sets: dict[str, list[str]] = {}
+    for sname in [s for s in args.l3_sets.split(",") if s]:
+        if sname == "full_v3":
+            sets[sname] = list(feats)
+        elif sname == "drop_body15":
+            sets[sname] = [f for f in feats
+                           if f not in ("MS_BodyRatio_1", "MS_BodyRatio_5")]
+        else:
+            with open(args.sets_json) as fh:
+                raw_sets = json.load(fh)
+            missing = [c for c in raw_sets[sname] if c not in feats]
+            if missing:
+                print(f"  WARNING [{sname}]: {len(missing)} features absent, "
+                      f"skipped: {missing[:5]}...", flush=True)
+            sets[sname] = [c for c in raw_sets[sname] if c in feats]
+    for sname, fs in sets.items():
+        print(f"set [{sname}]: {len(fs)} features", flush=True)
+
     variants = [parse_variant(v) for v in args.variants.split(",") if v]
     results = []
     floor_row = None
@@ -354,38 +375,8 @@ def run_l3(args, syms, train_end):
                         "frac_gt_1e-1": float((d > 1e-1).mean()),
                         "max_abs": float(d.max())}
 
-        finite = np.isfinite(Xv).all(axis=1)
-        auc, n_auc = domain_classifier_auc(Xv, fold_id, n_folds=args.n_folds,
-                                           max_pool=args.max_pool, seed=args.seed)
-        kl = per_feature_kl(Xv, fold_id, feats, n_folds=args.n_folds)
-        kl_d = dict(kl)
-        mean_kl = float(np.mean([k for _, k in kl])) if kl else float("nan")
-        mis, null_pc = {}, {}
-        for h in horizons:
-            y = y3_by_h[h]
-            valid = finite & (y >= 0)
-            Xf, yf, Xr, yr = capped_fit_read(Xv, y, fit_mask_all & valid,
-                                             late_m & valid, args.fit_cap,
-                                             args.read_cap, rng)
-            mis[str(h)] = float(mi_lb_readout(Xf, yf, Xr, yr, seed=args.seed))
-            if spec["kind"] == "cacheref" and args.null_offsets > 0:
-                band = null_band(Xf, yf, Xr, yr, args.null_offsets,
-                                 min(len(yf), 60_000), rng)
-                j = int(rng.integers(Xf.shape[1]))
-                edges = tercile_edges(Xf[:, j])
-                pf, pr = discretize(Xf[:, j], edges), discretize(Xr[:, j], edges)
-                mp, mq = pf >= 0, pr >= 0
-                pc = float(mi_lb_readout(Xf[mp], pf[mp], Xr[mq], pr[mq],
-                                         seed=args.seed))
-                null_pc[str(h)] = {
-                    "null_mean": float(np.mean(band)) if band else float("nan"),
-                    "null_p95": float(np.quantile(band, 0.95)) if band
-                    else float("nan"),
-                    "n_null": len(band), "posctrl_mi_lb": pc,
-                    "posctrl_feature": feats[j],
-                }
-        mi_mean = float(np.mean(list(mis.values())))
-        # concept-drift check on the transformed features (h = signflip_h)
+        # concept-drift check on the transformed features (full set, once per
+        # variant; h = signflip_h)
         ich = args.signflip_h if args.signflip_h in horizons else horizons[0]
         ic_e = spearman_ic_matrix(Xv, fut_by_h[ich], early_m)
         ic_l = spearman_ic_matrix(Xv, fut_by_h[ich], late_m)
@@ -395,31 +386,75 @@ def run_l3(args, syms, train_end):
                     [np.abs(ic_l[m]) >= 0.01].sum())
         sf = flips / tested if tested else float("nan")
 
-        row = {
-            "variant": spec["name"], "spec": {k: v for k, v in spec.items()},
-            "domain_auc": auc, "domain_auc_n": n_auc, "mean_kl": mean_kl,
-            "rescue_kl": {f: float(kl_d.get(f, float("nan")))
-                          for f in RESCUE_FEATURES},
-            "top_drift_features": kl[:8],
-            "mi_late_by_h": mis, "mi_late_mean": mi_mean,
-            "signflip_rate": sf, "signflip_n_tested": tested,
-            "transform_seconds": round(t_tf, 1),
-        }
-        if fidelity:
-            row["fidelity_vs_cacheref"] = fidelity
-        if null_pc:
-            row["mi_null_posctrl"] = null_pc
-        if spec["kind"] == "cacheref":
-            floor_row = row
-        results.append(row)
-        print(f"  {spec['name']:16s} AUC={auc:.4f}  kl={mean_kl:.4f}  "
-              f"body1_kl={row['rescue_kl'].get('MS_BodyRatio_1', float('nan')):.4f}  "
-              f"MI_late={mi_mean:+.5f} {mis}  flip={sf if sf == sf else -1:.2f}  "
-              f"(tf {t_tf:.0f}s, total {time.time()-t0:.0f}s)", flush=True)
+        for sname, fs in sets.items():
+            ts = time.time()
+            sidx = [feats.index(f) for f in fs]
+            Xs = Xv[:, sidx]
+            finite = np.isfinite(Xs).all(axis=1)
+            auc, n_auc = domain_classifier_auc(
+                Xs, fold_id, n_folds=args.n_folds, max_pool=args.max_pool,
+                seed=args.seed)
+            kl = per_feature_kl(Xs, fold_id, fs, n_folds=args.n_folds)
+            kl_d = dict(kl)
+            mean_kl = float(np.mean([k for _, k in kl])) if kl else float("nan")
+            mis, null_pc = {}, {}
+            for h in horizons:
+                y = y3_by_h[h]
+                valid = finite & (y >= 0)
+                Xf, yf, Xr, yr = capped_fit_read(Xs, y, fit_mask_all & valid,
+                                                 late_m & valid, args.fit_cap,
+                                                 args.read_cap, rng)
+                mis[str(h)] = float(mi_lb_readout(Xf, yf, Xr, yr,
+                                                  seed=args.seed))
+                if spec["kind"] == "cacheref" and sname == "full_v3" \
+                        and args.null_offsets > 0:
+                    band = null_band(Xf, yf, Xr, yr, args.null_offsets,
+                                     min(len(yf), 60_000), rng)
+                    j = int(rng.integers(Xf.shape[1]))
+                    edges = tercile_edges(Xf[:, j])
+                    pf = discretize(Xf[:, j], edges)
+                    pr = discretize(Xr[:, j], edges)
+                    mp, mq = pf >= 0, pr >= 0
+                    pc = float(mi_lb_readout(Xf[mp], pf[mp], Xr[mq], pr[mq],
+                                             seed=args.seed))
+                    null_pc[str(h)] = {
+                        "null_mean": float(np.mean(band)) if band
+                        else float("nan"),
+                        "null_p95": float(np.quantile(band, 0.95)) if band
+                        else float("nan"),
+                        "n_null": len(band), "posctrl_mi_lb": pc,
+                        "posctrl_feature": fs[j],
+                    }
+            mi_mean = float(np.mean(list(mis.values())))
+            row = {
+                "variant": spec["name"], "set": sname,
+                "spec": {k: v for k, v in spec.items()},
+                "n_features": len(fs),
+                "domain_auc": auc, "domain_auc_n": n_auc, "mean_kl": mean_kl,
+                "rescue_kl": {f: float(kl_d.get(f, float("nan")))
+                              for f in RESCUE_FEATURES},
+                "top_drift_features": kl[:8],
+                "mi_late_by_h": mis, "mi_late_mean": mi_mean,
+                "signflip_rate": sf, "signflip_n_tested": tested,
+                "transform_seconds": round(t_tf, 1),
+            }
+            if fidelity and sname == "full_v3":
+                row["fidelity_vs_cacheref"] = fidelity
+            if null_pc:
+                row["mi_null_posctrl"] = null_pc
+            if spec["kind"] == "cacheref" and sname == "full_v3":
+                floor_row = row
+            results.append(row)
+            print(f"  {spec['name']:16s} × {sname:18s} n={len(fs):3d} "
+                  f"AUC={auc:.4f}  kl={mean_kl:.4f}  "
+                  f"body1_kl={row['rescue_kl'].get('MS_BodyRatio_1', float('nan')):.4f}  "
+                  f"MI_late={mi_mean:+.5f} {mis}  "
+                  f"({time.time()-ts:.0f}s; tf {t_tf:.0f}s)", flush=True)
 
     floor = floor_row["mi_late_mean"] if floor_row else float("nan")
     eligible = [r for r in results if r["mi_late_mean"] >= floor]
-    pick = sorted(eligible, key=lambda r: r["domain_auc"])[0] if eligible else None
+    pick = sorted(eligible, key=lambda r: (r["domain_auc"], r["n_features"]))[0] \
+        if eligible else None
 
     out = {
         "stage": "l3", "config": vars(args), "symbols": usable,
@@ -429,7 +464,8 @@ def run_l3(args, syms, train_end):
         "mi_floor_cacheref": floor,
         "picked": pick,
     }
-    return out, (f"PICK: {pick['variant']} AUC={pick['domain_auc']:.4f} "
+    return out, (f"PICK: {pick['variant']} × {pick['set']} "
+                 f"AUC={pick['domain_auc']:.4f} "
                  f"MI={pick['mi_late_mean']:+.5f} (floor {floor:+.5f})"
                  if pick else "PICK: none ≥ cacheref MI floor")
 
@@ -630,6 +666,10 @@ def main():
                          "BEFORE normalizing (pipeline variant)")
     ap.add_argument("--fidelity-w", type=int, default=100,
                     help="post-hoc zscore{w} arm compared entry-wise vs cacheref")
+    ap.add_argument("--l3-sets", default="full_v3",
+                    help="L3 stage: feature sets for the variant × set grid. "
+                         "full_v3 = all; drop_body15 derived by rule; others "
+                         "resolved from --sets-json. Default = T001 behavior")
     ap.add_argument("--sets-json", default=os.path.join(
         "autoresearch", "feature_diag", "tw_1min_featfilter", "t004_sets.json"))
     ap.add_argument("--session-sets", default="msr_short_no_stat,full_v3")
