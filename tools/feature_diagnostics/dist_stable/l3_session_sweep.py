@@ -637,7 +637,7 @@ def run_session(args, syms, train_end):
                           for f in RESCUE_FEATURES},
             "top_drift_features": kl[:8],
         }
-        print(f"  strata {bname:8s} n={strata[bname]['n_rows']} "
+        print(f"  strata {bname:8s} n={strata[bname]['n_rows_used']} "
               f"AUC={auc:.4f} kl={strata[bname]['mean_kl']:.4f} "
               f"body1_kl={strata[bname]['rescue_kl']['MS_BodyRatio_1']:.4f}",
               flush=True)
