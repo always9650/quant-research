@@ -18,7 +18,7 @@ tw_1min_featfilter T004 使用過一次，本輪任何 frozen 結果須明示「
 
 ```
 root（L-FF01 + dist_stable §5.3/§5.7 繼承；40 檔 1min v3 基底、.diag_cache/tw1min_featfilter/）
-├─⌛ T001 | L3 變體原生重掃（full 111 特徵、事後變換共 raw cache）：zscore{30,100,270,1350}/rank{270,1350,5000}/tanh100/zscore100_soft vs cacheref | （待跑） | → reports/l3s_001.md
+├─✓ T001 | L3 原生重掃（11 臂、事後變換共 NaN-preserving raw cache）| H1 否證：zscore100 非 1min frontier 贏家、日線 rank 排序反轉（rank270/1350 聯合 AUC 0.788 < zscore 0.914，日線相反）；H2 機制改寫：body1/5 漂移主載體=stale-fill run 結構（pipeline 產物）——prefill_zscore100（先補洞再 normalize）body1_kl 0.372→0.005、AUC 0.9172→0.7464、MI +0.0469≥floor，**不砍特徵到達 ff 冠軍同一 frontier 點**（0.7385/+0.0466）；rank 部分救回（0.03–0.08）含 min_periods gap 容忍成分；長窗 zscore 在 NaN-riddled 特徵退化（body1 恆0/body5 爆炸）；警示：prefill MI margin 僅 2× 復刻噪音、長窗臂 MI 增益疑為注入結構鏡像 | Keep → [report](reports/l3s_001.md)
 ├─  T002 | 贏家 L3 × L2 交互：{full_v3, msr_short_no_stat, drop_body15} × {zscore100, L3 贏家} — 濾特徵 vs 換正規化 vs 並用的 frontier 支配關係 | （待跑）
 ├─  T003 | per-session label（跨日 forward return 剔除）MI/label-drift 對比 + 時段分層（開盤/收盤30min/盤中）domain-AUC | （待跑）
 └─  T004 | （視 T001–003 是否產生新 winner）frozen confirmatory，一次；同 test 期第二次使用 | （未定）
