@@ -612,19 +612,26 @@ def run_session(args, syms, train_end):
                   f"sess={mi_sess} cross_only={mi_cross}", flush=True)
         out_sets[set_name] = {"n_features": len(fs), "by_h": by_h}
 
-    # time-of-day strata (h-independent feature drift): open30 / mid / close30
+    # time-of-day strata (h-independent feature drift): open30 / mid / close30.
+    # Buckets are size-matched to the smallest (L-UG01: pool size itself moves
+    # the pooled AUC — unmatched bucket AUCs are not comparable).
     strata = {}
     buckets = {"open30": tod < 9 * 60 + 30,
                "close30": tod >= 13 * 60,
                "mid": (tod >= 9 * 60 + 30) & (tod < 13 * 60)}
+    n_match = min(int(m.sum()) for m in buckets.values())
     for bname, bmask in buckets.items():
-        Xb, fb = X[bmask], fold_id[bmask]
+        bi = np.where(bmask)[0]
+        if len(bi) > n_match:
+            bi = bi[np.unique(np.linspace(0, len(bi) - 1, n_match).astype(int))]
+        Xb, fb = X[bi], fold_id[bi]
         auc, n_auc = domain_classifier_auc(Xb, fb, n_folds=args.n_folds,
                                            max_pool=args.max_pool, seed=args.seed)
         kl = per_feature_kl(Xb, fb, feats, n_folds=args.n_folds)
         kl_d = dict(kl)
         strata[bname] = {
-            "n_rows": int(bmask.sum()), "domain_auc": auc,
+            "n_rows_bucket": int(bmask.sum()), "n_rows_used": int(len(bi)),
+            "domain_auc": auc,
             "mean_kl": float(np.mean([k for _, k in kl])) if kl else float("nan"),
             "rescue_kl": {f: float(kl_d.get(f, float("nan")))
                           for f in RESCUE_FEATURES},
