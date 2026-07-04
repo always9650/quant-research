@@ -475,27 +475,8 @@ def run_increment(args, syms):
     arms = [a for a in args.arms.split(",") if a]
     targets = [t for t in args.inc_targets.split(",") if t]
 
-    def arm_matrix(arm, selkey):
-        pool = []
-        for sym in usable:
-            if arm == "cacheref":
-                with np.load(zs_cache_path(args.cache_dir, sym),
-                             allow_pickle=True) as z:
-                    F = z["feat"]
-            else:
-                spec = parse_variant(arm)
-                with np.load(raw_cache_path(args.cache_dir, sym),
-                             allow_pickle=True) as z:
-                    F = transform_raw(z["feat"], feats, spec)
-            with np.load(zs_cache_path(args.cache_dir, sym),
-                         allow_pickle=True) as z:
-                n = len(z["close"])
-            sel = _sym_sel(sym, n, selkey, args)
-            pool.append(F[sel])
-        return np.vstack(pool)
-
     # row-selection replication (must mirror pool_symbols exactly)
-    def _sym_sel(sym, n, selkey, args):
+    def _sym_sel(sym, n, selkey):
         if selkey == "sel_bar":
             return (np.unique(np.linspace(0, n - 1,
                                           args.max_rows_per_sym).astype(int))
@@ -505,36 +486,94 @@ def run_increment(args, syms):
             fr = build_symbol_frame(z["close"], z["date"])
         return np.where(np.isfinite(fr["targets"]["rvnext"]))[0]
 
-    def hgb_qlike(Bf, yf, Br, yr, seed):
+    arm_cache: dict[tuple, np.ndarray] = {}
+
+    def arm_matrix(arm, selkey):
+        key = (arm, selkey)
+        if key in arm_cache:
+            return arm_cache[key]
+        t0 = time.time()
+        pool = []
+        for sym in usable:
+            if arm == "cacheref":
+                with np.load(zs_cache_path(args.cache_dir, sym),
+                             allow_pickle=True) as z:
+                    F = z["feat"]
+                    n = len(z["close"])
+            else:
+                spec = parse_variant(arm)
+                with np.load(raw_cache_path(args.cache_dir, sym),
+                             allow_pickle=True) as z:
+                    F = transform_raw(z["feat"], feats, spec)
+                    n = len(F)
+            pool.append(F[_sym_sel(sym, n, selkey)])
+        arm_cache[key] = np.vstack(pool)
+        print(f"  arm[{arm}|{selkey}] built {arm_cache[key].shape} "
+              f"({time.time()-t0:.0f}s)", flush=True)
+        return arm_cache[key]
+
+    def hgb_eval(Bf, yf, Br, yr, is_rv, seed, max_iter=300):
         m = np.isfinite(yf) & np.isfinite(Bf).all(axis=1)
         mr = np.isfinite(yr) & np.isfinite(Br).all(axis=1)
         if m.sum() < 1000 or mr.sum() < 1000:
-            return float("nan")
+            return {"n": int(mr.sum())}
         reg = HistGradientBoostingRegressor(
-            max_iter=300, learning_rate=0.08, max_depth=None,
+            max_iter=max_iter, learning_rate=0.08, max_depth=None,
             max_leaf_nodes=31, early_stopping=True, validation_fraction=0.1,
             random_state=seed)
         reg.fit(Bf[m], yf[m])
-        return qlike(yr[mr], reg.predict(Br[mr]))
+        return eval_predictions(yr[mr], reg.predict(Br[mr]), is_rv)
+
+    def delta_qlike_null(Pf, Ff, yf, Pr, Fr, yr, is_rv, n_offsets, cap):
+        """Null band for the stacked-vs-baseline delta on the PRIMARY metric:
+        roll the fit-set feature block against (P, y) — same marginals, no
+        alignment — refit stacked, compare to a same-budget baseline-only fit.
+        Expected ~>=0 (garbage features can only overfit)."""
+        if cap and len(yf) > cap:
+            s = rng.choice(len(yf), cap, replace=False); s.sort()
+            Pf, Ff, yf = Pf[s], Ff[s], yf[s]
+        if cap and len(yr) > cap:
+            s = rng.choice(len(yr), cap, replace=False); s.sort()
+            Pr, Fr, yr = Pr[s], Fr[s], yr[s]
+        key = "qlike_trim" if is_rv else "r2"
+        m_ref = hgb_eval(Pf, yf, Pr, yr, is_rv, args.seed, max_iter=150)
+        if key not in m_ref:
+            return None, None
+        deltas = []
+        for j in range(n_offsets):
+            off = (j + 1) * len(yf) // (n_offsets + 1)
+            Xnull = np.column_stack([Pf, np.roll(Ff, off, axis=0)])
+            m1 = hgb_eval(Xnull, yf, np.column_stack([Pr, Fr]), yr,
+                          is_rv, j, max_iter=150)
+            if key in m1:
+                deltas.append(m1[key] - m_ref[key])
+        if not deltas:
+            return None, None
+        # same orientation as delta_primary. Real increment requires:
+        # rv targets (qlike_trim): delta_primary < p05; act (r2): > p95
+        return (float(np.quantile(deltas, 0.05)),
+                float(np.quantile(deltas, 0.95)))
 
     results = {}
     for target in targets:
         d = pooled[target]
-        y, P, fold = d["y"], d["P"], d["fold"]
+        y, P, fold, is_rv = d["y"], d["P"], d["fold"], d["is_rv"]
         fit_m, read_m = fold < 2, fold == 2
         selkey = "sel_sess" if target == "rvnext" else "sel_bar"
+        pkey = "qlike_trim" if is_rv else "r2"
 
-        # M0: baseline-only
+        # M0: baseline-only GBDT (the frontier every feature arm must beat)
         mi0, _ = mi_of_cols(P, d["y3"], fit_m, read_m, args.fit_cap,
                             args.read_cap, rng, args.seed)
-        Xf0, yf0, Xr0, yr0 = capped_fit_read(
-            P, y, fit_m & np.isfinite(y) & np.isfinite(P).all(axis=1),
-            read_m & np.isfinite(y) & np.isfinite(P).all(axis=1),
-            args.fit_cap, args.read_cap, rng)
-        q0 = hgb_qlike(Xf0, yf0, Xr0, yr0, args.seed)
-        print(f"[{target}] M0 baseline-only: MI={mi0:+.5f} QLIKE={q0:.4f}",
-              flush=True)
-        tres = {"m0": {"mi": mi0, "qlike": q0}, "arms": {}}
+        va0 = np.isfinite(y) & np.isfinite(P).all(axis=1)
+        Xf0, yf0, Xr0, yr0 = capped_fit_read(P, y, fit_m & va0, read_m & va0,
+                                             args.fit_cap, args.read_cap, rng)
+        m0 = hgb_eval(Xf0, yf0, Xr0, yr0, is_rv, args.seed)
+        p0 = m0.get(pkey, float("nan"))
+        print(f"[{target}] M0 baseline-only GBDT: MI={mi0:+.5f} "
+              f"{pkey}={p0:.4f} (qlike={m0.get('qlike', float('nan')):.4f} "
+              f"r2={m0.get('r2', float('nan')):.4f})", flush=True)
+        tres = {"m0": {"mi": mi0, **m0}, "primary_metric": pkey, "arms": {}}
 
         for arm in arms:
             F = arm_matrix(arm, selkey)
@@ -542,7 +581,8 @@ def run_increment(args, syms):
                 cols = (feats if sname == "full_v3"
                         else [c for c in raw_sets[sname] if c in feats])
                 cidx = [feats.index(c) for c in cols]
-                XA = np.column_stack([P, F[:, cidx]])
+                Fs = F[:, cidx]
+                XA = np.column_stack([P, Fs])
                 t0 = time.time()
                 mi1, _ = mi_of_cols(XA, d["y3"], fit_m, read_m, args.fit_cap,
                                     args.read_cap, rng, args.seed)
@@ -550,25 +590,55 @@ def run_increment(args, syms):
                 Xf, yf, Xr, yr = capped_fit_read(XA, y, fit_m & va, read_m & va,
                                                  args.fit_cap, args.read_cap,
                                                  rng)
-                q1 = hgb_qlike(Xf, yf, Xr, yr, args.seed)
+                m1 = hgb_eval(Xf, yf, Xr, yr, is_rv, args.seed)
+                p1 = m1.get(pkey, float("nan"))
                 band_mi = _delta_mi_null(P, XA, d["y3"], fit_m, read_m,
                                          args.null_offsets, args.null_cap,
                                          rng, args.seed)
+                Pv, Fv, yv = P[va], Fs[va], y[va]
+                fv, rv_ = fit_m[va], read_m[va]
+                q_lo, q_hi = delta_qlike_null(Pv[fv], Fv[fv], yv[fv],
+                                              Pv[rv_], Fv[rv_], yv[rv_],
+                                              is_rv, args.null_offsets_q,
+                                              args.null_cap)
+                dprim = p1 - p0 if np.isfinite(p1) else None
                 tres["arms"][f"{arm}|{sname}"] = {
-                    "n_features": len(cols), "mi": mi1, "qlike": q1,
+                    "n_features": len(cols), "mi": mi1, **m1,
+                    "delta_primary": dprim,
                     "delta_mi": mi1 - mi0 if np.isfinite(mi1) else None,
-                    "delta_qlike": q1 - q0 if np.isfinite(q1) else None,
+                    "delta_qlike": (m1.get("qlike", float("nan"))
+                                    - m0.get("qlike", float("nan"))),
+                    "delta_r2": (m1.get("r2", float("nan"))
+                                 - m0.get("r2", float("nan"))),
                     "delta_mi_null_p95": band_mi,
+                    "delta_primary_null_p05": q_lo,
+                    "delta_primary_null_p95": q_hi,
                     "seconds": round(time.time() - t0, 1),
                 }
-                print(f"  [{target}] {arm}|{sname}: MI={mi1:+.5f} "
-                      f"(Δ{mi1-mi0:+.5f}) QLIKE={q1:.4f} (Δ{q1-q0:+.4f}) "
-                      f"nullΔp95={band_mi}", flush=True)
-        # posctrl: leak col stacked on baseline
-        XL = np.column_stack([P, d["leak"]])
-        miL, _ = mi_of_cols(XL, d["y3"], fit_m, read_m, args.fit_cap,
-                            args.read_cap, rng, args.seed)
-        tres["posctrl_leak"] = {"mi": miL, "delta_mi": miL - mi0}
+                print(f"  [{target}] {arm}|{sname}: {pkey}={p1:.4f} "
+                      f"(Δ{(dprim if dprim is not None else float('nan')):+.4f}, "
+                      f"nullΔ[{q_lo},{q_hi}]) MI={mi1:+.5f} "
+                      f"(Δ{mi1-mi0:+.5f}, nullΔp95={band_mi}) "
+                      f"({time.time()-t0:.0f}s)", flush=True)
+
+        # posctrl: leak col (forward rv5, overlaps target) stacked on M0
+        leak_ok = np.isfinite(d["leak"])
+        if leak_ok.sum() > 10_000:
+            XL = np.column_stack([P, d["leak"]])
+            miL, _ = mi_of_cols(XL, d["y3"], fit_m, read_m, args.fit_cap,
+                                args.read_cap, rng, args.seed)
+            vaL = np.isfinite(y) & np.isfinite(XL).all(axis=1)
+            XfL, yfL, XrL, yrL = capped_fit_read(XL, y, fit_m & vaL,
+                                                 read_m & vaL, args.fit_cap,
+                                                 args.read_cap, rng)
+            mL = hgb_eval(XfL, yfL, XrL, yrL, is_rv, args.seed)
+            tres["posctrl_leak"] = {
+                "mi": miL, "delta_mi": miL - mi0, **mL,
+                "delta_primary": mL.get(pkey, float("nan")) - p0,
+            }
+            print(f"  [{target}] posctrl leak: Δ{pkey}="
+                  f"{tres['posctrl_leak']['delta_primary']:+.4f} "
+                  f"ΔMI={miL-mi0:+.5f}", flush=True)
         results[target] = tres
 
     out = {"stage": "increment", "config": vars(args), "symbols": usable,
@@ -613,6 +683,9 @@ def main():
     ap.add_argument("--fit-cap", type=int, default=150_000)
     ap.add_argument("--read-cap", type=int, default=300_000)
     ap.add_argument("--null-offsets", type=int, default=8)
+    ap.add_argument("--null-offsets-q", type=int, default=4,
+                    help="offsets for the regression-space (primary metric) "
+                         "feature-block-roll delta null")
     ap.add_argument("--null-cap", type=int, default=60_000)
     ap.add_argument("--seed", type=int, default=0)
     # increment stage
