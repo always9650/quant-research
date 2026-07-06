@@ -1,1 +1,2 @@
 trial	project_name	z_candidate	feature_set	uncond_auc	cond_auc_w	null_band_p5_p95	mi_uncond	mi_cond_w	decision	report_link
+001	zbuild_sweep_questionA	mkt_vol2+mkt_quad4+sym_quad4	stable49(主)+full109(機制)	0.8118/0.7915	mkt 0.850-0.860(變糟) sym 0.7877	mkt≈null; sym null p5 0.7809	-	-	GateFail	reports/rc_001.md

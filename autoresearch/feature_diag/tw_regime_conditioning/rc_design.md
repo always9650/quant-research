@@ -42,7 +42,7 @@ percentile 注入時間性）。基礎量：per-symbol σ20 = rolling 20d std of
 
 | z 候選 | 定義 | states |
 |---|---|---|
-| `mkt_vol2` | 市場 V_t = 池內橫斷面 median(σ20)；VolHigh = V_t > q0.66(V_t \| Train 前 1/3 calendar) | 2 |
+| `mkt_vol2` | 市場 V_t = 池內橫斷面 median(σ20)；VolHigh = V_t > q0.66(V_t \| **valid** 市場 calendar 前 1/3) | 2 |
 | `mkt_quad4` | 上 × 市場 T_t = 橫斷面 median(trend)；quadrant = (T_t>0) × VolHigh | 4 |
 | `sym_quad4` | per-symbol：(Close>SMA50) × (σ20 > 該檔自身 fold0 q0.66) | 4 |
 
@@ -51,6 +51,11 @@ percentile 注入時間性）。基礎量：per-symbol σ20 = rolling 20d std of
 - z 無平滑（v1）；任何平滑/hysteresis 改動 = 新 trial。
 - 行有效性：state 未定義（warmup）標 −1；**該 z 候選的所有 cell（含無條件對照與 null）
   一律限定 state ≥ 0 的列**，保證同基底可比。
+- **修訂（2026-07-06，接觸任何 A/B 結果前）**：raw 宇宙覆蓋斷崖——僅 ~44 檔回溯 2012，
+  橫斷面 ≥ MIN_XSEC(100) 自 ~2017-06 起才成立（與 symbol_metrics first_train 一致，
+  私有雲快照深度）。市場 z 校準窗改為「**valid 市場 calendar** 的前 1/3」（仍
+  Train-early-only、仍因果）；invalid 日期列 z=−1 排除（≈4% rows，多屬 44 檔長歷史
+  的 2012–2017 段）。市場 z 的有效判定域因此為 ~2017-06 之後。
 
 ## 4. 量測協定（硬性紀律，違反 = 重跑）
 
