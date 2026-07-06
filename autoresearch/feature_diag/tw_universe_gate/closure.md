@@ -58,3 +58,6 @@
   ——老牌股長 horizon 過擬合較少的殘跡，量級 null 帶級，僅記錄。
 - regime-conditioning（非單一池）與觀測模態外移（L2/on-chain/跨資產）仍是 saga 唯一
   未否證前進方向（dist_stable §7 不變）。
+- **加註（2026-07-06）**：PAPER §6 未來工作 (3) 的 1min L1 重訪已被 L-L3S01（1min 主漂移
+  =fill-order pipeline artifact，應以 prefill 修復而非換池）與 L-AS01（1min 方向+sizing
+  雙重經濟 veto）降級為**不立案**。

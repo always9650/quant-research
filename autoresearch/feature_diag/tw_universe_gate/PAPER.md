@@ -269,6 +269,10 @@ longhist200 的晚折 MI 全 horizon 制霸在 frozen OOS 完全消失，per-sym
 (2) 觀測模態外移（跨資產／order book／on-chain）；(3) 若重訪 L1，先在 1min 部署頻率上
 原生重測（漂移載體不同構）。
 
+> **加註（2026-07-06）**：(3) 之 1min L1 重訪已被 L-L3S01（1min 主漂移=fill-order
+> pipeline artifact，應以 prefill 修復而非換池）與 L-AS01（1min 方向+sizing 雙重經濟
+> veto）降級為**不立案**。
+
 ---
 
 ## 附錄
