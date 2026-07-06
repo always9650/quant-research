@@ -1,2 +1,4 @@
 trial	project_name	z_candidate	feature_set	uncond_auc	cond_auc_w	null_band_p5_p95	mi_uncond	mi_cond_w	decision	report_link
 001	zbuild_sweep_questionA	mkt_vol2+mkt_quad4+sym_quad4	stable49(主)+full109(機制)	0.8118/0.7915	mkt 0.850-0.860(變糟) sym 0.7877	mkt≈null; sym null p5 0.7809	-	-	GateFail	reports/rc_001.md
+002	conditional_mi_questionB	mkt_vol2+mkt_quad4+sym_quad4	stable49	h1 +0.0170/+0.0192	mkt_vol2 微正未達實質; quad4/sym 負	9/9 B_lever=False	h1 +0.0170	h1 +0.0185/+0.0157/+0.0153	GateFail	reports/rc_002.md
+003	online_usability_questionC	all	-	-	-	run len 4-11天<20; 佔比年級全有全無	-	-	Converge	reports/rc_003.md
