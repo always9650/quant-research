@@ -135,14 +135,17 @@ def build_market(symbols: list, cache_tag: str) -> pd.DataFrame:
 def market_z(mkt: pd.DataFrame) -> dict:
     """Market z series (per calendar date). Threshold from the EARLY third of
     the Train calendar only. Returns {name: pd.Series[int state]} + meta."""
-    dates = mkt.index.to_numpy()
-    t1 = dates[len(dates) // 3]
-    early_v = mkt.loc[mkt.index < t1, "V"].dropna()
-    if len(early_v) < 100:
+    # Coverage cliff: only ~44 pool symbols reach back to 2012; the
+    # cross-section clears MIN_XSEC from ~2017-06. Calibrate on the early
+    # third of the VALID market calendar (still Train-early-only, causal);
+    # rows on invalid dates carry z = -1 and drop out of every cell.
+    valid_dates = mkt.index[mkt["V"].notna() & mkt["T"].notna()].to_numpy()
+    if len(valid_dates) < 300:
         raise RuntimeError(
-            f"market calibration window too thin ({len(early_v)} valid dates "
-            f"< 100): cross-section under MIN_XSEC={MIN_XSEC} — cache "
-            "incomplete or pool too small")
+            f"only {len(valid_dates)} valid market dates (cross-section "
+            f"under MIN_XSEC={MIN_XSEC}) — cache incomplete or pool too small")
+    t1 = valid_dates[len(valid_dates) // 3]
+    early_v = mkt.loc[(mkt.index < t1), "V"].dropna()
     thr = float(np.quantile(early_v, VOL_Q))
     valid = mkt["V"].notna() & mkt["T"].notna()
     volhigh = (mkt["V"] > thr).to_numpy()
@@ -277,7 +280,7 @@ def stage_zbuild(args):
     out = {"config": vars(args), "n_symbols": len(panel["symbols"]),
            "n_rows": int(len(panel["X"])), "market_meta": mktz["meta"],
            "candidates": {}}
-    years = pd.to_datetime(panel["date"]).year
+    years = np.asarray(pd.to_datetime(panel["date"]).year)
     for cand in Z_CANDIDATES:
         z = panel["z"][cand]
         valid = z >= 0
@@ -289,7 +292,7 @@ def stage_zbuild(args):
             for s in sorted(set(z[valid]))} for f in range(N_FOLDS)}
         occ_year = {}
         for y in sorted(set(years)):
-            m = valid & (years == y).to_numpy()
+            m = valid & (years == y)
             if m.sum() < 1000:
                 continue
             occ_year[str(y)] = {str(s): round(float((z[m] == s).mean()), 3)
@@ -344,7 +347,7 @@ def eval_states_auc(panel, z, fidx, max_pool, seed, with_extras=False,
                     seed=seed)
                 kls = dd.per_feature_kl(X[m][:, fidx], folds, feats,
                                         n_folds=N_FOLDS)
-                d = pd.to_datetime(date[m])
+                d = pd.Series(pd.to_datetime(date[m]))
                 cell.update({
                     "auc_calendar_split": cauc,
                     "mean_kl": float(np.mean([k for _, k in kls])),
@@ -392,6 +395,7 @@ def stage_sweep(args):
                 with_extras=(fs == "stable49"), feats=names_map[fs])
             r[f"states_{fs}"] = cells
             r[f"cond_auc_w_{fs}"] = w
+            r[f"cond_w_n_{fs}"] = w_n
             r[f"delta_{fs}"] = r[f"uncond_auc_{fs}"] - w
             print(f"[{time.time()-t0:6.0f}s] {cand} cond {fs}: weighted "
                   f"{w:.4f} (uncond {r[f'uncond_auc_{fs}']:.4f})", flush=True)
