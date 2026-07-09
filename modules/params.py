@@ -832,6 +832,11 @@ class RunConfig:
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})
+    n_eval_episodes: int = field(
+        default=1,
+        metadata={"說明": "每次 eval 跑的 episode 數。deterministic + valid_segment_ratio=1.0 時"
+                  "多 episode 結果相同（純浪費，維持 1）；valid_segment_ratio<1.0 時每 episode "
+                  "reset 抽不同隨機 valid 片段，>1 的 mean 是真實方差縮減。預設 1 = 既有行為。"})
     wf_evaluation_interval: int = field(
         default=20,
         metadata={"說明": "W1 walk-forward 每 fold 的評估間隔（取代 evaluation_interval）。"

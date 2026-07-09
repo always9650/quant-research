@@ -510,10 +510,11 @@ def build_callbacks(
     """
     if eval_ctx is None:
         eval_ctx = EvalContext()
-    # eval 為 deterministic（下方 MaskableEvalCallback deterministic=True），同一 valid 窗
-    # 跑兩次 episode 結果完全相同、mean 不變 → 第二次是純浪費。固定為 1，eval 成本砍半、
-    # KPI 數值零變化（walk-forward 整窗掃描下尤其顯著）。
-    n_eval_episodes = 1
+    # eval 為 deterministic（下方 MaskableEvalCallback deterministic=True）：
+    # valid_segment_ratio=1.0 時同一 valid 窗跑兩次結果完全相同 → 維持預設 1；
+    # valid_segment_ratio<1.0 時每 episode reset 抽不同隨機 valid 片段，
+    # >1 的 mean 是真實方差縮減 → 由 hp.run.n_eval_episodes 控制（預設 1，行為不變）。
+    n_eval_episodes = getattr(hp, 'n_eval_episodes', 1)
 
     cbs = []
     if recorder is not None:
