@@ -214,7 +214,8 @@ uv run python main.py \
 | `ppo.gae_lambda` | 0.90 / 0.95 / 0.97 | 0.95 唯一（雙向退步） | Network3 Trial 015/016 |
 | `ppo.vf_coef` | 0.3 / 0.5 | 0.3 best | Network3 Trial 011；fix_data Trial 004 |
 | `ppo.batch_size` | 2048 / 4096 | 4096 退步 | Network3 Trial 017；fix_data Trial 003（L-D08） |
-| `ppo.ent_coef` | 0.03 / 0.04 / 0.05 | 下方向飽和（0.05 best；上方向 0.07/0.10 未測） | Network3 Trial 018/021 |
+| `ppo.ent_coef` | 0.03 / 0.04 / 0.05 / **0.15 / 0.30（上方向，entpen 2026-07-09）** | **全軸終判關閉**：下方向飽和（0.05 best）；上方向 0.15 把 entropy 平台在 ~0.5 撐過 2M 不崩、0.30 釘死 ln2 構造上限——但交易期經濟全負不變（L-EP01「entropy 是時鐘不是門」，延後崩潰=延長放血） | Network3 Trial 018/021 + entpen P1 |
+| `feedback.bankruptcy_penalty` | −10 / −2.5 | **關閉**：−2.5（量級對齊 L01，terminal 佔比 30%→10%）把崩潰時點 819K→1.31–1.47M（兩 seeds 系統性位移、entropy 時鐘同步變慢 ~1.7×）但交易期 Sortino 全負、CAGR −1.0 不變、零活訊號——advantage 幅度是 entropy 時鐘的驅動項，非 edge 來源 | entpen P0（L-EP01） |
 | `ppo.learning_rate` | 5e-5 / 3e-4 | 下方向飽和（5e-5 訓練癱瘓） | Network3 Trial 012 |
 | `network.transformer_dropout_rate` | 0.1 / 0.2 / 0.3 | 飽和（兩端皆退步，0.2 best） | Network3 Trial 009/010 |
 | `network.transformer_norm_first` | false / true | Pre-LN 退步 | Network3 Trial 022 |
@@ -234,8 +235,11 @@ uv run python main.py \
 | **cross-asset 橫斷面特徵工程** | universe 大小 / beta-adjustment / per-symbol lead-lag | 三軸收斂 MI_LB lift **~+0.021**、taker net 仍負；真 alpha 但特徵工程打不破成本牆（binding=cost） | cross_asset A1/A2/A3（L-CA01） |
 | **macro 跨資產 lead-lag（1h, 免費 yfinance）** | 股指(NQ/ES) / 黃金(GC) / 美元(DXY/EURUSD) | 三臂三機制全無 gross-lift（aug<base, MI_LB lift 全負）；**但 binding=樣本（11K bars/15.5 月單 regime）非特徵**，未否證假設本體 | macro_xasset mx_001~003（L-MX01） |
 
-**仍未飽和、可探索的方向**：`ppo.ent_coef` 上方向、`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
-`network.pooling_mode` last/cls、`data.enable_data_volume` true、processor `v3`、action 層 min-holding-period。
+**仍未飽和、可探索的方向**：`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
+`network.pooling_mode` last/cls、`data.enable_data_volume` true、action 層 min-holding-period。
+（~~`ppo.ent_coef` 上方向~~ 與 ~~`feedback.bankruptcy_penalty` 劑量~~ 已由 entpen campaign
+2026-07-09 關閉（L-EP01）；~~processor `v3`~~ 已由 stable-47 ablation 2026-07-08 證實
+特徵工程軸對 RL 鈍化。）
 （~~`trade.position_ratio` ↓~~ 已隨曝險軸由 L-SPOT01 spot 端點**永久封死**，不再列為可探索方向。）
 
 ---
@@ -265,6 +269,7 @@ uv run python main.py \
 | L09 | tanh 雙向張力：`risk_return_scale` 太小飽和成常數、太大輸出趨零 | longShort |
 | L17/L18 | Combined kline shaping = 噪音注入；kline 型態（RSI/MACD/K線）在 BTC 1MIN 無 edge；alpha 掃描非單調 | longShort |
 | L01 | `bankruptcy_penalty` 強度必須與 `rollout/ep_rew_mean` 量級對齊 | longShort |
+| **L-EP01** | **entropy 崩潰（→always-hold）是時鐘不是門**：崩潰時點可由 `bankruptcy_penalty` 量級（advantage 幅度通道，−10→−2.5 延後 ~1.6–1.8×）與 `ent_coef`（0.05→819K–1.5M、0.15→平台 ~0.5 推出 2M、0.30→釘死 ln2 構造上限）在 540K→∞ 全範圍精確調度，entropy 歸零時點與 eval 崩潰時點 8/8 崩潰 runs 重合；但交易期經濟（Sortino 全負、CAGR −1.0）完全不變、活訊號 4 runs × 91 evals 觸發 0 次——**延後/阻止 entropy 崩潰 = 延長放血 ≠ 打開 edge**（根因 A 再複現）。方法學：`evaluation_interval 5` × `run.n_eval_episodes 3`（flag e2c90d1）稀釋 lucky-eval + 崩潰時點解析度加倍，後續 BTC 1MIN campaign 建議沿用。報告 `autoresearch/btcusdt_1min_entpen/` | entpen campaign |
 
 ### C-3 Best-model / Metric
 
