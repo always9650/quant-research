@@ -66,8 +66,13 @@ TRAIN_COV_MIN, TEST_COV_MIN = 0.50, 0.99   # design.md §4 entry rule
 # Frozen pool (design.md §12, produced by pool_phase_a.py validate).
 # The probe re-derives the pool from the entry rule at runtime and asserts
 # equality — a mismatch means data or spec drift: abort.
-FROZEN_POOL: dict | None = None      # e.g. {0: ["BNB","BTC","ETH"], ...}
-FIX_SUBSET: list | None = None       # symbols present in all 4 folds
+FROZEN_POOL: dict | None = {
+    0: ["BNB", "BTC", "ETH"],
+    1: ["ADA", "BNB", "BTC", "ETH", "TRX", "XRP"],
+    2: ["ADA", "BNB", "BTC", "DOGE", "ETH", "TRX", "XRP"],
+    3: ["ADA", "AVAX", "BNB", "BTC", "DOGE", "ETH", "SOL", "TRX", "XRP"],
+}
+FIX_SUBSET: list | None = ["BNB", "BTC", "ETH"]   # present in all 4 folds
 
 HORIZONS = [1, 5, 30, 60, 240]
 THRESHOLDS_BPS = [5, 7, 10]
