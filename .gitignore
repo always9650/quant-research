@@ -37,6 +37,7 @@ tests/
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
 !autoresearch/btcusdt_1min*/design.md
+!autoresearch/btcusdt_1min*/PAPER.md
 !autoresearch/btcusdt_1min*/gate.md
 !autoresearch/btcusdt_1min*/phase*.md
 !autoresearch/btcusdt_1min*/research_tree.md
