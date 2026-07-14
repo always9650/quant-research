@@ -71,14 +71,14 @@ def main():
     print("## top-q same-budget net_bps (median across folds)\n")
     piv = (g.groupby(["horizon", "arm"]).net_topq_bps.median()
              .unstack("arm").round(2))
-    print(piv.to_markdown(), "\n")
+    print(piv.to_string(), "\n")
 
     # ---------------- secondary: E2 across thresholds ----------------------
     print("## E2 position-following net (bps, total per test window; "
           "median across folds)\n")
     piv = (df.groupby(["horizon", "threshold_bps", "arm"]).e2_net_bps.median()
              .unstack("arm").round(0))
-    print(piv.to_markdown(), "\n")
+    print(piv.to_string(), "\n")
     pos = df.groupby(["arm", "horizon", "threshold_bps"]).e2_net_bps.median()
     pos = pos[pos > 0]
     if len(pos):
@@ -97,7 +97,7 @@ def main():
                 sic=("score_ic", "median"),
                 mi_corr=("mi_corr", "median"),
                 flat=("flat_frac_tr", "median")).round(4))
-    print(m.to_markdown(), "\n")
+    print(m.to_string(), "\n")
 
     # ---------------- null / posctrl sanity ---------------------------------
     print("## probe validity (W0 x fold0 calibration)\n")
@@ -105,7 +105,7 @@ def main():
            .agg(mi_null_p95=("mi_null_p95", "first"),
                 sic_null_p95=("sic_null_p95", "first"),
                 mi_posctrl=("mi_posctrl", "first")).round(5))
-    print(v.to_markdown())
+    print(v.to_string())
 
 
 if __name__ == "__main__":
