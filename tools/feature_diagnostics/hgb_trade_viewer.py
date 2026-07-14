@@ -1,8 +1,16 @@
-"""Interactive TradingView-style viewer for HGB two-stage trades on BTCUSDT.
+"""Interactive TradingView-style viewer for HGB trades on BTCUSDT.
 
-Interactive successor of autoresearch/feature_diag/btcusdt_1min/hgb_trade_viz.py
-(same frozen spec: two-stage activity/direction HGB, c=10bps, sequential
-non-overlapping execution, fixed t+h exit, 10bps round-trip cost).
+Interactive successor of autoresearch/feature_diag/btcusdt_1min/hgb_trade_viz.py.
+Two label modes (--label), both on the frozen WF spec (c=10bps, sequential
+non-overlapping execution, fixed t+h exit, 10bps round-trip cost):
+  * 3class (default) — gbdt_3class campaign model: one HGB classifier on
+    y in {-1,0,+1} (+1 if r_h>+c, -1 if r_h<-c, else 0); enter when
+    argmax pred != 0, direction = pred; --arm W0/W1/W2 selects the
+    imbalance-handling arm (W0 natural / W1 balanced weights / W2 oversample);
+    signal pane shows score = P(+1) - P(-1).
+  * two_stage — prior gbdt_wf model: activity 1{|r_h|>c} + direction
+    1{r_h>0}|move; enter when P(move)>0.5, direction from P(up|move);
+    signal pane shows P(move).
 
 Design (vs the static PNG script):
   1. Lazy windows — the browser never receives the full test window; the
@@ -19,7 +27,7 @@ Design (vs the static PNG script):
 
 Usage:
     uv run python tools/feature_diagnostics/hgb_trade_viewer.py \
-        [--h 30] [--fold 0] [--port 8752] [--rebuild]
+        [--label 3class] [--arm W0] [--h 30] [--fold 0] [--port 8752] [--rebuild]
     # then open http://127.0.0.1:8752
 Requires internet on first page load (lightweight-charts via unpkg CDN).
 """
@@ -44,6 +52,8 @@ HEAD_DROP, TRAIN_LEN, PURGE, TEST_LEN, STRIDE = 5000, 460_000, 1440, 115_000, 57
 C_BPS, COST = 10, 10.0
 DAY, SUB = 1440, 60                    # 24h main window / 1h ultra zoom
 OVERVIEW_STEP = 40
+CLASSES = np.array([-1, 0, 1])         # 3class label order (gbdt_3class spec)
+SEED = 42
 HGB_KW = dict(max_depth=4, max_iter=400, learning_rate=0.03,
               l2_regularization=5.0, min_samples_leaf=40,
               early_stopping=False, random_state=42)
@@ -56,11 +66,9 @@ def fwd_ret(close: np.ndarray, h: int) -> np.ndarray:
     return r
 
 
-def build_cache(fold: int, h: int, path: str):
-    """Fit the two-stage HGB (train window) and cache test-window predictions.
-    Feature matrices are only materialized here; the server never needs them."""
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    t0 = time.time()
+def _load_fold_features(fold: int):
+    """Materialize train/test feature matrices (build_cache_* only; the
+    server never needs them)."""
     arr = np.load(NPY, mmap_mode="r")
     s = HEAD_DROP + fold * STRIDE
     tr = np.arange(s, s + TRAIN_LEN)
@@ -68,6 +76,14 @@ def build_cache(fold: int, h: int, path: str):
     close_tr = np.asarray(arr[tr, 4], dtype=np.float64)
     Xtr = np.asarray(arr[np.ix_(tr, np.arange(5, 99))], dtype=np.float32)
     Xte = np.asarray(arr[np.ix_(te, np.arange(5, 99))], dtype=np.float32)
+    return close_tr, Xtr, Xte
+
+
+def build_cache_two_stage(fold: int, h: int, path: str):
+    """Prior gbdt_wf model: activity + direction|move classifiers."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    t0 = time.time()
+    close_tr, Xtr, Xte = _load_fold_features(fold)
     print(f"[{time.time()-t0:.0f}s] loaded train {Xtr.shape} test {Xte.shape}",
           flush=True)
 
@@ -94,19 +110,82 @@ def build_cache(fold: int, h: int, path: str):
     print(f"[{time.time()-t0:.0f}s] cache saved -> {path}", flush=True)
 
 
+def build_cache_3class(fold: int, h: int, arm: str, path: str):
+    """gbdt_3class campaign model: one classifier on y in {-1,0,+1}; arm
+    selects the imbalance handling (verbatim from gbdt_3class_probe.py)."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.utils.class_weight import compute_sample_weight
+    t0 = time.time()
+    close_tr, Xtr, Xte = _load_fold_features(fold)
+    print(f"[{time.time()-t0:.0f}s] loaded train {Xtr.shape} test {Xte.shape}",
+          flush=True)
+
+    r_tr = fwd_ret(close_tr, h)
+    v_tr = np.isfinite(r_tr)
+    thr = C_BPS * 1e-4
+    y = np.zeros(int(v_tr.sum()), dtype=np.int64)
+    y[r_tr[v_tr] > thr] = 1
+    y[r_tr[v_tr] < -thr] = -1
+    X = Xtr[v_tr]
+
+    clf = HistGradientBoostingClassifier(**HGB_KW)
+    rng = np.random.default_rng(SEED)
+    if arm == "W0":
+        clf.fit(X, y)
+    elif arm == "W1":
+        clf.fit(X, y, sample_weight=compute_sample_weight("balanced", y))
+    else:                                          # W2 random oversampling
+        n_max = max(int((y == c).sum()) for c in CLASSES)
+        parts = []
+        for c in CLASSES:
+            idx = np.where(y == c)[0]
+            if len(idx) and len(idx) < n_max:
+                idx = np.concatenate(
+                    [idx, rng.choice(idx, size=n_max - len(idx), replace=True)])
+            parts.append(idx)
+        sel = np.concatenate(parts)
+        rng.shuffle(sel)
+        clf.fit(X[sel], y[sel])
+    flat = float((y == 0).mean())
+    print(f"[{time.time()-t0:.0f}s] 3class {arm} model fit "
+          f"(flat_frac={flat:.3f})", flush=True)
+
+    raw = clf.predict_proba(Xte)
+    pm = np.zeros((len(Xte), 3), dtype=np.float32)
+    for j, c in enumerate(clf.classes_):
+        pm[:, int(np.where(CLASSES == c)[0][0])] = raw[:, j]
+    del Xtr, Xte, X
+    np.savez_compressed(path, pm=pm)
+    print(f"[{time.time()-t0:.0f}s] cache saved -> {path}", flush=True)
+
+
 class Store:
     """Test-window state served in lazy slices."""
 
-    def __init__(self, fold: int, h: int, rebuild: bool):
-        self.fold, self.h = fold, h
+    def __init__(self, fold: int, h: int, label: str, arm: str, rebuild: bool):
+        self.fold, self.h, self.label, self.arm = fold, h, label, arm
         os.makedirs(CACHE_DIR, exist_ok=True)
-        cache = os.path.join(CACHE_DIR, f"hgb_viewer_cache_f{fold}_h{h}.npz")
+        tag = "2s" if label == "two_stage" else f"3c{arm}"
+        cache = os.path.join(CACHE_DIR,
+                             f"hgb_viewer_cache_{tag}_f{fold}_h{h}.npz")
         if rebuild or not os.path.exists(cache):
-            print("[cache] miss — fitting HGB (one-off, a couple of minutes)",
+            print("[cache] miss — fitting HGB (one-off, under a minute)",
                   flush=True)
-            build_cache(fold, h, cache)
+            if label == "two_stage":
+                build_cache_two_stage(fold, h, cache)
+            else:
+                build_cache_3class(fold, h, arm, cache)
         z = np.load(cache)
-        self.pa, self.pu = z["pa"].astype(np.float64), z["pu"].astype(np.float64)
+        if label == "two_stage":
+            self.pa = z["pa"].astype(np.float64)
+            self.pu = z["pu"].astype(np.float64)
+            self.sig = self.pa                     # signal pane: P(move)
+            self.sig_name, self.sig_thr = "P(move)", 0.5
+        else:
+            pm = z["pm"].astype(np.float64)
+            self.pred = CLASSES[np.argmax(pm, axis=1)]
+            self.sig = pm[:, 2] - pm[:, 0]         # signal pane: score
+            self.sig_name, self.sig_thr = "score = P(+1) − P(−1)", 0.0
 
         arr = np.load(NPY, mmap_mode="r")          # OHLC only — no features
         s = HEAD_DROP + fold * STRIDE
@@ -118,14 +197,23 @@ class Store:
         self.r = fwd_ret(self.ohlc[:, 3], h)
         self._build_trades()
 
+    def _entry_sgn(self, i: int) -> float:
+        """0 = no entry at bar i; else trade direction (+1/-1)."""
+        if self.label == "two_stage":
+            if self.pa[i] > 0.5:
+                return 1.0 if self.pu[i] > 0.5 else -1.0
+            return 0.0
+        return float(self.pred[i])                 # 3class: argmax pred != 0
+
     def _build_trades(self):
-        """Sequential non-overlapping execution, verbatim from hgb_trade_viz."""
+        """Sequential non-overlapping execution (entry rule per label mode,
+        fixed t+h exit — same convention as hgb_trade_viz)."""
         h, n = self.h, self.n
         close = self.ohlc[:, 3]
         trades, i = [], 0
         while i < n - h:
-            if self.pa[i] > 0.5 and np.isfinite(self.r[i]):
-                sgn = 1.0 if self.pu[i] > 0.5 else -1.0
+            sgn = self._entry_sgn(i)
+            if sgn != 0.0 and np.isfinite(self.r[i]):
                 gross = sgn * self.r[i] * 1e4
                 trades.append(dict(
                     ei=i, xi=i + h, et=int(self.ts[i]), xt=int(self.ts[i + h]),
@@ -168,6 +256,8 @@ class Store:
         return dict(
             symbol="BTCUSDT 1MIN", fold=self.fold, h=self.h, c_bps=C_BPS,
             cost_bps=COST, n=self.n, day=DAY, sub=SUB,
+            label=self.label, arm=self.arm,
+            sig_name=self.sig_name, sig_thr=self.sig_thr,
             t0=int(self.ts[0]), t1=int(self.ts[-1]),
             densest_i0=self.densest_i0, stats=self.stats,
             overview=dict(
@@ -187,7 +277,7 @@ class Store:
             h=np.round(self.ohlc[sl, 1], 2).tolist(),
             l=np.round(self.ohlc[sl, 2], 2).tolist(),
             c=np.round(self.ohlc[sl, 3], 2).tolist(),
-            p=np.round(self.pa[sl], 4).tolist(),
+            p=np.round(self.sig[sl], 4).tolist(),
             q=self.pos[sl].astype(int).tolist())
         keep = [t for t in self.trades if t["ei"] < i1 and t["xi"] >= i0]
         return dict(bars=bars, trades=keep)
@@ -217,7 +307,7 @@ HTML = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
  #ov{height:120px}#dayc{height:320px}#prob{height:110px}#hour{height:300px}
  #legend{color:var(--gray);font-size:12px;margin-top:2px}
 </style></head><body>
-<h1 id="title">HGB 兩階段模型 — 進出場互動檢視</h1>
+<h1 id="title">HGB 模型 — 進出場互動檢視</h1>
 <div id="stats">載入中…</div>
 
 <div class="row"><b>全景（點擊跳轉）</b><span class="lbl">灰=Close、藍=累計淨損益 bps；▼=目前 24h 視窗</span></div>
@@ -233,7 +323,7 @@ HTML = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 </div>
 <div id="dayc" class="chart"></div>
 <div id="prob" class="chart"></div>
-<div id="legend">▲/▼=進場（綠=淨賺、紅=淨虧） ○=出場（標注淨損益 bps）｜下欄：藍線 P(move)、虛線 0.5 門檻、±1 色塊=持倉方向</div>
+<div id="legend">▲/▼=進場（綠=淨賺、紅=淨虧） ○=出場（標注淨損益 bps）｜<span id="siglbl">下欄：模型訊號</span></div>
 
 <div class="row">
  <b>1 小時超放大</b><span class="lbl">（由上方 24h 已載入資料切片，不重新請求）</span>
@@ -262,7 +352,6 @@ const dayS=dayC.addCandlestickSeries({upColor:WIN,downColor:LOSS,
  borderUpColor:WIN,borderDownColor:LOSS,wickUpColor:WIN,wickDownColor:LOSS});
 const prC=LightweightCharts.createChart($("prob"),OPT);
 const prS=prC.addLineSeries({color:PROB,lineWidth:1,priceLineVisible:false});
-prS.createPriceLine({price:.5,color:INK,lineWidth:1,lineStyle:2,title:"0.5"});
 const posS=prC.addHistogramSeries({priceScaleId:"pos",base:0});
 prC.priceScale("pos").applyOptions({scaleMargins:{top:.1,bottom:.1}});
 const hrC=LightweightCharts.createChart($("hour"),OPT);
@@ -289,7 +378,10 @@ function markers(trades,withText){
 
 async function loadMeta(){
  META=await (await fetch("/api/meta")).json();
- $("title").textContent=`HGB 兩階段模型（h=${META.h}、c=${META.c_bps}bps、fold ${META.fold}）— 進出場互動檢視`;
+ const lab=META.label==="3class"?`3-class（${META.arm}，argmax≠0 進場）`:"兩階段（P(move)>0.5 進場）";
+ $("title").textContent=`HGB ${lab} 模型（h=${META.h}、c=${META.c_bps}bps、fold ${META.fold}）— 進出場互動檢視`;
+ $("siglbl").textContent=`下欄：藍線 ${META.sig_name}、虛線 ${META.sig_thr} 門檻、±1 色塊=持倉方向`;
+ prS.createPriceLine({price:META.sig_thr,color:INK,lineWidth:1,lineStyle:2,title:String(META.sig_thr)});
  const s=META.stats;
  $("stats").textContent=`${META.symbol}｜測試窗 ${fmt(META.t0)} ~ ${fmt(META.t1)} UTC（${META.n.toLocaleString()} bars，後端按 24h 視窗供應）｜序列交易 ${s.n_trades} 筆、毛勝率 ${(s.winrate*100).toFixed(1)}%、毛利均 ${s.mean_gross>0?"+":""}${s.mean_gross}bps、淨均 ${s.mean_net>0?"+":""}${s.mean_net}bps/筆（成本 ${META.cost_bps}bps）`;
  ovLine.setData(META.overview.t.map((t,i)=>({time:t,value:META.overview.c[i]})));
@@ -383,6 +475,12 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global STORE
     ap = argparse.ArgumentParser()
+    ap.add_argument("--label", default="3class",
+                    choices=["3class", "two_stage"],
+                    help="3class = gbdt_3class campaign model (default); "
+                         "two_stage = prior gbdt_wf model")
+    ap.add_argument("--arm", default="W0", choices=["W0", "W1", "W2"],
+                    help="3class imbalance arm (ignored for two_stage)")
     ap.add_argument("--h", type=int, default=30, choices=[1, 5, 30, 60, 240])
     ap.add_argument("--fold", type=int, default=0, choices=[0, 1, 2, 3])
     ap.add_argument("--port", type=int, default=8752)
@@ -390,9 +488,10 @@ def main():
                     help="refit HGB and overwrite the prediction cache")
     args = ap.parse_args()
 
-    STORE = Store(args.fold, args.h, args.rebuild)
+    STORE = Store(args.fold, args.h, args.label, args.arm, args.rebuild)
     s = STORE.stats
-    print(f"[ready] fold={args.fold} h={args.h} trades={s['n_trades']} "
+    print(f"[ready] label={args.label} arm={args.arm} fold={args.fold} "
+          f"h={args.h} trades={s['n_trades']} "
           f"mean_net={s['mean_net']:+.2f}bps", flush=True)
     print(f"[serve] http://127.0.0.1:{args.port}  (Ctrl-C to stop)", flush=True)
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
