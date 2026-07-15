@@ -229,14 +229,15 @@ class DataConfig:
                   "預設 True；僅在 processor_version='v3_mtf' 時生效。"})
     mtf_broadcast_specs: List = field(
         default_factory=lambda: [
+            # 2026-07-15: 剔除 2 確認死欄 spec（BB_Width_HLC3_20 / Hurst_100 已
+            # 於 B5/B2 audit 自子 V3 退役 → fallback 恆 0），不替換；同步
+            # multi_tf_broadcast.DEFAULT_SPECS。
             ["1D", "Open_Position_vH100"],
-            ["1D", "BB_Width_HLC3_20"],
             ["1D", "Skew_State_20"],
             ["1D", "MS_Range_1440"],
             ["1D", "Regime_VolHigh_20"],
             ["12h", "MS_Range_240"],
             ["12h", "BB_Width_50"],
-            ["6h", "Hurst_100"],
             ["6h", "Skew_HLC3_State_100"],
         ],
         metadata={"說明": "V3_MTF broadcast 規格清單：每項 [source_TF, feature_name]。"
