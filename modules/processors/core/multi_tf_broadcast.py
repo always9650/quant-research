@@ -27,15 +27,16 @@ from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 
 # (source_TF_pandas, source_feature_name) — output = MTF_<feat>_<TF>
+# 2026-07-15: BB_Width_HLC3_20 (B5 audit) 與 Hurst_100 (B2 audit) 已自子 V3
+# 輸出退役 → 該兩條 spec 走 fallback 恆 0（確認死欄），逕行剔除不替換；
+# 9 條 → 7 條有效 specs（舊 cache 仍含死欄，重建後消失）。
 DEFAULT_SPECS: tuple[tuple[str, str], ...] = (
     ("1D",  "Open_Position_vH100"),
-    ("1D",  "BB_Width_HLC3_20"),
     ("1D",  "Skew_State_20"),
     ("1D",  "MS_Range_1440"),
     ("1D",  "Regime_VolHigh_20"),
     ("12h", "MS_Range_240"),
     ("12h", "BB_Width_50"),
-    ("6h",  "Hurst_100"),
     ("6h",  "Skew_HLC3_State_100"),
 )
 

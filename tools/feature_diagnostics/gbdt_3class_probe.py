@@ -24,9 +24,29 @@ Per cell:
 Null (3-class label-roll x 20, fast-HGB, cap 120k) and positive control
 (random-feature tercile leak, full HGB, expect MI_LB ~ ln3) on W0 x fold 0.
 
+--pv flag (v5 follow-up campaign, design:
+autoresearch/btcusdt_1min_gbdt_3class_v5/design.md; default v3 = frozen
+prior-round behavior, unchanged):
+  * --pv v5    feature set = Datas/BTCUSDT_1min_v5.npy (139 features after
+               the 2026-07-15 MTF dead-spec removal + residual rewiring).
+               Fold geometry is Date-realigned (v5 warmup trims 1440 rows vs
+               v3's 100 -> constant row offset 1340); calendar windows are
+               asserted identical to the prior round at load time.
+               Prior baseline = prior-round W0 per-(h,c,fold) score_ic from
+               autoresearch/btcusdt_1min_gbdt_3class/results.tsv (the
+               prior_rank_ic TSV column then holds that score_ic).
+  * --pv junk  junk-dimension control: v3 94 features + 45 roll/shuffle fake
+               columns (dims = 139, zero new information), v3 geometry, same
+               prior baseline as v5. v5 gains must clearly exceed this arm,
+               else they are a high-dimension artifact (L-KEMB-03).
+  Arms other than W0 are refused for --pv v5/junk (L-3C02 closed that axis);
+  output arm label becomes V5 / JUNK.
+
 Usage:
     uv run python tools/feature_diagnostics/gbdt_3class_probe.py \
         --out autoresearch/btcusdt_1min_gbdt_3class/results.tsv
+    # v5 campaign:
+    #   --pv v5 --arms W0 --out autoresearch/btcusdt_1min_gbdt_3class_v5/results.tsv
     # smoke: --arms W0 --horizons 30 --thresholds 10 --folds 0 \
     #        --max-iter 40 --skip-null
 """
@@ -52,6 +72,8 @@ NPY = os.path.join("Datas", "BTCUSDT_1min_v3.npy")
 TXT = os.path.join("Datas", "BTCUSDT_1min_v3.txt")
 PRIOR_TSV = os.path.join("autoresearch", "btcusdt_1min_gbdt_wf",
                          "gbdt_wf_results.tsv")
+PRIOR_3C_TSV = os.path.join("autoresearch", "btcusdt_1min_gbdt_3class",
+                            "results.tsv")
 
 HEAD_DROP = 5000
 DEV_END = 2292228          # first row with Date >= 2022-01-01 UTC (frozen test)
@@ -60,6 +82,27 @@ PURGE = 1440
 TEST_LEN = 115_000
 STRIDE = 570_262
 FOLDS = list(range(4))
+
+# --pv variants (v3 = frozen prior-round defaults above, do not touch).
+# v5 head_drop/dev_end are the v3 anchors shifted by the constant warmup row
+# offset (v5 trims 1440 rows, v3 trims 100 -> offset 1340); both anchors are
+# re-verified against calendar dates at load time (see load_dev).
+V5_ROW_OFFSET = 1340
+PV_CFG = {
+    "v3":   dict(npy=NPY, txt=TXT, n_feat=94,
+                 head_drop=HEAD_DROP, dev_end=DEV_END,
+                 prior="wf", arm_label=None, junk_dims=0),
+    "v5":   dict(npy=os.path.join("Datas", "BTCUSDT_1min_v5.npy"),
+                 txt=os.path.join("Datas", "BTCUSDT_1min_v5.txt"),
+                 n_feat=139,
+                 head_drop=HEAD_DROP - V5_ROW_OFFSET,
+                 dev_end=DEV_END - V5_ROW_OFFSET,
+                 prior="3c", arm_label="V5", junk_dims=0),
+    "junk": dict(npy=NPY, txt=TXT, n_feat=94,
+                 head_drop=HEAD_DROP, dev_end=DEV_END,
+                 prior="3c", arm_label="JUNK", junk_dims=45),
+}
+UTC_2022 = 1640995200      # 2022-01-01T00:00:00Z epoch seconds
 
 HORIZONS = [1, 5, 30, 60, 240]
 THRESHOLDS_BPS = [5, 7, 10]
@@ -90,19 +133,61 @@ COLUMNS = ["arm", "horizon", "threshold_bps", "fold",
 
 
 # ---------------------------------------------------------------- data layer
-def load_dev():
-    """Load dev features (float32) + close. Never touches rows >= DEV_END."""
-    cols = [c.strip() for c in open(TXT).read().splitlines() if c.strip()]
-    feat_names = cols[5:]                      # Date,O,H,L,C then 94 features
-    assert len(feat_names) == 94, len(feat_names)
-    arr = np.load(NPY, mmap_mode="r")
-    close = np.asarray(arr[:DEV_END, 4], dtype=np.float64)
-    feats = np.asarray(arr[:DEV_END, 5:], dtype=np.float32)
+def load_dev(pv: str = "v3"):
+    """Load dev features (float32) + close. Never touches rows >= dev_end.
+
+    pv=v5: asserts the Date-realigned geometry (dev_end row is the first
+    2022-01-01 UTC bar; head_drop row matches the v3 anchor's calendar date).
+    pv=junk: appends 45 roll/shuffle fake columns (full-dev transform, so
+    train/test slices stay consistent; zero information about labels).
+    """
+    cfg = PV_CFG[pv]
+    cols = [c.strip() for c in open(cfg["txt"]).read().splitlines()
+            if c.strip()]
+    feat_names = cols[5:]                      # Date,O,H,L,C then features
+    assert len(feat_names) == cfg["n_feat"], \
+        f"{pv}: {len(feat_names)} features != frozen {cfg['n_feat']}"
+    arr = np.load(cfg["npy"], mmap_mode="r")
+    if pv == "v5":
+        # calendar-alignment guards (design step 2, frozen)
+        d_end = float(arr[cfg["dev_end"], 0])
+        d_prev = float(arr[cfg["dev_end"] - 1, 0])
+        assert d_prev < UTC_2022 <= d_end, (d_prev, d_end)
+        v3_arr = np.load(NPY, mmap_mode="r")
+        assert float(arr[cfg["head_drop"], 0]) == float(v3_arr[HEAD_DROP, 0])
+        for kk in FOLDS:                       # fold-boundary calendar check
+            s5 = cfg["head_drop"] + kk * STRIDE
+            s3 = HEAD_DROP + kk * STRIDE
+            assert float(arr[s5, 0]) == float(v3_arr[s3, 0]), kk
+            t5 = s5 + TRAIN_LEN + PURGE
+            t3 = s3 + TRAIN_LEN + PURGE
+            assert float(arr[t5, 0]) == float(v3_arr[t3, 0]), kk
+            assert float(arr[t5 + TEST_LEN - 1, 0]) \
+                == float(v3_arr[t3 + TEST_LEN - 1, 0]), kk
+        del v3_arr
+    close = np.asarray(arr[:cfg["dev_end"], 4], dtype=np.float64)
+    feats = np.asarray(arr[:cfg["dev_end"], 5:], dtype=np.float32)
+    if cfg["junk_dims"]:
+        rng = np.random.default_rng(SEED)
+        n = len(feats)
+        fake = np.empty((n, cfg["junk_dims"]), dtype=np.float32)
+        for i in range(cfg["junk_dims"]):
+            src = int(rng.integers(feats.shape[1]))
+            col = feats[:, src]
+            if i % 2 == 0:                     # roll: keeps autocorrelation
+                off = int(rng.integers(n // 10, 9 * n // 10))
+                fake[:, i] = np.roll(col, off)
+            else:                              # shuffle: keeps marginals only
+                fake[:, i] = rng.permutation(col)
+            feat_names = feat_names + [f"JUNK{i}_{'roll' if i % 2 == 0 else 'shuf'}_{src}"]
+        feats = np.concatenate([feats, fake], axis=1)
+        print(f"[junk] appended {cfg['junk_dims']} fake cols -> "
+              f"{feats.shape[1]} dims", flush=True)
     return feat_names, close, feats
 
 
-def fold_rows(k: int):
-    s = HEAD_DROP + k * STRIDE
+def fold_rows(k: int, head_drop: int = HEAD_DROP):
+    s = head_drop + k * STRIDE
     tr = np.arange(s, s + TRAIN_LEN)
     te = np.arange(s + TRAIN_LEN + PURGE, s + TRAIN_LEN + PURGE + TEST_LEN)
     return tr, te
@@ -130,6 +215,15 @@ def load_prior_baseline():
     df = pd.read_csv(PRIOR_TSV, sep="\t")
     a = df[df.arm == "A"].groupby(["horizon", "fold"])["rank_ic"].first()
     return {(int(h), int(k)): float(v) for (h, k), v in a.items()}
+
+
+def load_prior_baseline_3c():
+    """v5-campaign bridge baseline: prior-round (3class) W0 per-(h,c,fold)
+    corrected score_ic — same calendar folds, do NOT rerun the v3 arm."""
+    df = pd.read_csv(PRIOR_3C_TSV, sep="\t")
+    a = (df[df.arm == "W0"]
+         .groupby(["horizon", "threshold_bps", "fold"])["score_ic"].first())
+    return {(int(h), int(c), int(k)): float(v) for (h, c, k), v in a.items()}
 
 
 # ---------------------------------------------------------------- arms
@@ -300,11 +394,16 @@ def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag=""):
 
 def posctrl_mi(Xtr, Xte, rng, max_iter, tag=""):
     """Tercile leak of a random feature column -> balanced 3-class label;
-    full-spec model must recover MI_LB ~ ln3 (probe power check)."""
-    j = int(rng.integers(Xtr.shape[1]))
-    if np.std(Xtr[:, j]) == 0:
-        j = 0
-    q1, q2 = np.quantile(Xtr[:, j], [1 / 3, 2 / 3])
+    full-spec model must recover MI_LB ~ ln3 (probe power check).
+
+    Column draw retries until terciles are non-degenerate (fixes the prior
+    round's 3/15 ties->NaN cells: heavily tied columns collapse q1==q2)."""
+    j, q1, q2 = -1, 0.0, 0.0
+    for _ in range(30):
+        j = int(rng.integers(Xtr.shape[1]))
+        q1, q2 = np.quantile(Xtr[:, j], [1 / 3, 2 / 3])
+        if np.std(Xtr[:, j]) > 0 and q1 < q2:
+            break
     def lab(X):
         y = np.zeros(len(X), dtype=np.int64)
         y[X[:, j] > q2] = 1
@@ -338,9 +437,16 @@ def main():
                     help="skip null/posctrl phase (smoke tests only)")
     ap.add_argument("--resume", action="store_true",
                     help="skip (arm,h,c,fold) rows already present in --out")
+    ap.add_argument("--pv", default="v3", choices=list(PV_CFG),
+                    help="feature-set variant (default v3 = frozen prior-"
+                         "round behavior; v5/junk = 3class_v5 campaign)")
     args = ap.parse_args()
 
     arms = args.arms.split(",")
+    cfg = PV_CFG[args.pv]
+    if args.pv != "v3":
+        assert arms == ["W0"], \
+            f"--pv {args.pv} only supports W0 (L-3C02 closed W1/W2)"
     horizons = [int(x) for x in args.horizons.split(",")]
     thresholds = [int(x) for x in args.thresholds.split(",")]
     folds = [int(x) for x in args.folds.split(",")]
@@ -351,10 +457,11 @@ def main():
               flush=True)
 
     t0 = time.time()
-    feat_names, close, feats = load_dev()
-    print(f"[load] dev feats {feats.shape} close {close.shape} "
+    feat_names, close, feats = load_dev(args.pv)
+    print(f"[load] pv={args.pv} dev feats {feats.shape} close {close.shape} "
           f"({time.time()-t0:.0f}s)", flush=True)
-    prior = load_prior_baseline()
+    prior = (load_prior_baseline() if cfg["prior"] == "wf"
+             else load_prior_baseline_3c())
     r1 = forward_return(close, 1)
 
     done = set()
@@ -372,7 +479,7 @@ def main():
     null_tab, pos_tab = {}, {}          # (h, c) -> value
     if not args.skip_null and 0 in folds:
         print("\n[phase 1] null / posctrl on W0 x fold 0", flush=True)
-        tr, te = fold_rows(0)
+        tr, te = fold_rows(0, cfg["head_drop"])
         Xtr_full = feats[tr]
         Xte_full = feats[te]
         for h in horizons:
@@ -395,15 +502,17 @@ def main():
     for h in horizons:
         r = forward_return(close, h)
         for k in folds:
-            tr, te = fold_rows(k)
+            tr, te = fold_rows(k, cfg["head_drop"])
             rtr, rte = r[tr], r[te]
             vtr, vte = np.isfinite(rtr), np.isfinite(rte)
             y_rtr, y_rte = rtr[vtr], rte[vte]
             Xtr = feats[tr][vtr]
             Xte = feats[te][vte]
             r1_te = r1[te][vte]
-            pr_ic = prior.get((h, k), float("nan"))
             for c in thresholds:
+                pr_ic = (prior.get((h, k), float("nan"))
+                         if cfg["prior"] == "wf"
+                         else prior.get((h, c, k), float("nan")))
                 ytr = label_3class(y_rtr, c)
                 yte = label_3class(y_rte, c)
                 flat_tr = float((ytr == 0).mean())
@@ -412,7 +521,8 @@ def main():
                                dtype=np.float64)
                 pi_ref = cnt / cnt.sum()
                 for a in arms:
-                    if (a, h, c, k) in done:
+                    a_out = cfg["arm_label"] or a
+                    if (a_out, h, c, k) in done:
                         continue
                     t1 = time.time()
                     rng = np.random.default_rng(SEED)
@@ -432,7 +542,7 @@ def main():
                     n_tr, net = econ_argmax(pred, y_rte)
                     n_top, net_q = econ_topq(score, y_rte, yte)
                     g, co, net2, sw, tim = econ_e2(pred, r1_te)
-                    row = [a, h, c, k,
+                    row = [a_out, h, c, k,
                            f"{flat_tr:.4f}", f"{move_te:.4f}", n_eff,
                            _f(sic, 5), _f(sic_raw, 5), _f(pr_ic, 5),
                            _f(mi_r, 5), _f(mi_c, 5), f"{hy:.5f}",
@@ -448,7 +558,7 @@ def main():
                            _f(pos_tab.get((h, c), float("nan")), 5)]
                     with open(args.out, "a") as fh:
                         fh.write("\t".join(map(str, row)) + "\n")
-                    print(f"    [{a} h{h} c{c} f{k}] sic={sic:+.4f} "
+                    print(f"    [{a_out} h{h} c{c} f{k}] sic={sic:+.4f} "
                           f"(prior {pr_ic:+.4f}) miC={mi_c:+.5f} "
                           f"rec+1={pr['recall_1']:.3f} n={n_tr} "
                           f"net={net:+.2f} topq={net_q:+.2f} "

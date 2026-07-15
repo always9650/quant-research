@@ -67,6 +67,30 @@ def main():
               f"| {'PASS' if g3 else 'fail'} | {'**GO**' if go else 'NoGo'} |")
     print(f"\n**Verdict: {n_go}/{cells} GO**\n")
 
+    # ---------------- v5 campaign: junk-dimension kill criterion -----------
+    # Only active when the TSV contains a JUNK arm (v5 campaign, design
+    # autoresearch/btcusdt_1min_gbdt_3class_v5/design.md): the V5 gain over
+    # the prior-round W0 baseline must clearly exceed the JUNK arm's gain
+    # (94 real + 45 fake dims), else it is a high-dimension artifact
+    # (L-KEMB-03) and the campaign closes regardless of G1/G2.
+    if "JUNK" in set(df.arm):
+        print("## junk-dimension control (c=10; delta = score_ic - prior "
+              "per fold)\n")
+        print("| h | med dV5 | med dJUNK | dV5 - dJUNK | verdict |")
+        print("|---|---|---|---|---|")
+        for h in sorted(g.horizon.unique()):
+            v5 = g[(g.arm == "V5") & (g.horizon == h)].sort_values("fold")
+            jk = g[(g.arm == "JUNK") & (g.horizon == h)].sort_values("fold")
+            if not len(v5) or not len(jk):
+                print(f"| {h} | n/a | n/a | n/a | (missing arm) |")
+                continue
+            dv5 = float((v5.score_ic - v5.prior_rank_ic).median())
+            djk = float((jk.score_ic - jk.prior_rank_ic).median())
+            ok = dv5 > djk
+            print(f"| {h} | {dv5:+.4f} | {djk:+.4f} | {dv5 - djk:+.4f} "
+                  f"| {'PASS' if ok else '**ARTIFACT**'} |")
+        print()
+
     # ---------------- secondary: top-q same-budget -------------------------
     print("## top-q same-budget net_bps (median across folds)\n")
     piv = (g.groupby(["horizon", "arm"]).net_topq_bps.median()
