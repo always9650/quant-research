@@ -57,6 +57,25 @@ autoresearch/btcusdt_1min_gbdt_3class_w1v5/design.md; ALL default-off,
   * --posctrl-only  run only the phase-1 posctrl calibration (no null bands,
                     no main grid) — tool-validation runs.
 
+actionlabel campaign flag (design:
+autoresearch/btcusdt_1min_gbdt_actionlabel/design.md; default-off, legacy
+paths stay byte-identical):
+  * --label-form {3c,4c,5c}  action-type labels via leakage-free r_h
+    double-threshold quantization (inner threshold eps = c/2, ties inward):
+      5c: -2 open-short (r<-c) / -1 close-long (-c<=r<-c/2) / 0 hold
+          (|r|<=c/2) / +1 close-short (c/2<r<=c) / +2 open-long (r>c)
+      4c: close classes merged into one direction-agnostic code 1
+      3c: explicit 3-class (backfill rows in the new schema, e.g. c=20)
+    Outer (entry) bins are literally identical to the 3-class +-1 bins.
+    When the flag is given (any value) the TSV gains the AL columns
+    (mi_lb_X exit-channel MI, x_null_p95 band, auc_cl, score_ic_full,
+    recall/prec_cl, close_pred_frac, e2_rt_net), arm labels become
+    {FORM}{V3|V5}, prior column = same-pv 3-class baseline score_ic
+    (v3 -> gbdt_3class W0, v5 -> gbdt_3class_v5 V5), econ uses |pred|=2
+    entries and the E2 close-class mapping (close only fires on a matching
+    position, else treated as hold; flat close = free no-op).
+    Requires --hier-metrics and arms=W0.
+
 Usage:
     uv run python tools/feature_diagnostics/gbdt_3class_probe.py \
         --out autoresearch/btcusdt_1min_gbdt_3class/results.tsv
@@ -138,6 +157,17 @@ NULL_OFFSETS = 20
 NULL_CAP = 120_000
 SEED = 42
 
+# --label-form variants (actionlabel campaign). classes are sorted ascending
+# with the entry classes at the extremes, so score = p[:, -1] - p[:, 0] and
+# the M/D hierarchical channels bridge 1:1 to the 3-class rounds.
+FORM_CFG = {
+    "3c": dict(classes=np.array([-1, 0, 1]), close=()),
+    "4c": dict(classes=np.array([-2, 0, 1, 2]), close=(1,)),
+    "5c": dict(classes=np.array([-2, -1, 0, 1, 2]), close=(-1, 1)),
+}
+PRIOR_V5_TSV = os.path.join("autoresearch", "btcusdt_1min_gbdt_3class_v5",
+                            "results.tsv")
+
 COLUMNS = ["arm", "horizon", "threshold_bps", "fold",
            "flat_frac_tr", "move_frac_te", "n_train_eff",
            "score_ic", "score_ic_raw", "prior_rank_ic",
@@ -149,6 +179,9 @@ COLUMNS = ["arm", "horizon", "threshold_bps", "fold",
            "e2_switches", "e2_tim",
            "mi_null_p95", "sic_null_p95", "mi_posctrl"]
 HIER_COLUMNS = ["mi_lb_M", "mi_lb_D", "auc_ovr_p1", "auc_ovr_m1"]
+AL_COLUMNS = ["mi_lb_X", "mi_lb_XD", "auc_cl", "score_ic_full",
+              "recall_cl", "prec_cl", "close_pred_frac", "e2_rt_net",
+              "x_null_p95"]
 
 
 # ---------------------------------------------------------------- data layer
@@ -228,6 +261,37 @@ def label_3class(r: np.ndarray, c_bps: int) -> np.ndarray:
     return y
 
 
+def label_form(r: np.ndarray, c_bps: int, form: str) -> np.ndarray:
+    """Action-type labels (design §1, frozen): double-threshold quantization
+    of r_h at {-c, -c/2, +c/2, +c}, ties inward (matches the 3-class
+    ties-to-0 convention). Entry bins (|code|=2) == 3-class +-1 bins."""
+    if form == "3c":
+        return label_3class(r, c_bps)
+    thr = c_bps * 1e-4
+    half = thr / 2.0
+    y = np.zeros(len(r), dtype=np.int64)
+    y[r > thr] = 2
+    y[r < -thr] = -2
+    mid = (np.abs(r) > half) & (np.abs(r) <= thr)
+    if form == "5c":
+        y[mid & (r > 0)] = 1
+        y[mid & (r < 0)] = -1
+    elif form == "4c":
+        y[mid] = 1
+    else:
+        raise ValueError(form)
+    return y
+
+
+def load_prior_baseline_v5_3c():
+    """actionlabel campaign v5-side bridge baseline: gbdt_3class_v5 round
+    arm V5 per-(h,c,fold) score_ic (same calendar folds, do NOT rerun)."""
+    df = pd.read_csv(PRIOR_V5_TSV, sep="\t")
+    a = (df[df.arm == "V5"]
+         .groupby(["horizon", "threshold_bps", "fold"])["score_ic"].first())
+    return {(int(h), int(c), int(k)): float(v) for (h, c, k), v in a.items()}
+
+
 def load_prior_baseline():
     """Prior-round bridge baseline: arm A per-(h,fold) rank_ic (continuous-
     label HGB Regressor; threshold-independent, identical fold geometry)."""
@@ -277,17 +341,18 @@ def fit_arm(arm: str, Xtr, ytr, kw, rng):
     return clf, n_eff
 
 
-def proba_full(clf, X):
-    """predict_proba mapped onto fixed CLASSES order [-1,0,1]."""
-    p = np.zeros((len(X), 3))
+def proba_full(clf, X, classes: np.ndarray = CLASSES):
+    """predict_proba mapped onto a fixed class order (default [-1,0,1])."""
+    p = np.zeros((len(X), len(classes)))
     raw = clf.predict_proba(X)
     for j, c in enumerate(clf.classes_):
-        p[:, int(np.where(CLASSES == c)[0][0])] = raw[:, j]
+        p[:, int(np.where(classes == c)[0][0])] = raw[:, j]
     return p
 
 
 def prior_correct(p: np.ndarray, arm: str, pi_ref: np.ndarray) -> np.ndarray:
-    """p_adj(k) ~ p(k) * pi_ref(k)/pi_train_eff(k), renormalized.
+    """p_adj(k) ~ p(k) * pi_ref(k)/pi_train_eff(k), renormalized (Saerens
+    2002, general K-class form).
 
     pi_ref = natural TRAIN class frequencies (test labels never used).
     W0 trains on the natural prior -> identity. W1/W2 train on an effective
@@ -295,7 +360,7 @@ def prior_correct(p: np.ndarray, arm: str, pi_ref: np.ndarray) -> np.ndarray:
     """
     if arm == "W0":
         return p
-    adj = p * pi_ref[None, :] / (1.0 / 3.0)
+    adj = p * pi_ref[None, :] / (1.0 / p.shape[1])
     s = adj.sum(axis=1, keepdims=True)
     s[s == 0] = 1.0
     return adj / s
@@ -308,17 +373,19 @@ def entropy_nats(y: np.ndarray) -> float:
     return float(-(q * np.log(q)).sum())
 
 
-def mi_lb_3class(y: np.ndarray, p: np.ndarray) -> float:
-    """Barber-Agakov lower bound: H(y) - CE, nats (3-class)."""
+def mi_lb_3class(y: np.ndarray, p: np.ndarray,
+                 classes: np.ndarray = CLASSES) -> float:
+    """Barber-Agakov lower bound: H(y) - CE, nats (K-class)."""
     pc = np.clip(p, 1e-9, None)
     pc = pc / pc.sum(axis=1, keepdims=True)
-    ce = float(log_loss(y, pc, labels=list(CLASSES)))
+    ce = float(log_loss(y, pc, labels=list(classes)))
     return entropy_nats(y) - ce
 
 
-def macro_auc_ovr(y: np.ndarray, p: np.ndarray) -> float:
+def macro_auc_ovr(y: np.ndarray, p: np.ndarray,
+                  classes: np.ndarray = CLASSES) -> float:
     aucs = []
-    for j, c in enumerate(CLASSES):
+    for j, c in enumerate(classes):
         yb = (y == c).astype(int)
         if 0 < yb.sum() < len(yb):
             aucs.append(roc_auc_score(yb, p[:, j]))
@@ -352,6 +419,113 @@ def hier_metrics(y: np.ndarray, p_cor: np.ndarray, p_raw: np.ndarray):
     return (mi_m, mi_d,
             _auc((y == 1).astype(int), p_raw[:, 2]),
             _auc((y == -1).astype(int), p_raw[:, 0]))
+
+
+def _bin_mi(x: np.ndarray, px: np.ndarray) -> float:
+    """Binary Barber-Agakov MI: H(x) - CE(x, px), nats."""
+    if len(x) == 0 or x.sum() == 0 or x.sum() == len(x):
+        return float("nan")
+    px = np.clip(px, 1e-9, 1 - 1e-9)
+    ce = float(-np.mean(x * np.log(px) + (1 - x) * np.log(1 - px)))
+    return entropy_nats(x) - ce
+
+
+def hier_metrics_k(y: np.ndarray, p_cor: np.ndarray, p_raw: np.ndarray,
+                   classes: np.ndarray):
+    """K-class generalization of hier_metrics (design §4): entry classes are
+    the extremes of `classes`, so the M/D channels bridge 1:1 to 3c rounds
+    (for 3 classes this reduces exactly to hier_metrics)."""
+    lo, hi = int(classes[0]), int(classes[-1])
+    entry = np.isin(y, [lo, hi])
+    mi_m = _bin_mi(entry.astype(int),
+                   np.clip(p_cor[:, 0] + p_cor[:, -1], 1e-9, 1 - 1e-9))
+    if entry.sum() > 0 and len(np.unique(y[entry])) == 2:
+        d = (y[entry] > 0).astype(int)
+        denom = np.clip(p_cor[entry, 0] + p_cor[entry, -1], 1e-12, None)
+        mi_d = _bin_mi(d, p_cor[entry, -1] / denom)
+    else:
+        mi_d = float("nan")
+
+    def _auc(yb, s):
+        return (float(roc_auc_score(yb, s))
+                if 0 < yb.sum() < len(yb) else float("nan"))
+    return (mi_m, mi_d,
+            _auc((y == hi).astype(int), p_raw[:, -1]),
+            _auc((y == lo).astype(int), p_raw[:, 0]))
+
+
+def _close_cols(classes: np.ndarray, close_codes):
+    return [int(np.where(classes == cc)[0][0]) for cc in close_codes]
+
+
+def mi_x_channel(y: np.ndarray, p_cor: np.ndarray, classes: np.ndarray,
+                 close_codes) -> float:
+    """Exit channel (design §4, the round's primary hypothesis readout):
+    on inner bars (y not in entry classes), X = 1{y in close classes},
+    P(X) = P(close)/(P(close)+P(0)), binary MI on corrected probs."""
+    if not close_codes:
+        return float("nan")
+    lo, hi = int(classes[0]), int(classes[-1])
+    inner = ~np.isin(y, [lo, hi])
+    if inner.sum() == 0:
+        return float("nan")
+    yi = y[inner]
+    x = np.isin(yi, close_codes).astype(int)
+    i0 = int(np.where(classes == 0)[0][0])
+    p_close = p_cor[inner][:, _close_cols(classes, close_codes)].sum(axis=1)
+    p0 = p_cor[inner][:, i0]
+    return _bin_mi(x, p_close / np.clip(p_close + p0, 1e-12, None))
+
+
+def mi_xd_channel(y: np.ndarray, p_cor: np.ndarray,
+                  classes: np.ndarray, close_codes) -> float:
+    """Exit-direction channel (5c only): close-long vs close-short binary MI
+    on close bars."""
+    if len(close_codes) != 2:
+        return float("nan")
+    cl = np.isin(y, close_codes)
+    if cl.sum() == 0 or len(np.unique(y[cl])) < 2:
+        return float("nan")
+    ip1, im1 = _close_cols(classes, (1, -1))
+    d = (y[cl] > 0).astype(int)
+    denom = np.clip(p_cor[cl, ip1] + p_cor[cl, im1], 1e-12, None)
+    return _bin_mi(d, p_cor[cl, ip1] / denom)
+
+
+def auc_close(y: np.ndarray, p_raw: np.ndarray, classes: np.ndarray,
+              close_codes) -> float:
+    """Close-class OvR AUC (raw probs); 5c = nanmean over both classes."""
+    if not close_codes:
+        return float("nan")
+    vals = []
+    for cc in close_codes:
+        j = int(np.where(classes == cc)[0][0])
+        yb = (y == cc).astype(int)
+        if 0 < yb.sum() < len(yb):
+            vals.append(float(roc_auc_score(yb, p_raw[:, j])))
+    return float(np.mean(vals)) if vals else float("nan")
+
+
+def prec_recall_al(y: np.ndarray, pred: np.ndarray, classes: np.ndarray,
+                   close_codes):
+    """Entry/hold slots keep the legacy column semantics (m1/-entry, 0,
+    p1/+entry); close classes are micro-pooled (direction-agnostic TP)."""
+    lo, hi = int(classes[0]), int(classes[-1])
+    out = {}
+    # legacy key names so the shared TSV columns keep their slot semantics
+    # (recall_-1 = -entry class, recall_1 = +entry class)
+    for key, cc in (("-1", lo), ("0", 0), ("1", hi)):
+        tp = int(((pred == cc) & (y == cc)).sum())
+        out[f"recall_{key}"] = tp / max(int((y == cc).sum()), 1)
+        out[f"prec_{key}"] = tp / max(int((pred == cc).sum()), 1)
+    if close_codes:
+        ct, cp = np.isin(y, close_codes), np.isin(pred, close_codes)
+        tp = int((ct & cp).sum())
+        out["recall_cl"] = tp / max(int(ct.sum()), 1)
+        out["prec_cl"] = tp / max(int(cp.sum()), 1)
+    else:
+        out["recall_cl"] = out["prec_cl"] = float("nan")
+    return out
 
 
 def prec_recall(y: np.ndarray, pred: np.ndarray):
@@ -407,10 +581,56 @@ def econ_e2(pred: np.ndarray, r1_te: np.ndarray):
     return gross, cost, gross - cost, switches, tim
 
 
+def econ_argmax_al(pred: np.ndarray, r_te: np.ndarray, entry_level: int):
+    """AL bridge readout: only entry classes (|pred| = entry_level) open a
+    fixed-h trade; otherwise identical to econ_argmax."""
+    trade = np.abs(pred) == entry_level
+    n = int(trade.sum())
+    if n < MIN_TRADES:
+        return n, float("nan")
+    net = float(np.mean(np.sign(pred[trade]) * r_te[trade]) * 1e4
+                - EXEC_COST_BPS)
+    return n, net
+
+
+def econ_e2_form(pred: np.ndarray, r1_te: np.ndarray, form: str):
+    """E2 with explicit close classes (design §5.2, frozen mapping):
+    +-2 build/flip; 0 hold current; 4c code 1 forces flat from any position
+    (flat -> free no-op); 5c close-long/-short only fire on the matching
+    position, else treated as hold. 5bps per side on |dpos|, PnL over the
+    r_1 stream, forced flat at window end. Returns legacy 5-tuple +
+    per-round-trip net."""
+    entry = 1 if form == "3c" else 2
+    pos = np.empty(len(pred), dtype=np.float64)
+    cur = 0.0
+    for t, p in enumerate(pred):
+        if p == entry:
+            cur = 1.0
+        elif p == -entry:
+            cur = -1.0
+        elif form == "4c" and p == 1:
+            cur = 0.0
+        elif form == "5c" and ((p == -1 and cur == 1.0)
+                               or (p == 1 and cur == -1.0)):
+            cur = 0.0
+        pos[t] = cur
+    r1 = np.nan_to_num(r1_te, nan=0.0)
+    gross = float(np.sum(pos * r1) * 1e4)
+    dpos = np.abs(np.diff(np.concatenate([[0.0], pos, [0.0]])))
+    switches = float(dpos.sum())
+    cost = float(E2_SIDE_BPS * switches)
+    net = gross - cost
+    tim = float(np.mean(pos != 0))
+    rt_net = net / (switches / 2.0) if switches >= 2 else float("nan")
+    return gross, cost, net, switches, tim, rt_net
+
+
 # ---------------------------------------------------------------- null / posctrl
-def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag=""):
-    """3-class label-roll null x NULL_OFFSETS (W0, fast-HGB, cap 120k).
-    Returns (mi_p95, |score_ic|_p95)."""
+def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag="",
+               classes: np.ndarray = CLASSES, close_codes=()):
+    """K-class label-roll null x NULL_OFFSETS (W0, fast-HGB, cap 120k).
+    Returns (mi_p95, |score_ic|_p95, x_mi_p95); the exit-channel band is a
+    zero-cost by-product of the same null fits (nan when no close classes)."""
     def sub(X, y, r=None):
         if len(X) > NULL_CAP:
             s = rng.choice(len(X), size=NULL_CAP, replace=False)
@@ -420,7 +640,7 @@ def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag=""):
     Xtr_s, ytr_s = sub(Xtr, ytr)
     Xte_s, yte_s, rte_s = sub(Xte, yte, r_te)
     n = len(ytr_s)
-    mis, sics = [], []
+    mis, sics, xmis = [], [], []
     for j in range(NULL_OFFSETS):
         off = (j + 1) * n // (NULL_OFFSETS + 1)
         yroll = np.roll(ytr_s, off)
@@ -428,49 +648,65 @@ def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag=""):
             continue
         clf = HistGradientBoostingClassifier(random_state=j, **FAST_KW)
         clf.fit(Xtr_s, yroll)
-        p = proba_full(clf, Xte_s)
-        mis.append(mi_lb_3class(yte_s, p))
-        sc = p[:, 2] - p[:, 0]
+        p = proba_full(clf, Xte_s, classes)
+        mis.append(mi_lb_3class(yte_s, p, classes))
+        sc = p[:, -1] - p[:, 0]
         if np.std(sc) > 0:
             sics.append(abs(float(spearmanr(sc, rte_s)[0])))
+        if close_codes:
+            xm = mi_x_channel(yte_s, p, classes, close_codes)
+            if np.isfinite(xm):
+                xmis.append(xm)
     mi95 = float(np.percentile(mis, 95))
     sic95 = float(np.percentile(sics, 95)) if sics else float("nan")
+    x95 = float(np.percentile(xmis, 95)) if xmis else float("nan")
     print(f"    null[{tag}] n={len(mis)} mi_p95={mi95:+.5f} "
-          f"sic_p95={sic95:.5f}", flush=True)
-    return mi95, sic95
+          f"sic_p95={sic95:.5f}"
+          + (f" x_p95={x95:+.5f}" if close_codes else ""), flush=True)
+    return mi95, sic95, x95
 
 
-def posctrl_mi(Xtr, Xte, rng, max_iter, tag="", strict=False):
-    """Tercile leak of a random feature column -> balanced 3-class label;
-    full-spec model must recover MI_LB ~ ln3 (probe power check).
+def posctrl_mi(Xtr, Xte, rng, max_iter, tag="", strict=False, n_classes=3):
+    """K-quantile leak of a random feature column -> balanced K-class label;
+    full-spec model must recover MI_LB ~ ln(K) (probe power check).
 
-    Column draw retries until terciles are non-degenerate (fixes the prior
-    round's 3/15 ties->NaN cells: heavily tied columns collapse q1==q2).
-    strict=True (--posctrl-strict, w1v5 design §3 P2) additionally requires
-    the TEST fold to keep all 3 classes (fixes the v5 round's residual 3/15
-    NaN cells: cross-window column drift drops a class on the test side)."""
-    def lab(X, j, q1, q2):
-        y = np.zeros(len(X), dtype=np.int64)
-        y[X[:, j] > q2] = 1
-        y[X[:, j] <= q1] = -1
-        return y
-    j, q1, q2 = -1, 0.0, 0.0
+    Column draw retries until quantile cuts are non-degenerate (fixes the
+    3class round's 3/15 ties->NaN cells: heavily tied columns collapse the
+    cuts). strict=True (--posctrl-strict, w1v5 design §3 P2) additionally
+    requires the TEST fold to keep all K classes (fixes the v5 round's
+    residual 3/15 NaN cells: cross-window column drift drops a class on the
+    test side). n_classes=3 keeps the frozen tercile path; 4/5 = actionlabel
+    campaign (expect ~ln4/ln5)."""
+    if n_classes == 3:
+        def lab(X, j, cuts):
+            y = np.zeros(len(X), dtype=np.int64)
+            y[X[:, j] > cuts[1]] = 1
+            y[X[:, j] <= cuts[0]] = -1
+            return y
+    else:
+        def lab(X, j, cuts):
+            # boundary-to-lower-bin convention, same as the tercile path
+            return np.searchsorted(cuts, X[:, j], side="left").astype(np.int64)
+    probs = [i / n_classes for i in range(1, n_classes)]
+    j, cuts = -1, None
     for _ in range(30):
         j = int(rng.integers(Xtr.shape[1]))
-        q1, q2 = np.quantile(Xtr[:, j], [1 / 3, 2 / 3])
-        if np.std(Xtr[:, j]) > 0 and q1 < q2:
-            if not strict or len(np.unique(lab(Xte, j, q1, q2))) == 3:
+        cuts = np.quantile(Xtr[:, j], probs)
+        if np.std(Xtr[:, j]) > 0 and np.all(np.diff(cuts) > 0):
+            if not strict or len(np.unique(lab(Xte, j, cuts))) == n_classes:
                 break
-    ytr, yte = lab(Xtr, j, q1, q2), lab(Xte, j, q1, q2)
-    if len(np.unique(ytr)) < 3 or len(np.unique(yte)) < 3:
+    ytr, yte = lab(Xtr, j, cuts), lab(Xte, j, cuts)
+    if len(np.unique(ytr)) < n_classes or len(np.unique(yte)) < n_classes:
         return float("nan")
     kw = dict(HGB_KW)
     kw["max_iter"] = max_iter
     clf = HistGradientBoostingClassifier(**kw)
     clf.fit(Xtr, ytr)
-    mi = mi_lb_3class(yte, proba_full(clf, Xte))
+    kcl = CLASSES if n_classes == 3 else np.arange(n_classes)
+    mi = mi_lb_3class(yte, proba_full(clf, Xte, kcl), kcl)
     print(f"    posctrl[{tag}] col={j} MI_LB={mi:+.4f} "
-          f"(H(y)={entropy_nats(yte):.4f}, ln3={np.log(3):.4f})", flush=True)
+          f"(H(y)={entropy_nats(yte):.4f}, "
+          f"ln{n_classes}={np.log(n_classes):.4f})", flush=True)
     return mi
 
 
@@ -504,11 +740,24 @@ def main():
     ap.add_argument("--posctrl-only", action="store_true",
                     help="run only the phase-1 posctrl calibration, then "
                          "exit (tool-validation runs; no TSV rows written)")
+    ap.add_argument("--label-form", default=None, choices=list(FORM_CFG),
+                    help="actionlabel campaign: 4c/5c action-type labels "
+                         "(3c = explicit backfill rows in the new schema). "
+                         "Default None = frozen legacy behavior, "
+                         "byte-identical")
     args = ap.parse_args()
 
     arms = args.arms.split(",")
     cfg = PV_CFG[args.pv]
-    if args.pv != "v3":
+    form = args.label_form
+    al = form is not None
+    if al:
+        assert args.hier_metrics, "--label-form requires --hier-metrics"
+        assert args.pv in ("v3", "v5"), "--label-form supports pv v3/v5 only"
+        assert arms == ["W0"], "--label-form is W0-only (L-3C05)"
+    classes_arr = FORM_CFG[form]["classes"] if al else CLASSES
+    close_codes = FORM_CFG[form]["close"] if al else ()
+    if args.pv != "v3" and not al:
         allowed = ["W0", "W1"] if args.allow_w1 else ["W0"]
         assert all(a in allowed for a in arms), \
             (f"--pv {args.pv} only supports {allowed} "
@@ -526,11 +775,18 @@ def main():
     feat_names, close, feats = load_dev(args.pv)
     print(f"[load] pv={args.pv} dev feats {feats.shape} close {close.shape} "
           f"({time.time()-t0:.0f}s)", flush=True)
-    prior = (load_prior_baseline() if cfg["prior"] == "wf"
-             else load_prior_baseline_3c())
+    if al:
+        # bridge baseline = same-pv 3-class score_ic (design §7 G1/G2);
+        # cells absent from the prior TSVs (e.g. c=20) -> nan
+        prior = (load_prior_baseline_3c() if args.pv == "v3"
+                 else load_prior_baseline_v5_3c())
+    else:
+        prior = (load_prior_baseline() if cfg["prior"] == "wf"
+                 else load_prior_baseline_3c())
     r1 = forward_return(close, 1)
 
-    out_columns = COLUMNS + (HIER_COLUMNS if args.hier_metrics else [])
+    out_columns = (COLUMNS + (HIER_COLUMNS if args.hier_metrics else [])
+                   + (AL_COLUMNS if al else []))
     done = set()
     if args.resume and os.path.exists(args.out):
         prev = pd.read_csv(args.out, sep="\t")
@@ -555,15 +811,21 @@ def main():
             vtr, vte = np.isfinite(rtr), np.isfinite(rte)
             for c in thresholds:
                 rng = np.random.default_rng(SEED + h * 100 + c)
-                ytr = label_3class(rtr[vtr], c)
-                yte = label_3class(rte[vte], c)
+                if al:
+                    ytr = label_form(rtr[vtr], c, form)
+                    yte = label_form(rte[vte], c, form)
+                else:
+                    ytr = label_3class(rtr[vtr], c)
+                    yte = label_3class(rte[vte], c)
                 if not args.posctrl_only:
                     null_tab[(h, c)] = null_bands(
                         Xtr_full[vtr], ytr, Xte_full[vte], yte, rte[vte],
-                        rng, f"h{h} c{c}")
+                        rng, f"h{h} c{c}",
+                        classes=classes_arr, close_codes=close_codes)
                 pos_tab[(h, c)] = posctrl_mi(
                     Xtr_full[vtr], Xte_full[vte], rng, args.max_iter,
-                    f"h{h} c{c}", strict=args.posctrl_strict)
+                    f"h{h} c{c}", strict=args.posctrl_strict,
+                    n_classes=len(classes_arr))
     if args.posctrl_only:
         print(f"\n[done] posctrl-only, total {(time.time()-t0)/60:.1f} min",
               flush=True)
@@ -582,18 +844,27 @@ def main():
             Xte = feats[te][vte]
             r1_te = r1[te][vte]
             for c in thresholds:
-                pr_ic = (prior.get((h, k), float("nan"))
-                         if cfg["prior"] == "wf"
-                         else prior.get((h, c, k), float("nan")))
-                ytr = label_3class(y_rtr, c)
-                yte = label_3class(y_rte, c)
+                if al:
+                    pr_ic = prior.get((h, c, k), float("nan"))
+                    ytr = label_form(y_rtr, c, form)
+                    yte = label_form(y_rte, c, form)
+                else:
+                    pr_ic = (prior.get((h, k), float("nan"))
+                             if cfg["prior"] == "wf"
+                             else prior.get((h, c, k), float("nan")))
+                    ytr = label_3class(y_rtr, c)
+                    yte = label_3class(y_rte, c)
                 flat_tr = float((ytr == 0).mean())
-                move_te = float((yte != 0).mean())
-                cnt = np.array([(ytr == cc).sum() for cc in CLASSES],
+                lo, hi = int(classes_arr[0]), int(classes_arr[-1])
+                move_te = float(np.isin(yte, [lo, hi]).mean())
+                cnt = np.array([(ytr == cc).sum() for cc in classes_arr],
                                dtype=np.float64)
                 pi_ref = cnt / cnt.sum()
                 for a in arms:
-                    if args.allow_w1 and cfg["arm_label"]:
+                    if al:
+                        a_out = form.upper() + \
+                            ("V5" if args.pv == "v5" else "V3")
+                    elif args.allow_w1 and cfg["arm_label"]:
                         # w1v5 campaign labels: V5W0R (backfill rerun) / V5W1
                         a_out = cfg["arm_label"] + ("W0R" if a == "W0" else a)
                     else:
@@ -603,21 +874,30 @@ def main():
                     t1 = time.time()
                     rng = np.random.default_rng(SEED)
                     clf, n_eff = fit_arm(a, Xtr, ytr, hgb_kw, rng)
-                    p_raw = proba_full(clf, Xte)
+                    p_raw = proba_full(clf, Xte, classes_arr)
                     p_cor = prior_correct(p_raw, a, pi_ref)
-                    score = p_cor[:, 2] - p_cor[:, 0]
-                    score_raw = p_raw[:, 2] - p_raw[:, 0]
+                    score = p_cor[:, -1] - p_cor[:, 0]
+                    score_raw = p_raw[:, -1] - p_raw[:, 0]
                     sic = float(spearmanr(score, y_rte)[0])
                     sic_raw = float(spearmanr(score_raw, y_rte)[0])
-                    mi_r = mi_lb_3class(yte, p_raw)
-                    mi_c = mi_lb_3class(yte, p_cor)
+                    mi_r = mi_lb_3class(yte, p_raw, classes_arr)
+                    mi_c = mi_lb_3class(yte, p_cor, classes_arr)
                     hy = entropy_nats(yte)
-                    auc = macro_auc_ovr(yte, p_raw)
-                    pred = CLASSES[np.argmax(p_raw, axis=1)]
-                    pr = prec_recall(yte, pred)
-                    n_tr, net = econ_argmax(pred, y_rte)
-                    n_top, net_q = econ_topq(score, y_rte, yte)
-                    g, co, net2, sw, tim = econ_e2(pred, r1_te)
+                    auc = macro_auc_ovr(yte, p_raw, classes_arr)
+                    pred = classes_arr[np.argmax(p_raw, axis=1)]
+                    if al:
+                        pr = prec_recall_al(yte, pred, classes_arr,
+                                            close_codes)
+                        n_tr, net = econ_argmax_al(pred, y_rte, abs(hi))
+                        n_top, net_q = econ_topq(
+                            score, y_rte, np.isin(yte, [lo, hi]).astype(int))
+                        g, co, net2, sw, tim, rt_net = econ_e2_form(
+                            pred, r1_te, form)
+                    else:
+                        pr = prec_recall(yte, pred)
+                        n_tr, net = econ_argmax(pred, y_rte)
+                        n_top, net_q = econ_topq(score, y_rte, yte)
+                        g, co, net2, sw, tim = econ_e2(pred, r1_te)
                     row = [a_out, h, c, k,
                            f"{flat_tr:.4f}", f"{move_te:.4f}", n_eff,
                            _f(sic, 5), _f(sic_raw, 5), _f(pr_ic, 5),
@@ -633,10 +913,33 @@ def main():
                            _f(null_tab.get((h, c), (float("nan"),) * 2)[1], 5),
                            _f(pos_tab.get((h, c), float("nan")), 5)]
                     if args.hier_metrics:
-                        mi_m, mi_d, auc_p1, auc_m1 = hier_metrics(
-                            yte, p_cor, p_raw)
+                        if al:
+                            mi_m, mi_d, auc_p1, auc_m1 = hier_metrics_k(
+                                yte, p_cor, p_raw, classes_arr)
+                        else:
+                            mi_m, mi_d, auc_p1, auc_m1 = hier_metrics(
+                                yte, p_cor, p_raw)
                         row += [_f(mi_m, 5), _f(mi_d, 5),
                                 _f(auc_p1, 5), _f(auc_m1, 5)]
+                    if al:
+                        mi_x = mi_x_channel(yte, p_cor, classes_arr,
+                                            close_codes)
+                        mi_xd = mi_xd_channel(yte, p_cor, classes_arr,
+                                              close_codes)
+                        acl = auc_close(yte, p_raw, classes_arr, close_codes)
+                        if form == "5c":
+                            sf = p_cor @ (classes_arr / 2.0)
+                            sic_full = float(spearmanr(sf, y_rte)[0])
+                        else:
+                            sic_full = float("nan")
+                        cpf = (float(np.isin(pred, close_codes).mean())
+                               if close_codes else 0.0)
+                        row += [_f(mi_x, 5), _f(mi_xd, 5), _f(acl, 5),
+                                _f(sic_full, 5), _f(pr["recall_cl"]),
+                                _f(pr["prec_cl"]), _f(cpf, 5),
+                                _f(rt_net, 2),
+                                _f(null_tab.get(
+                                    (h, c), (float("nan"),) * 3)[2], 5)]
                     with open(args.out, "a") as fh:
                         fh.write("\t".join(map(str, row)) + "\n")
                     print(f"    [{a_out} h{h} c{c} f{k}] sic={sic:+.4f} "
