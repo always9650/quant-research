@@ -42,11 +42,29 @@ prior-round behavior, unchanged):
   Arms other than W0 are refused for --pv v5/junk (L-3C02 closed that axis);
   output arm label becomes V5 / JUNK.
 
+w1v5 interaction campaign flags (design:
+autoresearch/btcusdt_1min_gbdt_3class_w1v5/design.md; ALL default-off,
+--pv v3 default behavior stays byte-identical):
+  * --allow-w1      relax the --pv v5/junk arm assert to {W0, W1}; output arm
+                    labels become V5W0R (metric-backfill rerun) / V5W1.
+  * --hier-metrics  append 4 hierarchical-decomposition columns to the TSV
+                    (mi_lb_M, mi_lb_D on corrected probs; auc_ovr_p1,
+                    auc_ovr_m1 on raw probs). M = 1{y!=0} magnitude channel,
+                    D = sign(y)|move direction channel. Zero extra fits.
+  * --posctrl-strict posctrl column retry additionally requires the TEST fold
+                    to keep all 3 tercile classes (fixes the v5 round's
+                    residual 3/15 NaN cells from test-side class dropout).
+  * --posctrl-only  run only the phase-1 posctrl calibration (no null bands,
+                    no main grid) — tool-validation runs.
+
 Usage:
     uv run python tools/feature_diagnostics/gbdt_3class_probe.py \
         --out autoresearch/btcusdt_1min_gbdt_3class/results.tsv
     # v5 campaign:
     #   --pv v5 --arms W0 --out autoresearch/btcusdt_1min_gbdt_3class_v5/results.tsv
+    # w1v5 interaction campaign:
+    #   --pv v5 --arms W0,W1 --allow-w1 --hier-metrics --skip-null \
+    #   --out autoresearch/btcusdt_1min_gbdt_3class_w1v5/results.tsv
     # smoke: --arms W0 --horizons 30 --thresholds 10 --folds 0 \
     #        --max-iter 40 --skip-null
 """
@@ -130,6 +148,7 @@ COLUMNS = ["arm", "horizon", "threshold_bps", "fold",
            "e2_gross_bps", "e2_cost_bps", "e2_net_bps",
            "e2_switches", "e2_tim",
            "mi_null_p95", "sic_null_p95", "mi_posctrl"]
+HIER_COLUMNS = ["mi_lb_M", "mi_lb_D", "auc_ovr_p1", "auc_ovr_m1"]
 
 
 # ---------------------------------------------------------------- data layer
@@ -306,6 +325,35 @@ def macro_auc_ovr(y: np.ndarray, p: np.ndarray) -> float:
     return float(np.mean(aucs)) if aucs else float("nan")
 
 
+def hier_metrics(y: np.ndarray, p_cor: np.ndarray, p_raw: np.ndarray):
+    """Hierarchical decomposition readouts (w1v5 design §3 P1, zero extra
+    fits): M = 1{y!=0} magnitude channel, D = sign(y)|M=1 direction channel.
+
+    mi_lb_M / mi_lb_D use corrected probabilities (calibration tax stripped);
+    auc_ovr_p1 / auc_ovr_m1 use raw probabilities (rank-based,
+    prevalence-robust — measures discrimination directly)."""
+    m = (y != 0).astype(int)
+    pm = np.clip(p_cor[:, 0] + p_cor[:, 2], 1e-9, 1 - 1e-9)
+    ce_m = float(-np.mean(m * np.log(pm) + (1 - m) * np.log(1 - pm)))
+    mi_m = entropy_nats(m) - ce_m
+    mv = y != 0
+    if mv.sum() > 0 and len(np.unique(y[mv])) == 2:
+        d = (y[mv] > 0).astype(int)
+        denom = np.clip(p_cor[mv, 0] + p_cor[mv, 2], 1e-12, None)
+        pd_ = np.clip(p_cor[mv, 2] / denom, 1e-9, 1 - 1e-9)
+        ce_d = float(-np.mean(d * np.log(pd_) + (1 - d) * np.log(1 - pd_)))
+        mi_d = entropy_nats(d) - ce_d
+    else:
+        mi_d = float("nan")
+
+    def _auc(yb, s):
+        return (float(roc_auc_score(yb, s))
+                if 0 < yb.sum() < len(yb) else float("nan"))
+    return (mi_m, mi_d,
+            _auc((y == 1).astype(int), p_raw[:, 2]),
+            _auc((y == -1).astype(int), p_raw[:, 0]))
+
+
 def prec_recall(y: np.ndarray, pred: np.ndarray):
     out = {}
     for c in CLASSES:
@@ -392,24 +440,28 @@ def null_bands(Xtr, ytr, Xte, yte, r_te, rng, tag=""):
     return mi95, sic95
 
 
-def posctrl_mi(Xtr, Xte, rng, max_iter, tag=""):
+def posctrl_mi(Xtr, Xte, rng, max_iter, tag="", strict=False):
     """Tercile leak of a random feature column -> balanced 3-class label;
     full-spec model must recover MI_LB ~ ln3 (probe power check).
 
     Column draw retries until terciles are non-degenerate (fixes the prior
-    round's 3/15 ties->NaN cells: heavily tied columns collapse q1==q2)."""
+    round's 3/15 ties->NaN cells: heavily tied columns collapse q1==q2).
+    strict=True (--posctrl-strict, w1v5 design §3 P2) additionally requires
+    the TEST fold to keep all 3 classes (fixes the v5 round's residual 3/15
+    NaN cells: cross-window column drift drops a class on the test side)."""
+    def lab(X, j, q1, q2):
+        y = np.zeros(len(X), dtype=np.int64)
+        y[X[:, j] > q2] = 1
+        y[X[:, j] <= q1] = -1
+        return y
     j, q1, q2 = -1, 0.0, 0.0
     for _ in range(30):
         j = int(rng.integers(Xtr.shape[1]))
         q1, q2 = np.quantile(Xtr[:, j], [1 / 3, 2 / 3])
         if np.std(Xtr[:, j]) > 0 and q1 < q2:
-            break
-    def lab(X):
-        y = np.zeros(len(X), dtype=np.int64)
-        y[X[:, j] > q2] = 1
-        y[X[:, j] <= q1] = -1
-        return y
-    ytr, yte = lab(Xtr), lab(Xte)
+            if not strict or len(np.unique(lab(Xte, j, q1, q2))) == 3:
+                break
+    ytr, yte = lab(Xtr, j, q1, q2), lab(Xte, j, q1, q2)
     if len(np.unique(ytr)) < 3 or len(np.unique(yte)) < 3:
         return float("nan")
     kw = dict(HGB_KW)
@@ -440,13 +492,27 @@ def main():
     ap.add_argument("--pv", default="v3", choices=list(PV_CFG),
                     help="feature-set variant (default v3 = frozen prior-"
                          "round behavior; v5/junk = 3class_v5 campaign)")
+    ap.add_argument("--allow-w1", action="store_true",
+                    help="w1v5 campaign: relax the --pv v5/junk arm assert "
+                         "to {W0,W1}; arm labels become V5W0R / V5W1")
+    ap.add_argument("--hier-metrics", action="store_true",
+                    help="append hierarchical-decomposition columns "
+                         "(mi_lb_M, mi_lb_D, auc_ovr_p1, auc_ovr_m1)")
+    ap.add_argument("--posctrl-strict", action="store_true",
+                    help="posctrl column retry also requires test-side "
+                         "tercile non-degeneracy (w1v5 design §3 P2)")
+    ap.add_argument("--posctrl-only", action="store_true",
+                    help="run only the phase-1 posctrl calibration, then "
+                         "exit (tool-validation runs; no TSV rows written)")
     args = ap.parse_args()
 
     arms = args.arms.split(",")
     cfg = PV_CFG[args.pv]
     if args.pv != "v3":
-        assert arms == ["W0"], \
-            f"--pv {args.pv} only supports W0 (L-3C02 closed W1/W2)"
+        allowed = ["W0", "W1"] if args.allow_w1 else ["W0"]
+        assert all(a in allowed for a in arms), \
+            (f"--pv {args.pv} only supports {allowed} "
+             f"(L-3C02 closed W1/W2; --allow-w1 = w1v5 interaction campaign)")
     horizons = [int(x) for x in args.horizons.split(",")]
     thresholds = [int(x) for x in args.thresholds.split(",")]
     folds = [int(x) for x in args.folds.split(",")]
@@ -464,20 +530,21 @@ def main():
              else load_prior_baseline_3c())
     r1 = forward_return(close, 1)
 
+    out_columns = COLUMNS + (HIER_COLUMNS if args.hier_metrics else [])
     done = set()
     if args.resume and os.path.exists(args.out):
         prev = pd.read_csv(args.out, sep="\t")
         done = {(r.arm, int(r.horizon), int(r.threshold_bps), int(r.fold))
                 for r in prev.itertuples()}
         print(f"[resume] {len(done)} rows already present", flush=True)
-    if not os.path.exists(args.out):
+    if not args.posctrl_only and not os.path.exists(args.out):
         os.makedirs(os.path.dirname(args.out), exist_ok=True)
         with open(args.out, "w") as fh:
-            fh.write("\t".join(COLUMNS) + "\n")
+            fh.write("\t".join(out_columns) + "\n")
 
     # -------- phase 1: null + posctrl calibration (W0, fold 0) -------------
     null_tab, pos_tab = {}, {}          # (h, c) -> value
-    if not args.skip_null and 0 in folds:
+    if (args.posctrl_only or not args.skip_null) and 0 in folds:
         print("\n[phase 1] null / posctrl on W0 x fold 0", flush=True)
         tr, te = fold_rows(0, cfg["head_drop"])
         Xtr_full = feats[tr]
@@ -490,12 +557,17 @@ def main():
                 rng = np.random.default_rng(SEED + h * 100 + c)
                 ytr = label_3class(rtr[vtr], c)
                 yte = label_3class(rte[vte], c)
-                null_tab[(h, c)] = null_bands(
-                    Xtr_full[vtr], ytr, Xte_full[vte], yte, rte[vte],
-                    rng, f"h{h} c{c}")
+                if not args.posctrl_only:
+                    null_tab[(h, c)] = null_bands(
+                        Xtr_full[vtr], ytr, Xte_full[vte], yte, rte[vte],
+                        rng, f"h{h} c{c}")
                 pos_tab[(h, c)] = posctrl_mi(
                     Xtr_full[vtr], Xte_full[vte], rng, args.max_iter,
-                    f"h{h} c{c}")
+                    f"h{h} c{c}", strict=args.posctrl_strict)
+    if args.posctrl_only:
+        print(f"\n[done] posctrl-only, total {(time.time()-t0)/60:.1f} min",
+              flush=True)
+        return
 
     # -------- phase 2: main grid -------------------------------------------
     print("\n[phase 2] main grid", flush=True)
@@ -521,7 +593,11 @@ def main():
                                dtype=np.float64)
                 pi_ref = cnt / cnt.sum()
                 for a in arms:
-                    a_out = cfg["arm_label"] or a
+                    if args.allow_w1 and cfg["arm_label"]:
+                        # w1v5 campaign labels: V5W0R (backfill rerun) / V5W1
+                        a_out = cfg["arm_label"] + ("W0R" if a == "W0" else a)
+                    else:
+                        a_out = cfg["arm_label"] or a
                     if (a_out, h, c, k) in done:
                         continue
                     t1 = time.time()
@@ -556,6 +632,11 @@ def main():
                            _f(null_tab.get((h, c), (float("nan"),) * 2)[0], 5),
                            _f(null_tab.get((h, c), (float("nan"),) * 2)[1], 5),
                            _f(pos_tab.get((h, c), float("nan")), 5)]
+                    if args.hier_metrics:
+                        mi_m, mi_d, auc_p1, auc_m1 = hier_metrics(
+                            yte, p_cor, p_raw)
+                        row += [_f(mi_m, 5), _f(mi_d, 5),
+                                _f(auc_p1, 5), _f(auc_m1, 5)]
                     with open(args.out, "a") as fh:
                         fh.write("\t".join(map(str, row)) + "\n")
                     print(f"    [{a_out} h{h} c{c} f{k}] sic={sic:+.4f} "
