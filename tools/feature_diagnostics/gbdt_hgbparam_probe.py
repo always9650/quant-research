@@ -330,16 +330,23 @@ def posctrl_cfg(Xtr, Xte, rng, kw, tag=""):
     """Strict tercile-leak positive control under arbitrary config kwargs
     (local variant of g3.posctrl_mi, which hardwires the frozen HGB_KW):
     a random column is leaked as a balanced 3-class label; the config must
-    recover MI_LB well above 0 (~ln3 when fully powered)."""
-    j = int(rng.integers(Xtr.shape[1]))
-    leak = Xtr[:, j]
-    cuts = np.quantile(leak, [1 / 3, 2 / 3])
-    def lab(X):
+    recover MI_LB well above 0 (~ln3 when fully powered). Column draw
+    retries until the tercile cuts are non-degenerate on BOTH sides
+    (heavily tied columns collapse the cuts — the round-3/round-4 strict
+    fix, g3.posctrl_mi)."""
+    def lab(X, j, cuts):
         y = np.zeros(len(X), dtype=np.int64)
         y[X[:, j] > cuts[1]] = 1
         y[X[:, j] <= cuts[0]] = -1
         return y
-    ytr, yte = lab(Xtr), lab(Xte)
+    j, cuts = -1, None
+    for _ in range(30):
+        j = int(rng.integers(Xtr.shape[1]))
+        cuts = np.quantile(Xtr[:, j], [1 / 3, 2 / 3])
+        if np.std(Xtr[:, j]) > 0 and np.all(np.diff(cuts) > 0) \
+                and len(np.unique(lab(Xte, j, cuts))) == 3:
+            break
+    ytr, yte = lab(Xtr, j, cuts), lab(Xte, j, cuts)
     if len(np.unique(ytr)) < 3 or len(np.unique(yte)) < 3:
         return float("nan")
     clf = HistGradientBoostingClassifier(**kw)
