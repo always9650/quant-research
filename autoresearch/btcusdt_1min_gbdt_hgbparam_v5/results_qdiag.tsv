@@ -1,0 +1,5 @@
+pv	config	W	label	fold	iqr_marg	iqrp_p5	iqrp_p50	iqrp_p95	frac_lt_half	ratio_p50
+v5	C00	60	tau_plus	0	+0.7000	+0.4641	+0.6029	+0.7005	+0.0024	+0.8613
+v5	S36	60	tau_plus	0	+0.7000	+0.5914	+0.6745	+0.7104	+0.0000	+0.9635
+v5	S36	60	tau_plus	1	+0.7000	+0.6293	+0.6975	+0.7347	+0.0000	+0.9964
+v5	C00_posthoc	60	tau_plus	1	+0.7000	+0.5490	+0.6670	+0.7412	+0.0005	+0.9528
