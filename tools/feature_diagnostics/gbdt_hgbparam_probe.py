@@ -139,6 +139,16 @@ FROZEN_C00_TEST = {
 FROZEN_C00_QDIAG = {"iqr_marg": "+0.7000", "iqrp_p50": "+0.6670",
                     "frac_lt_half": "+0.0020"}
 
+# symbol-generalization override (see g3; default symbol = no-op). Anchors
+# for a non-default symbol come from its anchor round via gen_anchors.py.
+if g3.ps.SPEC is not None:
+    OUT_DIR = g3.ps.SPEC.out_dir("hgbparam")
+    INNER_TRAIN = g3.ps.SPEC.inner_train
+    INNER_VAL = g3.ps.SPEC.inner_val
+    if g3.ps.ANCHORS is not None \
+            and hasattr(g3.ps.ANCHORS, "FROZEN_C00_TEST"):
+        FROZEN_C00_TEST = g3.ps.ANCHORS.FROZEN_C00_TEST
+
 INNER_COLUMNS = ["stage", "config", "fold", "n_train", "n_val",
                  "score_ic", "cost_mult", "fit_s"]
 TEST_COLUMNS = ["config", "horizon", "fold", "n_train", "n_test",
@@ -576,6 +586,8 @@ def main():
     ap.add_argument("--stage", required=True,
                     choices=["smoke", "a", "b", "test", "null", "qdiag"])
     ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--symbol", default=g3.ps.PROBE_SYMBOL,
+                    help="probe symbol (resolved at import; see g3)")
     ap.add_argument("--resume", action="store_true",
                     help="skip rows already present in the stage's TSV")
     args = ap.parse_args()

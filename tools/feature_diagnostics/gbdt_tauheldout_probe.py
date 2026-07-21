@@ -89,6 +89,15 @@ FACE_TO_R10_SPLIT = {"insample": "train_tail", "test": "test"}
 FROZEN_C00_INNER_H60 = {0: "+0.12039", 1: "+0.11639",
                         2: "+0.08588", 3: "+0.04861"}
 
+# symbol-generalization override (see g3; default symbol = no-op)
+if g3.ps.SPEC is not None:
+    OUT_DIR = g3.ps.SPEC.out_dir("tau_heldout")
+    R10_FRONTIER = os.path.join(g3.ps.SPEC.out_dir("execdom"),
+                                "results_frontier.tsv")
+    if g3.ps.ANCHORS is not None \
+            and hasattr(g3.ps.ANCHORS, "FROZEN_C00_INNER"):
+        FROZEN_C00_INNER_H60 = g3.ps.ANCHORS.FROZEN_C00_INNER
+
 FRONTIER_COLUMNS = ["h", "fold", "face", "tau", "n_total", "n_sel",
                     "n_live", "hit", "hit_c", "gross_bps", "net_taker10",
                     "net_maker2", "net_maker4", "n_clu", "clu_med_len",
@@ -363,6 +372,8 @@ def main():
     ap.add_argument("--stage", required=True,
                     choices=["smoke", "inner", "frontier"])
     ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--symbol", default=g3.ps.PROBE_SYMBOL,
+                    help="probe symbol (resolved at import; see g3)")
     ap.add_argument("--resume", action="store_true",
                     help="inner: skip cells whose npz already has p_iv")
     args = ap.parse_args()

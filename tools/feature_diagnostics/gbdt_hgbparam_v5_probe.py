@@ -137,6 +137,12 @@ FROZEN_V3_H22_TEST = {
 }
 V3_QDIAG_RATIO_ANCHOR = 0.9528    # rounds 6/7 C00-on-v3 ratio_p50 (印參照)
 
+# symbol-generalization override (see g3; default symbol = no-op). The
+# FROZEN_* v5/junk anchors above stay BTC-only — a non-default symbol runs
+# the v3-carrier minimal chain (design: 最小集), so they are never asserted.
+if g3.ps.SPEC is not None:
+    OUT_DIR = g3.ps.SPEC.out_dir("hgbparam_v5")
+
 INNER_COLUMNS = ["pv"] + h7.INNER_COLUMNS
 TEST_COLUMNS = ["pv"] + h7.TEST_COLUMNS
 NULL_COLUMNS = ["offset", "ic_v5_winner", "ic_v3_c00", "delta"]
@@ -598,6 +604,8 @@ def main():
                     help="carrier for stages a/b/test (null/qdiag are "
                          "v5-winner stages and ignore this flag)")
     ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--symbol", default=g3.ps.PROBE_SYMBOL,
+                    help="probe symbol (resolved at import; see g3)")
     ap.add_argument("--resume", action="store_true",
                     help="skip rows already present in the stage's TSV")
     args = ap.parse_args()

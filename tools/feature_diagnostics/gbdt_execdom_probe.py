@@ -92,6 +92,13 @@ TOPQ_DIR = os.path.join("autoresearch", "btcusdt_1min_gbdt_topq")
 PRED_DIR = os.path.join(TOPQ_DIR, "preds")
 RAW_NPY = os.path.join("Datas", "BTCUSDT_1min_raw.npy")
 
+# symbol-generalization override (see g3; default symbol = no-op)
+if g3.ps.SPEC is not None:
+    OUT_DIR = g3.ps.SPEC.out_dir("execdom")
+    TOPQ_DIR = g3.ps.SPEC.out_dir("topq")
+    PRED_DIR = os.path.join(TOPQ_DIR, "preds")
+    RAW_NPY = g3.ps.SPEC.raw_npy
+
 H_MAIN, H_TRANSFER = 60, 30
 
 # design decision B: pre-registered literal grids, never extrapolated
@@ -638,6 +645,8 @@ def main():
     ap.add_argument("--stage", required=True,
                     choices=["smoke", "regen", "frontier", "fill"])
     ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--symbol", default=g3.ps.PROBE_SYMBOL,
+                    help="probe symbol (resolved at import; see g3)")
     ap.add_argument("--resume", action="store_true",
                     help="regen: skip cells whose npz already has p_tr")
     args = ap.parse_args()
