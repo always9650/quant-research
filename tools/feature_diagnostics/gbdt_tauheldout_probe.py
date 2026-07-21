@@ -141,7 +141,8 @@ def face_point(df, h, fold, face, tau):
 def load_r10_literals():
     """Round-10 results_frontier.tsv as a str-typed frame keyed for the
     insample/test face cross-checks (pside rows only)."""
-    df = pd.read_csv(R10_FRONTIER, sep="\t", dtype=str)
+    df = pd.read_csv(R10_FRONTIER, sep="\t", dtype=str,
+                     keep_default_na=False)
     df = df[df.coord == "pside"]
     return {(int(r.h), int(r.fold), r.split, r.tau): r
             for r in df.itertuples()}
