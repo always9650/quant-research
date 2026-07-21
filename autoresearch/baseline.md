@@ -42,7 +42,7 @@ config 區段——**§C 只新增一行索引（ID＋一句話＋closure 連結
   特徵工程軸對 RL 完全鈍化（stable-47 ablation，memory: v3_feature_stability_battery）。
 - **監督 probe saga 十一輪已結**（gbdt_wf → gbdt_tau_heldout，§D #23–32）：監督端 13+ 軸關閉；
   僅存記錄件 **R-TQ01**（v3_C00 top1%@maker 執行域立案）+ **R-TH01**（持出段選點可部署）。
-  唯一前進 = L2 執行裁決案（出場腿+叢集去重單位）或新資料模態（先過離線 oracle-MI gate ~0.1）。
+  唯一前進 = L2 執行裁決案（計價縫隙+叢集去重單位；出場決策軸已死 L-XO01）或新資料模態（先過離線 oracle-MI gate ~0.1）。
 - 沿用現有配置直接 RL，**請預期 trading-real 失敗**；campaign 目標應設為 diagnose 而非正 CAGR。
   決策必須交叉看 `total_assets_max` 時序 + CAGR + Win Rate（L-D09）。
 - 歸因修訂史（5 次，2026-05-25 ~ 06-10）與破局路徑演進全文見 [archive](./baseline_archive.md)。
@@ -270,6 +270,7 @@ uv run python main.py \
 | L-TQ01 / R-TQ01 | R-TQ01：v3_C00 top1%@maker GT-E 4/4=saga 首次經濟 gate 過（立案≠可交易）；L-TQ01：經濟判準選擇軸 null、tail-selection curse 帶比 score_ic 寬一個量級 | [gbdt_topq](./btcusdt_1min_gbdt_topq/closure.md) |
 | L-XD01 / R-XD01 | L-XD01：in-sample 選點偏置**雙向**（過緊/過鬆皆見）→選 τ 必用與 fit 不重疊持出段；R-XD01：執行 bracket 未決、風險定位出場腿（進場端良性） | [gbdt_execdom](./btcusdt_1min_gbdt_execdom/closure.md) |
 | R-TH01 | GT-F′ 4/4：持出段（inner-val）選點可部署（saga 首次）；部署誠實門檻≈0.600；三面同框協定=選 τ 宣稱標準模板；去重會計 2/4 弱化屬 L2；L-XD02 未觸發 | [gbdt_tau_heldout](./btcusdt_1min_gbdt_tau_heldout/closure.md) |
+| L-XO01 | 出場軸紙上死：ORACLE−frozen 落 vol-matched off-signal null p50 正中（√W 縮放=純噪音幾何）；rule 家族零增量（ts60 最優）；gated executor RL 第三度 NoGo 於零算力；oracle 類讀數必配 vol-matched null | [exit_oracle](./btcusdt_1min_exit_oracle/closure.md) |
 
 ---
 
@@ -309,6 +310,7 @@ uv run python main.py \
 | 30 | `btcusdt_1min_gbdt_topq` | 07-20 | 結案 Record+NoGo：R-TQ01 立案+選擇判準軸關閉（L-TQ01） |
 | 31 | `btcusdt_1min_gbdt_execdom` | 07-21 | 結案雙記錄件：選點軸（train-tail 面）關閉+bracket 未決（L-XD01/R-XD01） |
 | 32 | `btcusdt_1min_gbdt_tau_heldout` | 07-21 | 結案 Record：R-TH01 持出段選點可部署、saga 首次選點 gate 過 |
+| 33 | `btcusdt_1min_exit_oracle` | 07-21 | 結案 NoGo：出場軸紙上死、RL 第三度 NoGo 零算力（L-XO01） |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
