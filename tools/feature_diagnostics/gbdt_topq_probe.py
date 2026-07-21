@@ -111,6 +111,19 @@ FROZEN_TEST = {("v3", "C00"): h7.FROZEN_C00_TEST,
                ("junk", "C00"): h8.FROZEN_JUNK_C00_TEST}
 ANCHOR_CELLS = {("v3", "C00"), ("v5", "C00")}   # design decision G: npz set
 
+# symbol-generalization override (see g3; default symbol = no-op). Non-
+# default symbols run the v3-carrier minimal chain only: v5/junk regen
+# plans and their BTC FROZEN anchors are dropped; the v3 C00 anchor comes
+# from h7 (redirected there to the symbol's anchors file when present).
+if g3.ps.SPEC is not None:
+    OUT_DIR = g3.ps.SPEC.out_dir("topq")
+    PRIOR_R8_TEST = os.path.join(g3.ps.SPEC.out_dir("hgbparam_v5"),
+                                 "results_test.tsv")
+    TAIL_LEN = g3.ps.SPEC.tail_len
+    REGEN_PLAN = {"v3": ["C00"]}
+    FROZEN_TEST = {("v3", "C00"): h7.FROZEN_C00_TEST}
+    ANCHOR_CELLS = {("v3", "C00")}
+
 TOPQ_COLUMNS = ["pv", "config", "horizon", "fold", "q", "tau", "n_sel",
                 "n_live", "hit", "hit_c", "gross_bps", "net_taker10",
                 "net_maker2", "net_maker4", "n_clu", "clu_med_len",
@@ -620,6 +633,8 @@ def main():
                          "regen (default path = bit-identical asserts "
                          "only, byte-identical with the prior rounds)")
     ap.add_argument("--out-dir", default=OUT_DIR)
+    ap.add_argument("--symbol", default=g3.ps.PROBE_SYMBOL,
+                    help="probe symbol (resolved at import; see g3)")
     ap.add_argument("--resume", action="store_true",
                     help="skip rows already present in the stage's TSV")
     args = ap.parse_args()

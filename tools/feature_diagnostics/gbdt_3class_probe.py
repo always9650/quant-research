@@ -168,6 +168,40 @@ FORM_CFG = {
 PRIOR_V5_TSV = os.path.join("autoresearch", "btcusdt_1min_gbdt_3class_v5",
                             "results.tsv")
 
+# ------------------------------------------- symbol-generalization override
+# (autoresearch/probe_generalization_design.md). Default symbol keeps every
+# literal above bit-identical — this block only runs for a non-default
+# --symbol / PROBE_SYMBOL, rebuilding geometry/path constants from
+# probe_symbols/{symbol}.yaml BEFORE any function definition binds them
+# (fold_rows' head_drop default binds at def time).
+import probe_symbols as ps
+
+if ps.SPEC is not None:
+    _S = ps.SPEC
+    NPY, TXT = _S.npy["v3"], _S.txt["v3"]
+    PRIOR_TSV = os.path.join(_S.out_dir("wf"), "gbdt_wf_results.tsv")
+    PRIOR_3C_TSV = os.path.join(_S.out_dir("3class"), "results.tsv")
+    PRIOR_V5_TSV = os.path.join(_S.out_dir("3class_v5"), "results.tsv")
+    HEAD_DROP, DEV_END = _S.head_drop["v3"], _S.dev_end["v3"]
+    TRAIN_LEN, PURGE, TEST_LEN = _S.train_len, _S.purge, _S.test_len
+    STRIDE, FOLDS = _S.stride, list(range(_S.n_folds))
+    UTC_2022 = _S.dev_end_utc          # calendar anchor, name kept for greps
+    V5_ROW_OFFSET = HEAD_DROP - _S.head_drop.get("v5", HEAD_DROP)
+    PV_CFG = {
+        "v3":   dict(npy=NPY, txt=TXT, n_feat=_S.n_feat["v3"],
+                     head_drop=HEAD_DROP, dev_end=DEV_END,
+                     prior="wf", arm_label=None, junk_dims=0),
+        "junk": dict(npy=NPY, txt=TXT, n_feat=_S.n_feat["v3"],
+                     head_drop=HEAD_DROP, dev_end=DEV_END,
+                     prior="3c", arm_label="JUNK", junk_dims=45),
+    }
+    if "v5" in _S.npy:
+        PV_CFG["v5"] = dict(npy=_S.npy["v5"], txt=_S.txt["v5"],
+                            n_feat=_S.n_feat["v5"],
+                            head_drop=_S.head_drop["v5"],
+                            dev_end=_S.dev_end["v5"],
+                            prior="3c", arm_label="V5", junk_dims=0)
+
 COLUMNS = ["arm", "horizon", "threshold_bps", "fold",
            "flat_frac_tr", "move_frac_te", "n_train_eff",
            "score_ic", "score_ic_raw", "prior_rank_ic",
@@ -283,9 +317,21 @@ def label_form(r: np.ndarray, c_bps: int, form: str) -> np.ndarray:
     return y
 
 
+def _anchor_round_no_prior(path):
+    """Non-default symbol before its anchor round has no bridge TSV yet:
+    prior ranks come out NaN instead of crashing (BTC path unaffected)."""
+    if ps.SPEC is not None and not os.path.exists(path):
+        print(f"[anchor-round] prior TSV {path} absent -> prior_rank_ic NaN",
+              flush=True)
+        return True
+    return False
+
+
 def load_prior_baseline_v5_3c():
     """actionlabel campaign v5-side bridge baseline: gbdt_3class_v5 round
     arm V5 per-(h,c,fold) score_ic (same calendar folds, do NOT rerun)."""
+    if _anchor_round_no_prior(PRIOR_V5_TSV):
+        return {}
     df = pd.read_csv(PRIOR_V5_TSV, sep="\t")
     a = (df[df.arm == "V5"]
          .groupby(["horizon", "threshold_bps", "fold"])["score_ic"].first())
@@ -295,6 +341,8 @@ def load_prior_baseline_v5_3c():
 def load_prior_baseline():
     """Prior-round bridge baseline: arm A per-(h,fold) rank_ic (continuous-
     label HGB Regressor; threshold-independent, identical fold geometry)."""
+    if _anchor_round_no_prior(PRIOR_TSV):
+        return {}
     df = pd.read_csv(PRIOR_TSV, sep="\t")
     a = df[df.arm == "A"].groupby(["horizon", "fold"])["rank_ic"].first()
     return {(int(h), int(k)): float(v) for (h, k), v in a.items()}
@@ -303,6 +351,8 @@ def load_prior_baseline():
 def load_prior_baseline_3c():
     """v5-campaign bridge baseline: prior-round (3class) W0 per-(h,c,fold)
     corrected score_ic — same calendar folds, do NOT rerun the v3 arm."""
+    if _anchor_round_no_prior(PRIOR_3C_TSV):
+        return {}
     df = pd.read_csv(PRIOR_3C_TSV, sep="\t")
     a = (df[df.arm == "W0"]
          .groupby(["horizon", "threshold_bps", "fold"])["score_ic"].first())
@@ -713,8 +763,14 @@ def posctrl_mi(Xtr, Xte, rng, max_iter, tag="", strict=False, n_classes=3):
 # ---------------------------------------------------------------- main loop
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(
-        "autoresearch", "btcusdt_1min_gbdt_3class", "results.tsv"))
+    ap.add_argument("--out", default=(os.path.join(
+        "autoresearch", "btcusdt_1min_gbdt_3class", "results.tsv")
+        if ps.SPEC is None
+        else os.path.join(ps.SPEC.out_dir("3class"), "results.tsv")))
+    ap.add_argument("--symbol", default=ps.PROBE_SYMBOL,
+                    help="probe symbol (default btcusdt_1min keeps every "
+                         "frozen literal; non-default loads "
+                         "probe_symbols/{symbol}.yaml at import time)")
     ap.add_argument("--arms", default="W0,W1,W2")
     ap.add_argument("--horizons", default=",".join(map(str, HORIZONS)))
     ap.add_argument("--thresholds", default=",".join(map(str, THRESHOLDS_BPS)))

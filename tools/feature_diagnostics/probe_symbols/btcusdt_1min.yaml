@@ -1,0 +1,33 @@
+# Reference spec for the default symbol (btcusdt_1min).
+#
+# NOT read by the default code path — the probe modules keep their frozen
+# module-level literals (bit-identical by construction).  This file exists as
+# (a) the template new symbols copy from, and (b) the regression smoke's
+# ground truth: btc_regression_smoke.py asserts every field here equals the
+# corresponding module literal, so the template can never drift from the code.
+symbol: btcusdt_1min
+npy:
+  v3: Datas/BTCUSDT_1min_v3.npy
+  v5: Datas/BTCUSDT_1min_v5.npy
+txt:
+  v3: Datas/BTCUSDT_1min_v3.txt
+  v5: Datas/BTCUSDT_1min_v5.txt
+raw_npy: Datas/BTCUSDT_1min_raw.npy
+n_feat:
+  v3: 94
+  v5: 139
+head_drop:            # per-pv warmup-shifted (v5 = v3 - 1340 row offset)
+  v3: 5000
+  v5: 3660
+dev_end:              # first row with Date >= dev_end_utc (frozen test)
+  v3: 2292228
+  v5: 2290888
+dev_end_utc: 1640995200   # 2022-01-01T00:00:00Z
+train_len: 460000
+purge: 1440
+test_len: 115000
+stride: 570262
+n_folds: 4
+inner_val: 115000     # inner_train derived: 460000 - 1440 - 115000 = 343560
+tail_len: 115000
+out_root: autoresearch
