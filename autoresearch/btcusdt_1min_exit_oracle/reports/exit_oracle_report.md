@@ -143,3 +143,27 @@ R-TH01 literal 逐位,test 路徑免費錨）。SL 子家族（U60 opt,39 檔）
 **方法學沉澱:vol-matched null 的任何變體必附池退化診斷**(per-
 decile pool size + draw vs real vol 中位數),池枯竭時的「real 超
 p95」是配對失效訊號而非發現。
+
+## 8. 討論輪補充讀數(2026-07-22,zero-fit post-hoc,gate 禁用)
+
+1. **出場 headroom 與自信度深度零相關**(B 面 real episodes):
+   corr(p_side, oracle_prem) 四折 [+0.09, +0.01, −0.03, +0.03] ≈ 0;
+   corr(trailing RV, oracle_prem) 四折 [+0.19, +0.22, +0.19, +0.13]
+   一致為正;p_side 嵌套(全部→top50%→top20%)premium med 四折
+   方向不一致(f0 35.8→45.6 升 / f2 24.1→17.7 降)。
+   → 深化 top-n 不會創造 RL 出場地盤,headroom 由 vol 驅動。
+2. **W-sweep(10~1440,自洽 frozen=hold-to-W,B 面)**:
+   med₄ = [12.7, 16.3, 18.1, 20.8, 34.5, 55.6, 68.1, 86.8, 105.7,
+   116.4, 160.7](W=[10,15,20,30,60,120,240,360,600,720,1440]);
+   **med₄/√W 恆定於 4.0–4.6**(W 跨 144 倍)——無任何 horizon
+   出現訊號專屬結構的鼓包;W=60/240 兩點有完整 null 驗證。
+3. **概念澄清(問答輪定稿)**:
+   - premium 與絕對淨值解耦:真實叢集漂移分量 +11~+17bps(訊號
+     為真)vs null ≈ −cost;重合的只有出場 premium 分量。
+   - premium=max−終值,對路徑**形狀**敏感:real≈null p50 同時排除
+     了「系統性衝高回吐」形狀,不只排除尺寸。
+   - 「有機可尋」的收割已在真實 episode 上直測(92 rule 條件化
+     收割=0;tte 監督學極值位置=期望收縮死)——null 是量尺不是
+     教材,學習難度不對稱不影響「獎品=噪音」的裁決。
+   - +34.5 非普世常數:量級=σ_bar×√W×係數,capacity-only 同池
+     即 +28.6,跨折隨 vol 同向變動;可移植的是構造法不是數值。
