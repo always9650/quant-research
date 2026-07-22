@@ -124,3 +124,22 @@ R-TH01 literal 逐位,test 路徑免費錨）。SL 子家族（U60 opt,39 檔）
   已死、不再是 L2 的研究對象);(b) **新資料模態過離線 oracle-MI
   gate**(順序:先模態、後才有 executor 的資訊基礎)。
 - sizing 先驗混合偏死:未來任何 env 設計不以 p_side 作 sizing 軸。
+
+## 7. 稽核附錄（2026-07-22,用戶質疑 null 計算後的獨立驗證）
+
+三層驗證,判定不變:
+1. **實作正確性(bit-level)**:raw npy 樸素迴圈重算 f2 premium 與
+   TSV 逐位一致;`_bar_readouts` 800 cells 抽查 <1e-9 全同;null
+   樣本 0 筆落在 live bar;vol 十分位 draw≡real 逐格相同。
+2. **窗重疊污染探針(排除帶變體,off bar 距 live >60)**:f0/f2/f3
+   (池健康)real 全在帶內或低於 p50;f1 表面超 p95(+38.22 vs
+   +34.97)但屬 artifact——±60 排除帶把 f1 池吃到 5%(2948 bars),
+   頂端 vol 十分位池=0(需 312 筆)整層丟棄,draw vol 中位數比
+   real 低 8% → null 帶機械性壓低。
+3. **概念層**:排除帶變體=過度保守的問題重定義(把「同 regime
+   隨機時點」換成「沙漠時點」);且可捕捉性(rule=0、tte 時點
+   不可預測)獨立關死 RL 立案,不依賴 null 帶的毫米級位置。
+
+**方法學沉澱:vol-matched null 的任何變體必附池退化診斷**(per-
+decile pool size + draw vs real vol 中位數),池枯竭時的「real 超
+p95」是配對失效訊號而非發現。

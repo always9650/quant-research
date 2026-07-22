@@ -49,6 +49,10 @@ R-TH01 叢集內的「出場自由度」每一 bps 都能由同 vol 的隨機時
 3. f0 容量貼線（B=195);判準在四折組合層。
 4. 主 gate cond1 形式 PASS（gap>B_w）但被 guard 支配——rule_prem≡0
    使 gap≡oracle_prem,「gap 大」在 oracle 即噪音時無意義。
+5. **2026-07-22 稽核附錄**（report §7）:用戶質疑 null 後三層獨立
+   驗證(樸素迴圈 bit-identical/排除帶污染探針/池退化診斷)——
+   判定不變;f1 排除帶「超 p95」= vol 池枯竭 artifact。沉澱:
+   vol-matched null 變體必附池退化診斷。
 
 ## 4. 對 RL 重啟方向的裁決
 
