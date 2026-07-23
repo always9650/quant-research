@@ -1098,6 +1098,7 @@ TAU_TH = {0: 0.700, 1: 0.480, 2: 0.620, 3: 0.600}   # R-TH01 literal
 ORTHO_SEED_W = 8000          # seed cell code base (design_ortho, frozen)
 ORTHO_SUBSETS = ["XT", "TH", "XT_and_TH", "XT_not_TH", "TH_not_XT",
                  "UNION", "RESID", "TH_capmatch"]
+ORTHO_MIN_CLU = 50           # design_ortho: stats NaN below this
 
 
 def _mask_clusters(iv0, m, side_bar):
@@ -1239,23 +1240,23 @@ def stage_ortho(args):
                 pos, side = pos[keep], side[keep]
                 off = ival[(~m_s) & rv_iv_fin]
                 med_g = float(np.median(side * g60[pos])) \
-                    if len(pos) >= MIN_CLU else float("nan")
+                    if len(pos) >= ORTHO_MIN_CLU else float("nan")
                 econ_med.setdefault((pr, name), np.full(
                     len(g3.FOLDS), np.nan))[k] = med_g
                 meds = _null_draw_meds(
                     off, pos, side, rv, g60,
                     (d, ORTHO_SEED_W + w + si), k, "volmatch") \
-                    if len(pos) >= MIN_CLU else np.full(N_DRAWS, np.nan)
+                    if len(pos) >= ORTHO_MIN_CLU else np.full(N_DRAWS, np.nan)
                 v = side * g60[pos] if len(pos) else np.zeros(0)
                 for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
                     h7.write_row(p_oe, [
                         d, w, f"f{k}", name, clab, len(pos),
                         g3._f(med_g - cost if np.isfinite(med_g)
                               else float("nan"), 2),
-                        g3._f(_q(v, 25) - cost if len(v) >= MIN_CLU
+                        g3._f(_q(v, 25) - cost if len(v) >= ORTHO_MIN_CLU
                               else float("nan"), 2),
                         g3._f(float(np.mean(v)) - cost
-                              if len(v) >= MIN_CLU else float("nan"), 2),
+                              if len(v) >= ORTHO_MIN_CLU else float("nan"), 2),
                         g3._f(_q(meds, 50) - cost, 2),
                         g3._f(_q(meds, 95) - cost, 2),
                         g3._f(_q(meds, 99) - cost, 2), N_DRAWS])
