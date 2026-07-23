@@ -601,6 +601,8 @@ S1STAT_COLS = ["def", "W", "fold", "n_iv", "ic", "ic_roll_p95",
                "ic_insample"]
 S1TAU_COLS = ["def", "W", "fold", "tau_star", "n_clu", "long_frac",
               "med_net_mk2_h60", "med_lo", "med_hi"]
+S1FR_COLS = ["def", "W", "fold", "tau", "n_clu", "med_net_mk2_h60",
+             "long_frac"]
 S1ECON_COLS = ["def", "W", "arm", "cost", "null_type", "level", "n_clu",
                "real", "p50", "p95", "p99", "n_draws"]
 
@@ -636,8 +638,9 @@ def stage_s1(args):
     p_st = os.path.join(OUT_DIR, f"results_s1_stat{sfx}.tsv")
     p_ta = os.path.join(OUT_DIR, f"results_s1_tau{sfx}.tsv")
     p_ec = os.path.join(OUT_DIR, f"results_s1_econ{sfx}.tsv")
+    p_fr = os.path.join(OUT_DIR, f"results_s1_taufrontier{sfx}.tsv")
     for p, cols in ((p_st, S1STAT_COLS), (p_ta, S1TAU_COLS),
-                    (p_ec, S1ECON_COLS)):
+                    (p_ec, S1ECON_COLS), (p_fr, S1FR_COLS)):
         if os.path.exists(p):
             os.remove(p)
         h7.ensure_tsv(p, cols)
@@ -733,6 +736,9 @@ def stage_s1(args):
                     break
                 med = float(np.median(side * g60[pos])) - MAKER
                 med_by_tau[tau] = (med, len(pos))
+                h7.write_row(p_fr, [d, w, f"f{k}", g3._f(tau, 2),
+                                    len(pos), g3._f(med, 2),
+                                    g3._f(float((side > 0).mean()), 3)])
                 if np.isnan(tau_star) and med >= TAU_NET_MIN:
                     tau_star = float(tau)
                     med_star, n_star = med, len(pos)
