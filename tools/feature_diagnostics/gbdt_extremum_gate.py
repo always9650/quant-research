@@ -27,6 +27,122 @@ DEFS = ["DEF1", "DEF2", "DEF3"]
 W_GRID = [30, 240, 1440]
 
 
+def _med4(g, col):
+    return float(g[col].median())
+
+
+def s1_verdict():
+    p_st = os.path.join(OUT_DIR, "results_s1_stat.tsv")
+    if not os.path.exists(p_st):
+        return
+    st = pd.read_csv(p_st, sep="\t")
+    ta = pd.read_csv(os.path.join(OUT_DIR, "results_s1_tau.tsv"),
+                     sep="\t")
+    ec = pd.read_csv(os.path.join(OUT_DIR, "results_s1_econ.tsv"),
+                     sep="\t")
+    try:
+        fr = pd.read_csv(os.path.join(
+            OUT_DIR, "results_s1_taufrontier.tsv"), sep="\t")
+    except FileNotFoundError:
+        fr = None
+    print()
+    print("=" * 76)
+    print("gbdt_extremum Stage-1 gate (stat GT + min-tau selection + "
+          "econ GT @ h60 mk2)")
+    print("=" * 76)
+    survivors = []
+    for (d, w), g in st.groupby(["def", "W"]):
+        s_ic = _med4(g, "ic") > _med4(g, "ic_roll_p95")
+        s_pi = _med4(g, "partial_ic") > _med4(g, "partial_roll_p95")
+        s_st = _med4(g, "strat_med_ic") > 0
+        stat_ok = s_ic and s_pi and s_st
+        t = ta[(ta["def"] == d) & (ta["W"] == w)]
+        n_sel = int(t["tau_star"].notna().sum())
+        econ_state = "FAIL(selection: no tau meets med>=+10bps & "\
+                     "n_clu>=200 on any fold)"
+        if n_sel:
+            e = ec[(ec["def"] == d) & (ec["W"] == w)
+                   & (ec["arm"] == "h60") & (ec["cost"] == "mk2")
+                   & (ec["null_type"] == "volmatch")
+                   & (ec["level"] == "comb")]
+            if len(e):
+                r = e.iloc[0]
+                econ_state = ("PASS" if r["real"] > 0
+                              and r["real"] > r["p99"] else
+                              "GREY" if r["real"] > 0
+                              and r["real"] > r["p95"] else "FAIL")
+                econ_state += (f" (real {r['real']:+.2f} vs vm "
+                               f"p95/p99 {r['p95']:+.2f}/{r['p99']:+.2f})")
+        best = ""
+        if fr is not None:
+            f_ = fr[(fr["def"] == d) & (fr["W"] == w)]
+            if len(f_):
+                bm = f_.groupby("fold")["med_net_mk2_h60"].max()
+                best = ("  best-grid med/fold: "
+                        + " ".join(f"{v:+.2f}" for v in bm.values))
+        print(f"[{d} W={w}] stat {'PASS' if stat_ok else 'FAIL'} "
+              f"(ic {_med4(g, 'ic'):+.4f} / partial "
+              f"{_med4(g, 'partial_ic'):+.4f} / strat "
+              f"{_med4(g, 'strat_med_ic'):+.4f}) | econ {econ_state}"
+              f"{best}")
+        if stat_ok and econ_state.startswith("PASS"):
+            survivors.append((d, w))
+    print("-" * 76)
+    print("NOTE: the S1 econ row lives on the SAME face that selected "
+          "tau* (min-tau stopping -> med ~ +10 by construction; "
+          "L-XD01). The binding pre-test verdict is S1b below "
+          "(A-select / B-verify, >= 3 valid folds).")
+
+    p_sb = os.path.join(OUT_DIR, "results_s1b.tsv")
+    if os.path.exists(p_sb):
+        sb = pd.read_csv(p_sb, sep="\t")
+        print()
+        print("=" * 76)
+        print("S1b A/B-hardened verdict (A selects tau, B verifies; "
+              "h60 mk2; >= 3 valid folds)")
+        print("=" * 76)
+        hardened = []
+        for (d, w), g in sb.groupby(["def", "W"]):
+            c = g[(g["fold"] == "comb") & (g["arm"] == "h60")
+                  & (g["cost"] == "mk2")]
+            vm = c[c["null_type"] == "volmatch"]
+            if not len(vm):
+                continue
+            r = vm.iloc[0]
+            n_valid = int(r["n_clu_B"])
+            if n_valid < 3:
+                state = f"FAIL (valid folds {n_valid} < 3)"
+            elif r["real_B"] > 0 and r["real_B"] > r["p99"]:
+                state = "PASS"
+            elif r["real_B"] > 0 and r["real_B"] > r["p95"]:
+                state = "GREY"
+            else:
+                state = "FAIL"
+            pf = g[(g["fold"] != "comb") & (g["arm"] == "h60")
+                   & (g["cost"] == "mk2")
+                   & (g["null_type"] == "volmatch")]
+            folds_txt = " ".join(
+                f"{row['fold']}:{row['real_B']:+.2f}/p99 {row['p99']:+.2f}"
+                if pd.notna(row["real_B"]) else f"{row['fold']}:--"
+                for _, row in pf.iterrows())
+            print(f"[{d} W={w}] {state}  comb real {r['real_B']:+.2f} "
+                  f"vs vm p95/p99 {r['p95']:+.2f}/{r['p99']:+.2f} "
+                  f"(valid {n_valid}/4)\n    {folds_txt}")
+            if state == "PASS":
+                hardened.append((d, w))
+        print("-" * 76)
+        if hardened:
+            print(f"S1b SURVIVORS {hardened} -> spend the one-shot "
+                  "named test verification ONLY on these.")
+        else:
+            print("S1b VERDICT: nothing survives A/B hardening -> "
+                  "NoGo closure branch; the test face stays fresh "
+                  "(zero consumption).")
+    elif survivors:
+        print(f"S1 (unhardened) survivors {survivors} — run S1b "
+              "before any test consumption.")
+
+
 def main():
     g0a = pd.read_csv(os.path.join(OUT_DIR, "results_g0a.tsv"), sep="\t")
     g0c = pd.read_csv(os.path.join(OUT_DIR, "results_g0c_null.tsv"),
@@ -87,6 +203,7 @@ def main():
     else:
         print("VERDICT: Stage 1 proceeds on PASS cells only "
               "(cap 24 fits, C00 frozen).")
+    s1_verdict()
     return 0
 
 
