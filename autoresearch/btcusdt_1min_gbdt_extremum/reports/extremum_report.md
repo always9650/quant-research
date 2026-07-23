@@ -125,3 +125,32 @@ corr(s, R-TH01 方向 score):DEF1×240 0.48–0.74/DEF2×240
    但 **S1b 規則(A/B literal、≥3 折)在看過 S1 選點面數字後才
    釘死**——方向為收緊、B 面事前未讀,惟嚴格說非 design 原始
    凍結件,記名於此。
+
+## 6. 正交化輪(design_ortho FROZEN 0212203;2026-07-23;inner-val,test 零耗)
+
+**判定:R-XT01 重定位——非獨立資訊軸,而是方向訊號的
+test-verified 高容量操作點**(design_ortho 預註冊降級條款觸發
+於 ranking 層)。三讀數三角定位:
+
+1. **R1/R2 重合**:對部署 R-TH01(τ*_TH)bar Jaccard 僅
+   0.01–0.19(f1 0.38);交集上方向一致 0.84–1.00。
+2. **R3 XT\TH**:med +4.3~+12.4,幾乎全折 > vol-matched null
+   p95(多數 > p99;如 DEF2×240 f0 +11.28 vs p99 −0.54)——
+   **部署方向叢集之外的收割是真的**。
+3. **R4 RESID(rank 正交化,容量凍結)**:comb −0.6 / −3.8 /
+   −0.6,per-fold 幾乎全在 null 帶內——**s 的非方向成分單獨
+   零 edge**。
+4. **R5 TH_capmatch(純方向、XT 等容量)**:+7.2~+20.4,
+   全面 ≥ XT(comb +13.9/+18.9/+12.6 vs XT +11.0/+10.6/+10.9)。
+
+**合成**:XT 的收割能力(rank-線性意義下)完全由方向成分中介;
+XT\TH 為正不是資訊獨立性,而是**容量**——R-TH01 的 min-τ(+10bps)
+部署點切在尾部太深,把大量可收割方向 bar 留在桌上,extremum
+編碼恰好(經由自己的誠實管線)test 驗證了那個更高容量的操作點。
+**副產品發現**:方向軸在 XT 等容量處的 inner-val 去重 med
+(+12.6~+18.9)優於 R-TH01 自身部署點——但 TH_capmatch 未經
+test 驗證且容量由 XT 導出,升級它需要新的 test 消耗,屬新決策。
+
+誠實邊界:RESID 只排除 rank-線性中介(非線性殘餘未測,先驗低);
+XT\TH 的 null 為 off-subset 構造,f2/f3 折 null 帶較高(+3~+9)
+係 B 段高 vol 池;preds/ s_iv 流已落盤供零 fit 復用(不入 git)。
