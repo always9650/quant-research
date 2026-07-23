@@ -1087,11 +1087,204 @@ def stage_s1t(args):
           flush=True)
 
 
+# ------------------------------------------------------------ stage ortho
+# R-XT01 x R-TH01 orthogonalization round (design_ortho.md, FROZEN
+# 2026-07-23). Inner-val face ONLY — zero test consumption, zero new
+# selection freedom (tau_XT = results_s1_tau.tsv literal, tau_TH =
+# R-TH01 literal; every subset derived deterministically). Readouts
+# R1-R5 pre-registered; vol-matched nulls only; 12 anchored refits;
+# s_iv streams saved under preds/ (not committed) for zero-fit reuse.
+TAU_TH = {0: 0.700, 1: 0.480, 2: 0.620, 3: 0.600}   # R-TH01 literal
+ORTHO_SEED_W = 8000          # seed cell code base (design_ortho, frozen)
+ORTHO_SUBSETS = ["XT", "TH", "XT_and_TH", "XT_not_TH", "TH_not_XT",
+                 "UNION", "RESID", "TH_capmatch"]
+ORTHO_MIN_CLU = 50           # design_ortho: stats NaN below this
+
+
+def _mask_clusters(iv0, m, side_bar):
+    """Cluster heads of a relative bar mask; sides taken at the head."""
+    idx = np.flatnonzero(m)
+    if not len(idx):
+        return (np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64))
+    first = np.concatenate([[True], np.diff(idx) > 1])
+    rel = idx[first]
+    return iv0 + rel, np.sign(side_bar[rel]).astype(np.int64)
+
+
+def _clu_hit_frac(m_a, m_b):
+    """Fraction of m_a's clusters containing >= 1 m_b bar (runs are
+    consecutive, so in-cluster bars are exactly the run's bars)."""
+    idx = np.flatnonzero(m_a)
+    if not len(idx):
+        return float("nan")
+    heads = np.flatnonzero(np.concatenate([[True], np.diff(idx) > 1]))
+    hits = np.add.reduceat(m_b[idx].astype(np.int64), heads)
+    return float((hits > 0).mean())
+
+
+def stage_ortho(args):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    p_ov = os.path.join(OUT_DIR, "results_ortho_overlap.tsv")
+    p_oe = os.path.join(OUT_DIR, "results_ortho_econ.tsv")
+    for p, cols in ((p_ov, ["def", "W", "fold", "n_bar_xt", "n_bar_th",
+                            "jaccard", "p_xt_given_th", "p_th_given_xt",
+                            "n_clu_xt", "n_clu_th", "xtclu_hit_th",
+                            "thclu_hit_xt", "side_agree"]),
+                    (p_oe, ["def", "W", "fold", "subset", "cost",
+                            "n_clu", "med", "q1", "mean", "p50", "p95",
+                            "p99", "n_draws"])):
+        if os.path.exists(p):
+            os.remove(p)
+        h7.ensure_tsv(p, cols)
+    pred_dir = os.path.join(OUT_DIR, "preds")
+    os.makedirs(pred_dir, exist_ok=True)
+
+    ta = pd.read_csv(os.path.join(OUT_DIR, "results_s1_tau.tsv"),
+                     sep="\t")
+    st = pd.read_csv(os.path.join(OUT_DIR, "results_s1_stat.tsv"),
+                     sep="\t")
+    arr = x10.v3_arr()
+    logc = np.log(np.asarray(arr[:g3.DEV_END, 4], dtype=np.float64))
+    rv = trailing_rv_global(logc)
+    labs = build_labels(logc, THETA)
+    g60 = gross_bps(logc, H_FIX)
+
+    econ_med = {}          # (pr, subset, cost) -> per-fold med
+    for k in g3.FOLDS:
+        tr, _ = g3.fold_rows(k)
+        itr = tr[:h7.INNER_TRAIN]
+        ival = tr[h7.INNER_TRAIN + g3.PURGE:]
+        iv0, n_iv = int(ival[0]), len(ival)
+        z = x10.load_npz(H_FIX, k)
+        assert len(z["p_iv"]) == n_iv and int(z["pos_iv"][0]) == iv0
+        sd = z["p_iv"][:, -1] - z["p_iv"][:, 0]
+        sgn = np.sign(sd).astype(np.int64)
+        p_side = np.where(sd > 0, z["p_iv"][:, -1], z["p_iv"][:, 0])
+        m_th = (p_side >= TAU_TH[k]) & (sgn != 0)
+        rv_iv_fin = np.isfinite(rv[iv0:iv0 + n_iv])
+        X_itr = np.asarray(arr[itr[0]:itr[-1] + 1, 5:], dtype=np.float32)
+        X_iv = np.asarray(arr[iv0:iv0 + n_iv, 5:], dtype=np.float32)
+
+        for pi, pr in enumerate(S1T_PROBLEMS):
+            d, w = pr
+            t_f = time.time()
+            lab = labs[(d, w)]
+            clf = HistGradientBoostingClassifier(**g3.HGB_KW)
+            clf.fit(X_itr, lab[itr[0]:itr[-1] + 1].astype(np.int64))
+            p_iv = clf.predict_proba(X_iv)
+            s = p_iv[:, 2] - p_iv[:, 0]
+            ic_re = float(spearman_z(s) @ spearman_z(
+                lab[iv0:iv0 + n_iv].astype(np.float64))) / n_iv
+            ic_lit = float(st[(st["def"] == d) & (st["W"] == w)
+                              & (st["fold"] == f"f{k}")].iloc[0]["ic"])
+            assert abs(ic_re - ic_lit) < 5e-5, (d, w, k, ic_re, ic_lit)
+            np.savez(os.path.join(pred_dir, f"xt_{d}_{w}_f{k}.npz"),
+                     s_iv=s.astype(np.float32), iv0=iv0)
+
+            tau = float(ta[(ta["def"] == d) & (ta["W"] == w)
+                           & (ta["fold"] == f"f{k}")].iloc[0]["tau_star"])
+            if not np.isfinite(tau):
+                h7.write_row(p_ov, [d, w, f"f{k}"] + ["nan"] * 10)
+                print(f"[ortho] f{k} {d} W={w}: no tau* — fold excluded",
+                      flush=True)
+                continue
+            m_xt = (np.abs(s) >= tau) & (s != 0)
+
+            # ---- R1 / R2
+            n_xt, n_th = int(m_xt.sum()), int(m_th.sum())
+            inter = m_xt & m_th
+            n_in = int(inter.sum())
+            uni = int((m_xt | m_th).sum())
+            pos_x, _ = _mask_clusters(iv0, m_xt, s)
+            pos_t, _ = _mask_clusters(iv0, m_th, sgn.astype(float))
+            agree = float((np.sign(s[inter]) == sgn[inter]).mean()) \
+                if n_in else float("nan")
+            h7.write_row(p_ov, [
+                d, w, f"f{k}", n_xt, n_th,
+                g3._f(n_in / uni if uni else float("nan"), 4),
+                g3._f(n_in / n_th if n_th else float("nan"), 4),
+                g3._f(n_in / n_xt if n_xt else float("nan"), 4),
+                len(pos_x), len(pos_t),
+                g3._f(_clu_hit_frac(m_xt, m_th), 4),
+                g3._f(_clu_hit_frac(m_th, m_xt), 4),
+                g3._f(agree, 4)])
+
+            # ---- R4/R5 masks (frozen capacity = XT's selected bar count)
+            zs, zd = spearman_z(s), spearman_z(sd)
+            beta = float(zs @ zd) / n_iv
+            resid = zs - beta * zd
+            kth_r = np.partition(np.abs(resid), -n_xt)[-n_xt]
+            m_res = np.abs(resid) >= kth_r
+            live = sgn != 0
+            ps_live = np.where(live, p_side, -np.inf)
+            kth_p = np.partition(ps_live, -n_xt)[-n_xt]
+            m_cap = (ps_live >= kth_p)
+
+            # ---- R3 subset economics
+            side_xt = np.sign(s)
+            side_un = np.where(m_xt, side_xt, sgn)
+            spec = {
+                "XT": (m_xt, side_xt), "TH": (m_th, sgn),
+                "XT_and_TH": (inter, side_xt),
+                "XT_not_TH": (m_xt & ~m_th, side_xt),
+                "TH_not_XT": (m_th & ~m_xt, sgn),
+                "UNION": (m_xt | m_th, side_un),
+                "RESID": (m_res, np.sign(resid)),
+                "TH_capmatch": (m_cap, sgn),
+            }
+            for si, name in enumerate(ORTHO_SUBSETS):
+                m_s, sb = spec[name]
+                pos, side = _mask_clusters(iv0, m_s, sb)
+                keep = side != 0
+                pos, side = pos[keep], side[keep]
+                off = ival[(~m_s) & rv_iv_fin]
+                med_g = float(np.median(side * g60[pos])) \
+                    if len(pos) >= ORTHO_MIN_CLU else float("nan")
+                econ_med.setdefault((pr, name), np.full(
+                    len(g3.FOLDS), np.nan))[k] = med_g
+                meds = _null_draw_meds(
+                    off, pos, side, rv, g60,
+                    (d, ORTHO_SEED_W + w + si), k, "volmatch") \
+                    if len(pos) >= ORTHO_MIN_CLU else np.full(N_DRAWS, np.nan)
+                v = side * g60[pos] if len(pos) else np.zeros(0)
+                for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+                    h7.write_row(p_oe, [
+                        d, w, f"f{k}", name, clab, len(pos),
+                        g3._f(med_g - cost if np.isfinite(med_g)
+                              else float("nan"), 2),
+                        g3._f(_q(v, 25) - cost if len(v) >= ORTHO_MIN_CLU
+                              else float("nan"), 2),
+                        g3._f(float(np.mean(v)) - cost
+                              if len(v) >= ORTHO_MIN_CLU else float("nan"), 2),
+                        g3._f(_q(meds, 50) - cost, 2),
+                        g3._f(_q(meds, 95) - cost, 2),
+                        g3._f(_q(meds, 99) - cost, 2), N_DRAWS])
+            print(f"[ortho] f{k} {d} W={w} done ({time.time() - t_f:.0f}s;"
+                  f" jac {n_in / uni if uni else float('nan'):.3f})",
+                  flush=True)
+        del X_itr, X_iv
+
+    for pr in S1T_PROBLEMS:
+        d, w = pr
+        for name in ORTHO_SUBSETS:
+            if (pr, name) not in econ_med:
+                continue
+            rm = econ_med[(pr, name)]
+            for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+                h7.write_row(p_oe, [
+                    d, w, "comb", name, clab,
+                    int(np.isfinite(rm).sum()),
+                    g3._f(float(np.nanmedian(rm)) - cost, 2),
+                    "nan", "nan", "nan", "nan", "nan", N_DRAWS])
+    print("[ortho] TSVs written -> " + OUT_DIR, flush=True)
+
+
 # ------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True,
-                    choices=["smoke", "g0", "s1", "s1t"])
+                    choices=["smoke", "g0", "s1", "s1t", "ortho"])
     ap.add_argument("--fast", action="store_true",
                     help="s1 plumbing check: FAST_KW, f0 only, 2 "
                          "problems, *_fast.tsv outputs")
@@ -1102,8 +1295,10 @@ def main():
         stage_g0(args)
     elif args.stage == "s1":
         stage_s1(args)
-    else:
+    elif args.stage == "s1t":
         stage_s1t(args)
+    else:
+        stage_ortho(args)
     return 0
 
 
