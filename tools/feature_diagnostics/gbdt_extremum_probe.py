@@ -557,15 +557,275 @@ def stage_g0(args):
     print("[g0] all TSVs written -> " + OUT_DIR, flush=True)
 
 
+# -------------------------------------------------------------- stage 1
+# Pre-registered BEFORE any training result (design decisions E/F/G;
+# the details below are the named pinning of the frozen coarse spec):
+#   * 6 distinct label problems (DEF3 labels are W-invariant -> ONE
+#     model, hW economics evaluated at all three W arms): 6 x 4 folds
+#     = 24 fits, exactly the frozen cap. HGB C00 (g3.HGB_KW), 3-class
+#     native, NO oversampling / class weighting (L-3C01/02/05).
+#   * split: inner-train 343,560 / purge 1,440 / inner-val 115,000
+#     (h7 literals; R-TH01 held-out selection protocol). Label lookahead
+#     and all exits stay inside the fold purge (asserted) — test face
+#     zero-touch; the one-shot test verification of surviving cells is a
+#     LATER named stage, not here.
+#   * score s = p(min) - p(max); side = sign(s); strength = |s|.
+#   * statistical GT (inner-val): rank IC(s, y) vs 200 circular
+#     label-roll nulls (offset >= 1440); partial IC controlling the
+#     signed r_W rank (DEF3 control W = 240, named) via the partial-corr
+#     formula, same rolls; r_W-quintile stratified IC (median of bins).
+#     PASS := med4(ic) > med4(roll p95) AND med4(partial) > med4(partial
+#     roll p95) AND med4(strat_med) > 0.
+#   * selection (L-TQ01/L-XD01 -> R-TH01 min-tau capacity-first rule,
+#     held-out face): tau* = min{tau in 0.00:0.95:0.01 on |s| :
+#     inner-val cluster-dedup med net@mk2 (h60 arm) >= +10 bps and
+#     n_clu >= 200}; per fold; no tau -> economic FAIL for that fold.
+#   * economic GT (inner-val at tau*): cluster-dedup entries, arms
+#     {h60, hW} x {mk2, tk10}, vol-matched off-selected null (200 draws,
+#     per-cell seeds) + capacity-only control; PRIMARY = h60@mk2;
+#     PASS := real med4 > 0 AND > volmatch p99 (p95 dual-reported,
+#     [p95,p99) = named grey).
+S1_PROBLEMS = [("DEF1", 30), ("DEF1", 240), ("DEF1", 1440),
+               ("DEF2", 30), ("DEF2", 240), ("DEF3", 0)]
+S1_ECON_W = {("DEF1", 30): [30], ("DEF1", 240): [240],
+             ("DEF1", 1440): [1440], ("DEF2", 30): [30],
+             ("DEF2", 240): [240], ("DEF3", 0): [30, 240, 1440]}
+S1_CTRL_W = 240                     # DEF3 stat-control horizon (named)
+TAU_GRID = np.round(np.arange(0.0, 0.951, 0.01), 2)
+TAU_NET_MIN, TAU_MIN_CLU = 10.0, 200
+N_ROLLS = 200
+S1_SEED = NULL_SEED + 1
+
+S1STAT_COLS = ["def", "W", "fold", "n_iv", "ic", "ic_roll_p95",
+               "partial_ic", "partial_roll_p95", "strat_med_ic",
+               "ic_insample"]
+S1TAU_COLS = ["def", "W", "fold", "tau_star", "n_clu", "long_frac",
+              "med_net_mk2_h60", "med_lo", "med_hi"]
+S1ECON_COLS = ["def", "W", "arm", "cost", "null_type", "level", "n_clu",
+               "real", "p50", "p95", "p99", "n_draws"]
+
+
+def _sel_clusters(ival0, s, tau):
+    """Cluster-dedup entries on the inner-val face at |s| >= tau.
+    Returns absolute rows and sides (sign of s at the cluster head)."""
+    m = (np.abs(s) >= tau) & (s != 0)
+    idx = np.flatnonzero(m)
+    if not len(idx):
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    first = np.concatenate([[True], np.diff(idx) > 1])
+    rel = idx[first]
+    return ival0 + rel, np.sign(s[rel]).astype(np.int64)
+
+
+def _partial_corr(r_sy, r_sc, r_yc):
+    den = np.sqrt((1.0 - r_sc ** 2) * (1.0 - r_yc ** 2))
+    return (r_sy - r_sc * r_yc) / den if den > 0 else float("nan")
+
+
+def stage_s1(args):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    fast = args.fast
+    sfx = "_fast" if fast else ""
+    hgb_kw = dict(g3.FAST_KW, random_state=42) if fast else dict(g3.HGB_KW)
+    n_rolls = 20 if fast else N_ROLLS
+    n_draws = 20 if fast else N_DRAWS
+    problems = ([("DEF1", 30), ("DEF3", 0)] if fast else S1_PROBLEMS)
+    folds = [0] if fast else g3.FOLDS
+
+    p_st = os.path.join(OUT_DIR, f"results_s1_stat{sfx}.tsv")
+    p_ta = os.path.join(OUT_DIR, f"results_s1_tau{sfx}.tsv")
+    p_ec = os.path.join(OUT_DIR, f"results_s1_econ{sfx}.tsv")
+    for p, cols in ((p_st, S1STAT_COLS), (p_ta, S1TAU_COLS),
+                    (p_ec, S1ECON_COLS)):
+        if os.path.exists(p):
+            os.remove(p)
+        h7.ensure_tsv(p, cols)
+
+    arr = x10.v3_arr()
+    logc = np.log(np.asarray(arr[:g3.DEV_END, 4], dtype=np.float64))
+    rv = trailing_rv_global(logc)
+    labs = build_labels(logc, THETA)
+    lab_of = {pr: labs[(pr[0], pr[1] if pr[0] != "DEF3" else 30)]
+              for pr in S1_PROBLEMS}
+    g_arm = {H_FIX: gross_bps(logc, H_FIX)}
+    for w in W_GRID:
+        g_arm[w] = gross_bps(logc, w)
+
+    real_med = {}
+    draw_med = {}
+    n_clu_pf = {}
+
+    for k in folds:
+        tr, _ = g3.fold_rows(k)
+        itr = tr[:h7.INNER_TRAIN]
+        ival = tr[h7.INNER_TRAIN + g3.PURGE:]
+        assert len(ival) == h7.INNER_VAL
+        # every exit/lookahead from the inner-val tail stays inside the
+        # fold purge -> test face zero-touch
+        assert int(ival[-1]) + max(W_GRID) \
+            <= int(tr[0]) + g3.TRAIN_LEN + g3.PURGE - 1
+        X_itr = np.asarray(arr[itr[0]:itr[-1] + 1, 5:], dtype=np.float32)
+        X_iv = np.asarray(arr[ival[0]:ival[-1] + 1, 5:], dtype=np.float32)
+        iv0 = int(ival[0])
+        n_iv = len(ival)
+
+        for pr in problems:
+            d, w = pr
+            t_f = time.time()
+            lab = lab_of[pr]
+            y_itr = lab[itr[0]:itr[-1] + 1].astype(np.int64)
+            y_iv = lab[iv0:iv0 + n_iv].astype(np.int64)
+            clf = HistGradientBoostingClassifier(**hgb_kw)
+            clf.fit(X_itr, y_itr)
+            assert list(clf.classes_) == [-1, 0, 1], clf.classes_
+            p_iv = clf.predict_proba(X_iv)
+            s = p_iv[:, 2] - p_iv[:, 0]
+            p_itr = clf.predict_proba(X_itr)
+            s_itr = p_itr[:, 2] - p_itr[:, 0]
+
+            # ---- statistical GT
+            s_z = spearman_z(s)
+            y_z = spearman_z(y_iv.astype(np.float64))
+            w_ctrl = S1_CTRL_W if d == "DEF3" else w
+            c_z = spearman_z(g_arm[w_ctrl][iv0:iv0 + n_iv])
+            ic = float(s_z @ y_z) / n_iv
+            r_sc = float(s_z @ c_z) / n_iv
+            rng = np.random.default_rng(
+                [S1_SEED, S1_PROBLEMS.index(pr), k, 99])
+            offs = rng.integers(g3.PURGE, n_iv - g3.PURGE, size=n_rolls)
+            ic_roll = np.empty(n_rolls)
+            pic_roll = np.empty(n_rolls)
+            for j, off in enumerate(offs):
+                y_r = np.roll(y_z, int(off))
+                r_sy = float(s_z @ y_r) / n_iv
+                r_yc = float(y_r @ c_z) / n_iv
+                ic_roll[j] = r_sy
+                pic_roll[j] = _partial_corr(r_sy, r_sc, r_yc)
+            r_yc0 = float(y_z @ c_z) / n_iv
+            pic = _partial_corr(ic, r_sc, r_yc0)
+            ctrl = g_arm[w_ctrl][iv0:iv0 + n_iv]
+            qs = np.quantile(ctrl, [0.2, 0.4, 0.6, 0.8])
+            bins = np.searchsorted(qs, ctrl)
+            strat = []
+            for b in range(5):
+                m = bins == b
+                if m.sum() > 100:
+                    sz_b = spearman_z(s[m])
+                    yz_b = spearman_z(y_iv[m].astype(np.float64))
+                    strat.append(float(sz_b @ yz_b) / int(m.sum()))
+            ic_is = float(spearman_z(s_itr)
+                          @ spearman_z(y_itr.astype(np.float64))) / len(itr)
+            h7.write_row(p_st, [d, w, f"f{k}", n_iv,
+                                g3._f(ic, 4), g3._f(_q(ic_roll, 95), 4),
+                                g3._f(pic, 4), g3._f(_q(pic_roll, 95), 4),
+                                g3._f(float(np.median(strat)), 4),
+                                g3._f(ic_is, 4)])
+
+            # ---- selection: min-tau capacity-first (R-TH01 rule)
+            g60 = g_arm[H_FIX]
+            tau_star, med_star, n_star, lf_star = \
+                float("nan"), float("nan"), 0, float("nan")
+            med_by_tau = {}
+            for tau in TAU_GRID:
+                pos, side = _sel_clusters(iv0, s, tau)
+                if len(pos) < TAU_MIN_CLU:
+                    break
+                med = float(np.median(side * g60[pos])) - MAKER
+                med_by_tau[tau] = (med, len(pos))
+                if np.isnan(tau_star) and med >= TAU_NET_MIN:
+                    tau_star = float(tau)
+                    med_star, n_star = med, len(pos)
+                    lf_star = float((side > 0).mean())
+            lo = med_by_tau.get(round(tau_star - 0.01, 2),
+                                (float("nan"),))[0] \
+                if np.isfinite(tau_star) else float("nan")
+            hi = med_by_tau.get(round(tau_star + 0.01, 2),
+                                (float("nan"),))[0] \
+                if np.isfinite(tau_star) else float("nan")
+            h7.write_row(p_ta, [d, w, f"f{k}",
+                                g3._f(tau_star, 2), n_star,
+                                g3._f(lf_star, 3), g3._f(med_star, 2),
+                                g3._f(lo, 2), g3._f(hi, 2)])
+
+            # ---- economic GT at tau* (skip if selection failed)
+            if np.isfinite(tau_star):
+                pos, side = _sel_clusters(iv0, s, tau_star)
+            else:
+                pos = np.zeros(0, dtype=np.int64)
+                side = np.zeros(0, dtype=np.int64)
+            n_clu_pf[(pr, k)] = len(pos)
+            # off pool excludes EVERY selected bar (not just cluster heads)
+            sel_rel = ((np.abs(s) >= tau_star) & (s != 0)) \
+                if np.isfinite(tau_star) else np.zeros(n_iv, dtype=bool)
+            off_pool = ival[(~sel_rel) & np.isfinite(rv[iv0:iv0 + n_iv])]
+            arms = [(H_FIX, "h60")] + [(wx, f"hW{wx}")
+                                       for wx in S1_ECON_W[pr]]
+            for harm, hlab in arms:
+                g_h = g_arm[harm]
+                real_med.setdefault((pr, hlab), np.full(
+                    len(g3.FOLDS), np.nan))[k] = \
+                    float(np.median(side * g_h[pos])) if len(pos) \
+                    else float("nan")
+                for null_type in ("volmatch", "capacity"):
+                    meds = _null_draw_meds(
+                        off_pool, pos, side, rv, g_h,
+                        (d, w if d != "DEF3" else harm), k, null_type,
+                        n_draws=n_draws)
+                    draw_med.setdefault(
+                        (pr, hlab, null_type),
+                        np.full((n_draws, len(g3.FOLDS)), np.nan))[:, k] \
+                        = meds
+            print(f"[s1] f{k} {d} W={w} fit+GT done "
+                  f"({time.time() - t_f:.0f}s; ic {ic:+.4f}, "
+                  f"tau* {tau_star}, n_clu {len(pos)})", flush=True)
+        del X_itr, X_iv
+
+    # ---- combined econ rows
+    for pr in problems:
+        d, w = pr
+        arms = [(H_FIX, "h60")] + [(wx, f"hW{wx}") for wx in S1_ECON_W[pr]]
+        for _, hlab in arms:
+            rm = real_med[(pr, hlab)]
+            for null_type in ("volmatch", "capacity"):
+                dm = draw_med[(pr, hlab, null_type)]
+                for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+                    for k in folds:
+                        h7.write_row(p_ec, [
+                            d, w, hlab, clab, null_type, f"f{k}",
+                            n_clu_pf.get((pr, k), 0),
+                            g3._f(rm[k] - cost, 2),
+                            g3._f(_q(dm[:, k], 50) - cost, 2),
+                            g3._f(_q(dm[:, k], 95) - cost, 2),
+                            g3._f(_q(dm[:, k], 99) - cost, 2), n_draws])
+                    comb = np.nanmedian(dm[:, folds], axis=1)
+                    fin = comb[np.isfinite(comb)]
+                    h7.write_row(p_ec, [
+                        d, w, hlab, clab, null_type, "comb",
+                        int(np.median([n_clu_pf.get((pr, k), 0)
+                                       for k in folds])),
+                        g3._f(float(np.nanmedian(rm[folds])) - cost, 2),
+                        g3._f(_q(fin, 50) - cost, 2),
+                        g3._f(_q(fin, 95) - cost, 2),
+                        g3._f(_q(fin, 99) - cost, 2), n_draws])
+    print(f"[s1] all TSVs written (fast={fast}) -> " + OUT_DIR, flush=True)
+
+
 # ------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", required=True, choices=["smoke", "g0"])
+    ap.add_argument("--stage", required=True,
+                    choices=["smoke", "g0", "s1"])
+    ap.add_argument("--fast", action="store_true",
+                    help="s1 plumbing check: FAST_KW, f0 only, 2 "
+                         "problems, *_fast.tsv outputs")
     args = ap.parse_args()
     if args.stage == "smoke":
         stage_smoke(args)
-    else:
+    elif args.stage == "g0":
         stage_g0(args)
+    else:
+        stage_s1(args)
     return 0
 
 
