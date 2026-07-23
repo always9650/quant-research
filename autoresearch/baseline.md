@@ -273,6 +273,7 @@ uv run python main.py \
 | L-XO01 | 出場軸紙上死：ORACLE−frozen 落 vol-matched off-signal null p50 正中（√W 縮放=純噪音幾何）；rule 家族零增量（ts60 最優）；gated executor RL 第三度 NoGo 於零算力；oracle 類讀數必配 vol-matched null | [exit_oracle](./btcusdt_1min_exit_oracle/closure.md) |
 | L-XT01 / R-XT01 | R-XT01（ortho 輪重定位）：非獨立資訊軸——RESID（rank 去方向）全死+等容量純方向≥XT=edge 全由方向中介；存留價值=方向訊號唯一 test-verified 高容量操作點（DEF2×240 去重 med 4/4 折 +8.0~+9.8@mk2 逐折勝 vol-matched p99；XT\TH>null p99=容量非資訊，R-TH01 min-τ 點切太深）；taker 僅 +0.57=maker 依賴；⚠supp 輪：Q1 −11~−72、mean per-fold [+0.86,−1.07,+7.66,+4.19]=med 穩健 mean 薄肥左尾；L-XT01：置中/zigzag 標籤高 IC=nowcast 洩漏（統計 GT 必附特徵歸因）、min-τ 掃描不可以 n_clu 作 break（駝峰型）、選點面 med≈門檻=停止規則機械產物必 A/B 硬化 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) |
 | R-DC01 | 方向軸高容量操作點（τ_dir^cap [0.618,0.534,0.646,0.627]，容量錨=XT bar 數）test comb med@mk2 +7.44 > vm p99 +0.91 立案；f2 折層未過自身 null（n=115）；tk10 comb −0.56=maker 依賴；肥左尾同 R-XT01——部署前置=尾部管理或 L2 計價 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) §4c |
+| R-L201 | L2 pilot（spot aggTrades，E1=R-TH01 錨 4/4）：執行面雙裁決達成——maker 兩腿 definite-fill 0.88–1.00（P2 PASS，maker 依賴解除）+ Close 出場會計 tape 誠實（delta_exec med ≤0.7bps，R-XD01 悲觀格確認過度保守）；P1 混成成本臂樣本 floor 未達記錄不判（f0=50/f2=69<100）；執行域不再是開放風險，瓶頸回到訊號經濟（肥尾+抽樣方差） | [l2_exec](./btcusdt_1min_l2_exec/closure.md) |
 
 ---
 
@@ -313,7 +314,8 @@ uv run python main.py \
 | 31 | `btcusdt_1min_gbdt_execdom` | 07-21 | 結案雙記錄件：選點軸（train-tail 面）關閉+bracket 未決（L-XD01/R-XD01） |
 | 32 | `btcusdt_1min_gbdt_tau_heldout` | 07-21 | 結案 Record：R-TH01 持出段選點可部署、saga 首次選點 gate 過 |
 | 33 | `btcusdt_1min_exit_oracle` | 07-21 | 結案 NoGo：出場軸紙上死、RL 第三度 NoGo 零算力（L-XO01） |
-| 34 | `btcusdt_1min_gbdt_extremum` | 07-23 | 結案 Record：R-XT01 極值事件進場軸 test 過（L-TT01 記名重開部分逃逸；L-XT01） |
+| 34 | `btcusdt_1min_gbdt_extremum` | 07-23 | 結案 Record：R-XT01 極值事件進場軸 test 過→ortho 重定位方向操作點；R-DC01 立案；肥左尾警訊（L-XT01） |
+| 35 | `btcusdt_1min_l2_exec` | 07-23 | pilot 輪 1 Record：R-L201 執行面雙裁決達成（maker fill 真實+Close 會計 tape 誠實）；P1 經濟臂記錄不判 |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
