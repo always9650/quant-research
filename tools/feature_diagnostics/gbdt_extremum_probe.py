@@ -325,7 +325,7 @@ def _cell_rng(cell, fold, null_type):
 
 
 def _null_draw_meds(off, pos_real, side_real, rv, g_arm, cell, fold,
-                    null_type, n_draws=N_DRAWS, diag=None):
+                    null_type, n_draws=N_DRAWS, diag=None, seed=None):
     """Per-draw medians of SIGNED GROSS bps (cost subtracted at row-write
     time) for one (cell, fold, exit-arm, null_type). Vol matching follows
     the exit_oracle literal: decile edges from the REAL entries' trailing
@@ -333,7 +333,8 @@ def _null_draw_meds(off, pos_real, side_real, rv, g_arm, cell, fold,
     n_real = len(pos_real)
     if n_real == 0 or len(off) == 0:
         return np.full(n_draws, np.nan)
-    rng = _cell_rng(cell, fold, null_type)
+    rng = (np.random.default_rng(seed) if seed is not None
+           else _cell_rng(cell, fold, null_type))
     long_frac = float((side_real > 0).mean())
     rv_real = rv[pos_real]
     rv_off = rv[off]
@@ -1280,11 +1281,218 @@ def stage_ortho(args):
     print("[ortho] TSVs written -> " + OUT_DIR, flush=True)
 
 
+# ------------------------------------------------------------- stage supp
+# Named supplementary round (design_supp.md FROZEN, option c).
+# C1: complete the pre-registered s1t readout (Q1/mean/hit on the SAME
+#     entries; n_clu + med must hit the results_s1t.tsv literals or abort).
+# C2: direction-axis high-capacity operating point, one-shot test read
+#     (R-DC01 candidate): capacity anchor = DEF2x240 XT bar counts per
+#     fold (deterministic literals from results_ortho_overlap.tsv),
+#     tau_dir_cap on inner-val p_iv, absolute-coordinate deployment on
+#     the npz test stream, +/-0.01 neighbors, vol-matched null
+#     (seed family 20260725). Zero fits for C2; 12 anchored refits for C1.
+DC_SEED = 20_260_725
+DC_CAP_LIT = {0: 7957, 1: 11405, 2: 445, 3: 1372}   # DEF2x240 n_bar_xt
+
+
+def _tau_at_capacity(p_side, live, cap):
+    """Smallest p_side threshold whose live selected count <= cap
+    (deterministic; ties pushed to the next distinct value)."""
+    v = np.sort(p_side[live])[::-1]
+    if cap >= len(v):
+        return float(v[-1])
+    t = v[cap - 1]
+    if float((p_side[live] >= t).sum()) <= cap:
+        return float(t)
+    uu = np.unique(v)[::-1]
+    for t2 in uu:
+        if float((p_side[live] >= t2).sum()) <= cap:
+            return float(t2)
+    return float(uu[0])
+
+
+def stage_supp(args):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    p_q = os.path.join(OUT_DIR, "results_supp_s1tq.tsv")
+    p_dc = os.path.join(OUT_DIR, "results_supp_dc.tsv")
+    assert not os.path.exists(p_dc), \
+        "results_supp_dc.tsv exists — supplementary consumption spent"
+
+    # pre-flight before TSV creation
+    s1t = pd.read_csv(os.path.join(OUT_DIR, "results_s1t.tsv"), sep="\t")
+    ov = pd.read_csv(os.path.join(OUT_DIR, "results_ortho_overlap.tsv"),
+                     sep="\t")
+    ta = pd.read_csv(os.path.join(OUT_DIR, "results_s1_tau.tsv"),
+                     sep="\t")
+    st = pd.read_csv(os.path.join(OUT_DIR, "results_s1_stat.tsv"),
+                     sep="\t")
+    for k in g3.FOLDS:
+        r = ov[(ov["def"] == "DEF2") & (ov["W"] == 240)
+               & (ov["fold"] == f"f{k}")].iloc[0]
+        assert int(r["n_bar_xt"]) == DC_CAP_LIT[k], (k, r["n_bar_xt"])
+
+    h7.ensure_tsv(p_q, ["def", "W", "fold", "arm", "n_clu", "med_mk2",
+                        "q1_mk2", "mean_mk2", "hit", "anchor_ok"])
+    h7.ensure_tsv(p_dc, ["fold", "tau_cap", "n_clu", "cost",
+                         "null_type", "real_med", "q1", "mean", "hit",
+                         "p50", "p95", "p99", "med_lo", "med_hi",
+                         "n_draws"])
+
+    arr = x10.v3_arr()
+    logc = np.log(np.asarray(arr[:g3.DEV_END, 4], dtype=np.float64))
+    rv = trailing_rv_global(logc)
+    labs = build_labels(logc, THETA)
+    g60 = gross_bps(logc, H_FIX)
+    g_arm = {H_FIX: g60}
+    for w in W_GRID:
+        g_arm[w] = gross_bps(logc, w)
+
+    dc_real = {}
+    dc_extra = {}
+    dc_draw = {nt: np.full((N_DRAWS, len(g3.FOLDS)), np.nan)
+               for nt in ("volmatch", "capacity")}
+
+    for k in g3.FOLDS:
+        tr, te = g3.fold_rows(k)
+        itr = tr[:h7.INNER_TRAIN]
+        ival = tr[h7.INNER_TRAIN + g3.PURGE:]
+        iv0, n_iv = int(ival[0]), len(ival)
+        te0, n_te = int(te[0]), len(te)
+        z = x10.load_npz(H_FIX, k)
+
+        # ---------------- C2: direction capacity point (zero fit)
+        sd_iv = z["p_iv"][:, -1] - z["p_iv"][:, 0]
+        sgn_iv = np.sign(sd_iv)
+        ps_iv = np.where(sd_iv > 0, z["p_iv"][:, -1], z["p_iv"][:, 0])
+        live_iv = sgn_iv != 0
+        tau_c = _tau_at_capacity(ps_iv, live_iv, DC_CAP_LIT[k])
+        pos_a = z["pos"].astype(np.int64)
+        sd_te = z["p"][:, -1] - z["p"][:, 0]
+        sgn_te = np.sign(sd_te).astype(np.int64)
+        ps_te = np.where(sd_te > 0, z["p"][:, -1], z["p"][:, 0])
+
+        def dc_read(tau_x):
+            m = (ps_te >= tau_x) & (sgn_te != 0)
+            idx = np.flatnonzero(m)
+            if not len(idx):
+                return (np.zeros(0, dtype=np.int64),
+                        np.zeros(0, dtype=np.int64))
+            first = np.concatenate(
+                [[True], np.diff(pos_a[idx]) > 1])
+            heads = idx[first]
+            return pos_a[heads], sgn_te[heads]
+
+        pos_e, side_e = dc_read(tau_c)
+        keep = np.isfinite(g60[pos_e])
+        pos_e, side_e = pos_e[keep], side_e[keep]
+        v = side_e * g60[pos_e]
+        mv = np.sign(g60[pos_e]) != 0
+        hit = float((side_e[mv] == np.sign(g60[pos_e][mv])).mean()) \
+            if mv.any() else float("nan")
+        dc_real[k] = float(np.median(v)) if len(v) >= ORTHO_MIN_CLU \
+            else float("nan")
+        lo_p, lo_s = dc_read(round(tau_c - 0.01, 6))
+        hi_p, hi_s = dc_read(round(tau_c + 0.01, 6))
+        med_lo = float(np.median(lo_s * g60[lo_p])) - MAKER \
+            if len(lo_p) >= ORTHO_MIN_CLU else float("nan")
+        med_hi = float(np.median(hi_s * g60[hi_p])) - MAKER \
+            if len(hi_p) >= ORTHO_MIN_CLU else float("nan")
+        m_sel = (ps_te >= tau_c) & (sgn_te != 0)
+        off = pos_a[(~m_sel) & np.isfinite(rv[pos_a])
+                    & np.isfinite(g60[pos_a])]
+        for ni, nt in enumerate(("volmatch", "capacity")):
+            dc_draw[nt][:, k] = _null_draw_meds(
+                off, pos_e, side_e, rv, g60, ("DEF1", 0), k, nt,
+                seed=[DC_SEED, k, ni])
+            for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+                dm = dc_draw[nt][:, k]
+                h7.write_row(p_dc, [
+                    f"f{k}", g3._f(tau_c, 3), len(pos_e), clab, nt,
+                    g3._f(dc_real[k] - cost, 2),
+                    g3._f(_q(v, 25) - cost if len(v) >= ORTHO_MIN_CLU
+                          else float("nan"), 2),
+                    g3._f(float(np.mean(v)) - cost
+                          if len(v) >= ORTHO_MIN_CLU else float("nan"),
+                          2),
+                    g3._f(hit, 4),
+                    g3._f(_q(dm, 50) - cost, 2),
+                    g3._f(_q(dm, 95) - cost, 2),
+                    g3._f(_q(dm, 99) - cost, 2),
+                    g3._f(med_lo - (cost - MAKER), 2),
+                    g3._f(med_hi - (cost - MAKER), 2), N_DRAWS])
+        print(f"[supp] f{k} C2 dc: tau_cap {tau_c:.3f}, n_clu "
+              f"{len(pos_e)}, med@mk2 {dc_real[k] - MAKER:+.2f}",
+              flush=True)
+
+        # ---------------- C1: s1t Q1/mean/hit completion (12 refits)
+        X_itr = np.asarray(arr[itr[0]:itr[-1] + 1, 5:], dtype=np.float32)
+        X_iv = np.asarray(arr[iv0:iv0 + n_iv, 5:], dtype=np.float32)
+        X_te = np.asarray(arr[te0:te0 + n_te, 5:], dtype=np.float32)
+        for pr in S1T_PROBLEMS:
+            d, w = pr
+            tau = float(ta[(ta["def"] == d) & (ta["W"] == w)
+                           & (ta["fold"] == f"f{k}")].iloc[0]["tau_star"])
+            if not np.isfinite(tau):
+                continue
+            lab = labs[(d, w)]
+            clf = HistGradientBoostingClassifier(**g3.HGB_KW)
+            clf.fit(X_itr, lab[itr[0]:itr[-1] + 1].astype(np.int64))
+            s_iv = clf.predict_proba(X_iv)
+            s_iv = s_iv[:, 2] - s_iv[:, 0]
+            ic_re = float(spearman_z(s_iv) @ spearman_z(
+                lab[iv0:iv0 + n_iv].astype(np.float64))) / n_iv
+            ic_lit = float(st[(st["def"] == d) & (st["W"] == w)
+                              & (st["fold"] == f"f{k}")].iloc[0]["ic"])
+            assert abs(ic_re - ic_lit) < 5e-5, (d, w, k)
+            p_te = clf.predict_proba(X_te)
+            s_te = p_te[:, 2] - p_te[:, 0]
+            pos, side = _sel_clusters(te0, s_te, tau)
+            for harm, hlab in ((H_FIX, "h60"), (w, f"hW{w}")):
+                g_h = g_arm[harm]
+                kp = np.isfinite(g_h[pos])
+                pk, sk = pos[kp], side[kp]
+                vv = sk * g_h[pk]
+                lit = s1t[(s1t["def"] == d) & (s1t["W"] == w)
+                          & (s1t["fold"] == f"f{k}")
+                          & (s1t["arm"] == hlab)
+                          & (s1t["cost"] == "mk2")
+                          & (s1t["null_type"] == "volmatch")].iloc[0]
+                med_mk2 = float(np.median(vv)) - MAKER
+                ok = (len(pk) == int(lit["n_clu"])
+                      and abs(med_mk2 - float(lit["real"])) < 0.006)
+                assert ok, (d, w, k, hlab, len(pk), med_mk2, lit["real"])
+                mv2 = np.sign(g_h[pk]) != 0
+                hit2 = float((sk[mv2] == np.sign(g_h[pk][mv2])).mean())
+                h7.write_row(p_q, [
+                    d, w, f"f{k}", hlab, len(pk), g3._f(med_mk2, 2),
+                    g3._f(_q(vv, 25) - MAKER, 2),
+                    g3._f(float(np.mean(vv)) - MAKER, 2),
+                    g3._f(hit2, 4), int(ok)])
+            print(f"[supp] f{k} C1 {d} W={w} anchored OK", flush=True)
+        del X_itr, X_iv, X_te
+
+    # ---- C2 comb rows
+    rm = np.array([dc_real.get(k, np.nan) for k in g3.FOLDS])
+    for nt in ("volmatch", "capacity"):
+        comb = np.nanmedian(dc_draw[nt], axis=1)
+        fin = comb[np.isfinite(comb)]
+        for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+            h7.write_row(p_dc, [
+                "comb", "nan", int(np.isfinite(rm).sum()), clab, nt,
+                g3._f(float(np.nanmedian(rm)) - cost, 2), "nan", "nan",
+                "nan", g3._f(_q(fin, 50) - cost, 2),
+                g3._f(_q(fin, 95) - cost, 2),
+                g3._f(_q(fin, 99) - cost, 2), "nan", "nan", N_DRAWS])
+    print("[supp] TSVs written -> " + OUT_DIR, flush=True)
+
+
 # ------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True,
-                    choices=["smoke", "g0", "s1", "s1t", "ortho"])
+                    choices=["smoke", "g0", "s1", "s1t", "ortho",
+                             "supp"])
     ap.add_argument("--fast", action="store_true",
                     help="s1 plumbing check: FAST_KW, f0 only, 2 "
                          "problems, *_fast.tsv outputs")
@@ -1297,8 +1505,10 @@ def main():
         stage_s1(args)
     elif args.stage == "s1t":
         stage_s1t(args)
-    else:
+    elif args.stage == "ortho":
         stage_ortho(args)
+    else:
+        stage_supp(args)
     return 0
 
 
