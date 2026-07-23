@@ -730,16 +730,21 @@ def stage_s1(args):
             tau_star, med_star, n_star, lf_star = \
                 float("nan"), float("nan"), 0, float("nan")
             med_by_tau = {}
+            # NOTE: n_clu vs tau is hump-shaped (tau=0 selects nearly every
+            # bar -> ONE giant cluster), so the grid is scanned in full;
+            # the only early exit is an empty selection (monotone in tau).
+            # tau* = min{tau: med >= +10 AND n_clu >= 200} — rule unchanged.
             for tau in TAU_GRID:
                 pos, side = _sel_clusters(iv0, s, tau)
-                if len(pos) < TAU_MIN_CLU:
+                if not len(pos):
                     break
                 med = float(np.median(side * g60[pos])) - MAKER
                 med_by_tau[tau] = (med, len(pos))
                 h7.write_row(p_fr, [d, w, f"f{k}", g3._f(tau, 2),
                                     len(pos), g3._f(med, 2),
                                     g3._f(float((side > 0).mean()), 3)])
-                if np.isnan(tau_star) and med >= TAU_NET_MIN:
+                if np.isnan(tau_star) and len(pos) >= TAU_MIN_CLU \
+                        and med >= TAU_NET_MIN:
                     tau_star = float(tau)
                     med_star, n_star = med, len(pos)
                     lf_star = float((side > 0).mean())
