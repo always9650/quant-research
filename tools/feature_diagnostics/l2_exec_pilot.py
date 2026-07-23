@@ -359,13 +359,218 @@ def stage_metrics(args):
     print("=" * 72)
 
 
+# ---------------------------------------------------------------- round 2
+# design_r2.md (FROZEN): sampling widened to ALL E1 event days; new
+# maker-chain deployment-accounting arm (P1r2 primary): maker entry
+# 60 s definite-fill gate (no fill -> no trade, rate recorded); maker
+# exit at exit Close 300 s definite -> 2 bps RT, else taker tape ->
+# 6 bps RT. Round-1 outputs untouched.
+SEED2 = 20_260_727
+M2_COLS = M_COLS + ["net_chain"]
+SUM2_COLS = SUM_COLS + ["chain_med", "chain_q1", "chain_mean",
+                        "ent_excl_rate"]
+
+
+def stage_plan2(args):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    ev = build_events()
+    rng = np.random.default_rng(SEED2)
+    keep_frames, man = [], []
+    for k in g3.FOLDS:
+        days = sorted(ev[(ev["fold"] == k)
+                         & (ev["set"] == "E1")]["date"].unique())
+        sub = ev[(ev["fold"] == k) & (ev["date"].isin(days))].copy()
+        parts = []
+        for d_, g in sub.groupby("date"):
+            g1 = g[g["set"] == "E1"]
+            g2 = g[g["set"] == "E2"].sort_values("pos")
+            if len(g2) > E2_PER_DAY:
+                sel = rng.choice(len(g2), size=E2_PER_DAY, replace=False)
+                g2 = g2.iloc[np.sort(sel)]
+            parts.append(pd.concat([g1, g2]))
+            man.append([k, d_, len(g1), len(g2),
+                        f"BTCUSDT-aggTrades-{d_}.zip"])
+        keep_frames.append(pd.concat(parts))
+    kept = pd.concat(keep_frames).sort_values(["fold", "pos"])
+    end_day = kept["exit_ts"].astype(float).add(300.0).map(utc_date)
+    n_bound = int((end_day != kept["date"]).sum())
+    kept = kept[end_day == kept["date"]]
+    kept.to_csv(os.path.join(OUT_DIR, "results_events2.tsv"), sep="\t",
+                index=False)
+    pd.DataFrame(man, columns=MANIFEST_COLS).to_csv(
+        os.path.join(OUT_DIR, "results_manifest2.tsv"), sep="\t",
+        index=False)
+    with open(os.path.join(OUT_DIR, "plan_notes2.txt"), "w") as fh:
+        fh.write(f"boundary_dropped\t{n_bound}\n")
+    print(f"[plan2] {len(kept)} events kept ({n_bound} boundary-"
+          f"dropped), {len(man)} day files", flush=True)
+
+
+def stage_fetch2(args):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    man = pd.read_csv(os.path.join(OUT_DIR, "results_manifest2.tsv"),
+                      sep="\t")
+    days = sorted(man["date"].unique())
+    got, skip = 0, 0
+    for d_ in days:
+        f = os.path.join(DATA_DIR, f"BTCUSDT-aggTrades-{d_}.zip")
+        if os.path.exists(f) and os.path.getsize(f) > 100_000:
+            skip += 1
+            continue
+        url = URL.format(d=d_)
+        for attempt in (1, 2):
+            rc = os.system(f'curl -sS --fail --max-time 300 -o "{f}" '
+                           f'"{url}"')
+            if rc == 0 and os.path.getsize(f) > 100_000:
+                break
+            if attempt == 2:
+                raise RuntimeError(f"fetch failed: {url}")
+            time.sleep(3)
+        got += 1
+        if got % 25 == 0:
+            print(f"[fetch2] {got} downloaded...", flush=True)
+    print(f"[fetch2] done: {got} downloaded, {skip} cached "
+          f"({len(days)} total)", flush=True)
+
+
+def stage_metrics2(args):
+    ev = pd.read_csv(os.path.join(OUT_DIR, "results_events2.tsv"),
+                     sep="\t")
+    p_m = os.path.join(OUT_DIR, "results_m1m4_r2.tsv")
+    p_s = os.path.join(OUT_DIR, "results_summary_r2.tsv")
+    for p, cols in ((p_m, M2_COLS), (p_s, SUM2_COLS)):
+        if os.path.exists(p):
+            os.remove(p)
+        with open(p, "w") as fh:
+            fh.write("\t".join(cols) + "\n")
+
+    out_rows = []
+    for d_, day_ev in ev.groupby("date"):
+        ts, px, q, mkr = _load_day(d_)
+        tb = ~mkr
+        for _, e in day_ev.iterrows():
+            side = int(e["side"])
+            et = float(e["entry_ts"]) * 1000
+            xt = float(e["exit_ts"]) * 1000
+            sl = lambda a, b: slice(np.searchsorted(ts, a),
+                                    np.searchsorted(ts, b))
+            x_m = sl(xt, xt + 60_000)
+            vb = _vwap(px[x_m][tb[x_m]], q[x_m][tb[x_m]])
+            vs = _vwap(px[x_m][~tb[x_m]], q[x_m][~tb[x_m]])
+            mid_x = (vb + vs) / 2.0
+            spread = ((vb - vs) / mid_x * 1e4
+                      if np.isfinite(vb) and np.isfinite(vs)
+                      else float("nan"))
+            l5 = sl(xt + 55_000, xt + 60_000)
+            fb = 0
+            base = _vwap(px[l5], q[l5])
+            if not np.isfinite(base):
+                base, fb = _vwap(px[x_m], q[x_m]), 1
+            half = (spread / 2.0 if np.isfinite(spread) else 0.0)
+            p_tape = base * (1.0 - side * half / 1e4) \
+                if np.isfinite(base) else float("nan")
+            delta = (side * (np.log(p_tape) - np.log(e["exit_close"]))
+                     * 1e4 if np.isfinite(p_tape) else float("nan"))
+            net_tape = (side * (np.log(p_tape)
+                                - np.log(e["entry_close"])) * 1e4
+                        - MIXED_RT if np.isfinite(p_tape)
+                        else float("nan"))
+            lim = float(e["entry_close"])
+            w60 = sl(et + 60_000, et + 120_000)
+            w300 = sl(et + 60_000, et + 360_000)
+            if side > 0:
+                thr60 = px[w60] < lim
+                thr300 = px[w300] < lim
+                tch60 = px[w60] <= lim
+                cons = float(q[w60][px[w60] <= lim].sum())
+            else:
+                thr60 = px[w60] > lim
+                thr300 = px[w300] > lim
+                tch60 = px[w60] >= lim
+                cons = float(q[w60][px[w60] >= lim].sum())
+            limx = float(e["exit_close"])
+            wx = sl(xt + 60_000, xt + 360_000)
+            xdef = bool((px[wx] > limx).any()) if side > 0 \
+                else bool((px[wx] < limx).any())
+            e_m = sl(et, et + 60_000)
+            evb = _vwap(px[e_m][tb[e_m]], q[e_m][tb[e_m]])
+            evs = _vwap(px[e_m][~tb[e_m]], q[e_m][~tb[e_m]])
+            w45 = sl(et + 300_000, et + 360_000)
+            fvb = _vwap(px[w45][tb[w45]], q[w45][tb[w45]])
+            fvs = _vwap(px[w45][~tb[w45]], q[w45][~tb[w45]])
+            drift = float("nan")
+            if all(np.isfinite(v) for v in (evb, evs, fvb, fvs)):
+                drift = side * (np.log((fvb + fvs) / 2.0)
+                                - np.log((evb + evs) / 2.0)) * 1e4
+            # ---- maker-chain arm (design_r2)
+            ent_ok = bool(thr60.any())
+            gross_close = side * (np.log(e["exit_close"])
+                                  - np.log(e["entry_close"])) * 1e4
+            if not ent_ok:
+                chain = float("nan")
+            elif xdef:
+                chain = gross_close - MAKER_RT
+            else:
+                chain = net_tape          # taker fallback, 6 bps RT
+            out_rows.append([
+                e["set"], int(e["fold"]), d_, int(e["pos"]), side,
+                round(spread, 3) if np.isfinite(spread) else "nan",
+                round(delta, 3) if np.isfinite(delta) else "nan",
+                round(net_tape, 3) if np.isfinite(net_tape) else "nan",
+                fb, int(ent_ok), int(bool(thr300.any())),
+                int(bool(tch60.any())), round(cons, 4), int(xdef),
+                round(drift, 3) if np.isfinite(drift) else "nan",
+                round(chain, 3) if np.isfinite(chain) else "nan"])
+        print(f"[metrics2] {d_}: {len(day_ev)} events", flush=True)
+
+    m = pd.DataFrame(out_rows, columns=M2_COLS)
+    m.to_csv(p_m, sep="\t", index=False)
+    notes = open(os.path.join(OUT_DIR, "plan_notes2.txt")).read()
+    n_bound = int(notes.split("\t")[1])
+    with open(p_s, "a") as fh:
+        for (st_, k), g in m.groupby(["set", "fold"]):
+            num = g.apply(pd.to_numeric, errors="coerce")
+            fh.write("\t".join(map(str, [
+                st_, k, len(g), int(num["spread_bps"].isna().sum()),
+                round(num["spread_bps"].median(), 3),
+                round(num["delta_exec"].median(), 3),
+                round(num["delta_exec"].quantile(.25), 3),
+                round(num["net_tape"].median(), 3),
+                round(num["net_tape"].quantile(.25), 3),
+                round(num["net_tape"].mean(), 3),
+                round(num["ent_def60"].mean(), 4),
+                round(num["ent_def300"].mean(), 4),
+                round(num["exit_def300"].mean(), 4),
+                round(num["m4_drift"].median(), 3), n_bound,
+                round(num["net_chain"].median(), 3),
+                round(num["net_chain"].quantile(.25), 3),
+                round(num["net_chain"].mean(), 3),
+                round(float(num["net_chain"].isna().mean()), 4)]))
+                + "\n")
+
+    s = pd.read_csv(p_s, sep="\t")
+    e1 = s[s["set"] == "E1"]
+    valid = e1[e1["n_ev"] >= 100]
+    med_chain = float(valid["chain_med"].median())
+    print("=" * 72)
+    print(f"P1r2 maker-chain: valid folds {len(valid)}/4 "
+          f"(n_ev >= 100); med-over-valid chain_med {med_chain:+.2f}"
+          f" -> {'PASS' if len(valid) >= 3 and med_chain > 0 else 'FAIL'}")
+    print(f"P2 (full sample): entry def60 med "
+          f"{float(e1['ent_def60_rate'].median()):.3f}; exit def300 "
+          f"med {float(e1['exit_def300_rate'].median()):.3f}")
+    print("=" * 72)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True,
-                    choices=["plan", "fetch", "metrics"])
+                    choices=["plan", "fetch", "metrics", "plan2",
+                             "fetch2", "metrics2"])
     args = ap.parse_args()
-    dict(plan=stage_plan, fetch=stage_fetch,
-         metrics=stage_metrics)[args.stage](args)
+    dict(plan=stage_plan, fetch=stage_fetch, metrics=stage_metrics,
+         plan2=stage_plan2, fetch2=stage_fetch2,
+         metrics2=stage_metrics2)[args.stage](args)
     return 0
 
 
