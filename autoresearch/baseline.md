@@ -271,6 +271,7 @@ uv run python main.py \
 | L-XD01 / R-XD01 | L-XD01：in-sample 選點偏置**雙向**（過緊/過鬆皆見）→選 τ 必用與 fit 不重疊持出段；R-XD01：執行 bracket 未決、風險定位出場腿（進場端良性） | [gbdt_execdom](./btcusdt_1min_gbdt_execdom/closure.md) |
 | R-TH01 | GT-F′ 4/4：持出段（inner-val）選點可部署（saga 首次）；部署誠實門檻≈0.600；三面同框協定=選 τ 宣稱標準模板；去重會計 2/4 弱化屬 L2；L-XD02 未觸發 | [gbdt_tau_heldout](./btcusdt_1min_gbdt_tau_heldout/closure.md) |
 | L-XO01 | 出場軸紙上死：ORACLE−frozen 落 vol-matched off-signal null p50 正中（√W 縮放=純噪音幾何）；rule 家族零增量（ts60 最優）；gated executor RL 第三度 NoGo 於零算力；oracle 類讀數必配 vol-matched null | [exit_oracle](./btcusdt_1min_exit_oracle/closure.md) |
+| L-XT01 / R-XT01 | R-XT01：極值事件進場軸（DEF2×240 θ=10）test 面叢集去重 med 4/4 折 +8.0~+9.8@mk2 逐折勝 vol-matched p99（taker 僅 +0.57=maker 依賴；方向重疊 0.2~0.7 未正交化）；L-XT01：置中/zigzag 標籤高 IC=nowcast 洩漏（統計 GT 必附特徵歸因）、min-τ 掃描不可以 n_clu 作 break（駝峰型）、選點面 med≈門檻=停止規則機械產物必 A/B 硬化 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) |
 
 ---
 
@@ -311,6 +312,7 @@ uv run python main.py \
 | 31 | `btcusdt_1min_gbdt_execdom` | 07-21 | 結案雙記錄件：選點軸（train-tail 面）關閉+bracket 未決（L-XD01/R-XD01） |
 | 32 | `btcusdt_1min_gbdt_tau_heldout` | 07-21 | 結案 Record：R-TH01 持出段選點可部署、saga 首次選點 gate 過 |
 | 33 | `btcusdt_1min_exit_oracle` | 07-21 | 結案 NoGo：出場軸紙上死、RL 第三度 NoGo 零算力（L-XO01） |
+| 34 | `btcusdt_1min_gbdt_extremum` | 07-23 | 結案 Record：R-XT01 極值事件進場軸 test 過（L-TT01 記名重開部分逃逸；L-XT01） |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
