@@ -42,6 +42,24 @@ R-XD01 留下的「出場腿 = 全部剩餘不確定性」在 tape 面收斂:
 - 部署鏈剩餘前置:**肥左尾管理**(supp 輪 C1)與 economics 面
   加抽驗證——執行域本身已不再是開放風險。
 
+## 3b. Round 2 增補(2026-07-23,design_r2 51db7ee,全事件日 + maker-chain)
+
+- **P1r2:PASS(4/4 有效折)**——E1 全事件日(n = 135/6355/222/
+  880,floor 全過);maker-chain 部署會計(maker 進場 60s gate、
+  maker 出場 300s、fallback taker tape;2/6bps)chain_med
+  [+24.81, +4.39, +4.04, +2.86],**med-over-folds +4.22 > 0**;
+  進場未成交排除率僅 4–11%。
+- **E2(R-DC01)在部署會計下更強**:chain_med [+15.25, +8.77,
+  +6.19, +4.77],且 **chain_mean 四折全正 [+3.53, +1.77, +17.75,
+  +1.47]**——R-DC01 是目前唯一 med 與 mean 雙正(全功率、tape
+  會計)的載體;mean 薄(除 f2),肥尾仍在(chain_q1 −8~−47,
+  與 L-TM01 一致)。
+- **輪 1 抽樣 artifact 證實**:f2 E1 net_tape med 抽樣 −24 →
+  全功率 +0.37;計價縫隙全功率再確認(delta med ≤0.9bps);
+  P2 全樣本重確認(進場 0.89–0.96 / 出場 0.95–0.99)。
+- E1(R-TH01 點)chain_mean 仍混合([+20.79, −2.08, −4.10,
+  +1.36])——部署面優先序:R-DC01 > R-TH01 點。
+
 ## 4. 檔案與下一步
 
 design.md / results_{manifest,events,m1m4,summary}.tsv / plan_notes;
