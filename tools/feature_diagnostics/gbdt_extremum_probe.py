@@ -952,7 +952,10 @@ def stage_s1t(args):
         _, te_pf = g3.fold_rows(k)
         z_pf = x10.load_npz(H_FIX, k)
         assert len(z_pf["p_iv"]) == h7.INNER_VAL, (k, len(z_pf["p_iv"]))
-        assert len(z_pf["p"]) == len(te_pf), (k, len(z_pf["p"]))
+        # test stream keeps label-valid rows only (f3 tail short of 58);
+        # aligned via pos below, so require pos-in-range + equal length
+        assert len(z_pf["p"]) == len(z_pf["pos"]), k
+        assert z_pf["pos"][0] >= te_pf[0] and z_pf["pos"][-1] <= te_pf[-1]
         for d_, w_ in S1T_PROBLEMS:
             assert len(ta_pf[(ta_pf["def"] == d_) & (ta_pf["W"] == w_)
                              & (ta_pf["fold"] == f"f{k}")]) == 1
@@ -989,7 +992,11 @@ def stage_s1t(args):
         X_te = np.asarray(arr[te0:te0 + n_te, 5:], dtype=np.float32)
         z = x10.load_npz(H_FIX, k)
         dir_iv = z["p_iv"][:, -1] - z["p_iv"][:, 0]
-        dir_te = z["p"][:, -1] - z["p"][:, 0]
+        # align the (label-valid-rows-only) test stream onto te via pos
+        te_rel = (z["pos"] - te0).astype(np.int64)
+        dir_te = np.full(n_te, np.nan)
+        dir_te[te_rel] = z["p"][:, -1] - z["p"][:, 0]
+        te_fin = np.isfinite(dir_te)
 
         for pr in S1T_PROBLEMS:
             d, w = pr
@@ -1010,7 +1017,9 @@ def stage_s1t(args):
             p_te = clf.predict_proba(X_te)
             s_te = p_te[:, 2] - p_te[:, 0]
             c_iv = float(spearman_z(s_iv) @ spearman_z(dir_iv)) / n_iv
-            c_te = float(spearman_z(s_te) @ spearman_z(dir_te)) / n_te
+            n_fin = int(te_fin.sum())
+            c_te = float(spearman_z(s_te[te_fin])
+                         @ spearman_z(dir_te[te_fin])) / n_fin
             h7.write_row(p_cor, [d, w, f"f{k}", g3._f(ic_re, 4), int(ok),
                                  g3._f(c_iv, 4), g3._f(c_te, 4)])
             if not np.isfinite(tau):
