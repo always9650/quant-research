@@ -603,6 +603,19 @@ S1TAU_COLS = ["def", "W", "fold", "tau_star", "n_clu", "long_frac",
               "med_net_mk2_h60", "med_lo", "med_hi"]
 S1FR_COLS = ["def", "W", "fold", "tau", "n_clu", "med_net_mk2_h60",
              "long_frac"]
+# S1b (named amendment, tightening only): the S1 econ readout lives on
+# the same face that selected tau* (min-tau stopping rule -> med ~ +10
+# by construction; L-XD01). S1b splits the inner-val with the
+# exit_oracle decision-E literals — select tau on A (n_clu >= 100,
+# med >= +10), verify on B (real + vol-matched off-selected null).
+# Valid fold := tau_A found AND n_clu_B >= 100; gate needs >= 3 valid
+# folds and comb real > 0 and > vm p99 (p95 dual, grey named).
+S1B_A_LEN, S1B_PURGE = 56_780, 1_440
+S1B_B0 = S1B_A_LEN + S1B_PURGE
+S1B_MIN_CLU = 100
+S1B_COLS = ["def", "W", "fold", "tau_A", "n_clu_A", "med_A", "arm",
+            "cost", "null_type", "n_clu_B", "real_B", "p50", "p95",
+            "p99", "n_draws"]
 S1ECON_COLS = ["def", "W", "arm", "cost", "null_type", "level", "n_clu",
                "real", "p50", "p95", "p99", "n_draws"]
 
@@ -639,8 +652,10 @@ def stage_s1(args):
     p_ta = os.path.join(OUT_DIR, f"results_s1_tau{sfx}.tsv")
     p_ec = os.path.join(OUT_DIR, f"results_s1_econ{sfx}.tsv")
     p_fr = os.path.join(OUT_DIR, f"results_s1_taufrontier{sfx}.tsv")
+    p_sb = os.path.join(OUT_DIR, f"results_s1b{sfx}.tsv")
     for p, cols in ((p_st, S1STAT_COLS), (p_ta, S1TAU_COLS),
-                    (p_ec, S1ECON_COLS), (p_fr, S1FR_COLS)):
+                    (p_ec, S1ECON_COLS), (p_fr, S1FR_COLS),
+                    (p_sb, S1B_COLS)):
         if os.path.exists(p):
             os.remove(p)
         h7.ensure_tsv(p, cols)
@@ -658,6 +673,7 @@ def stage_s1(args):
     real_med = {}
     draw_med = {}
     n_clu_pf = {}
+    s1b_real, s1b_draw, s1b_meta = {}, {}, {}
 
     for k in folds:
         tr, _ = g3.fold_rows(k)
@@ -787,9 +803,51 @@ def stage_s1(args):
                         (pr, hlab, null_type),
                         np.full((n_draws, len(g3.FOLDS)), np.nan))[:, k] \
                         = meds
+            # ---- S1b: A/B hardening inside the inner-val
+            sA, sB = s[:S1B_A_LEN], s[S1B_B0:]
+            ivB0 = iv0 + S1B_B0
+            tau_A, nA, mA = float("nan"), 0, float("nan")
+            for tau in TAU_GRID:
+                pA, dA = _sel_clusters(iv0, sA, tau)
+                if not len(pA):
+                    break
+                if len(pA) < S1B_MIN_CLU:
+                    continue
+                mm = float(np.median(dA * g60[pA])) - MAKER
+                if mm >= TAU_NET_MIN:
+                    tau_A, nA, mA = float(tau), len(pA), mm
+                    break
+            if np.isfinite(tau_A):
+                posB, sideB = _sel_clusters(ivB0, sB, tau_A)
+            else:
+                posB = np.zeros(0, dtype=np.int64)
+                sideB = np.zeros(0, dtype=np.int64)
+            s1b_meta[(pr, k)] = (tau_A, nA, mA, len(posB))
+            selB = ((np.abs(sB) >= tau_A) & (sB != 0)) \
+                if np.isfinite(tau_A) else np.zeros(len(sB), dtype=bool)
+            rvB = rv[ivB0:iv0 + n_iv]
+            offB = (ivB0 + np.flatnonzero((~selB) & np.isfinite(rvB)))
+            for harm, hlab in arms:
+                g_h = g_arm[harm]
+                s1b_real.setdefault((pr, hlab), np.full(
+                    len(g3.FOLDS), np.nan))[k] = \
+                    float(np.median(sideB * g_h[posB])) \
+                    if len(posB) >= S1B_MIN_CLU else float("nan")
+                for null_type in ("volmatch", "capacity"):
+                    meds = (_null_draw_meds(
+                        offB, posB, sideB, rv, g_h,
+                        (d, (w if d != "DEF3" else harm) + 7000), k,
+                        null_type, n_draws=n_draws)
+                        if len(posB) >= S1B_MIN_CLU
+                        else np.full(n_draws, np.nan))
+                    s1b_draw.setdefault(
+                        (pr, hlab, null_type),
+                        np.full((n_draws, len(g3.FOLDS)), np.nan))[:, k] \
+                        = meds
             print(f"[s1] f{k} {d} W={w} fit+GT done "
                   f"({time.time() - t_f:.0f}s; ic {ic:+.4f}, "
-                  f"tau* {tau_star}, n_clu {len(pos)})", flush=True)
+                  f"tau* {tau_star}, n_clu {len(pos)}; "
+                  f"s1b tauA {tau_A}, nB {len(posB)})", flush=True)
         del X_itr, X_iv
 
     # ---- combined econ rows
@@ -815,6 +873,35 @@ def stage_s1(args):
                         d, w, hlab, clab, null_type, "comb",
                         int(np.median([n_clu_pf.get((pr, k), 0)
                                        for k in folds])),
+                        g3._f(float(np.nanmedian(rm[folds])) - cost, 2),
+                        g3._f(_q(fin, 50) - cost, 2),
+                        g3._f(_q(fin, 95) - cost, 2),
+                        g3._f(_q(fin, 99) - cost, 2), n_draws])
+    # ---- S1b rows (per fold + comb; valid fold := tau_A found and
+    # n_clu_B >= S1B_MIN_CLU; comb n_clu_B column = number of valid folds)
+    for pr in problems:
+        d, w = pr
+        arms = [(H_FIX, "h60")] + [(wx, f"hW{wx}") for wx in S1_ECON_W[pr]]
+        for _, hlab in arms:
+            rm = s1b_real[(pr, hlab)]
+            for null_type in ("volmatch", "capacity"):
+                dm = s1b_draw[(pr, hlab, null_type)]
+                for cost, clab in ((MAKER, "mk2"), (TAKER, "tk10")):
+                    for k in folds:
+                        tau_A, nA, mA, nB = s1b_meta[(pr, k)]
+                        h7.write_row(p_sb, [
+                            d, w, f"f{k}", g3._f(tau_A, 2), nA,
+                            g3._f(mA, 2), hlab, clab, null_type, nB,
+                            g3._f(rm[k] - cost, 2),
+                            g3._f(_q(dm[:, k], 50) - cost, 2),
+                            g3._f(_q(dm[:, k], 95) - cost, 2),
+                            g3._f(_q(dm[:, k], 99) - cost, 2), n_draws])
+                    valid = np.isfinite(rm[folds])
+                    comb = np.nanmedian(dm[:, folds], axis=1)
+                    fin = comb[np.isfinite(comb)]
+                    h7.write_row(p_sb, [
+                        d, w, "comb", "nan", 0, "nan", hlab, clab,
+                        null_type, int(valid.sum()),
                         g3._f(float(np.nanmedian(rm[folds])) - cost, 2),
                         g3._f(_q(fin, 50) - cost, 2),
                         g3._f(_q(fin, 95) - cost, 2),
