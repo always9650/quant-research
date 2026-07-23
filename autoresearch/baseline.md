@@ -271,7 +271,8 @@ uv run python main.py \
 | L-XD01 / R-XD01 | L-XD01：in-sample 選點偏置**雙向**（過緊/過鬆皆見）→選 τ 必用與 fit 不重疊持出段；R-XD01：執行 bracket 未決、風險定位出場腿（進場端良性） | [gbdt_execdom](./btcusdt_1min_gbdt_execdom/closure.md) |
 | R-TH01 | GT-F′ 4/4：持出段（inner-val）選點可部署（saga 首次）；部署誠實門檻≈0.600；三面同框協定=選 τ 宣稱標準模板；去重會計 2/4 弱化屬 L2；L-XD02 未觸發 | [gbdt_tau_heldout](./btcusdt_1min_gbdt_tau_heldout/closure.md) |
 | L-XO01 | 出場軸紙上死：ORACLE−frozen 落 vol-matched off-signal null p50 正中（√W 縮放=純噪音幾何）；rule 家族零增量（ts60 最優）；gated executor RL 第三度 NoGo 於零算力；oracle 類讀數必配 vol-matched null | [exit_oracle](./btcusdt_1min_exit_oracle/closure.md) |
-| L-XT01 / R-XT01 | R-XT01（ortho 輪重定位）：非獨立資訊軸——RESID（rank 去方向）全死+等容量純方向≥XT=edge 全由方向中介；存留價值=方向訊號唯一 test-verified 高容量操作點（DEF2×240 去重 med 4/4 折 +8.0~+9.8@mk2 逐折勝 vol-matched p99；XT\TH>null p99=容量非資訊，R-TH01 min-τ 點切太深）；taker 僅 +0.57=maker 依賴；L-XT01：置中/zigzag 標籤高 IC=nowcast 洩漏（統計 GT 必附特徵歸因）、min-τ 掃描不可以 n_clu 作 break（駝峰型）、選點面 med≈門檻=停止規則機械產物必 A/B 硬化 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) |
+| L-XT01 / R-XT01 | R-XT01（ortho 輪重定位）：非獨立資訊軸——RESID（rank 去方向）全死+等容量純方向≥XT=edge 全由方向中介；存留價值=方向訊號唯一 test-verified 高容量操作點（DEF2×240 去重 med 4/4 折 +8.0~+9.8@mk2 逐折勝 vol-matched p99；XT\TH>null p99=容量非資訊，R-TH01 min-τ 點切太深）；taker 僅 +0.57=maker 依賴；⚠supp 輪：Q1 −11~−72、mean per-fold [+0.86,−1.07,+7.66,+4.19]=med 穩健 mean 薄肥左尾；L-XT01：置中/zigzag 標籤高 IC=nowcast 洩漏（統計 GT 必附特徵歸因）、min-τ 掃描不可以 n_clu 作 break（駝峰型）、選點面 med≈門檻=停止規則機械產物必 A/B 硬化 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) |
+| R-DC01 | 方向軸高容量操作點（τ_dir^cap [0.618,0.534,0.646,0.627]，容量錨=XT bar 數）test comb med@mk2 +7.44 > vm p99 +0.91 立案；f2 折層未過自身 null（n=115）；tk10 comb −0.56=maker 依賴；肥左尾同 R-XT01——部署前置=尾部管理或 L2 計價 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) §4c |
 
 ---
 
