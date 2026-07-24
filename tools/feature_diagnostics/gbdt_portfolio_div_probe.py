@@ -523,7 +523,9 @@ def stage_test(args):
                            & (df_["fold"] == f"f{k}")]) == 1, k
         assert len(dc[dc["fold"] == f"f{k}"]) >= 1, k
 
-    h7.ensure_tsv(p_out, TEST_COLS)
+    # all rows buffered; the TSV is created only after every fold's
+    # anchors passed (anchor failure => zero test consumption)
+    rows = []
     arr = x10.v3_arr()
     day = (np.asarray(arr[:g3.DEV_END, 0], dtype=np.int64)) // 86400
     logc = np.log(np.asarray(arr[:g3.DEV_END, 4], dtype=np.float64))
@@ -561,10 +563,16 @@ def stage_test(args):
         anchor["TH"] = abs(float(np.mean(net)) - TH_NETCLU_LIT[k]) \
             < ANCHOR_TOL
         assert anchor["TH"], (k, "TH anchor", float(np.mean(net)))
-        # DC — anchor: n_clu + med vs supp literal
+        # DC — full-precision tau re-derived on p_iv (supp protocol);
+        # TSV literal is 3-dp rounded. Anchor: n_clu + med vs supp.
         r_dc = dc[(dc["fold"] == f"f{k}") & (dc["cost"] == "mk2")
                   & (dc["null_type"] == "volmatch")].iloc[0]
-        pos, side = npz_heads(float(r_dc["tau_cap"]))
+        sd_iv = z["p_iv"][:, -1] - z["p_iv"][:, 0]
+        ps_iv = np.where(sd_iv > 0, z["p_iv"][:, -1], z["p_iv"][:, 0])
+        tau_c = _tau_at_capacity(ps_iv, np.sign(sd_iv) != 0,
+                                 DC_CAP_LIT[k])
+        assert abs(round(tau_c, 3) - float(r_dc["tau_cap"])) < 1e-9, k
+        pos, side = npz_heads(tau_c)
         pos, net = event_nets(pos, side, g60)
         ev["DC"] = (pos, net)
         anchor["DC"] = (len(net) == int(r_dc["n_clu"])
@@ -612,7 +620,7 @@ def stage_test(args):
                 continue
             r = single_stats(c, ev, day, d0, n_days)
             singles[c] = r
-            h7.write_row(p_out, [
+            rows.append([
                 c, f"f{k}", r["n_ev"], int(anchor[c]),
                 g3._f(r["ev_med"], 2), g3._f(r["ev_mean"], 2),
                 g3._f(r["ev_q1"], 2), g3._f(r["ev_q05"], 2),
@@ -628,7 +636,7 @@ def stage_test(args):
                                     for c in members]))
             cv_best = float(np.max([singles[c]["cvar05"]
                                     for c in members]))
-            h7.write_row(p_out, [
+            rows.append([
                 "+".join(members), f"f{k}", r["n_ev"], 1,
                 g3._f(r["ev_med"], 2), g3._f(r["ev_mean"], 2),
                 g3._f(r["ev_q1"], 2), g3._f(r["ev_q05"], 2),
@@ -638,6 +646,10 @@ def stage_test(args):
                 g3._f(r["cvar05"] - cv_best, 2)])
         print(f"[test] f{k} done (anchors TH/DC/XT ok)", flush=True)
 
+    # every fold anchored -> materialize the one-shot TSV
+    h7.ensure_tsv(p_out, TEST_COLS)
+    for row in rows:
+        h7.write_row(p_out, row)
     # comb rows: median over folds per set
     df = pd.read_csv(p_out, sep="\t")
     for name in df["set"].unique():
