@@ -275,6 +275,7 @@ uv run python main.py \
 | R-DC01 | 方向軸高容量操作點（τ_dir^cap [0.618,0.534,0.646,0.627]，容量錨=XT bar 數）test comb med@mk2 +7.44 > vm p99 +0.91 立案；f2 折層未過自身 null（n=115）；tk10 comb −0.56=maker 依賴；肥左尾同 R-XT01——部署前置=尾部管理或 L2 計價 | [gbdt_extremum](./btcusdt_1min_gbdt_extremum/closure.md) §4c |
 | R-L201 | L2 兩輪（spot aggTrades，E1=R-TH01 錨 4/4）：執行面全解——maker 兩腿 definite-fill 0.89–0.99+Close 會計 tape 誠實（縫隙 med ≤0.9bps，R-XD01 悲觀格過度保守）；r2 全功率 P1r2 PASS：maker-chain 會計 E1 chain_med 4/4 正（med₄ +4.22）、**E2=R-DC01 chain_med [+15.2,+8.8,+6.2,+4.8] 且 mean 四折全正**=目前唯一 med+mean 雙正載體；肥尾仍在（chain_q1 −8~−47，L-TM01）；部署優先序 R-DC01 > R-TH01 點 | [l2_exec](./btcusdt_1min_l2_exec/closure.md) |
 | L-TM01 | 肥左尾=方向錯誤固有分佈，非 vol 可分離：corr(RV,net) 微正+corr(RV,\|net\|) 正=vol 放大兩尾淨貢獻偏正；worst-5% 對 RV 頂端兩分位集中度僅 ~0.4（f1 例外）；vol-parity/頂分位排除兩桿 B 面全死（隨機排除 null 免疫）；尾部管理宣稱必先過歸因集中度 ≥50% 線 | [tailmgmt](./btcusdt_1min_tailmgmt/closure.md) |
+| L-PD01 | 組合層分散軸關閉（GREY）：三載體=「方向單因子+timing 殘差」（ρ̄ +0.456/λ1 0.618 未達拷貝線；DC-TH 巢套 corr 0.73）；等預算組合 dCVaR05 vs 成員平均 4/4 折正但薄（iv +0.09~+0.34、test comb +0.19 bps/日）、vs 最佳單載體多數負；**左尾共現 3–5× 獨立期望、3/3 pairs 超 circular-shift null p95=尾部系統性、分散不出去**；組合宣稱必雙基準（vs 平均+vs 最佳）+共尾檢定；單載體部署優先序維持 R-DC01（XT+DC=唯一尾部貼平組合） | [portfolio_div](./btcusdt_1min_portfolio_div/closure.md) |
 
 ---
 
@@ -318,6 +319,7 @@ uv run python main.py \
 | 34 | `btcusdt_1min_gbdt_extremum` | 07-23 | 結案 Record：R-XT01 極值事件進場軸 test 過→ortho 重定位方向操作點；R-DC01 立案；肥左尾警訊（L-XT01） |
 | 35 | `btcusdt_1min_l2_exec` | 07-23 | 兩輪 Record：R-L201 執行面全解；r2 P1r2 PASS（maker-chain 4/4）；E2=R-DC01 med+mean 雙正 |
 | 36 | `btcusdt_1min_tailmgmt` | 07-23 | 結案 NoGo：L-TM01 肥左尾=方向錯誤固有，vol 座標進場層兩桿全死 |
+| 37 | `btcusdt_1min_portfolio_div` | 07-24 | 結案 GREY：L-PD01 組合層分散軸關閉——方向單因子+timing 殘差；共尾 3/3 超獨立 null；分散增益薄不及最佳單載體 |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
