@@ -1,0 +1,17 @@
+pair	fold	n_days	n_act_union	pearson_all	pearson_act	spearman_act	pearson_wk	lam1_share
+XT-DC	f0	81	81	+0.3443	+0.3443	+0.2769	+0.4880	nan
+XT-TH	f0	81	81	+0.2058	+0.2058	+0.1182	+0.2959	nan
+DC-TH	f0	81	81	+0.5792	+0.5792	+0.4833	+0.8461	nan
+ALL3	f0	81	81	nan	nan	nan	nan	+0.5920
+XT-DC	f1	81	81	+0.5771	+0.5771	+0.5594	+0.8203	nan
+XT-TH	f1	81	81	+0.6383	+0.6383	+0.5867	+0.5132	nan
+DC-TH	f1	81	81	+0.7470	+0.7470	+0.7318	+0.5245	nan
+ALL3	f1	81	81	nan	nan	nan	nan	+0.7703
+XT-DC	f2	81	81	+0.3836	+0.3836	+0.2349	+0.2988	nan
+XT-TH	f2	81	81	+0.1191	+0.1191	+0.1385	-0.0111	nan
+DC-TH	f2	81	78	+0.7135	+0.7134	+0.7088	+0.8044	nan
+ALL3	f2	81	81	nan	nan	nan	nan	+0.6212
+XT-DC	f3	81	81	+0.0139	+0.0139	+0.1128	-0.0391	nan
+XT-TH	f3	81	81	+0.3434	+0.3434	+0.0984	+0.1248	nan
+DC-TH	f3	81	81	+0.7639	+0.7639	+0.7787	+0.7772	nan
+ALL3	f3	81	81	nan	nan	nan	nan	+0.6143
