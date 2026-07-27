@@ -1,0 +1,21 @@
+set	fold	n_ev	n_spread_nan	spread_med	delta_med	delta_q1	net_tape_med	net_tape_q1	net_tape_mean	ent_def60_rate	ent_def300_rate	exit_def300_rate	m4_med	n_drop_boundary	chain_med	chain_q1	chain_mean	ent_excl_rate
+E3	0	2308	1	1.435	-0.73	-1.848	10.381	-18.973	2.824	0.8778	0.9406	0.9402	-0.097	442	14.369	-14.431	6.242	0.1222
+E3	1	6684	0	0.749	-0.353	-1.158	-0.26	-24.791	-6.167	0.9288	0.9698	0.968	-1.189	442	3.805	-21.108	-2.112	0.0712
+E3	2	117	0	-0.049	-0.014	-1.13	1.659	-31.008	13.197	0.9573	0.9744	0.9487	-2.314	442	6.668	-27.383	18.14	0.0427
+E3	3	289	0	-0.158	0.04	-0.815	3.063	-51.323	-0.028	0.9654	0.9862	0.9585	-2.488	442	9.98	-45.074	4.528	0.0346
+summary	-1	chain_med_per_fold	+14.369,+3.805,+6.668,+9.980															
+summary	-1	chain_med_med4	+8.324															
+summary	-1	chain_mean_per_fold	+6.242,-2.112,+18.140,+4.528															
+summary	-1	chain_mean_med4	+5.385															
+summary	-1	chain_q1_per_fold	-14.431,-21.108,-27.383,-45.074															
+summary	-1	chain_mean_4of4_pos	False															
+summary	-1	n_ev_per_fold	2308,6684,117,289															
+summary	-1	ent_excl_rate_per_fold	0.1222,0.0712,0.0427,0.0346															
+summary	-1	G1_1_chain_med_4of4_and_med4_pos	True															
+summary	-1	G1_2_chain_mean_med4_pos	True															
+summary	-1	G1_3_n_ev_floor_100	True															
+summary	-1	G1	True															
+summary	-1	G2_1_med4_gt_+7.481	True															
+summary	-1	G2_2_mean4_gt_+2.651	True															
+summary	-1	G2	True															
+summary	-1	decision	R-CT01 (deployment first choice -> calib_pi0.5107)															
