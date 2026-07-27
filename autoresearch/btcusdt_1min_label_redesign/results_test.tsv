@@ -1,0 +1,17 @@
+config	k	fold	face	tau	point	n_live	n_clu	netclu_mk2	netclu_tk10	netclu_med	netclu_q1
+tb1.5x1.5_cu0_uw1	3	0	test	0.680	star	341	38	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	0	test	0.650	lo	1074	110	+22.76	+14.76	+14.32	-31.89
+tb1.5x1.5_cu0_uw1	3	0	test	0.700	hi	161	14	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	0	insample	0.680	star	405	39	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	1	test	0.480	star	22432	2125	-1.21	-9.21	+5.77	-22.89
+tb1.5x1.5_cu0_uw1	3	1	test	0.450	lo	41214	3542	-1.72	-9.72	+3.52	-22.97
+tb1.5x1.5_cu0_uw1	3	1	test	0.500	hi	14464	1409	-0.80	-8.80	+6.64	-22.55
+tb1.5x1.5_cu0_uw1	3	1	insample	0.480	star	27316	2417	+27.53	+19.53	+25.48	-16.15
+tb1.5x1.5_cu0_uw1	3	2	test	0.600	star	311	36	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	2	test	0.580	lo	585	56	-3.34	-11.34	-14.63	-30.73
+tb1.5x1.5_cu0_uw1	3	2	test	0.620	hi	162	17	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	2	insample	0.600	star	401	46	nan	nan	nan	nan
+tb1.5x1.5_cu0_uw1	3	3	test	0.580	star	2238	237	+7.85	-0.15	+5.90	-41.45
+tb1.5x1.5_cu0_uw1	3	3	test	0.550	lo	5884	625	+1.93	-6.07	+0.94	-39.27
+tb1.5x1.5_cu0_uw1	3	3	test	0.600	hi	1200	107	+22.38	+14.38	+19.00	-39.11
+tb1.5x1.5_cu0_uw1	3	3	insample	0.580	star	2625	240	+61.09	+53.09	+45.46	+14.51
