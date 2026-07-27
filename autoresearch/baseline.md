@@ -277,6 +277,7 @@ uv run python main.py \
 | L-TM01 | 肥左尾=方向錯誤固有分佈，非 vol 可分離：corr(RV,net) 微正+corr(RV,\|net\|) 正=vol 放大兩尾淨貢獻偏正；worst-5% 對 RV 頂端兩分位集中度僅 ~0.4（f1 例外）；vol-parity/頂分位排除兩桿 B 面全死（隨機排除 null 免疫）；尾部管理宣稱必先過歸因集中度 ≥50% 線 | [tailmgmt](./btcusdt_1min_tailmgmt/closure.md) |
 | L-PD01 | 組合層分散軸關閉（GREY）：三載體=「方向單因子+timing 殘差」（ρ̄ +0.456/λ1 0.618 未達拷貝線；DC-TH 巢套 corr 0.73）；等預算組合 dCVaR05 vs 成員平均 4/4 折正但薄（iv +0.09~+0.34、test comb +0.19 bps/日）、vs 最佳單載體多數負；**左尾共現 3–5× 獨立期望、3/3 pairs 超 circular-shift null p95=尾部系統性、分散不出去**；組合宣稱必雙基準（vs 平均+vs 最佳）+共尾檢定；單載體部署優先序維持 R-DC01（XT+DC=唯一尾部貼平組合） | [portfolio_div](./btcusdt_1min_portfolio_div/closure.md) |
 | L-LR01 | 標籤軸關閉（NoGo）：triple-barrier/CUSUM/uniqueness/hysteresis 重定義進場母體不可轉移——heldout med₄ +19.17 冠軍 test 面容量崩（n_clu 38/36<50 於 2/4 折）+f1 均值轉負；型態(a)（方向先錯熬過波動）佔 R-TH01 母體 29–38% 為真但標籤層不可分離（L-3C05 標籤版；對照 L-XO01 出場層同構）；CUSUM 同框抽樣只砍容量不加 edge；hysteresis k=heldout 過擬合磁鐵；insample 面選標籤族會加冕 +60bps 假黃金（Δ+29~+53）；Phase 0：τ* 折間離散 56% 為校準刻度假象（f0 真離群）；監督鏈四面圍死（L2/出場/組合/標籤），唯一存活=R-DC01 | [label_redesign](./btcusdt_1min_label_redesign/closure.md) |
+| L-TC01 | 選點層軸關閉（NoGo，但方向與前四面相反）：零自由度校準門檻 calib_pi0.5107（π̄=median π*，τ(π̄)=[0.605,0.475,0.645,0.645]）test 面 maker 域全維度優於 per-fold τ*（clu med₄ +0.795→+6.53、Q1₄ −1.58→+3.73、正折 2/4→3/4、n_clu 4/4≥50）＝per-fold 選點自由度是 test 面負資產；但 clu tk10 med₄ −1.48 敗 R1-a②——校準修選點自由度、修不了成本域（taker 死與 R-L201/R-DC01 同構，訊號層 gross ~+8.5bps/clu 天花板）；insample 臂同點虛報 +15~+72；監督鏈五面圍死（L2/出場/組合/標籤/選點），唯一存活=R-DC01 | [tau_calib](./btcusdt_1min_tau_calib/closure.md) |
 
 ---
 
@@ -322,6 +323,7 @@ uv run python main.py \
 | 36 | `btcusdt_1min_tailmgmt` | 07-23 | 結案 NoGo：L-TM01 肥左尾=方向錯誤固有，vol 座標進場層兩桿全死 |
 | 37 | `btcusdt_1min_portfolio_div` | 07-24 | 結案 GREY：L-PD01 組合層分散軸關閉——方向單因子+timing 殘差；共尾 3/3 超獨立 null；分散增益薄不及最佳單載體 |
 | 38 | `btcusdt_1min_label_redesign` | 07-27 | 結案 NoGo：L-LR01 標籤軸關閉——TB/CUSUM/uniq/hyst 冠軍 heldout +19.17 test 容量崩；型態(a) 29–38% 為真但不可分離；監督鏈四面圍死 |
+| 39 | `btcusdt_1min_tau_calib` | 07-27 | 結案 NoGo：L-TC01 選點層關閉——校準門檻 test 面全維度優於 per-fold τ* 但 clu tk10 med₄ −1.48 敗壓力臂；監督鏈五面圍死，R-DC01 唯一存活 |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
