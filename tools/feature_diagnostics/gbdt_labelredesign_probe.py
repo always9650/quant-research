@@ -530,23 +530,60 @@ def stage_champion(dev):
     write_rows(out, cols, rows)
     df = pd.DataFrame(rows, columns=cols)
     star = df[(df.point == "star") & (df.face == "test")]
-    q1 = pd.to_numeric(star.netclu_q1).astype(float)
-    mk2 = pd.to_numeric(star.netclu_mk2).astype(float)
-    tk10 = pd.to_numeric(star.netclu_tk10).astype(float)
+    q1 = pd.to_numeric(star.netclu_q1, errors="coerce")
+    mk2 = pd.to_numeric(star.netclu_mk2, errors="coerce")
+    tk10 = pd.to_numeric(star.netclu_tk10, errors="coerce")
+    nclu = pd.to_numeric(star.n_clu, errors="coerce")
+    ok3 = bool((nclu >= MIN_CLU).all())
     print(f"\n[champion test] netclu_mk2 per fold: "
           f"{[g3._f(v,2) for v in mk2]}  med4={g3._f(mk2.median(),2)}")
-    print(f"    R1-a(1) Q1_4>0: {g3._f(q1.min(),2)} -> "
+    print(f"    R1-a(1) Q1_4>0: min {g3._f(q1.min(),2)} -> "
           f"{'PASS' if q1.min() > 0 else 'FAIL'}")
     print(f"    R1-a(2) tk10 med4>0: {g3._f(tk10.median(),2)} -> "
           f"{'PASS' if tk10.median() > 0 else 'FAIL'}")
     print(f"    R1-a(3) n_clu>=50 4/4: {list(star.n_clu)} -> "
-          f"{'PASS' if (pd.to_numeric(star.n_clu) >= MIN_CLU).all() else 'FAIL'}")
+          f"{'PASS' if ok3 else 'FAIL'}")
+
+
+def stage_bridge(dev):
+    """Zero-fit descriptive bridge readout (design section 7): on the
+    heldout face, how does the champion's label family re-classify the
+    R-TH01 entry population? type-(a) proxy = SL-first against the TH
+    side (killed at the label layer), type-(b) proxy = TP-first with it."""
+    ch = json.load(open(os.path.join(OUT_DIR, "champion.json")))
+    cfg = next(c for c in all_configs() if c["id"] == ch["config"])
+    print(f"[bridge] champion label {cfg['id']} applied to R-TH01 "
+          "heldout clusters (t9 mode, k=1, tau*_TH literal)")
+    arr = x10.v3_arr()
+    rows = []
+    for f in g3.FOLDS:
+        z = x10.load_npz(H, f, need_tail=True)
+        pos, p = z["pos_iv"], z["p_iv"]
+        _, sgn, p_side = x10.coord_streams(p)
+        live = (p_side >= TAU_STAR_TH[f]) & (sgn != 0)
+        ent, es = cluster_entries(pos, sgn, live, 1, same_sgn=False)
+        m = np.isfinite(dev.sigma[ent]) & (ent + T_BAR < len(dev.close))
+        ent, es = ent[m], es[m]
+        w_tp = np.maximum(cfg["ktp"] * dev.sigma[ent] * np.sqrt(T_BAR),
+                          C_THR)
+        w_sl = np.maximum(cfg["ksl"] * dev.sigma[ent] * np.sqrt(T_BAR),
+                          C_THR)
+        y, _ = tb_labels(ent, w_tp, w_sl, dev.high, dev.low, dev.close)
+        fa = float((y == -es).mean())      # SL-first vs TH side (type a)
+        fb = float((y == es).mean())       # TP-first with TH side (type b)
+        f0_ = float((y == 0).mean())
+        rows.append([f, len(ent), g3._f(fa), g3._f(fb), g3._f(f0_)])
+        print(f"    f{f}: n_clu={len(ent)} SL-first(vs side)={fa:.3f} "
+              f"TP-first(with side)={fb:.3f} zero={f0_:.3f}")
+    write_rows(os.path.join(OUT_DIR, "results_bridge.tsv"),
+               ["fold", "n_clu", "frac_sl_first", "frac_tp_first",
+                "frac_zero"], rows)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True,
-                    choices=["smoke", "stagea", "stageb", "champion"])
+                    choices=["smoke", "stagea", "stageb", "champion", "bridge"])
     args = ap.parse_args()
     os.makedirs(OUT_DIR, exist_ok=True)
     dev = Dev()
@@ -556,8 +593,10 @@ def main():
         stage_a(dev)
     elif args.stage == "stageb":
         stage_b(dev)
-    else:
+    elif args.stage == "champion":
         stage_champion(dev)
+    else:
+        stage_bridge(dev)
     return 0
 
 
