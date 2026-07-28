@@ -8,11 +8,11 @@
 ```
 根:mcts_oracle 根因 A(observation 缺訊號)→ Tier 1 = 新資料模態
 ├── 裁決點:gate 門檻三級凍結(報讀 0.05 / 立案 0.1 / 重建 0.3,套 ΔMI_excess)✅ design §0
-├── S0 smoke 錨(1MIN RSI_100 0.0135±25% / 1D 0.05911±1e-3 / KSG 自檢)…… [pending]
-├── M2 aggTrades 逐筆衍生(零下載;size/intensity/impact 維度,避 L-MO19 聚合面)…… [pending]
-├── M1 OI 5min(Binance Vision metrics,OQ-26;DNS 污染已繞過,2020-09 起)…… [pending]
-├── M3 DXY 日線(yfinance;既有 macro 1h 檔與 DEV 零重疊不可用;BTC.D 無源=誠實邊界)…… [pending]
-└── 判定樹 → R-MG01 立案 / GREY / L-MG01 觀測模態軸關閉 …… [pending]
+├── S0 smoke 錨 ✅ ALL PASS(0.01351 / 0.05911 精確重現;KSG ratio 1.04;noise excess +0.0004)
+├── M2 aggTrades 逐筆衍生 ✅ NoGo(excess +0.0049;單獨全 ≤0.0048 = L-MO19 推廣到逐筆面)
+├── M1 OI 5min(OQ-26)✅ NoGo(excess +0.0045;positioning 全家族 funding 死法;12h/1D 撞地板)
+├── M3 DXY 日線 ✅ NoGo(excess +0.0004 = 純噪音錨同值;單獨 0.029 = 廣播膨脹 artifact)
+└── 判定樹 → ✅ L-MG01:觀測模態軸(免費域)關閉
 ```
 
 ## 狀態
@@ -20,11 +20,11 @@
 | 節點 | 狀態 | 讀數 |
 |---|---|---|
 | design FROZEN | ✅ 2026-07-28 | — |
-| S0 smoke | pending | — |
-| M2 | pending | — |
-| M1 | pending | — |
-| M3 | pending | — |
-| 判定 | pending | — |
+| S0 smoke | ✅ ALL PASS | RSI_100 0.01351 / 1D 0.05911 精確;noise excess +0.0004 |
+| M2 | ✅ NoGo | ΔMI_excess +0.0049(n=195,780) |
+| M1 | ✅ NoGo | ΔMI_excess +0.0045(n=654,025);OQ-26=否 |
+| M3 | ✅ NoGo | ΔMI_excess +0.0004(n=687,639) |
+| 判定 | ✅ **L-MG01** | 三模態全 < 報讀線 1/10;見 [closure.md](./closure.md) |
 
 ## 開檔核對記錄(design 前置)
 
