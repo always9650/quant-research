@@ -1,0 +1,9 @@
+modality	tf	split	n_valid	best_single_feat	best_single_mi	mi_joint_base	mi_joint_aug	dmi	dmi_null_mean	dmi_null_max	dmi_excess	verdict
+m3	1MIN	valid	687639	dxy_ret_1d	0.02920	0.07079	0.06991	-0.00088	-0.00128	0.00045	0.00040	NoGo
+m3	1D	valid	458	dxy_ret_1d								invalid
+m1	1MIN	valid	654025	toptrader_ls_ratio	0.02196	0.07735	0.06457	-0.01278	-0.01723	-0.01458	0.00445	NoGo
+m1	4h	valid	2720	toptrader_ls_z_240	0.00976	0.00182	0.00000	-0.00182	0.00083	0.00895	-0.00265	NoGo
+m1	6h	valid	1807	oi_pct_rank_30d	0.02385	0.00000	0.00476	0.00476	0.01225	0.02233	-0.00749	NoGo
+m1	12h	valid	894	oi_z_240								invalid
+m1	1D	valid	437	oi_z_240								invalid
+m2	1MIN	valid	195780	tcount_z	0.00481	0.09939	0.07122	-0.02817	-0.03304	-0.03097	0.00488	NoGo
