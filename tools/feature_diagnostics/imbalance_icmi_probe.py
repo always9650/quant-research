@@ -279,12 +279,21 @@ def main():
                     help="fold 0 only, h=30 only, first 10 features")
     ap.add_argument("--shift-only", action="store_true",
                     help="recompute rank_shift.tsv from existing results.tsv")
+    ap.add_argument("--horizons", default=None,
+                    help="comma-separated horizon override (bars); when set, "
+                         "outputs go to results_h{...}.tsv / rank_shift_h{...}"
+                         ".tsv so the canonical h{1,30,240} TSVs stay frozen")
     args = ap.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    res_path = os.path.join(OUT_DIR, "results.tsv")
+    hs = HORIZONS
+    tag = ""
+    if args.horizons:
+        hs = [int(x) for x in args.horizons.split(",")]
+        tag = "_h" + "-".join(str(x) for x in hs)
+    res_path = os.path.join(OUT_DIR, f"results{tag}.tsv")
     if args.shift_only:
-        rank_shift(res_path, os.path.join(OUT_DIR, "rank_shift.tsv"))
+        rank_shift(res_path, os.path.join(OUT_DIR, f"rank_shift{tag}.tsv"))
         return
 
     feat_names, close, feats = g3.load_dev("v3")
@@ -294,7 +303,7 @@ def main():
         hs, folds = [30], [0]
         res_path = os.path.join(OUT_DIR, "results_smoke.tsv")
     else:
-        hs, folds = HORIZONS, g3.FOLDS
+        folds = g3.FOLDS
 
     with open(res_path, "w") as w:
         w.write("\t".join(COLUMNS) + "\n")
@@ -302,7 +311,7 @@ def main():
             for k in folds:
                 run_cell(feats, feat_names, close, h, k, w)
     if not args.smoke:
-        rank_shift(res_path, os.path.join(OUT_DIR, "rank_shift.tsv"))
+        rank_shift(res_path, os.path.join(OUT_DIR, f"rank_shift{tag}.tsv"))
     print(f"[done] {res_path}")
 
 
