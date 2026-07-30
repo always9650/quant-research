@@ -77,6 +77,16 @@ D 四折全數落於 shift null p95 內；DS 僅 fold2 一折越線（1/4，不�
 - maker-chain tape 臂未重跑（DEV 段無 aggTrades tape）；maker2 Close 臂為 chain proxy，且比 tape 版寬鬆——寬鬆臂已全滅，收緊只會更死。
 - 每折選中 event 數 ~100（q=0.05），fold-mean 標準誤 ~4–9 bps；本案 gate 以四折符號穩定性與 null 帶處理此噪音，結論對噪音方向穩健（所有臂皆未接近通過）。
 
+## 5.5 補充診斷（post-closure，用戶要求）：置信度分層混淆矩陣與平均 bps
+
+`actionadv_confmat.py`（重建同 literal outer 模型，全 heldout 事件、無選點；`results_confmat.tsv`）。要點：
+
+- margin 排序在 p50–p99 帶有效但薄：D 臂 3-class 命中率 0.34 → 0.428（p95–99，基準 0.386）、maker2 +6.80 bps。
+- **top 1% 系統性有毒**：D/S/DS 的 p99–100 全深負（maker2 −35.6/−19.2/−21.7）且命中塌回 0.34-0.39——「最高信心=最錯」的 L-FT01 簽名在 DEV 內生存在；q=0.05 容量的經濟失敗即 p95–99 正貢獻被 top1% 深負吃光。
+- 混淆矩陣近對稱：top5% pred=+1 時 y=+1 41.5% vs y=−1 40.1%，無一格的不對稱足以清償 2 bps。
+- 唯一強正 cell = inv 臂 top1%（+34.0 maker2、hit 0.531、pred −1 命中 68%，n=81）：極端 entry_dist 回歸，支持 §4.2 判讀；未過 gate、不構成宣稱。
+- 先驗記錄：若未來重啟任何載體，容量規則需預登記「confidence 上帶截斷（取 p95–99、棄 top1%）」假說；本案不回頭改讀。
+
 ## 6. 結論與出口
 
 Phase 0 判定：**NoGo——不開 PPO env campaign**（P-RL-10/P-METHO-01：可學性 gate 未過，不投 RL）。既有 v5 observation 在 PPO 的 action/inventory 語義下，方向與換倉/abstain 兩個假說均無成本後可遷移增量；監督鏈的死因（根因 A）不因改變學習對象（action advantage vs 分類）而改變。
