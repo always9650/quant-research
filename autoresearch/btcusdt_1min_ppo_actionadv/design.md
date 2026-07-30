@@ -51,11 +51,11 @@ A_H(a; p) = V_H(a;p) − V_H(p;p) = (a − p) · r_H(t) · 1e4 − c_side · (|a
 
 | p\a | −1 | 0 | +1 |
 |---|---|---|---|
-| −1 | 0 | 0 | 4 |
+| −1 | 0 | 0 | 2 |
 | 0 | 2 | 0 | 2 |
-| +1 | 4 | 0 | 0 |
+| +1 | 2 | 0 | 0 |
 
-（開新倉 = 進出兩邊 2c；平倉提前 = 0 額外成本；反轉 = 2 單位倉位變動 × 進出 = 4c。與 `E2_SIDE_BPS` 按 `|Δposition|` 計費的既有 literal 一致。）
+（開新倉 = 進出兩邊 2c；平倉提前 = 0 額外成本；反轉 = 淨額外 2c——現在多付 2 單位進場，但兩分支終端各付一次出場，`|a−p|+|a|−|p| = 2+1−1 = 2`。與 `E2_SIDE_BPS` 按 `|Δposition|` 計費的既有 literal 一致。**Freeze 後算術修正揭露（smoke 抓出，未讀任何結果前）**：本表反轉格初稿誤寫 4c，與凍結公式不符；公式不變，表修正。）
 
 1. **固定 horizon action advantage**：`H=60`（主 gate target）。
 2. **固定基線 continuation advantage**：`H=240`，reference policy **π0 = time-stop**：選 `a` 後不再重決策，持有至 `t+240` 強制平倉。π0 為固定、公開、非最優化 literal；不使用 hindsight-optimal path 或 DP oracle 作 target。H=240 臂僅作一致性報告，不參與主 gate。
