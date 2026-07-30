@@ -131,7 +131,7 @@ Phase 0 無真實 policy 產生部位，inventory state 由**固定隨機目標�
 
 - **G0（zero-fit 停止規則，兩條件皆須過）**：
   - G0a（容量天花板）：oracle after-cost（maker2）advantage > 0 的 event 比例 ≥ 0.05（若完美預知下連 5% event 都無法清償成本，容量規則無利可圖）；
-  - G0b（最小可辨識性）：固定規則 `a = −sign(RSI_20 − 50)`（凍結先驗 StrongGO 冠軍的均值回歸方向，零擬合、零選點）於全部 event 上的 **gross** mean advantage 必須 > §5.3 shift null p95。
+  - G0b（最小可辨識性）：固定規則 `a = −sign(RSI_20 − 中線)`（凍結先驗 StrongGO 冠軍的均值回歸方向，零擬合、零選點）於全部 event 上的 **gross** mean advantage 必須 > §5.3 shift null p95。（**尺度換算揭露**：中線=raw RSI 的 50；v5 cache 以 RSI/100 儲存（smoke assert 錨定），故實作值 0.5。首次 audit 曾以 50 誤套 /100 尺度使規則退化為恆 +1，該讀數作廢、修正後重讀。）
   任一不過即整案停止，不進 HGB。
 - **G1（經濟正性）**：選中換倉 event 的 after-cost per-event 讀數：
   - G1a：4 折 pooled median > 0 且 mean > 0，pooled n ≥ 200；

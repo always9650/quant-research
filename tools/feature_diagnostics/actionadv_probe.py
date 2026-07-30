@@ -51,6 +51,7 @@ MIN_TRADES = 50                       # == g3.MIN_TRADES (asserted in smoke)
 N_SHIFT = 20
 N_VOL_DRAWS, N_VOL_BINS, RV_WIN = 200, 10, 1440
 DECORR_RHO, DECORR_STEP = 0.95, 60
+RSI_MID = 0.5          # v5 cache RSI scale = raw/100; design midline 50 -> 0.5
 INNER_TRAIN, INNER_VAL = 343_560, 115_000   # == hgbparam literals (asserted)
 
 INV_COLS = ["inv_position", "inv_upnl_bps", "inv_entry_dist_bps",
@@ -427,6 +428,13 @@ def run_smoke():
     arms = build_arms(d)
     assert "RSI_20" in arms["D"]
 
+    print("== smoke: RSI scale anchor ==")
+    rsi_all = d.feats[ev_all, d.col["RSI_20"]].astype(np.float64)
+    med = float(np.median(rsi_all))
+    assert 0.4 < med < 0.6 and rsi_all.max() <= 1.5, \
+        f"RSI_20 scale drifted (med={med}); RSI_MID literal invalid"
+    print(f"RSI_20 med={med:.3f} max={rsi_all.max():.3f} -> midline {RSI_MID}")
+
     print("== smoke: null machinery ==")
     off = frozen_offsets(d.dev_end)
     assert np.array_equal(off, frozen_offsets(d.dev_end))
@@ -505,9 +513,12 @@ def run_audit():
                                  "med": float(np.median(best)),
                                  "frac_pos": float(np.mean(best > 0)),
                                  "top5_mean": float(best[best >= top5].mean())})
-        # G0b fixed rule (H=60, zero-fit): a = -sign(RSI_20 - 50)
+        # G0b fixed rule (H=60, zero-fit): a = -sign(RSI_20 - midline).
+        # v5 cache stores RSI/100 (smoke-asserted), so design's raw-scale 50
+        # midline is 0.5 here. Disclosed scale fix; rule intent unchanged.
         rsi = d.feats[ev, d.col["RSI_20"]].astype(np.float64)
-        a_rule = np.where(rsi > 50, -1, np.where(rsi < 50, 1, p)).astype(int)
+        a_rule = np.where(rsi > RSI_MID, -1,
+                          np.where(rsi < RSI_MID, 1, p)).astype(int)
         r = d.r[H_MAIN][ev]
         gross = advantage(a_rule, p, r, 0.0)
         mk2 = advantage(a_rule, p, r, COST_ARMS[GATE_ARM])
