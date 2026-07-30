@@ -121,13 +121,18 @@ Phase 0 無真實 policy 產生部位，inventory state 由**固定隨機目標�
 
 1. **Shift null（觀測資訊破壞）**：市場特徵欄（D／S 市場欄）於全 DEV 軸做 circular roll，inventory 欄與 label 不動；offsets = 20 個（`rng(20260730)` 從 `[dev_len·0.1, dev_len·0.9]` 均勻抽，全折共用）；每 offset 以 `FAST_KW` 重訓＋同一容量規則單讀 heldout；null 分布統計 = p95。
 2. **Vol-matched null（經濟 gate 校正）**：對每折選中的真實 event 集合，以 trailing RV（過去 1440 bars 1-min log return std，由 Close 現算）十分位 + side 比例 matched，自未選中的決策格點抽同容量集合；**200 draws**，統計選中集 after-cost mean/median 的 null p95。（語義沿用 `gbdt_extremum_probe._null_draw_meds`。）
-3. **Zero-fit null（G0 停止規則用）**：對 `r_H` 序列做 20 個 circular shift，重算 oracle（事後逐 event 選最佳 action）after-cost 優勢，取 p95。
+3. **Zero-fit null（G0b 用）**：對 `r_H` 序列做 20 個 circular shift（offsets 與 §5.1 同一 seed 產生、全案共用），在相同 event 列、相同固定規則 action 下重算優勢，取 p95。
+
+> **Freeze 前修正揭露（2026-07-30，未讀任何 label 資料前）**：G0 初稿為「oracle after-cost 優勢 > shift null p95」。因 inventory 軌跡與報酬建構上獨立（p ⊥ r），zero-fit oracle 在 real 與 shift null 下分布必然相同，該式恆無診斷力，屬規格錯誤；改為 §6 G0a/G0b 兩條件。
 
 ## 6. 預登記的 Phase 0 gate（FROZEN）
 
 每一 fold 均以 inner-train fit、inner-val 選一個容量點、DEV-heldout 單讀。主判準不是 classification accuracy。所有 gate 用 **H=60 / maker2** 臂：
 
-- **G0（zero-fit 停止規則）**：決策格點上 oracle after-cost（maker2）mean advantage（相對維持 p）必須 > zero-fit shift null p95；不過即整案停止，不進 HGB。
+- **G0（zero-fit 停止規則，兩條件皆須過）**：
+  - G0a（容量天花板）：oracle after-cost（maker2）advantage > 0 的 event 比例 ≥ 0.05（若完美預知下連 5% event 都無法清償成本，容量規則無利可圖）；
+  - G0b（最小可辨識性）：固定規則 `a = −sign(RSI_20 − 50)`（凍結先驗 StrongGO 冠軍的均值回歸方向，零擬合、零選點）於全部 event 上的 **gross** mean advantage 必須 > §5.3 shift null p95。
+  任一不過即整案停止，不進 HGB。
 - **G1（經濟正性）**：選中換倉 event 的 after-cost per-event 讀數：
   - G1a：4 折 pooled median > 0 且 mean > 0，pooled n ≥ 200；
   - G1b：fold-level median 與 mean 皆 > 0 的折數 ≥ 3/4；
