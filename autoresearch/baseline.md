@@ -280,6 +280,7 @@ uv run python main.py \
 | L-TC01 | 選點層軸關閉（NoGo，但方向與前四面相反）：零自由度校準門檻 calib_pi0.5107（π̄=median π*，τ(π̄)=[0.605,0.475,0.645,0.645]）test 面 maker 域全維度優於 per-fold τ*（clu med₄ +0.795→+6.53、Q1₄ −1.58→+3.73、正折 2/4→3/4、n_clu 4/4≥50）＝per-fold 選點自由度是 test 面負資產；但 clu tk10 med₄ −1.48 敗 R1-a②——校準修選點自由度、修不了成本域（taker 死與 R-L201/R-DC01 同構，訊號層 gross ~+8.5bps/clu 天花板）；insample 臂同點虛報 +15~+72；監督鏈五面圍死（L2/出場/組合/標籤/選點），唯一存活=R-DC01 | [tau_calib](./btcusdt_1min_tau_calib/closure.md) |
 | R-CT01 | 部署首選換位：calib_pi0.5107 全量 tape 單讀（E3 9,398 ev/264 全事件日，maker-chain 會計）G1+G2 全過——chain_med 4/4 正 med₄ **+8.324 > R-DC01 +7.481**、chain_mean med₄ **+5.385 > +2.651**、容量 2×；L-TC01 誠實邊界第三條兌現（tk10 的 8bps 壓力成本在實測 maker-chain 域不存在）；⚠f1 mean −2.11 仍負（第八次同型）=未繼承 R-DC01 唯一 med+mean 雙正性質（§7 完整版 ③ 會敗，透明記錄）；肥左尾原樣（q1 −14~−45）；仍不加冕、不可交易宣稱 | [calib_tape](./btcusdt_1min_calib_tape/closure.md) |
 | L-MG01 | 觀測模態軸（免費域）關閉：三模態 oracle-MI gate 全 NoGo——ΔMI_excess M1 OI+positioning +0.0045 / M2 aggTrades 逐筆 +0.0049 / M3 DXY +0.0004（報讀線 0.05 的 1/10、與純噪音錨同級）；OQ-26=否（OI 不獨立於 V3+MTF，funding 死法 L-MO10 在 positioning 全家族重演）；L-MO19 由聚合面推廣到逐筆面（size/intensity/impact 全 ≤0.0048）；方法論：低頻模態 ffill 廣播單獨-MI 膨脹（0.029>基線 0.0135 假象），任何低頻模態宣稱必配 joint+同構 shuffle-null（KSG 維度偏差 raw −0.034 由 null 吸收）；情報：data.binance.vision「沙箱封鎖」真因=本地 DNS 污染，--resolve 可繞過=Vision 全歷史檔案域可用；剩餘選項=部署工程/非 BTC 標的/付費 L2·on-chain（採購在用戶） | [modality_gate](./btcusdt_1min_modality_gate/closure.md) |
+| L-FT01 | frozen test(2022-01→2025-05)雙重記名消費:R-CT01/R-DC01 真 OOS 終局讀取——靜態 f3 部署 @mk2 R-CT01 Sharpe +0.05/CAGR +1.0%(≈打平)、R-DC01 −0.25/−5.7%,@tk10 兩者全滅(CAGR −46%/−64%);重訓 16×(80 天節奏,τ=iso⁻¹(0.5107) 零自由度延伸)事件 med 恢復 +1.1→+4.7 bps 但 PF 0.892/Sharpe −0.68=**edge 死亡假說勝出,重訓不可修**(陳舊性只解釋中位數面,左尾 Q1 −33 原樣+容量縮半);信心分箱簽名:dev 單調有效(0.65+:58→65→84→100%)→2022+ 靜態 0.70+ 反轉(47.8/43.1/37.8%)=陳舊模型最高信心區=regime 翻轉最徹底處,重訓修復反轉但抹平梯度(全 bin 50–56%);dev 面視窗 ablation:expanding 中性偏優(f2/f3 med+容量 5.6–7.6× 升,大樣本收縮 p_side 極端自信)=460k literal 非最優;紀律:frozen test 已花費,2022+ 此後任何調參/選點=in-sample | [frozen_test](./btcusdt_1min_frozen_test/report.md) |
 
 ---
 
@@ -328,6 +329,7 @@ uv run python main.py \
 | 39 | `btcusdt_1min_tau_calib` | 07-27 | 結案 NoGo：L-TC01 選點層關閉——校準門檻 test 面全維度優於 per-fold τ* 但 clu tk10 med₄ −1.48 敗壓力臂；監督鏈五面圍死，R-DC01 唯一存活 |
 | 40 | `btcusdt_1min_calib_tape` | 07-27 | 結案 Record：R-CT01 部署首選換位——calib_pi0.5107 tape 單讀 G1+G2 過（chain med₄ +8.324/+5.385 雙勝 R-DC01、容量 2×）；f1 mean 仍負，R-DC01 保留唯一雙正/備援 |
 | 41 | `btcusdt_1min_modality_gate` | 07-28 | 結案 NoGo：L-MG01 觀測模態軸（免費域）關閉——OI/aggTrades 逐筆/DXY 三模態 ΔMI_excess 全 <0.005（噪音級）；OQ-26=否；免費新訊號路徑窮盡 |
+| 42 | `btcusdt_1min_frozen_test` | 07-29 | 終局讀取:L-FT01 frozen test 雙重記名消費——R-CT01/R-DC01 真 OOS 靜態 ≈打平/負、重訓不可修(edge 死亡);高信心單調性反轉簽名;「不加冕」紀律被背書 |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
