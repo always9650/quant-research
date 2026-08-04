@@ -1,0 +1,56 @@
+# reward_dist v2（PROMPT_reward_dist_v2_target_state.md）— (c′) 臂 config
+#
+# 繼承 configs/btcusdt_1min_v3mtf_auxhead.yaml（Phase 2 aux λ=0.10）全部參數，僅疊加：
+#   - network.env_mode: single_longShort（修 v1 long-only handicap）
+#   - network.target_state_actions: true（target-state 動作語義）
+#   - run.save_final_model: true（final checkpoint 落盤，v1 (c) final 未落盤被迫 L-MO11 重建）
+# 原 config 不動（保留 v1 背景可回溯）。
+#
+# 紅線（design.md §1.2/§1.4，不可違反）：
+#   1. V* 只進 loss 答案端，不進 observation
+#   2. aux head 與 PPO value_net 分離，不動原 vf_loss
+#   3. leverage 不調（沿用 baseline 50.0）
+#   4. V* aux 啟用 → feedback 必為 raw_pnl（無 shaping）
+#
+# 訓練 CLI 須補 baseline.md §A 冠軍「須補」項（同 (a′)，processor_version 由本檔 v3_mtf 指定）。
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_aux_target_state_v2
+  enable_earlystop: false
+  earlystop_warmup_rate: 0.1
+  evaluation_interval: 10
+  metric_for_best_model: sharpe_ratio   # raw_pnl feedback：與 reward 形式解耦，純績效判讀
+  save_final_model: true
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  enable_data_process: false          # 讀預生成 cache（非 runtime 處理）
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+  processor_version: v3_mtf            # → Datas/BTCUSDT_1min_v3_mtf.npy
+
+trade:
+  leverage: 50.0                       # 紅線 #3：不調
+  allow_day_trading: True
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+
+network:
+  env_mode: single_longShort           # v2：三態方向能力
+  target_state_actions: true           # v2：target-state 語義
+  enable_aux_value_head: true
+  aux_value_target_dim: 3              # V*[SHORT, FLAT, LONG]
+  aux_value_loss_weight: 0.10          # λ sweep 甜蜜點（500K×3）
+  aux_value_normalize: zscore
+  aux_value_lookahead_D: 60
+  aux_value_oracle_signals_path: autoresearch/btcusdt_1min_mcts_oracle/oracle_signals/BTCUSDT_1min_D60_train.parquet
+
+feedback:
+  feedback_type: raw_pnl              # 紅線 #4：關閉所有 shaping，只留 raw PnL

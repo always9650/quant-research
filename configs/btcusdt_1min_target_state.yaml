@@ -1,0 +1,51 @@
+# reward_dist v2（PROMPT_reward_dist_v2_target_state.md）— (a′) 臂 config
+#
+# 繼承 configs/btcusdt_1min.yaml（fix_data Trial 002 冠軍背景）全部參數，僅疊加：
+#   - network.env_mode: single_longShort（修 v1 long-only handicap；trading_direction 自動推導 long_short）
+#   - network.target_state_actions: true（target-state 動作語義：action = 目標倉位 {0:SHORT,1:FLAT,2:LONG}）
+#   - run.save_final_model: true（final checkpoint 落盤，避免 L-MO11 式重建）
+# 原 config 不動（保留 v1 背景可回溯）。
+# 訓練 CLI 須補 baseline.md §A 冠軍「須補」項：
+#   --ppo.learning_rate 0.0003 --ppo.clip_range 0.10 --ppo.vf_coef 0.3
+#   --network.transformer_dim_feedforward 256 --network.transformer_dropout_rate 0.2
+#   --data.processor_version v2 --ppo.total_timesteps 3000000
+
+run:
+  mode: train
+  fit_model: BTCUSDT
+  project_name: btcusdt_1min_target_state_v2
+  enable_earlystop: false
+  earlystop_warmup_rate: 0.1
+  evaluation_interval: 10
+  metric_for_best_model: sortino_ratio  # 與 feedback.feedback_type 配對（必同步切換，見 memory）
+  save_final_model: true
+
+data:
+  symbols: [BTCUSDT]
+  enable_data_augmentation: false
+  enable_data_process: false
+  enable_hour_minute_features: true
+  kline_freq: 1MIN
+
+trade:
+  leverage: 50.0
+  allow_day_trading: True          # 當沖/crypto：Rule A 接近結算視窗觸發
+  # settlement_times 使用預設 ['00:00','08:00','16:00']（每 8 小時結算）
+
+network:
+  env_mode: single_longShort       # v2：三態方向能力（與 oracle/GBM 對齊）
+  target_state_actions: true       # v2：target-state 語義
+
+ppo:
+  n_epochs: 6
+  batch_size: 2048
+  n_steps: 16384
+  ent_coef: 0.05
+
+feedback:
+  expert_reward_hold_upperbound: 57600
+  feedback_type: risk_adjusted_sortino
+  enable_risk_reward_only_on_close: true
+  risk_return_scale: 0.05
+  risk_sortino_weight: 1.0
+  risk_drawdown_weight: 1.0
