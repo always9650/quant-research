@@ -83,6 +83,9 @@ class _BaseRiskAdjusted(ExpertFeedbackBase):
                     raw_return = (curr_pv - prev_pv) / prev_pv if prev_pv != 0 else 0.0
                 ret_reward = float(np.tanh(raw_return / self._risk_return_scale))
                 self._entry_pv = None
+                # target-state 翻轉（平倉+反向開倉同 step）：curr 仍有倉 → 立即記新倉進場基準
+                if prev_position * curr_position < 0:
+                    self._entry_pv = curr_pv
             else:
                 ret_reward = 0.0
         else:

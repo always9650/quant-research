@@ -13,6 +13,11 @@ ActionMasks class：封裝固定設定，每 step 只需傳入動態參數。
 from datetime import datetime, timedelta
 from typing import List, Optional, Set
 
+# ── target-state 語義的 target indices（與 dp_solver {0,1,2} 編碼一致）──────────
+TARGET_SHORT = 0
+TARGET_FLAT = 1
+TARGET_LONG = 2
+
 
 def _is_near_settlement(
     current_dt: datetime,
@@ -144,6 +149,72 @@ class ActionMasks:
 
         return forbidden
 
+    # ── target-state 語義（reward_dist v2；hp.network.target_state_actions=True 時使用）──
+    #
+    # 倉位類 mask（「不可連續 buy」等）整組消失：重複選同 target = 合法且零成本 hold。
+    # 僅剩結算窗規則（Rule A 語境）與 Rule C 跨日強平的 target 版：
+    #   平時                       → 三個 target 全開
+    #   結算窗內、position == 0    → 禁開倉：只留 TARGET_FLAT
+    #   結算窗內、position != 0    → 禁翻倉/反向：只留 {當前 target, TARGET_FLAT}
+    #   T-1min                     → 強制平倉：只留 TARGET_FLAT
+    #   Rule C 跨日有倉            → 強制平倉：只留 TARGET_FLAT
+    # trading_direction='long' → 永久 mask TARGET_SHORT（供 tw 系列 / long-only 對照）。
+
+    def get_forbidden_targets(
+        self,
+        current_dt: datetime,
+        entry_dt: Optional[datetime],
+        position: float,
+    ) -> Set[int]:
+        """target-state 語義下應被 mask 的 target indices（{0:SHORT,1:FLAT,2:LONG}）。"""
+        forbidden: Set[int] = set()
+        if self.trading_direction != "long_short":
+            forbidden.add(TARGET_SHORT)
+
+        has_position = position != 0
+        current_target = TARGET_LONG if position > 0 else TARGET_SHORT
+        different_day = entry_dt is not None and current_dt.date() != entry_dt.date()
+
+        # ── Rule A（target 版）：接近結算視窗 ─────────────────────────────────
+        if self.funding_rate_settlement_times and self.allow_day_trading:
+            near_settlement = _is_near_settlement(
+                current_dt,
+                self.funding_rate_settlement_times,
+                self.funding_rate_window_minutes,
+            )
+            if near_settlement:
+                if not has_position:
+                    # 無倉 → 禁開倉：只留 FLAT
+                    forbidden |= {TARGET_SHORT, TARGET_LONG}
+                else:
+                    at_last_minute = _is_before_settlement_close(
+                        current_dt, self.funding_rate_settlement_times,
+                        window_minutes=self.force_close_window_minutes,
+                    )
+                    if at_last_minute:
+                        # T-1min 有倉 → 強制平倉：只留 FLAT
+                        forbidden |= {TARGET_SHORT, TARGET_LONG}
+                    else:
+                        # Window 期間有倉 → 只留 {當前 target, FLAT}（可續持或平倉）
+                        opposite = TARGET_SHORT if position > 0 else TARGET_LONG
+                        forbidden.add(opposite)
+                return forbidden
+
+        # ── Rule C（target 版）：跨日有倉 → 強制平倉：只留 FLAT ────────────────
+        force_flat = (self.funding_rate_settlement_times and not self.allow_day_trading
+                      and has_position and different_day)
+        if force_flat:
+            forbidden |= {TARGET_SHORT, TARGET_LONG}
+            return forbidden
+
+        # ── Rule D（target 版）：min_holding_period cooldown，N 步內鎖定當前 target ──
+        if self.min_holding_period > 0 and has_position and entry_dt is not None:
+            held_minutes = (current_dt - entry_dt).total_seconds() / 60.0
+            if held_minutes < self.min_holding_period:
+                forbidden |= {TARGET_SHORT, TARGET_FLAT, TARGET_LONG} - {current_target}
+
+        return forbidden
+
 
 # ── 單元測試（執行：uv run python modules/action_masks.py）────────────────────
 if __name__ == "__main__":
@@ -254,6 +325,123 @@ if __name__ == "__main__":
         current_dt=datetime(2024, 1, 11, 9, 0, 0),
         entry_dt=datetime(2024, 1, 10, 10, 0),
         position=1.0,
+    )
+
+    # ══ target-state 語義測試（reward_dist v2 §3.2 全情境）═══════════════════
+    def run_target_test(label: str, masks: ActionMasks, expected: Set[int], **call_kwargs) -> None:
+        result = masks.get_forbidden_targets(**call_kwargs)
+        status = "PASS" if result == expected else "FAIL"
+        print(f"[{status}] {label}")
+        if result != expected:
+            print(f"       expected={expected}, got={result}")
+
+    # btcusdt 語境：Rule A（settlement 00:00/08:00/16:00，window 15min，T-1min 強平）
+    m_ts = make_masks(
+        funding_rate_settlement_times=[dtime(0, 0), dtime(8, 0), dtime(16, 0)],
+    )
+
+    run_target_test(
+        "TS Rule A | 平時, 無倉 → 全開",
+        m_ts, expected=set(),
+        current_dt=datetime(2024, 1, 10, 14, 0, 0), entry_dt=None, position=0.0,
+    )
+    run_target_test(
+        "TS Rule A | 平時, 多倉 → 全開（重複 LONG=hold, FLAT=平, SHORT=翻轉皆合法）",
+        m_ts, expected=set(),
+        current_dt=datetime(2024, 1, 10, 14, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
+    )
+    run_target_test(
+        "TS Rule A | 結算窗內(T-10min), 無倉 → 禁開倉（只留 FLAT）",
+        m_ts, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 50, 0), entry_dt=None, position=0.0,
+    )
+    run_target_test(
+        "TS Rule A | 結算窗內(T-10min), 多倉 → 禁翻倉（留 {LONG, FLAT}）",
+        m_ts, expected={TARGET_SHORT},
+        current_dt=datetime(2024, 1, 10, 15, 50, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
+    )
+    run_target_test(
+        "TS Rule A | 結算窗內(T-10min), 空倉 → 禁翻倉（留 {SHORT, FLAT}）",
+        m_ts, expected={TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 50, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=-1.0,
+    )
+    run_target_test(
+        "TS Rule A | T-1min, 多倉 → 強制平倉（只留 FLAT）",
+        m_ts, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 59, 30),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
+    )
+    run_target_test(
+        "TS Rule A | T-1min, 空倉 → 強制平倉（只留 FLAT）",
+        m_ts, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 59, 30),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=-1.0,
+    )
+    run_target_test(
+        "TS Rule A | T-1min, 無倉 → 禁開倉（只留 FLAT）",
+        m_ts, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 59, 30), entry_dt=None, position=0.0,
+    )
+    run_target_test(
+        "TS Rule A | 跨午夜結算窗(23:50), 多倉 → 禁翻倉",
+        m_ts, expected={TARGET_SHORT},
+        current_dt=datetime(2024, 1, 10, 23, 50, 0),
+        entry_dt=datetime(2024, 1, 10, 20, 0), position=1.0,
+    )
+
+    # long-only 分支（tw 系列 / (b′-LO) 對照）：SHORT 永久 mask
+    m_ts_lo = make_masks(
+        trading_direction="long",
+        funding_rate_settlement_times=[dtime(0, 0), dtime(8, 0), dtime(16, 0)],
+    )
+    run_target_test(
+        "TS long-only | 平時, 無倉 → SHORT 永久 mask",
+        m_ts_lo, expected={TARGET_SHORT},
+        current_dt=datetime(2024, 1, 10, 14, 0, 0), entry_dt=None, position=0.0,
+    )
+    run_target_test(
+        "TS long-only | T-1min, 多倉 → 只留 FLAT",
+        m_ts_lo, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 10, 15, 59, 30),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
+    )
+
+    # Rule C target 版（波段：跨日有倉 → 強制平倉）
+    m_ts_swing = make_masks(
+        allow_day_trading=False,
+        funding_rate_settlement_times=[dtime(13, 30)],
+    )
+    run_target_test(
+        "TS Rule C | 跨日, 多倉 → 強制平倉（只留 FLAT）",
+        m_ts_swing, expected={TARGET_SHORT, TARGET_LONG},
+        current_dt=datetime(2024, 1, 11, 9, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
+    )
+    run_target_test(
+        "TS Rule C | 同日, 多倉 → 全開",
+        m_ts_swing, expected=set(),
+        current_dt=datetime(2024, 1, 10, 11, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 9, 0), position=1.0,
+    )
+    run_target_test(
+        "TS Rule C | 跨日, 無倉 → 全開",
+        m_ts_swing, expected=set(),
+        current_dt=datetime(2024, 1, 11, 9, 0, 0), entry_dt=None, position=0.0,
+    )
+
+    # 無規則（tw_stock 長線語境）
+    m_ts_none = make_masks(
+        allow_day_trading=False,
+        funding_rate_settlement_times=[],
+    )
+    run_target_test(
+        "TS no rule | settlement_times=[] → 全開",
+        m_ts_none, expected=set(),
+        current_dt=datetime(2024, 1, 11, 9, 0, 0),
+        entry_dt=datetime(2024, 1, 10, 10, 0), position=1.0,
     )
 
     print("\nAll tests done.")

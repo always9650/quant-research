@@ -537,6 +537,11 @@ class NetworkConfig:
         default=0.2,
         metadata={"說明": "LSTM Dropout 率。"})
 
+    target_state_actions: bool = field(
+        default=False,
+        metadata={"說明": "reward_dist v2：target-state 動作語義。True 時 single 系列 action 直接選"
+                  "目標倉位 {0:SHORT, 1:FLAT, 2:LONG}（dp_solver 編碼）；重複選同 target=hold（零成本）；"
+                  "多空翻轉一 step 完成（2 legs 成本自動入帳）。預設 OFF 保持事件式 sell/buy/hold 語義。"})
     enable_aux_value_head: bool = field(
         default=False,
         metadata={"說明": "MCTS Oracle Phase 2：啟用 auxiliary V* prediction head。預設 OFF 保持 baseline。"})
@@ -806,6 +811,10 @@ class RunConfig:
     evaluate_data: Literal['train', 'validate', 'test'] = field(
         default="test",
         metadata={"說明": "評估階段使用的資料範圍。"})
+    save_final_model: bool = field(
+        default=False,
+        metadata={"說明": "reward_dist v2：train 結束時額外保存最終 checkpoint"
+                  "（Final{run}_timesteps_{N}.zip）。預設 OFF 保持既有行為（僅 best-model 落盤）。"})
     wf_final_on_test: bool = field(
         default=False,
         metadata={"說明": "W1 OPEN-1(i)：walk-forward 跑完 K folds 後，是否額外用「全 pre-2022 "

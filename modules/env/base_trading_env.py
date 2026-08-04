@@ -76,6 +76,8 @@ class BaseTradingEnv(gym.Env):
         self.drop_column = drop_column if drop_column is not None else []
 
         self.env_mode: str = getattr(hp.network, 'env_mode', 'single_long') if hasattr(hp, 'network') else 'single_long'
+        # reward_dist v2：target-state 動作語義 flag（預設 False = 事件式 sell/buy/hold）
+        self.target_state: bool = getattr(hp.network, 'target_state_actions', False) if hasattr(hp, 'network') else False
         self.trading_direction: str = getattr(hp.trade, 'trading_direction', 'long') if hasattr(hp, 'trade') else 'long'
         self.leverage_levels: tuple = getattr(hp.trade, 'leverage_levels', (1,)) if hasattr(hp, 'trade') else (1,)
         self.m_target: int = getattr(hp.network, 'm_target', 1) if hasattr(hp, 'network') else 1
@@ -240,6 +242,8 @@ class BaseTradingEnv(gym.Env):
             return None
 
     def get_valid_actions(self) -> List[int]:
+        if self.target_state:
+            return self._get_valid_targets()
         pos = self.account.position
         valid = [self.hold]
         td = self.trading_direction
@@ -269,6 +273,31 @@ class BaseTradingEnv(gym.Env):
                 valid = [a for a in valid if a not in forbidden]
 
         return list(set(valid)) or [self.hold]
+
+    def _get_valid_targets(self) -> List[int]:
+        """target-state 語義的合法 target 列表（{0:SHORT, 1:FLAT, 2:LONG}）。
+
+        倉位類 mask 消失（重複選同 target = 合法零成本 hold）；僅剩結算窗規則
+        （ActionMasks.get_forbidden_targets）與 trading_direction 的 SHORT 永久 mask。
+        """
+        from modules.action_masks import TARGET_SHORT, TARGET_FLAT, TARGET_LONG
+        if self.trading_direction == "long_short":
+            valid = [TARGET_SHORT, TARGET_FLAT, TARGET_LONG]
+        else:
+            valid = [TARGET_FLAT, TARGET_LONG]
+
+        if self._action_masks is not None:
+            current_dt = self._get_mask_datetime()
+            entry_dt = getattr(self.broker_module, '_entry_datetime', None)
+            if current_dt is not None:
+                forbidden = self._action_masks.get_forbidden_targets(
+                    current_dt=current_dt,
+                    entry_dt=entry_dt,
+                    position=self.account.position,
+                )
+                valid = [t for t in valid if t not in forbidden]
+
+        return valid or [TARGET_FLAT]
 
     def action_masks(self) -> List[bool]:
         valid = self.get_valid_actions()

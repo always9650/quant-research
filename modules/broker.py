@@ -357,5 +357,72 @@ class Broker:
         else:
             raise ValueError(f"未知動作: {action_idx}")
 
+    # ── target-state 語義（reward_dist v2；hp.network.target_state_actions=True）──
+
+    def execute_target(
+        self,
+        target_idx: int,
+        current_price: Union[float, np.ndarray],
+        current_step: int,
+        leverage: float = 1.0,
+    ) -> Tuple[bool, float, int]:
+        """target-state 語義執行：target_idx ∈ {0:SHORT, 1:FLAT, 2:LONG}。
+
+        重複選當前 target = no-op（零成本 hold）；翻轉 = 同 step 平倉 + 反向開倉
+        （兩腿成本自然入帳）。回傳 (success, total_amount, executed_target_idx)，
+        executed_target_idx = 實際達成的最終倉位狀態（與 predict 分歧代表第二道防線
+        拒絕或開倉失敗，分歧率應 ≈ 0）。
+        """
+        self.account.leverage = leverage
+        self.current_step = current_step
+
+        desired = int(target_idx) - 1                      # {-1, 0, +1}
+        pos = self.account.position
+        curr = 1 if pos > 0 else (-1 if pos < 0 else 0)
+        if desired == curr:
+            if self.verbose:
+                print(f"[{self._get_current_datetime()}] target hold（{desired}）。")
+            return True, 0.0, curr + 1
+
+        current_dt = self._get_current_datetime()
+        total_amount = 0.0
+
+        # ── 第一腿：需要離開現有倉位（平倉）──────────────────────────────────
+        if curr != 0:
+            is_long = curr > 0
+            if current_dt is not None:
+                if self._entry_datetime is not None:
+                    has_date = hasattr(current_dt, 'date') and hasattr(self._entry_datetime, 'date')
+                    trade_type = ('day_trade'
+                                  if (has_date and current_dt.date() == self._entry_datetime.date())
+                                  else 'overnight_trade')
+                else:
+                    trade_type = 'overnight_trade'
+                if not self.trading_rules.is_trade_allowed(trade_type, current_dt, self._entry_datetime):
+                    if self.verbose:
+                        print(f"[{current_dt}] target 平倉腿被 TradingRules 拒絕（{trade_type}）。")
+                    return False, 0.0, curr + 1
+            success, amount, _ = self._close(is_long, current_price)
+            if not success:
+                return False, 0.0, curr + 1
+            total_amount += amount
+            curr = 0
+
+        # ── 第二腿：開新倉（desired ≠ 0）─────────────────────────────────────
+        if desired != 0:
+            if current_dt is not None:
+                trade_type = 'buy' if desired > 0 else 'sell'
+                if not self.trading_rules.is_trade_allowed(trade_type, current_dt, self._entry_datetime):
+                    if self.verbose:
+                        print(f"[{current_dt}] target 開倉腿被 TradingRules 拒絕（{trade_type}）。")
+                    return False, total_amount, curr + 1
+            success, amount, _ = self._open(desired > 0, current_price)
+            if not success:
+                # 平倉腿已成交、開倉腿失敗 → 停在 FLAT（如實回報）
+                return False, total_amount, curr + 1
+            total_amount += amount
+
+        return True, total_amount, desired + 1
+
     # 向下相容別名
     execute_trade = execute
