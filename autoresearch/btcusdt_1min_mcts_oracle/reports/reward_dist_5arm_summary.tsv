@@ -1,0 +1,9 @@
+n_bars	n_trades	total_legs	exposure_frac	active_frac	mean_bps	median_bps	cum_return	sharpe_daily	q01_bps	q05_bps	q95_bps	q99_bps	below_min_trades_guard	hit3	arm	note
+687639	92948	185847	1	0.998101	170.673	107.979	11736.1	23.439	-543.464	-391.436	875.331	1692.73	False	1	b_oracle	greedy best_target from FLAT
+687639	38	38	1	0.00827178	-0.00939809	0	-0.646249	-0.809083	0	0	0	0	True	0.513756	a_champion_s42	dump 5728 bars (0.8%)
+687639	106	106	1	0.00434967	-0.0306372	0	-2.10673	-1.46638	0	0	0	0	False	0.513156	a_champion_s0	dump 3897 bars (0.6%)
+687639	34	34	1	0.00200832	-0.0205269	0	-1.41151	-0.843548	0	0	0	0	True	0.512829	a_champion_s123	dump 17415 bars (2.5%)
+687639	96	96	1	0.00709238	-0.0139546	0	-0.959575	-0.613688	0	0	0	-0	False	0.513466	c_aux_best	dump 267841 bars (39.0%)
+687639	0	0	1	0	0	0	0		0	0	0	-0	True	0.512474	c_aux_final	checkpoint 未落盤；L-MO11 末 10 評估點 Trades=0 → always-hold 重建
+687639	71017	94419	1	0.522665	-40.2995	0	-2771.15	-17.3034	-1434.48	-716.971	570.984	1285.4	False	0.599207	d_gbm_nofilter	HGB argmax, no MSP filter
+687639	380439	417856	1	0.737335	-179.615	-206.725	-12351	-284.118	-1385.99	-792.687	358.105	983.127	False	0.369476	d_gbm_iid_inject	iid per-class confusion-matched synthetic errors

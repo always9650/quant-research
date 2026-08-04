@@ -51,3 +51,5 @@ root（BTC 1MIN perp 8 campaigns NoGo → 建離線 DP oracle 求 V*，量化 ob
    └─✗ B1 RL campaign — 6H/12H/1D 線（origin，sortino × 3-seed × 500K）| 全 TF/seed/eval 點 deterministic Trades=0（always-hold）；best-model 選 0-trade hold（L-V01）；訓練期 ep reward 中位 ≈ -14（會交易但負 EV，max 隨 TF 遞減 1297→627→292）| NoGo：**證偽「高 TF 繞過清算尾部」——清算尾部 leverage 驅動非 TF 驅動**（50×→exposure 42.5×→單 bar ~2.35% 逆行即清算；BTC 各 TF 單 bar 振幅常 >2%）；MI 0.039→0.059 為特徵層真實但量級遠不足 | [report](reports/b1_higher_tf_campaign.md) · L-MO14
          結論：全 TF sweep（4H/6H/12H/1D）皆複製 1MIN always-hold↔trade-lose dichotomy；-0.5 CAGR ceiling（L-D10 50× 清算 trap）TF 不變；三軸（TF / reward L-NC09 / feature L-MO01/04/12）窮盡，唯一未動槓桿 = leverage（紅線）→ 全局 kill，子專案結案（見 closure.md；待用戶定奪：解除 leverage / 換標的 / 接受負結果）
 ```
+
+**結案後補充（2026-08-03）**：reward 分佈五臂量測（(a)冠軍RL/(b)oracle/(c)aux best+final/(d)HGB重跑/(e)MSP過濾；統一 step_pnl 單利、valid D60、era-worktree 忠實推論）——分解主張證實：oracle +170.7 bps/step vs 觀測 gross +0.55（資訊差吃 99.7%）vs GBM net −40.3（成本 297.5 bps/leg 壓沉）vs RL ≈0（hold ≥ argmax 執行，學習差非瓶頸）；(d)(e) MSP 全帶無過 guard 正值 → 重開假說未觸發；aux policy 只在 MSP≈0.5 交易（τ≥0.6 殺光交易）；冠軍 3 seeds 於完整 valid 數天內破產終止 | [report](reports/reward_dist_5arm.md)
