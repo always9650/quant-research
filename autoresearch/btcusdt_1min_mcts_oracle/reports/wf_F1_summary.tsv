@@ -1,0 +1,10 @@
+n_bars	n_trades	total_legs	exposure_frac	active_frac	mean_bps	median_bps	cum_return	sharpe_daily	q01_bps	q05_bps	q95_bps	q99_bps	below_min_trades_guard	hit3	arm	fold	note	dir_hit	gross_bps	null_p50_bps	null_p95_bps	null_pvalue
+261178	29692	59367	1	0.996378	138.137	70.6509	3607.83	13.5637	-540.514	-381.292	753.196	1766.85	False	1	b_oracle	F1	fold oracle 貪婪 ceiling	0.719666	205.76	-67.6047	-65.9225	0
+261178	1	1	1	0.9966	0.756698	0	19.7633	0.963542	-1383.56	-592.094	607.399	1363.33	True	0.789936	always_long	F1	常數多倉 beta 對照	0.499016	0.757837			
+261178	37	38	1	0.000283332	-0.0368064	0	-0.961301	-2.47789	0	0	0	0	True	0.580244	a_argmax	F1	best ckpt argmax；dump 261158 bars (100.0%)	0.535714	0.00647829			
+261178	64	74	1	0.00250021	-0.073228	0	-1.91255	-2.2112	-0	0	0	0	False	0.580547	a_final	F1	final ckpt argmax（附註）；dump 2956 bars (1.1%)	0.511182	0.0110632			
+261178	0	0	1	0	0	0	0		0	0	0	0	True	0.580256	a_hyst_n0.60	F1	遲滯 rollout n=0.60；dump 261158 bars (100.0%)		0			
+261178	0	0	1	0	0	0	0		0	0	0	0	True	0.580256	a_hyst_n0.65	F1	遲滯 rollout n=0.65；dump 261158 bars (100.0%)		0			
+261178	0	0	1	0	0	0	0		0	0	0	0	True	0.580256	a_hyst_n0.70	F1	遲滯 rollout n=0.70；dump 261158 bars (100.0%)		0			
+261178	17479	27345	1	0.891572	-31.6734	0	-827.239	-40.8138	-1239.28	-642.425	514.489	1141.06	False	0.721757	sup_final	F1	監督臂 final argmax；dump 261159 bars (100.0%)	0.499334	-0.525518			
+261178	16943	27489	1	0.919748	-31.1418	0	-813.356	-38.2985	-1280.65	-657.063	531.273	1162.16	False	0.731593	sup_bestagree	F1	監督臂 bestagree argmax；dump 261159 bars (100.0%)	0.500473	0.170085			
