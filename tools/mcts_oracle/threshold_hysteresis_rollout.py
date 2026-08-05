@@ -36,21 +36,8 @@ import torch
 import yaml
 
 from tools.mcts_oracle.target_state_dump import build_model_for_dump
-
-SHORT, FLAT, LONG = 0, 1, 2
-
-
-def desired_action(p: np.ndarray, pos_sign: int, n: float) -> int:
-    ps, pf, pl = float(p[0]), float(p[1]), float(p[2])
-    if pos_sign < 0:
-        if ps >= n:
-            return SHORT
-        return LONG if pl > n else FLAT
-    if pos_sign > 0:
-        if pl >= n:
-            return LONG
-        return SHORT if ps > n else FLAT
-    return SHORT if ps > n else (LONG if pl > n else FLAT)
+# 單一事實來源：狀態機語義與 eval callback（run.eval_hysteresis_n）共用
+from modules.hysteresis import desired_action, resolve_mask_fallback, SHORT, FLAT, LONG
 
 
 def run_one(env, inner, model, n: float, out_tsv: Path, max_bars: int | None):
@@ -69,10 +56,7 @@ def run_one(env, inner, model, n: float, out_tsv: Path, max_bars: int | None):
             dist.apply_masking(torch.as_tensor(mask[None, :]))
             p = dist.distributions[0].probs.detach().cpu().numpy()[0]
 
-            a = desired_action(p, pos_sign, n)
-            if not mask[a]:                       # 結算窗等 mask fallback
-                cur = LONG if pos_sign > 0 else (SHORT if pos_sign < 0 else FLAT)
-                a = cur if mask[cur] else FLAT
+            a = resolve_mask_fallback(desired_action(p, pos_sign, n), mask, pos_sign)
 
             obs, reward, terminated, truncated, info = env.step(np.array([a]))
             pos_sign = int(np.sign(info["current_position"]))

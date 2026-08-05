@@ -109,9 +109,10 @@ def main():
             action, _ = model.predict(obs_b, deterministic=True, action_masks=mask)
             obs_t, _ = model.policy.obs_to_tensor(obs_b)
             dist = model.policy.get_distribution(obs_t)
-            raw_p = dist.distribution.distributions[0].probs.cpu().numpy()[0]
-            dist.apply_masking([torch.as_tensor(mask)])
-            masked_p = dist.distribution.distributions[0].probs.cpu().numpy()[0]
+            # MaskableMultiCategoricalDistribution 直接持有 .distributions（複數）
+            raw_p = dist.distributions[0].probs.detach().cpu().numpy()[0]
+            dist.apply_masking(torch.as_tensor(mask[None, :]))
+            masked_p = dist.distributions[0].probs.detach().cpu().numpy()[0]
 
             a = int(np.asarray(action).ravel()[0])
             obs, reward, terminated, truncated, info = env.step(np.array([a]))

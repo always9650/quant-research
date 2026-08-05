@@ -49,15 +49,25 @@ def build_env_inner(hp, data, config, which: str):
     return env, inner
 
 
-def join_vstar(inner, parquet: Path):
-    """env bar ts → V*[3]（zscore 前的原值）；無 label 的 bar 回 NaN。"""
+def join_vstar(inner, parquets: list[Path]):
+    """env bar ts → V*[3]（zscore 前的原值）；無 label 的 bar 回 NaN。
+
+    v3 WF：接受多個 parquet（train+valid 聯集），concat 後 reindex——fold 的
+    train/valid 區間可跨原始切分縫。best_target=-1 的列（原切分尾端 D 根無效）
+    V 值一併設 NaN，自然剔除於訓練與讀數之外。
+    """
     ts = pd.to_datetime(inner.current_data["Date"]).reset_index(drop=True)
-    sig = pd.read_parquet(parquet)
-    sig_ts = pd.to_datetime(sig["ts"])
-    v = pd.DataFrame({"V_short": sig["V_short"].to_numpy(),
-                      "V_flat": sig["V_flat"].to_numpy(),
-                      "V_long": sig["V_long"].to_numpy()},
-                     index=sig_ts.to_numpy())
+    frames = []
+    for pq in parquets:
+        sig = pd.read_parquet(pq)
+        valid = sig["best_target_flat"].to_numpy() >= 0
+        frames.append(pd.DataFrame(
+            {"V_short": np.where(valid, sig["V_short"], np.nan),
+             "V_flat": np.where(valid, sig["V_flat"], np.nan),
+             "V_long": np.where(valid, sig["V_long"], np.nan)},
+            index=pd.to_datetime(sig["ts"]).to_numpy()))
+    v = pd.concat(frames).sort_index()
+    assert not v.index.duplicated().any(), "label parquet 聯集有重複 ts"
     out = v.reindex(ts.to_numpy()).to_numpy(np.float64)
     return ts, out
 
@@ -101,8 +111,11 @@ def main():
     env_va, inner_va = build_env_inner(hp, data, config, "valid")
 
     sig_dir = REPO_ROOT / "autoresearch/btcusdt_1min_mcts_oracle/oracle_signals"
-    ts_tr, v_tr = join_vstar(inner_tr, sig_dir / "BTCUSDT_1min_D60_train.parquet")
-    ts_va, v_va = join_vstar(inner_va, sig_dir / "BTCUSDT_1min_D60_valid.parquet")
+    # v3 WF：train/valid parquet 聯集（fold 區間可跨原始切分縫；-1 無效列 → NaN 剔除）
+    label_union = [sig_dir / "BTCUSDT_1min_D60_train.parquet",
+                   sig_dir / "BTCUSDT_1min_D60_valid.parquet"]
+    ts_tr, v_tr = join_vstar(inner_tr, label_union)
+    ts_va, v_va = join_vstar(inner_va, label_union)
 
     arr_tr = np.asarray(inner_tr._data_array, dtype=np.float32)
     arr_va = np.asarray(inner_va._data_array, dtype=np.float32)
@@ -151,6 +164,19 @@ def main():
         policy.set_training_mode(True)
         return mse, agree, pred
 
+    # v3 WF：best-agree 早停點追蹤（probe agree 改善時快照權重；final 與 best 雙讀數）
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    curve_rows = []
+    best = {"step": 0, "agree": -1.0, "mse": np.inf, "state": None}
+
+    def snapshot():
+        return {
+            "fe": {k: v.detach().cpu().clone()
+                   for k, v in policy.features_extractor.state_dict().items()},
+            "head": {k: v.detach().cpu().clone() for k, v in head.state_dict().items()},
+        }
+
     t0 = time.time()
     policy.set_training_mode(True)
     for step in range(1, args.steps + 1):
@@ -163,32 +189,47 @@ def main():
         opt.step()
         if step % 500 == 0 or step == 1:
             v_mse, v_agree, _ = evaluate(va_probe, arr_va, y_va, v_va)
+            curve_rows.append({"step": step, "train_mse": loss.item(),
+                               "valid_mse_probe": v_mse, "valid_agree_probe": v_agree})
+            if v_agree > best["agree"]:
+                best.update(step=step, agree=v_agree, mse=v_mse, state=snapshot())
             print(f"[{step:5d}] train_mse={loss.item():.4f}  valid_mse={v_mse:.4f}  "
                   f"valid_argmax_agree={v_agree:.4f}  ({time.time()-t0:.0f}s)", flush=True)
 
-    # ── 全 valid 推論 → argmax target 序列 ─────────────────────────────
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    policy.set_training_mode(False)
-    preds = []
-    with torch.no_grad():
-        for s in range(0, len(idx_va), 4096):
-            chunk = idx_va[s:s + 4096]
-            preds.append(forward(batch_obs(arr_va, chunk)).cpu().numpy())
-    pred_va = np.concatenate(preds)
-    tg = pred_va.argmax(1) - 1
-    df = pd.DataFrame({"ts": ts_va.iloc[idx_va].to_numpy(), "target": tg,
-                       "vhat_short": pred_va[:, 0], "vhat_flat": pred_va[:, 1],
-                       "vhat_long": pred_va[:, 2]})
-    df.to_csv(out_dir / "vstar_supervised_valid_targets.tsv", sep="\t", index=False)
-    torch.save({"features_extractor": policy.features_extractor.state_dict(),
-                "aux_value_head": head.state_dict(), "mu": mu, "sd": sd},
-               out_dir / "vstar_supervised_ckpt.pt")
-    m_full = float(((pred_va - y_va[idx_va]) ** 2).mean())
-    a_full = float((pred_va.argmax(1) == v_va[idx_va].argmax(1)).mean())
-    dist = np.bincount(tg + 1, minlength=3) / len(tg)
-    print(f"[final] valid_mse={m_full:.4f}  argmax_agree={a_full:.4f}  "
-          f"target dist SHORT/FLAT/LONG={dist.round(4)}", flush=True)
+    pd.DataFrame(curve_rows).to_csv(out_dir / "vstar_supervised_curve.tsv",
+                                    sep="\t", index=False)
+
+    # ── 全 valid 推論 → argmax target 序列（final 與 best-agree 雙 dump）──────
+    def full_valid_dump(tag: str):
+        policy.set_training_mode(False)
+        preds = []
+        with torch.no_grad():
+            for s in range(0, len(idx_va), 4096):
+                chunk = idx_va[s:s + 4096]
+                preds.append(forward(batch_obs(arr_va, chunk)).cpu().numpy())
+        pred_va = np.concatenate(preds)
+        tg = pred_va.argmax(1) - 1
+        df = pd.DataFrame({"ts": ts_va.iloc[idx_va].to_numpy(), "target": tg,
+                           "vhat_short": pred_va[:, 0], "vhat_flat": pred_va[:, 1],
+                           "vhat_long": pred_va[:, 2]})
+        df.to_csv(out_dir / f"vstar_supervised_valid_targets_{tag}.tsv",
+                  sep="\t", index=False)
+        torch.save({"features_extractor": policy.features_extractor.state_dict(),
+                    "aux_value_head": head.state_dict(), "mu": mu, "sd": sd},
+                   out_dir / f"vstar_supervised_ckpt_{tag}.pt")
+        m_full = float(((pred_va - y_va[idx_va]) ** 2).mean())
+        a_full = float((pred_va.argmax(1) == v_va[idx_va].argmax(1)).mean())
+        dist = np.bincount(tg + 1, minlength=3) / len(tg)
+        print(f"[{tag}] valid_mse={m_full:.4f}  argmax_agree={a_full:.4f}  "
+              f"target dist SHORT/FLAT/LONG={dist.round(4)}", flush=True)
+
+    full_valid_dump("final")
+    if best["state"] is not None:
+        policy.features_extractor.load_state_dict(best["state"]["fe"])
+        head.load_state_dict(best["state"]["head"])
+        print(f"[bestagree] step={best['step']}  probe_agree={best['agree']:.4f}  "
+              f"probe_mse={best['mse']:.4f}", flush=True)
+        full_valid_dump("bestagree")
 
 
 if __name__ == "__main__":

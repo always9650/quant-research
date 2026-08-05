@@ -181,6 +181,14 @@ def main():
             d_a42 = d
         add_arm(tag, dump_to_targets(d, n), f"dump {len(d)} bars ({len(d)/n:.1%})")
 
+    # ── (a′) final checkpoints（附註臂，若 dump 存在）────────────────────────
+    for seed in (42, 0, 123):
+        p = args.dump_dir / f"dump_a_s{seed}_final.tsv"
+        if p.exists():
+            d = load_dump(p, ts)
+            add_arm(f"a_ts_s{seed}_final", dump_to_targets(d, n),
+                    f"final checkpoint 附註臂；dump {len(d)} bars ({len(d)/n:.1%})")
+
     # ── (c′) aux best + final ─────────────────────────────────────────────────
     d_c = None
     for fn, tag in [("dump_c_best.tsv", "c_ts_best"), ("dump_c_final.tsv", "c_ts_final")]:
