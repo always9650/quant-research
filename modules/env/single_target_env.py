@@ -152,12 +152,21 @@ class SingleTargetEnv(BaseTradingEnv):
                     liquidation_triggered = True
                     liq_reward_adj = float(self.hp.feedback.liquidation_penalty)
 
-        trade_success, trade_amount, action_type = self.broker_module.execute(
-            action_idx=action_idx,
-            current_price=current_state['Close'],
-            current_step=self.current_step,
-            leverage=leverage,
-        )
+        if self.target_state:
+            # target-state 語義（reward_dist v2）：action 直接選目標倉位 {0:SHORT,1:FLAT,2:LONG}
+            trade_success, trade_amount, action_type = self.broker_module.execute_target(
+                target_idx=action_idx,
+                current_price=current_state['Close'],
+                current_step=self.current_step,
+                leverage=leverage,
+            )
+        else:
+            trade_success, trade_amount, action_type = self.broker_module.execute(
+                action_idx=action_idx,
+                current_price=current_state['Close'],
+                current_step=self.current_step,
+                leverage=leverage,
+            )
 
         # 本 step 發生強平時，覆寫 action_type 標記（predict_action 仍保留 RL 原本預測）
         if liquidation_triggered:
@@ -167,7 +176,9 @@ class SingleTargetEnv(BaseTradingEnv):
         current_position = acc['position']
 
         step_realized_pnl = self.account.realized_pnl - prev_realized_pnl
-        is_complete_trade = (prev_position != 0 and current_position == 0)
+        # target-state 語義下翻轉（+X→−Y 同 step）亦視為完成一筆交易（平倉腿已實現損益）
+        is_flip = self.target_state and (prev_position * current_position < 0)
+        is_complete_trade = (prev_position != 0 and current_position == 0) or is_flip
         per_unit_pnl = step_realized_pnl / abs(prev_position) if is_complete_trade and prev_position != 0 else 0.0
 
         vol_window = getattr(self.hp, 'profit_factor_volatility_window', 60)
@@ -181,7 +192,8 @@ class SingleTargetEnv(BaseTradingEnv):
         self.portfolio_value_history.append(total_assets)
 
         # Trial 008: 追蹤進場 PV，用於 _build_position_state 計算 unrealized_pnl_pct
-        if prev_position == 0 and current_position != 0:
+        # target-state 翻轉（is_flip）視為新倉進場，重設 entry PV
+        if (prev_position == 0 and current_position != 0) or is_flip:
             self._position_entry_pv = total_assets
         elif current_position == 0:
             self._position_entry_pv = None
@@ -212,8 +224,14 @@ class SingleTargetEnv(BaseTradingEnv):
             # 仍呼叫 calculate_reward 以保持 drawdown 內部狀態同步
             # 例外：combined_v2 的 HOLD_FLAT 桶刻意對無倉 hold 給 reward，不覆寫
             feedback_type = getattr(self.hp.feedback, 'feedback_type', '')
-            if (action_idx == self.hold and current_position == 0.0
-                    and feedback_type != 'combined_v2'):
+            if self.target_state:
+                # target 語義的「無倉 hold」= 選 FLAT 且前後皆無倉（FLAT 平倉步不歸零）
+                from modules.action_masks import TARGET_FLAT
+                is_idle_hold = (action_idx == TARGET_FLAT
+                                and prev_position == 0.0 and current_position == 0.0)
+            else:
+                is_idle_hold = (action_idx == self.hold and current_position == 0.0)
+            if is_idle_hold and feedback_type != 'combined_v2':
                 reward, expert_rewards = 0.0, {}
 
         # 兩種模式皆檢查 is_bankrupt — 作為預算底線（budget floor）：

@@ -102,7 +102,9 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
 
         prev_position = account_info.get('previous_position', 0.0)
         curr_position = account_info.get('current_position', 0.0)
-        in_hold_streak = (prev_position != 0) and (curr_position != 0)
+        # target-state 翻轉（+X→−Y 同 step）：平倉腿完成交易 + 反向新倉進場
+        is_flip = prev_position * curr_position < 0
+        in_hold_streak = (prev_position != 0) and (curr_position != 0) and not is_flip
         is_open = (prev_position == 0) and (curr_position != 0)
         is_close = (prev_position != 0) and (curr_position == 0)
 
@@ -131,11 +133,19 @@ class RiskAdjustedSortinoFeedback(_BaseRiskAdjusted):
                 self._entry_pv = None
                 self._pending_entry_pv = None
                 self._hold_un_norman = 0.0
+                # 翻轉步：反向新倉的進場基準（次一步經 T2 promote 為 _entry_pv）
+                if is_flip:
+                    self._pending_entry_pv = curr_pv
             else:
                 # 開倉 / 持倉中 / 無倉 hold 皆不計 ret（保持 gate 稀疏語意）
                 ret_reward = 0.0
         else:
-            if in_hold_streak:
+            if is_flip:
+                # 非 gate path 翻轉：平倉腿走 per-step path，EMA 重置、記新倉基準
+                self._hold_un_norman = 0.0
+                ret_reward = float(np.tanh(per_step_return_norm))
+                self._pending_entry_pv = curr_pv
+            elif in_hold_streak:
                 r1 = self._hold_decay
                 r2 = 1.0 - r1
                 self._hold_un_norman = r1 * self._hold_un_norman + r2 * per_step_return_norm

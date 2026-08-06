@@ -318,6 +318,17 @@ class Trainer:
             progress_bar=self.hp.enable_tqdm,
         )
 
+        # reward_dist v2：flag-gated 最終 checkpoint 落盤（避免 L-MO11 式 final 未落盤重建）
+        if getattr(self.hp.run, 'save_final_model', False):
+            tb_dir = self.model.logger.get_dir() if self.model.logger is not None else None
+            tensorboard_name = os.path.basename(tb_dir) if tb_dir else "model"
+            run_save_dir = os.path.join(self.hp.model_dir, tensorboard_name)
+            os.makedirs(run_save_dir, exist_ok=True)
+            final_path = os.path.join(
+                run_save_dir, f"Final{tensorboard_name}_timesteps_{self.model.num_timesteps}")
+            self.model.save(final_path)
+            self.recorder.log_text(f"最終 checkpoint 已保存: {final_path}.zip")
+
         self.recorder.log_text("訓練完成。")
         self.recorder.close()
 

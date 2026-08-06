@@ -172,22 +172,29 @@ class MaskableEvalCallback(EventCallback):
         def eval_callback(locals_: Dict[str, Any], globals_: Dict[str, Any]) -> None:
             metric_collector.on_eval_step(locals_, globals_)
 
+        # reward_dist v3: run.eval_hysteresis_n > 0 → 遲滯門檻執行器取代 argmax rollout
+        # （metric 計算在執行後軌跡上；train env 不動；預設 0.0 = 既有行為）
+        hyst_n = float(getattr(self.hp, 'eval_hysteresis_n', 0.0) or 0.0)
+
         for key in eval_keys:
             if key:
                 env.env_method("set_active_data", key)
 
             metric_collector.reset()
 
-            evaluate_policy(
-                self.model,
-                env,
-                n_eval_episodes=self.n_eval_episodes,
-                render=self.render,
-                deterministic=self.deterministic,
-                callback=eval_callback,
-                warn=self.warn,
-                use_masking=self.use_masking,
-            )
+            if hyst_n > 0.0:
+                self._hysteresis_rollout(env, hyst_n, eval_callback)
+            else:
+                evaluate_policy(
+                    self.model,
+                    env,
+                    n_eval_episodes=self.n_eval_episodes,
+                    render=self.render,
+                    deterministic=self.deterministic,
+                    callback=eval_callback,
+                    warn=self.warn,
+                    use_masking=self.use_masking,
+                )
 
             all_results.extend(metric_collector.get_results())
 
@@ -214,6 +221,36 @@ class MaskableEvalCallback(EventCallback):
                     if self.eval_ctx is not None:
                         self.eval_ctx.expert_rewards[tag] = merged_er
                     self.locals[f'expert_rewards_{tag}'] = merged_er
+
+    def _hysteresis_rollout(self, env: VecEnv, n: float, eval_callback) -> None:
+        """遲滯門檻執行器 rollout（run.eval_hysteresis_n > 0 時取代 evaluate_policy）。
+
+        狀態機語義 = modules/hysteresis.py（與 threshold_hysteresis_rollout.py 同源）：
+        機率 = masked 3-class；desired 被 mask 禁止時當前 target 合法則續持否則 FLAT。
+        每 step 以 evaluate_policy 相容的 locals dict 呼叫 eval_callback（餵
+        PerformanceMetricCollector）。僅支援 MultiDiscrete([3]) target-state 三態。
+        """
+        import torch
+        from modules.hysteresis import desired_action, resolve_mask_fallback, SHORT, FLAT, LONG
+
+        for _ in range(self.n_eval_episodes):
+            obs = env.reset()
+            dones = np.array([False])
+            pos_sign = 0
+            with torch.no_grad():
+                while not dones[0]:
+                    mask = np.asarray(env.env_method("action_masks")[0], dtype=bool)
+                    obs_t, _ = self.model.policy.obs_to_tensor(obs)
+                    dist = self.model.policy.get_distribution(obs_t)
+                    dist.apply_masking(torch.as_tensor(mask[None, :]))
+                    p = dist.distributions[0].probs.detach().cpu().numpy()[0]
+
+                    a = resolve_mask_fallback(desired_action(p, pos_sign, n), mask, pos_sign)
+
+                    obs, rewards, dones, infos = env.step(np.array([[a]]))
+                    pos_sign = int(np.sign(infos[0].get("current_position", 0)))
+                    eval_callback({"infos": infos, "dones": dones}, {})
+
 
 class LogResultsCallback(BaseCallback):
     """

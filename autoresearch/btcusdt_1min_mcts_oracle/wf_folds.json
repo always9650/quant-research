@@ -1,0 +1,41 @@
+{
+  "_comment": "reward_dist v3 walk-forward folds（PROMPT_reward_dist_v3_wf_hysteresis.md §2）。DataLoader 實際語義：train_full = Date < train_end_date；train = train_full[:int(N*rate)]；valid = 其餘尾段。rate 依 BTCUSDT_1min_v2.npy bar 數精確計算使 valid 起點正落 fold 邊界（fold_calc 驗證 2026-08-05）。test_start_date 維持 2022-01-01，test 凍結不碰。",
+  "folds": {
+    "F1": {
+      "train_end_date": "2020-07-01",
+      "train_valid_split_rate": 0.8262330235,
+      "valid_start": "2020-01-01",
+      "valid_end_excl": "2020-07-01",
+      "n_train_bars": 1241855,
+      "n_valid_bars": 261178,
+      "note": "valid 含 2020-03 崩盤"
+    },
+    "F2": {
+      "train_end_date": "2021-01-01",
+      "train_valid_split_rate": 0.8503143491,
+      "valid_start": "2020-07-01",
+      "valid_end_excl": "2021-01-01",
+      "n_train_bars": 1503033,
+      "n_valid_bars": 264588,
+      "note": "valid 含原始切分縫 2020-09-09（60-bar label 空洞，剔除於指標外）"
+    },
+    "F3": {
+      "train_end_date": "2021-07-01",
+      "train_valid_split_rate": 0.8717552467,
+      "valid_start": "2021-01-01",
+      "valid_end_excl": "2021-07-01",
+      "n_train_bars": 1767621,
+      "n_valid_bars": 260037,
+      "note": "牛市頂 + 2021-05 崩跌"
+    },
+    "F4": {
+      "train_end_date": "2022-01-01",
+      "train_valid_split_rate": 0.8845797626,
+      "valid_start": "2021-07-01",
+      "valid_end_excl": "2022-01-01",
+      "n_train_bars": 2027658,
+      "n_valid_bars": 264570,
+      "note": "與 v2 valid 尾段重疊；尾端 60 bars 為 label 宇宙固有無效（v2 同剔除）"
+    }
+  }
+}

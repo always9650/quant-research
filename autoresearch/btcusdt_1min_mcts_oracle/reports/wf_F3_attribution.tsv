@@ -1,0 +1,3 @@
+arm	mean_bps	net_exposure	same_net_beta_bps	always_long_bps	active_bars	active_frac	active_mean_bps	active_q01	active_q99	bars_below_m100bps	top_month	top_month_cum	total_cum	top_month_share	may2021_cum	env_compound_end	null_p50_bps	null_p95_bps	null_pvalue
+a_hyst_n0.60	0.045695	0.0026227	0.0022099	0.842603	682	0.0026227	41.851	-2857.41	3618.99	279	2021-01	22160.8	11882.4	1.86501	-15241.9	bankrupt@201857/264510	-0.116753	-0.0104125	0
+a_argmax	0.0356473	0.0009191	0.000774437	0.842603	357	0.00137288	50.132	-2970.22	3786.46	159	2021-01	9269.62	9269.62	1	0	bankrupt@30813	-0.0673417	0.0160347	0.02

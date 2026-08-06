@@ -1,0 +1,13 @@
+n_bars	n_trades	total_legs	exposure_frac	active_frac	mean_bps	median_bps	cum_return	sharpe_daily	q01_bps	q05_bps	q95_bps	q99_bps	below_min_trades_guard	hit3	arm	note
+687639	92948	185847	1	0.998101	170.673	107.979	11736.1	23.439	-543.464	-391.436	875.331	1692.73	False	1	b_oracle	greedy best_target from FLAT（同 v1）
+687639	92925	92925	1	0.565263	85.9638	0	5911.21	23.9117	-375.219	-297.5	654.775	1367.33	False	0.75481	b_oracle_LO	long-only 受限 D60 DP 重解貪婪（附註臂）
+687639	0	0	1	0	0	0	0		0	0	0	-0	True	0.512474	a_ts_s42	dump 687589 bars (100.0%)
+687639	78	88	1	0.000700949	-0.0323316	0	-2.22325	-1.31361	0	-0	0	0	False	0.512536	a_ts_s0	dump 7430 bars (1.1%)
+687639	53	62	1	0.00065005	-0.0295892	0	-2.03467	-1.40014	0	0	0	-0	False	0.512561	a_ts_s123	dump 7244 bars (1.1%)
+687639	56	56	1	0.0011474	-0.0286202	0	-1.96804	-1.5953	0	0	0	0	False	0.512586	a_ts_s42_final	final checkpoint 附註臂；dump 4335 bars (0.6%)
+687639	63	64	1	0.000849283	-0.0267049	0	-1.83634	-1.65412	0	-0	0	0	False	0.512589	a_ts_s0_final	final checkpoint 附註臂；dump 7267 bars (1.1%)
+687639	21	26	1	0.000751848	-0.0171615	0	-1.18009	-1.24565	0	-0	0	0	True	0.51258	a_ts_s123_final	final checkpoint 附註臂；dump 5728 bars (0.8%)
+687639	12	12	1	0.00105724	-0.0152463	0	-1.0484	-1.21906	0	-0	0	-0	True	0.512621	c_ts_best	dump 1515 bars (0.2%)
+687639	22	22	1	0.00440638	-0.0176546	0	-1.214	-1.50735	0	0	0	0	True	0.5132	c_ts_final	dump 3466 bars (0.5%)
+687639	71017	94419	1	0.522665	-40.2995	0	-2771.15	-17.3034	-1434.48	-716.971	570.984	1285.4	False	0.599207	d_gbm_nofilter	沿用 v1 npz（HGB argmax 三態）
+687639	19070	19070	1	0.0495594	-7.68368	0	-528.36	-11.4873	-385.763	0	0	194.14	False	0.511222	d_gbm_LO	SHORT 機率併入 FLAT 後 argmax（附註臂）

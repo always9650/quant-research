@@ -537,6 +537,11 @@ class NetworkConfig:
         default=0.2,
         metadata={"說明": "LSTM Dropout 率。"})
 
+    target_state_actions: bool = field(
+        default=False,
+        metadata={"說明": "reward_dist v2：target-state 動作語義。True 時 single 系列 action 直接選"
+                  "目標倉位 {0:SHORT, 1:FLAT, 2:LONG}（dp_solver 編碼）；重複選同 target=hold（零成本）；"
+                  "多空翻轉一 step 完成（2 legs 成本自動入帳）。預設 OFF 保持事件式 sell/buy/hold 語義。"})
     enable_aux_value_head: bool = field(
         default=False,
         metadata={"說明": "MCTS Oracle Phase 2：啟用 auxiliary V* prediction head。預設 OFF 保持 baseline。"})
@@ -806,6 +811,10 @@ class RunConfig:
     evaluate_data: Literal['train', 'validate', 'test'] = field(
         default="test",
         metadata={"說明": "評估階段使用的資料範圍。"})
+    save_final_model: bool = field(
+        default=False,
+        metadata={"說明": "reward_dist v2：train 結束時額外保存最終 checkpoint"
+                  "（Final{run}_timesteps_{N}.zip）。預設 OFF 保持既有行為（僅 best-model 落盤）。"})
     wf_final_on_test: bool = field(
         default=False,
         metadata={"說明": "W1 OPEN-1(i)：walk-forward 跑完 K folds 後，是否額外用「全 pre-2022 "
@@ -838,6 +847,12 @@ class RunConfig:
         metadata={"說明": "每次 eval 跑的 episode 數。deterministic + valid_segment_ratio=1.0 時"
                   "多 episode 結果相同（純浪費，維持 1）；valid_segment_ratio<1.0 時每 episode "
                   "reset 抽不同隨機 valid 片段，>1 的 mean 是真實方差縮減。預設 1 = 既有行為。"})
+    eval_hysteresis_n: float = field(
+        default=0.0,
+        metadata={"說明": "[reward_dist v3] >0 時 eval callback 的 valid rollout 改用遲滯門檻執行器"
+                  "（進場 p_dir > n、持有至 p_dir < n，mask fallback 沿 modules/hysteresis.py 語義），"
+                  "metric 計算在執行後軌跡上；train env 不受影響。僅 target_state_actions + "
+                  "MultiDiscrete([3]) 三態 action space 適用。0.0 = 停用（既有 argmax eval 行為）。"})
     wf_evaluation_interval: int = field(
         default=20,
         metadata={"說明": "W1 walk-forward 每 fold 的評估間隔（取代 evaluation_interval）。"
