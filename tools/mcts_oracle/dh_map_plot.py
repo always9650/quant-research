@@ -58,11 +58,11 @@ def main():
     grid = pd.read_csv(OUT_DIR / "premium_dh_grid.tsv", sep="\t")
     f = grid[grid.fold.isin(["F1", "F2", "F3", "F4"])]
 
-    probe_path = OUT_DIR / "dh_ce_probe.tsv"
+    probe_path = OUT_DIR / "dh_exec_probe.tsv"
     has_probe = probe_path.exists()
     ncols = 3 if has_probe else 2
-    fig, axes = plt.subplots(1, ncols, figsize=(7 * ncols, 4.6))
     plt.rcParams["font.family"] = ["Arial Unicode MS", "sans-serif"]
+    fig, axes = plt.subplots(1, ncols, figsize=(7 * ncols, 4.6))
 
     m_net = cell_matrix(f, "net_bps_day")
     im = draw(axes[0], m_net, "net premium（bps/day @1×，fold-median）",
@@ -76,10 +76,11 @@ def main():
 
     if has_probe:
         pr = pd.read_csv(probe_path, sep="\t")
-        ok = pr[pr["status"] == "ok"]
-        m_dir = cell_matrix(ok, "auc_dir")
-        im = draw(axes[2], m_dir, "可學性：方向 AUC（market-only，fold-median）",
-                  fmt="{:.3f}", cmap="coolwarm", vmin=0.44, vmax=0.56)
+        ok = pr[(pr["status"] == "ok") & (pr["tau"] == 0.6)]
+        m_net = cell_matrix(ok, "net_bps_day")
+        im = draw(axes[2], m_net,
+                  "可學性（經濟裁決）：τ0.6 執行 net bps/day（fold-median）",
+                  fmt="{:+.0f}", cmap="RdYlGn", vmin=-120, vmax=120)
         fig.colorbar(im, ax=axes[2], shrink=0.85)
 
     fig.suptitle("BTC 1MIN 受限 oracle (Δ,h) 容錯地圖 — WF F1–F4", fontsize=13)
