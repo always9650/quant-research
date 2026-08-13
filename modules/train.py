@@ -119,6 +119,25 @@ def _build_model(
             "aux_bar_idx_offset": aux_bar_idx_offset,
         }
 
+    # Stage 2 DQfD（§9-3）：single 系列啟用 demo forcing 時切換到 MaskablePPOWithDemo。
+    enable_demo = bool(getattr(hp.network, 'enable_dqfd_demo', False))
+    if enable_demo:
+        if enable_aux:
+            raise NotImplementedError("enable_dqfd_demo 與 enable_aux_value_head 互斥。")
+        if is_multi:
+            raise NotImplementedError("enable_dqfd_demo 僅支援 single 系列（MaskablePPO）。")
+        demo_path = str(getattr(hp.network, 'dqfd_demo_path', '') or '')
+        if not demo_path:
+            raise ValueError("enable_dqfd_demo=True 需要 network.dqfd_demo_path（s2_make_demo.py 產出）。")
+        from modules.maskable_ppo_with_demo import MaskablePPOWithDemo
+        AlgoClass = MaskablePPOWithDemo
+        extra_kwargs = {
+            "demo_path": demo_path,
+            "demo_force_window": hp.network.dqfd_force_window,
+            "demo_p_start": hp.network.dqfd_p_start,
+            "demo_anneal_end_steps": hp.network.dqfd_anneal_end_steps,
+        }
+
     return AlgoClass(
         policy_class,
         env,
