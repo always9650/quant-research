@@ -179,7 +179,9 @@ G1：2 folds × 2 RL 臂 × ~2.5 hr ≈ 10 hr 訓練 + 重放/報告 ≈ 1.5 天
 ### 9-6 G1 = **leverage 1.0 × position_ratio 1.0**
 
 - 1×（非 2×）：與 Stage 1 全部 bps/day@1× 座標嚴格同座標，B2/oracle 對照零換算。
-- `position_ratio: 1.0`（開倉名義 = PV×1×1；預設 0.85 須顯式改）；`margin_mode`
+- `position_ratio: 0.99`（**實作修正 2026-08-13**：1.0 因 notional+fee > cash 使開倉
+  永遠失敗——smoke 實測 Safety Override Rate=1.0/0 trades；0.99 留手續費餘裕。裁決儀
+  取 sign(position) 重放 1×，env 曝險比例不影響讀數）；`margin_mode`
   沿預設 isolated（1× 下強平物理不可觸發，無行為差）；`initial_balance` 沿預設。
 - leverage_off_limits 例外沿前作 spec §9-1 用戶裁決（三臂固定配置，非連續調參軸）。
 
