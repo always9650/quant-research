@@ -19,6 +19,7 @@ from modules.feedback.risk_adjusted_sortino import RiskAdjustedSortinoFeedback
 from modules.feedback.combined import CombinedFeedback, CombinedSortinoFeedback
 from modules.feedback.combined_v2 import CombinedV2Feedback
 from modules.feedback.raw_pnl import RawPnlFeedback
+from modules.feedback.raw_pnl_trade import RawPnlTradeFeedback
 
 
 _FEEDBACK_REGISTRY = {
@@ -29,6 +30,7 @@ _FEEDBACK_REGISTRY = {
     'combined_sortino': CombinedSortinoFeedback,
     'combined_v2': CombinedV2Feedback,
     'raw_pnl': RawPnlFeedback,  # MCTS Oracle Phase 2：V* aux 啟用時的 base reward（無 shaping）
+    'raw_pnl_trade': RawPnlTradeFeedback,  # Stage 2 §9-5：trade-level 結算 + 選配 σ̂ 位勢 shaping
 }
 
 
@@ -55,5 +57,6 @@ __all__ = [
     "CombinedSortinoFeedback",
     "CombinedV2Feedback",
     "RawPnlFeedback",
+    "RawPnlTradeFeedback",
     "make_expert_feedback",
 ]

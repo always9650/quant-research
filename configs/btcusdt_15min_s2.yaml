@@ -1,0 +1,84 @@
+# Stage 2 DQfD cell (Δ15, h15) — G1 幾何臂（1× 曝險）
+# spec: autoresearch/btcusdt_1min_mcts_oracle/PROMPT_stage2_dqfd_cell1515.md §9
+#
+# env 約束 = 資料頻率層（§9-1）：15MIN env 上 (Δ15,h15) 退化為每 bar 決策、
+# min-hold 自然滿足 → 零 env 修改。settlement/funding 關閉以對齊 Stage 1 裁決儀會計；
+# 終局裁決 = tools/mcts_oracle/s2_arm_replay.py（1min replay_1x）。
+#
+# per-fold 需以 CLI 帶入（值見 autoresearch/btcusdt_1min_mcts_oracle/wf_folds_15min.json）：
+#   --data.train_end_date {fold.train_end_date}
+#   --data.train_valid_split_rate {fold.train_valid_split_rate}
+#   --feedback.pnl_shaping_sigma_path Datas/s2_demo_{FOLD}.parquet
+#   A1 另加：--network.enable_dqfd_demo true --network.dqfd_demo_path Datas/s2_demo_{FOLD}.parquet
+#   --run.project_name s2_g1_{arm}_{fold}_s{seed} --run.seed {seed}
+
+run:
+  mode: train
+  fit_model: Tw_Daily            # §9-2：drop_column=[]（BTCUSDT 預設剔 BB_Width_* 會使 obs ⊂ B2）
+  project_name: s2_dqfd_cell1515
+  enable_earlystop: false        # §9-4：熵/塌縮記錄不干預
+  evaluation_interval: 5         # eval_freq = 5 × 16384 ≈ 82k steps（~36 evals / 3M）
+  n_eval_episodes: 1             # valid_segment_ratio=1.0 → deterministic 全段，1 即足
+  eval_hysteresis_n: 0.0         # §9-4：argmax eval（policy 本身即執行器）
+  metric_for_best_model: total_assets
+  best_model_min_trades: 50      # 防 0-trade Hold checkpoint（L-V01）
+  enable_checkpoint: true
+  checkpoint_interval: 163840    # 10 × n_steps ≈ 18 顆 / 3M
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 15MIN              # §9-1 資料頻率層；載入 Datas/BTCUSDT_15min_v5.npy
+  processor_version: v5
+  enable_data_process: false
+  enable_data_augmentation: false
+  # ↓ 三項必須與 cache 產生設定（build_v5）完全一致——env 以 processor.num_columns
+  #   宣告 obs 維度並對 cache 實寬做硬性驗證（base_trading_env.py:155）
+  enable_data_volume: true
+  enable_mtf_broadcast: false
+  enable_hour_minute_features: false
+  slide_window: 20
+  train_segment_ratio: 1.0
+  valid_segment_ratio: 1.0       # eval = 全 valid 段重放
+  test_start_date: "2022-01-01"  # cache 只含 dev（<2022），test 物理隔離
+
+trade:
+  leverage: 1.0                  # §9-6 G1：1×（Stage 1 bps/day@1× 嚴格同座標）
+  position_ratio: 0.99           # 1.0 會因 notional+fee > cash 使開倉永遠失敗（smoke 實測
+                                 # Safety Override Rate=1.0）；0.99 留手續費餘裕。裁決儀
+                                 # （s2_arm_replay）取 sign(position) 重放 1×，不受此比例影響。
+  trading_cost: 0.0007           # Stage 1 taker 7 bps/side（預設 0.0005 ≠，須顯式）
+  trading_direction: long_short
+  allow_short_selling: true
+  allow_day_trading: true
+  settlement_times: []           # Rule A/C 不觸發（Stage 1 裁決儀無 settlement）
+  enable_funding_rate: false     # Stage 1 裁決儀無 funding；臂間會計對等
+
+network:
+  env_mode: single_longShort
+  target_state_actions: true     # {0:SHORT, 1:FLAT, 2:LONG}（demo/DP 同編碼）
+  nn_model_type: Transformer
+  transformer_dim_feedforward: 256   # 冠軍（baseline §A-2）
+  transformer_dropout_rate: 0.2
+  # DQfD（A1 臂由 CLI 開）：enable_dqfd_demo / dqfd_demo_path
+  # 退火 §9-3 預登記：dqfd_force_window 16 / dqfd_p_start 0.02 / dqfd_anneal_end_steps 1500000
+
+ppo:                             # 冠軍 CLI 全數入 yaml（baseline §A-1）
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10
+  ent_coef: 0.05
+  vf_coef: 0.3
+  max_grad_norm: 0.5
+  total_timesteps: 3000000
+
+feedback:
+  feedback_type: raw_pnl_trade   # §9-5 機制①：trade-level 結算
+  fix_terminal_pnl_double_count: true
+  enable_pnl_shaping: true       # §9-5 機制②：Φ = 𝟙[有倉]·σ̂/σ̄
+  pnl_shaping_coef: 0.0003       # 預登記常數，非調參軸
+  # pnl_shaping_sigma_path 由 CLI per-fold 帶入

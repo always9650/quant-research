@@ -570,6 +570,28 @@ class NetworkConfig:
         default="zscore",
         metadata={"說明": "V* targets 正規化方式。zscore 對訓練收斂最穩。"})
 
+    # ── Stage 2 DQfD（PROMPT_stage2_dqfd_cell1515.md §9-3；flag-gated 預設關）──
+    enable_dqfd_demo: bool = field(
+        default=False,
+        metadata={"說明": "Stage 2 DQfD：collect_rollouts 內 demo-action forcing（window 式）。"
+                  "True 時 single 系列改用 MaskablePPOWithDemo；學習端仍為 env reward（非模仿 loss）。"
+                  "與 enable_aux_value_head 互斥。預設 OFF 保持 baseline。"})
+    dqfd_demo_path: str = field(
+        default="",
+        metadata={"說明": "demo parquet 路徑（tools/mcts_oracle/s2_make_demo.py 產）：欄位 ts（bar Date）、"
+                  "demo_action（0/1/2 target-state id；-1=無 demo 覆蓋）。空字串 + enable_dqfd_demo=True → raise。"})
+    dqfd_force_window: int = field(
+        default=16,
+        metadata={"說明": "單次強制窗長度（bars）。§9-3 預登記 16（≈4hr@15min，覆蓋 oracle (15,15) "
+                  "med 持有的完整進出場段）。"})
+    dqfd_p_start: float = field(
+        default=0.02,
+        metadata={"說明": "非強制狀態下每 step 進入強制窗的機率（退火前初值）。§9-3 預登記 0.02"
+                  "（初始強制佔比 ≈ p·W/(1+p·W) ≈ 24%）。"})
+    dqfd_anneal_end_steps: int = field(
+        default=1_500_000,
+        metadata={"說明": "p_start 線性退火至 0 的 timestep 終點。§9-3 預登記 1.5M（其後純 on-policy）。"})
+
 
 @dataclass
 class PPOConfig:
@@ -613,13 +635,15 @@ class FeedbackConfig:
     feedback_type: Literal[
         "kline", "risk_adjusted", "combined",
         "risk_adjusted_sortino", "combined_sortino", "combined_v2",
-        "raw_pnl",
+        "raw_pnl", "raw_pnl_trade",
     ] = field(
         default="kline",
         metadata={"說明": "獎勵函數類型。kline=K線規則；risk_adjusted=Sharpe-based；combined=kline+Sharpe；"
                   "risk_adjusted_sortino=Sortino-based（僅懲罰下行波動）；combined_sortino=kline+Sortino；"
                   "combined_v2=RSI shaping + Sortino 交易品質評估的四桶式組合；"
-                  "raw_pnl=純 raw PnL 無 shaping（MCTS Oracle Phase 2，V* aux 啟用時必用，紅線 #4）。"})
+                  "raw_pnl=純 raw PnL 無 shaping（MCTS Oracle Phase 2，V* aux 啟用時必用，紅線 #4）；"
+                  "raw_pnl_trade=trade-level 結算（僅平倉/翻轉步結算該筆 net PnL，Stage 2 §9-5 機制①，"
+                  "可選配 enable_pnl_shaping 位勢 shaping 機制②）。"})
     expert_reward_weight_profit_factor: float = field(
         default=1.0,
         metadata={"說明": "盈虧因子獎勵權重。"})
@@ -698,6 +722,20 @@ class FeedbackConfig:
     risk_daily_sharpe_weight: float = field(
         default=0.0,
         metadata={"說明": "每日收盤時以當日 intraday step returns 計算 Sharpe 並給予獎勵的權重。0.0 = 停用。"})
+    # ── Stage 2 §9-5 機制②：potential-based shaping（flag-gated 預設關；僅 raw_pnl_trade 讀取）──
+    enable_pnl_shaping: bool = field(
+        default=False,
+        metadata={"說明": "Stage 2 §9-5：potential-based shaping r_shape = c·(γ·Φ_{t+1} − Φ_t)，"
+                  "Φ = 𝟙[有倉]·σ̂/σ̄（σ̂ = B2 同管線 GBDT 幅度回歸，offline 物化）。"
+                  "Ng 定理保最優解不變；σ̂ 僅入 reward 不入 obs。預設 OFF。"})
+    pnl_shaping_coef: float = field(
+        default=0.0003,
+        metadata={"說明": "shaping 係數 c。§9-5 預登記 0.0003（≈ 典型 B2 單筆 trade reward ~3e-3 的 10%），"
+                  "非調參軸。"})
+    pnl_shaping_sigma_path: str = field(
+        default="",
+        metadata={"說明": "σ̂ parquet 路徑（s2_make_demo.py 產）：欄位 ts、sigma_hat、sigma_bar（train 段 median，"
+                  "常數欄）。enable_pnl_shaping=True 且空字串 → raise。"})
     risk_weekly_sharpe_weight: float = field(
         default=0.0,
         metadata={"說明": "每週最後一 bar 時以本週日報酬序列計算 Sharpe 並給予獎勵的權重。0.0 = 停用。"})

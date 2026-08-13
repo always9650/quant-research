@@ -1,0 +1,37 @@
+{
+  "_comment": "Stage 2 §9-2：以 BTCUSDT_15min_v5.npy bar 數重算的 fold 切分。DataLoader 語義同 wf_folds.json；rate = n(Date<valid_start)/n(Date<train_end_date)。由 s2_make_15min_cache.py 產生，valid 首 bar 已 assert 正落邊界。",
+  "folds": {
+    "F1": {
+      "train_end_date": "2020-07-01",
+      "train_valid_split_rate": 0.8237140225,
+      "valid_start": "2020-01-01",
+      "valid_end_excl": "2020-07-01",
+      "n_train_bars_15m": 81364,
+      "n_valid_bars_15m": 17413
+    },
+    "F2": {
+      "train_end_date": "2021-01-01",
+      "train_valid_split_rate": 0.8484757381,
+      "valid_start": "2020-07-01",
+      "valid_end_excl": "2021-01-01",
+      "n_train_bars_15m": 98777,
+      "n_valid_bars_15m": 17640
+    },
+    "F3": {
+      "train_end_date": "2021-07-01",
+      "train_valid_split_rate": 0.8703814465,
+      "valid_start": "2021-01-01",
+      "valid_end_excl": "2021-07-01",
+      "n_train_bars_15m": 116417,
+      "n_valid_bars_15m": 17337
+    },
+    "F4": {
+      "train_end_date": "2022-01-01",
+      "train_valid_split_rate": 0.8834945043,
+      "valid_start": "2021-07-01",
+      "valid_end_excl": "2022-01-01",
+      "n_train_bars_15m": 133754,
+      "n_valid_bars_15m": 17638
+    }
+  }
+}

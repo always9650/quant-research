@@ -1,0 +1,23 @@
+model_path	label	fold	executor	net_bps_day	gross_bps_day	always_long_bps_day	b2_net_bps_day	n_trades	long_share	flat_share	max_month_share	shiftnull_p	econ_gate	fold_win	capture_ratio_pct
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_9623.926_timesteps_1474560	G1_A1_F3_s42_best	F3	argmax	7.90127	62.6356	28.4719	81.6798	1008	0.562481	0.153555	2.19572	0.045	False	False	0.441412
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_9623.926_timesteps_1474560	G1_A1_F3_s42_best	F3	hyst0.6	0	0	28.4719	81.6798	0	0	1			False	False	0
+saved_models/s2_g1_a1_F3_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A1_F3_s42_final	F3	argmax	-99.5612	-76.0704	28.4719	81.6798	495	0.766552	0.127251			False	False	-5.56208
+saved_models/s2_g1_a1_F3_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A1_F3_s42_final	F3	hyst0.6	0.262423	0.417478	28.4719	81.6798	4	0.000576841	0.999365	1.0701		False	False	0.0146605
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_21099.230_timesteps_2211840	G1_A1_F3_s42_best_fix	F3	argmax	52.6339	92.2504	28.4719	81.6798	799	0.535943	0.282656	0.400701	0	True	False	2.94044
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_21099.230_timesteps_2211840	G1_A1_F3_s42_best_fix	F3	hyst0.6	-0.367269	-0.134686	28.4719	81.6798	6	0.000692209	0.999135			False	False	-0.0205178
+saved_models/s2_g1_a1_F4_s42/Training_1/BestTraining_1_total_assets_7592.607_timesteps_2129920	G1_A1_F4_s42_best	F4	argmax	-14.9072	27.9265	21.6548	82.5864	986	0.120846	0.627708			False	False	-0.832802
+saved_models/s2_g1_a1_F4_s42/Training_1/BestTraining_1_total_assets_7592.607_timesteps_2129920	G1_A1_F4_s42_best	F4	hyst0.6	0	0	21.6548	82.5864	0	0	1			False	False	0
+saved_models/s2_g1_a1_F4_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A1_F4_s42_final	F4	argmax	-12.7518	39.7613	21.6548	82.5864	961	0.379608	0.18402			False	False	-0.712392
+saved_models/s2_g1_a1_F4_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A1_F4_s42_final	F4	hyst0.6	0	0	21.6548	82.5864	0	0	1			False	False	0
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_9801.380_timesteps_491520	G1_A0_F3_s42_best	F3	argmax	10.7115	40.0169	28.4719	81.6798	554	0.624953	0.156209	2.01321	0.165	False	False	0.598408
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_9801.380_timesteps_491520	G1_A0_F3_s42_best	F3	hyst0.6	0	0	28.4719	81.6798	0	0	1			False	False	0
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_12346.445_timesteps_1556480	G1_A0_F3_s42_best_fix	F3	argmax	20.5843	50.8199	28.4719	81.6798	706	0.254891	0.609552	0.585843	0.015	False	False	1.14996
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_12346.445_timesteps_1556480	G1_A0_F3_s42_best_fix	F3	hyst0.6	1.11914	1.66183	28.4719	81.6798	14	0	0.993539	2.50363		False	False	0.0625219
+saved_models/s2_g1_a0_F3_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A0_F3_s42_final	F3	argmax	-57.9083	-27.7502	28.4719	81.6798	648	0.208109	0.367567			False	False	-3.2351
+saved_models/s2_g1_a0_F3_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A0_F3_s42_final	F3	hyst0.6	0	0	28.4719	81.6798	0	0	1			False	False	0
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_6623.752_timesteps_81920	G1_A0_F4_s42_best	F4	argmax	-17.9752	19.5233	21.6548	82.5864	832	0.361518	0.448452			False	False	-1.0042
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_6623.752_timesteps_81920	G1_A0_F4_s42_best	F4	hyst0.6	0	0	21.6548	82.5864	0	0	1			False	False	0
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_11120.199_timesteps_1966080	G1_A0_F4_s42_best_fix	F4	argmax	10.6164	46.4381	21.6548	82.5864	768	0.407225	0.413746	1.47309	0.015	False	False	0.593097
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_11120.199_timesteps_1966080	G1_A0_F4_s42_best_fix	F4	hyst0.6	0	0	21.6548	82.5864	0	0	1			False	False	0
+saved_models/s2_g1_a0_F4_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A0_F4_s42_final	F4	argmax	4.60664	29.0721	21.6548	82.5864	458	0.812011	0.0646478	3.8771	0.235	False	False	0.257354
+saved_models/s2_g1_a0_F4_s42/Training_1/FinalTraining_1_timesteps_3014656.zip	G1_A0_F4_s42_final	F4	hyst0.6	0.453896	0.682546	21.6548	82.5864	6	0	0.998129	1.63694		False	False	0.0253573
