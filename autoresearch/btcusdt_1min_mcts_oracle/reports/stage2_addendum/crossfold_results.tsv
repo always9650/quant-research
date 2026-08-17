@@ -1,0 +1,13 @@
+model_path	label	fold	executor	net_bps_day	gross_bps_day	always_long_bps_day	b2_net_bps_day	n_trades	long_share	flat_share	max_month_share	shiftnull_p	econ_gate	fold_win	capture_ratio_pct
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_21099.230_timesteps_2211840	XF_A1F3_on_F1	F1	argmax	-10.5598	29.3468	25.6001	8.36704	781	0.526308	0.27639			False	False	-0.589931
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_21099.230_timesteps_2211840	XF_A1F3_on_F2	F2	argmax	-3.80764	32.1641	67.1258	46.0927	716	0.563713	0.233454			False	False	-0.212717
+saved_models/s2_g1_a1_F3_s42/Training_1/BestTraining_1_total_assets_21099.230_timesteps_2211840	XF_A1F3_on_F4	F4	argmax	-47.7943	-4.96069	21.6548	82.5864	906	0.536804	0.291539			False	False	-2.67007
+saved_models/s2_g1_a1_F4_s42/Training_1/BestTraining_1_total_assets_7592.607_timesteps_2129920	XF_A1F4_on_F1	F1	argmax	-16.7918	26.5883	25.6001	8.36704	1000	0.136114	0.597581			False	False	-0.938088
+saved_models/s2_g1_a1_F4_s42/Training_1/BestTraining_1_total_assets_7592.607_timesteps_2129920	XF_A1F4_on_F2	F2	argmax	-49.0849	-11.2079	67.1258	46.0927	878	0.110631	0.658921			False	False	-2.74217
+saved_models/s2_g1_a1_F4_s42/Training_1/BestTraining_1_total_assets_7592.607_timesteps_2129920	XF_A1F4_on_F3	F3	argmax	-70.0493	-29.1148	28.4719	81.6798	913	0.135038	0.61865			False	False	-3.91337
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_12346.445_timesteps_1556480	XF_A0F3_on_F1	F1	argmax	-20.9262	11.2615	25.6001	8.36704	719	0.258674	0.585773			False	False	-1.16906
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_12346.445_timesteps_1556480	XF_A0F3_on_F2	F2	argmax	-16.694	13.9429	67.1258	46.0927	671	0.297757	0.552316			False	False	-0.932625
+saved_models/s2_g1_a0_F3_s42/Training_1/BestTraining_1_total_assets_12346.445_timesteps_1556480	XF_A0F3_on_F4	F4	argmax	-11.5328	18.2678	21.6548	82.5864	674	0.215153	0.624702			False	False	-0.644292
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_11120.199_timesteps_1966080	XF_A0F4_on_F1	F1	argmax	-15.2377	19.7288	25.6001	8.36704	719	0.407048	0.395477			False	False	-0.85127
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_11120.199_timesteps_1966080	XF_A0F4_on_F2	F2	argmax	8.47244	36.3657	67.1258	46.0927	637	0.446947	0.394733	1.34481	0.155	False	False	0.473321
+saved_models/s2_g1_a0_F4_s42/Training_1/BestTraining_1_total_assets_11120.199_timesteps_1966080	XF_A0F4_on_F3	F3	argmax	-8.77512	24.7943	28.4719	81.6798	729	0.466937	0.389487			False	False	-0.49023
