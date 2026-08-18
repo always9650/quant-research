@@ -1,0 +1,17 @@
+fold	instrument	frozen_contaminated	corrected	delta	always_long	frozen_gate	corrected_gate	disposition
+F1	dh_exec_probe tau0.6 net_bps_day	+8.4	-96.44	-104.8	+25.60	-	FAIL	B2 撤銷
+F2	dh_exec_probe tau0.6 net_bps_day	+46.1	-27.06	-73.2	+67.13	-	FAIL	B2 撤銷
+F3	dh_exec_probe tau0.6 net_bps_day	+81.68	-55.26	-136.9	+28.47	PASS(偽)	FAIL	B2 撤銷
+F4	dh_exec_probe tau0.6 net_bps_day	+82.59	-23.23	-105.8	+21.65	PASS(偽)	FAIL	B2 撤銷
+F1	dh_exec_probe tau0.0 net_bps_day	n/a	-409.27	n/a	+25.60	-	FAIL	argmax 臂
+F2	dh_exec_probe tau0.0 net_bps_day	n/a	-407.04	n/a	+67.13	-	FAIL	argmax 臂
+F3	dh_exec_probe tau0.0 net_bps_day	n/a	-513.72	n/a	+28.47	-	FAIL	argmax 臂
+F4	dh_exec_probe tau0.0 net_bps_day	n/a	-395.67	n/a	+21.65	-	FAIL	argmax 臂
+F1	dh_ce_probe auc_dir	0.5135	0.5365	+0.0230	n/a	n/a	n/a	CE 被洩漏稀釋（方向相反於 P&L）
+F2	dh_ce_probe auc_dir	0.5069	0.5432	+0.0363	n/a	n/a	n/a	同上
+F3	dh_ce_probe auc_dir	0.5123	0.5219	+0.0096	n/a	n/a	n/a	同上
+F4	dh_ce_probe auc_dir	0.5126	0.5378	+0.0252	n/a	n/a	n/a	同上
+F1	dh_ce_probe auc_trans	0.5214	0.6124	+0.0910	n/a	n/a	n/a	nowcast 族（L-XT01），經濟不可變現
+F2	dh_ce_probe auc_trans	0.5380	0.6562	+0.1182	n/a	n/a	n/a	同上
+F3	dh_ce_probe auc_trans	0.5246	0.5806	+0.0560	n/a	n/a	n/a	同上
+F4	dh_ce_probe auc_trans	0.5225	0.6086	+0.0861	n/a	n/a	n/a	同上
