@@ -592,6 +592,21 @@ class NetworkConfig:
         default=1_500_000,
         metadata={"說明": "p_start 線性退火至 0 的 timestep 終點。§9-3 預登記 1.5M（其後純 on-policy）。"})
 
+    # ── Stage 3 distill-then-finetune（PROMPT_stage3 §D；flag-gated 預設關）──
+    enable_kl_anchor: bool = field(
+        default=False,
+        metadata={"說明": "Stage 3：π₀ warm-start + KL(π‖π₀) 錨 fine-tune。True 時 single 系列改用 "
+                  "MaskablePPOWithKL（kl_anchor_init_path 的 policy 權重載入 + 凍結副本作錨）。"
+                  "與 enable_aux_value_head / enable_dqfd_demo 互斥。預設 OFF 保持 baseline。"})
+    kl_anchor_init_path: str = field(
+        default="",
+        metadata={"說明": "π₀ zip 路徑（tools/mcts_oracle/s3_distill.py 產出的 MaskablePPO 存檔）。"
+                  "空字串 + enable_kl_anchor=True → raise。"})
+    kl_anchor_beta: float = field(
+        default=0.1,
+        metadata={"說明": "KL 錨係數 β。§D 預登記 0.1 起、下限 0.02（<0.02 視為錨失效警報，"
+                  "_build_model 會 raise）；非調參軸。"})
+
 
 @dataclass
 class PPOConfig:
@@ -635,7 +650,7 @@ class FeedbackConfig:
     feedback_type: Literal[
         "kline", "risk_adjusted", "combined",
         "risk_adjusted_sortino", "combined_sortino", "combined_v2",
-        "raw_pnl", "raw_pnl_trade",
+        "raw_pnl", "raw_pnl_trade", "raw_pnl_dense",
     ] = field(
         default="kline",
         metadata={"說明": "獎勵函數類型。kline=K線規則；risk_adjusted=Sharpe-based；combined=kline+Sharpe；"

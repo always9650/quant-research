@@ -138,6 +138,27 @@ def _build_model(
             "demo_anneal_end_steps": hp.network.dqfd_anneal_end_steps,
         }
 
+    # Stage 3（PROMPT_stage3 §D）：single 系列啟用 KL 錨時切換到 MaskablePPOWithKL。
+    enable_kl = bool(getattr(hp.network, 'enable_kl_anchor', False))
+    if enable_kl:
+        if enable_aux or enable_demo:
+            raise NotImplementedError(
+                "enable_kl_anchor 與 enable_aux_value_head / enable_dqfd_demo 互斥。")
+        if is_multi:
+            raise NotImplementedError("enable_kl_anchor 僅支援 single 系列（MaskablePPO）。")
+        kl_init_path = str(getattr(hp.network, 'kl_anchor_init_path', '') or '')
+        if not kl_init_path:
+            raise ValueError("enable_kl_anchor=True 需要 network.kl_anchor_init_path（s3_distill.py 產出）。")
+        kl_beta = float(getattr(hp.network, 'kl_anchor_beta', 0.1))
+        if kl_beta < 0.02:
+            raise ValueError(f"kl_anchor_beta={kl_beta} 低於預登記下限 0.02（錨失效警報，§D）。")
+        from modules.maskable_ppo_with_kl import MaskablePPOWithKL
+        AlgoClass = MaskablePPOWithKL
+        extra_kwargs = {
+            "kl_init_path": kl_init_path,
+            "kl_beta": kl_beta,
+        }
+
     return AlgoClass(
         policy_class,
         env,

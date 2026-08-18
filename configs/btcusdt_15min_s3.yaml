@@ -1,0 +1,81 @@
+# Stage 3 distill-then-finetune — Phase 2 fine-tune config（PROMPT_stage3 §D）
+# 基底：btcusdt_15min_s2.yaml；差異 = reward 幾何修復 + KL 錨 + 蒸餾起點配套。
+#
+# ⚠ 2026-08-18 立案註記：Phase 1 標籤自洽驗證揪出 Stage 1 儀器 lookahead bug
+#   （dh_ce_probe.build_features close_time 錯位 1440 bars）；修正後 B2 四 folds
+#   全負（reports/dh_exec_probe_fixed.tsv）→ 蒸餾 teacher 不存在，本 config
+#   **未曾用於正式訓練**（保留為 flag-gated 基建；見 reports/stage3_distill_finetune.md）。
+#
+# per-fold 需以 CLI 帶入（值見 wf_folds_15min.json）：
+#   --data.train_end_date {fold.train_end_date}
+#   --data.train_valid_split_rate {fold.train_valid_split_rate}
+#   --network.kl_anchor_init_path saved_models/s3_pi0_{FOLD}/pi0.zip
+#   --run.project_name s3_ft_{fold}_s{seed} --run.seed {seed}
+
+run:
+  mode: train
+  fit_model: Tw_Daily            # §9-2：drop_column=[]（obs 對等）
+  project_name: s3_distill_finetune
+  enable_earlystop: false
+  evaluation_interval: 5         # eval_freq ≈ 82k steps
+  n_eval_episodes: 1
+  eval_hysteresis_n: 0.0
+  metric_for_best_model: total_assets
+  best_model_min_trades: 50
+  enable_checkpoint: true
+  checkpoint_interval: 163840
+  save_final_model: true         # §0：Stage 2b 曾漏帶，本輪入 yaml 防呆
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 15MIN
+  processor_version: v5
+  enable_data_process: false
+  enable_data_augmentation: false
+  enable_data_volume: true
+  enable_mtf_broadcast: false
+  enable_hour_minute_features: false
+  slide_window: 20
+  train_segment_ratio: 1.0
+  valid_segment_ratio: 1.0
+  test_start_date: "2022-01-01"  # test 物理隔離
+
+trade:
+  leverage: 1.0
+  position_ratio: 0.99
+  trading_cost: 0.0007
+  trading_direction: long_short
+  allow_short_selling: true
+  allow_day_trading: true
+  settlement_times: []
+  enable_funding_rate: false
+  bankruptcy_threshold: 0.0      # §D：破產事件根除（僅剩 cash<0 護欄；episode 全段）
+
+network:
+  env_mode: single_longShort
+  target_state_actions: true
+  nn_model_type: Transformer
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+  enable_kl_anchor: true         # §D：β·KL(π‖π₀) 錨（MaskablePPOWithKL）
+  kl_anchor_beta: 0.1            # 預登記 0.1；下限 0.02（低於 → raise）
+  # kl_anchor_init_path 由 CLI per-fold 帶入
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10
+  ent_coef: 0.01                 # §D：π₀ 低熵起點配套（0.05 會往均勻拉），非自由調參
+  vf_coef: 0.3
+  max_grad_norm: 0.5
+  total_timesteps: 1500000       # §D：自 π₀ 起跳，不需 3M
+
+feedback:
+  feedback_type: raw_pnl_dense   # §D：r_t = Δlog(PV) 逐 bar mark-to-market
+  fix_terminal_pnl_double_count: true
+  enable_pnl_shaping: false      # §D：shaping 移除（σ̂ 不入 reward）
