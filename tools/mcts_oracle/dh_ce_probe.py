@@ -147,12 +147,23 @@ def build_features(delta: int) -> pd.DataFrame:
             {"Open": "first", "High": "max", "Low": "min",
              "Close": "last", "Volume": "sum"})
         df_tf = g.dropna().reset_index()
-    _, X, feat = build_v5(df_tf)
+    close_v5, X, feat = build_v5(df_tf)
     out = pd.DataFrame(X, columns=feat)
+    # ── BUG FIX（2026-08-18，Stage 3 立案時發現）─────────────────────────────
+    # V5 processor 於 process() 內剔除 warmup（頭端 n_trim 列），X 因此比 df_tf 短；
+    # 原寫法把 close_time 從**未剔除的** df_tf["Date"] 依 RangeIndex 對齊插入 →
+    # close_time 系統性比特徵實際 bar 早 n_trim 列（Δ15 = 1440 列 = 15 天）。
+    # merge_asof 後下游（dh_ce_probe / dh_exec_probe / B2）在決策點 t 實際使用
+    # t + n_trim·Δ 的**未來特徵**（lookahead）。修正：close_time 取剔除後的尾段。
+    n_trim = len(df_tf) - len(out)
+    close_series = df_tf["Close"].to_numpy(float)[n_trim:]
+    assert np.allclose(close_v5, close_series, equal_nan=True), \
+        "warmup 剔除對齊驗證失敗（processor 非頭端剔除？）"
     out.insert(0, "close_time",
-               pd.to_datetime(df_tf["Date"]) + pd.Timedelta(minutes=delta))
+               (pd.to_datetime(df_tf["Date"]) + pd.Timedelta(minutes=delta))
+               .iloc[n_trim:].reset_index(drop=True))
     print(f"  [feat Δ{delta}] {len(out)} bars × {len(feat)} feats "
-          f"({time.time() - t0:.0f}s)", flush=True)
+          f"(warmup trim {n_trim}) ({time.time() - t0:.0f}s)", flush=True)
     return out
 
 
