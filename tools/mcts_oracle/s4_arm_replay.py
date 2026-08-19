@@ -86,7 +86,8 @@ def judge_s4(fold: str, segment: str, dates, poss, label: str, executor: str) ->
                      and p < GATE_P and not np.isnan(conc) and conc < GATE_CONC)
     fold_win = bool(econ_gate and net_day > al_day)   # B2 撤銷：AL 唯一經濟 baseline
 
-    full_bars = int(len(ts_ns_all))
+    # 提早終止 = rollout 未覆蓋段尾（頭端 slide_window warmup 屬正常，不計）
+    early_stop = bool(eff_from[-1] + 15 * 60 * 10**9 < ts_ns_all[-1])
     return {
         "label": label, "fold": fold, "segment": segment, "executor": executor,
         "net_bps_day": net_day,
@@ -98,7 +99,7 @@ def judge_s4(fold: str, segment: str, dates, poss, label: str, executor: str) ->
         "chg_gap_med_bars": gap_med,
         "chg_gap_mean_bars": gap_mean,
         "steps_rolled": int(len(dates)),
-        "early_stop": bool(n < full_bars),
+        "early_stop": early_stop,
         "cover_days": round(n_days, 1),
         "max_month_share": conc,
         "shiftnull_p": p,
