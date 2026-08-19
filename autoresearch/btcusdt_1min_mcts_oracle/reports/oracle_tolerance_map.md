@@ -1,5 +1,12 @@
 # Oracle Tolerance Map — 受限 oracle premium(Δ, h) 面掃描（Stage 1）
 
+> ⚠ **糾偏（2026-08-18/19，判讀本報告前必讀）**：本報告的 Stage 1.5（CE 可學性）與
+> Stage 1.5b（監督執行器，含交叉區 {(Δ15,h15,τ0.6)}、B2 +81.7/+82.6）讀數因
+> `dh_ce_probe.build_features` 的 **15 天 close_time lookahead bug** 全數作廢——
+> 修正管線全 grid 重掃 econ gate **0/152**，B2 撤銷部署候選、Stage 2 開戰依據不成立。
+> §2 premium map（純 DP）不受影響、維持成立。詳見
+> [stage3_distill_finetune.md](stage3_distill_finetune.md)（§1 bug 解剖、§7 全 grid 重掃）。
+
 > 規格：[PROMPT_oracle_tolerance_explore.md](../PROMPT_oracle_tolerance_explore.md)（2026-08-12 定稿 `fc3ec54`；§9 八項裁決）。
 > 產出時間：2026-08-12。工具：`tools/mcts_oracle/dh_constrained_dp.py`（51 單元測試含 brute-force 金標準）、`dh_grid_scan.py`、`dh_ce_probe.py`。
 > 執行位置：worktree `worktree/oracle-tolerance-dh-dp`；test 2022+ 凍結未讀。

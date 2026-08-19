@@ -1,5 +1,10 @@
 # Stage 2b — DQfD 退火時程 2× 消融（6M steps / 退火至 3M）裁決報告
 
+> ⚠ **糾偏（2026-08-18/19）**：本報告引用的 B2 標尺（+81.7/+82.6）為 Stage 1 儀器
+> lookahead 幻影（修正後全負）；「B2 部署候選地位不變」一句已由 Stage 3 撤銷。
+> 本輪 RL 讀數本身乾淨，L-S2-05（時程軸關閉）獨立成立。
+> 詳見 [stage3_distill_finetune.md](stage3_distill_finetune.md)。
+
 > 前作：[stage2_dqfd_cell1515.md](stage2_dqfd_cell1515.md)（Stage 2 G1 結案 + 2026-08-17 Addendum）。
 > 命題（用戶裁決的單變數延伸）：其他一切凍結，僅 `total_timesteps` 3M→6M、
 > `dqfd_anneal_end_steps` 1.5M→3M——**退火時程拉長 2× 是否改變結局？**

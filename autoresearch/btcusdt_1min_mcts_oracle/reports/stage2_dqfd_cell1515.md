@@ -1,5 +1,11 @@
 # Stage 2 — cell (Δ15, h15) DQfD 引導探索 G1 裁決報告
 
+> ⚠ **糾偏（2026-08-18/19）**：本報告所有 **B2 參考值（+81.68/+82.59）為 Stage 1 儀器
+> lookahead 幻影**（修正後 F3/F4 −55.3/−23.2，全 grid gate 0/152）——「fold-win 0/8
+> 輸 B2」重定性為「監督與 RL 皆負」；文末「B2 升格部署候選」已撤銷。RL 臂自身讀數
+> （obs = cache npy）經逐列驗證**乾淨**，A0/A1 的負結論與 Addendum/L-S2-01~04 均獨立
+> 成立。詳見 [stage3_distill_finetune.md](stage3_distill_finetune.md)。
+
 > 規格：[PROMPT_stage2_dqfd_cell1515.md](../PROMPT_stage2_dqfd_cell1515.md)（§9 七項裁決 `2f1d63e`；§9-6 修正 `94c2149`）。
 > 執行：2026-08-13，worktree `worktree/s2-dqfd-cell1515`（工具 `847b68f` / config `d67ec54`）。
 > 讀數 TSV：[stage2_results.tsv](stage2_results.tsv)（`*_fix` 列 = 修正 runner 字典序選檔 bug 後的**真 best**；同 label 非 fix 列為次佳 checkpoint，model_path 可溯源）。
