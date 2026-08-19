@@ -139,6 +139,62 @@ save_final_model true）、`tools/mcts_oracle/s3_make_b2_labels.py`（cache-grid
    (b) 若重開 (Δ,h) 軸，dh_ce/exec 全 grid 需以修正管線重掃（成本 ~2hr）——
    但 (15,15) 修正後讀數不支持樂觀先驗。
 
+## §7 Addendum（2026-08-19）——修正管線全 grid 重掃 + 15min 原生網格對照（用戶裁決選項 (b)）
+
+> 範圍與 Stage 1 原掃描逐 cell 同構：Δ∈{1,5,15,60,240} × h∈{Δ,15,60,240,1440}
+> （19 cells）× F1–F4 × τ∈{0.0,0.6}；儀器/會計不變，唯一差異 = close_time 對齊修復。
+> TSV：[dh_exec_probe_fixed.tsv](dh_exec_probe_fixed.tsv)（152 列，覆蓋 §2 的 8 列版）、
+> [dh_ce_probe_fixed.tsv](dh_ce_probe_fixed.tsv)（76 列）、
+> [stage3_b2_cachegrid.tsv](stage3_b2_cachegrid.tsv)（15min 網格 B2 對照）。
+
+### 7.1 P&L 直測全 grid：**econ gate 0/152**（凍結版 5 PASS 全數消失）
+
+| 量 | 凍結（污染） | **修正後** |
+|---|---|---|
+| 正 net 列 | 44/152 | 22/152 |
+| econ gate PASS | 5（F2 Δ5h5、F3 Δ5h15、F4 Δ5h5、**F3/F4 Δ15h15** 全 τ0.6） | **0** |
+
+修正後 22 個正 net 列的死法分佈：幾乎全為 **h1440 長持有 cells**（少 trades、搭
+2020–21 牛市 beta）——輸 always-long、shift-null p>0.05、或單月集中度 >0.5
+（多列 conc>1，單月貢獻超過總和 = 典型 beta 殘餘）。最接近的落選者
+**F4 Δ240 h240 τ0.6：+46.9、p=0.04、conc 0.5029**（差 0.003 觸線）——且為單
+fold 孤立尖峰（F3 同 cell +1.3、鄰點 h1440 為負），依 L-S2-04 精神即使過線也不
+構成「帶」。**(Δ,h) 容錯軸的監督可捕捉宣稱在修正儀器上完備性關閉。**
+
+### 7.2 15min wall-clock 原生網格（用戶指令補測）：判決不變
+
+Stage 1 儀器的決策格 = universe 1min index 每 15 根一塊，與 env/部署座標
+（wall-clock 15min bar、1min close 計價）不同。以 `s3_make_b2_labels.py` 在
+cache 網格原生重執行 B2（決策 = 每根 15min bar close、特徵 = 該 bar 完成時點、
+`s2_arm_replay` 同座標 judge）：
+
+| fold | valid @cache-grid | valid @block-grid（§2） | AL | train（in-sample） |
+|---|---|---|---|---|
+| F1 | −97.8 | −96.4 | +25.6 | +810.5（11,107 tr） |
+| F2 | −30.7 | −27.1 | +67.1 | +628.5 |
+| F3 | −37.8 | −55.3 | +28.5 | +650.9 |
+| F4 | −23.2 | −23.2 | +21.7 | +446.8 |
+
+網格切換不改變結局（F3 稍好仍深負）；train +447~+811 → valid 全負的斷崖 =
+**純 in-sample 過擬合，無可轉移訊號**——即使 Phase 1 蒸餾照跑，π₀ 學到的也是
+這個過擬合行為，驗收（valid ≥0.8×B2）注定失敗。形態註記：修正特徵下 τ0.6
+遲滯 flat_share=0（永遠持倉、L/S ~57/43）——「高把握才動」已退化為近隨機翻轉。
+
+### 7.3 CE 全 grid：learn_gate 71/76「PASS」——再證 L-DH01 不可作 gate
+
+修正後 aucD 隨 h 單調飆升（h1440：0.87–0.94、hit 0.81–0.85；Δ1 h60 aucD 0.94），
+learn_gate 71/76 形式通過（凍結版 60/76）。這是 L-DH01 早已定性的
+**postdiction 結構**：長持有 target 的方向可從其已騎過的 trailing 趨勢回望推斷，
+統計可判別 ≠ 經濟可捕捉——同 grid 的 P&L 直測 0/152。CE 儀器維持「輔助讀數、
+不作 gate」地位；兩儀器對照本身即是 L-DH01 的完備版證據。
+
+### 7.4 結論
+
+修正管線下 (Δ,h)×τ 全 grid 無任何監督可捕捉通道；Stage 1「交叉區」為洩漏
+唯一產物；B2 撤銷部署候選的裁決由單 cell 升級為**全 grid 完備性關閉**。
+oracle premium map（純 DP）仍成立——premium 存在但監督不可捕捉，與根因 A
+（observation 缺訊號）終局一致。
+
 ## Lessons
 
 - **L-S3-01（儀器對齊紅線）**：任何「processor 輸出 + 時間欄再插入」的特徵表
