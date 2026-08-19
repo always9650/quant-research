@@ -1,0 +1,5 @@
+fold	b2_frozen_valid_net	b2_blockgrid_valid_net_repro	b2_cachegrid_valid_net	cachegrid_ceiling_ratio	b2_cachegrid_valid_trades	teacher_train_net	teacher_train_trades	label_share_S	label_share_F	label_share_L	n_label_bars
+F1	-96.4393	-96.4393	-97.7822	1.01392	1278	810.55	11107	0.445074	0	0.554926	81364
+F2	-27.0593	-27.0593	-30.6635	1.1332	1035	628.447	9510	0.424279	2.02476e-05	0.575701	98777
+F3	-55.2648	-55.2648	-37.7613	0.683279	1078	650.923	12435	0.425367	1.71796e-05	0.574615	116417
+F4	-23.2305	-23.2305	-23.2305	1	694	446.782	8736	0.393379	1.49528e-05	0.606606	133754
