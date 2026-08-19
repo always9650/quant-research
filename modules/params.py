@@ -592,6 +592,22 @@ class NetworkConfig:
         default=1_500_000,
         metadata={"說明": "p_start 線性退火至 0 的 timestep 終點。§9-3 預登記 1.5M（其後純 on-policy）。"})
 
+    # ── Stage 4 BC 輔助損失（PROMPT_stage4 §C；用戶 2026-08-18 解禁 BC/模仿 loss；
+    #    flag-gated 預設 0.0 = Stage 2 行為不變）──
+    dqfd_bc_coef: float = field(
+        default=0.0,
+        metadata={"說明": "Stage 4 BC 輔助損失 λ_BC 初值：L = PPO_loss + λ_BC·CE(π(s), a_demo)，"
+                  "樣本 = rollout 中 demo 可查表且 mask 合法的 bar。0 = 關（Stage 2 行為）。"
+                  "§C 預登記 1.0；需 enable_dqfd_demo=True。"})
+    dqfd_bc_coef_end: float = field(
+        default=0.1,
+        metadata={"說明": "λ_BC 線性退火終值；之後恆此值**不歸零**（保留機制，對照 Stage 2 "
+                  "forcing 歸零→零保留教訓 L-S2-01）。§C 預登記 0.1。"})
+    dqfd_bc_anneal_end_steps: int = field(
+        default=1_500_000,
+        metadata={"說明": "λ_BC 由 dqfd_bc_coef 線性退火至 dqfd_bc_coef_end 的 timestep 終點。"
+                  "§C 預登記 1.5M（與 forcing 退火同窗）。"})
+
     # ── Stage 3 distill-then-finetune（PROMPT_stage3 §D；flag-gated 預設關）──
     enable_kl_anchor: bool = field(
         default=False,

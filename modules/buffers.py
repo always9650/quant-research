@@ -70,3 +70,51 @@ class AuxMaskableRolloutBuffer(MaskableRolloutBuffer):
         base: MaskableRolloutBufferSamples = super()._get_samples(batch_inds, env)
         bar_idx = self.bar_idx[batch_inds]  # 已 flatten → (batch,) int64 numpy
         return AuxMaskableRolloutBufferSamples(*base, bar_idx=bar_idx)
+
+
+class DemoMaskableRolloutBufferSamples(NamedTuple):
+    """MaskableRolloutBufferSamples + demo_action（numpy int64；-1 = 無 demo 覆蓋）。"""
+
+    observations: th.Tensor
+    actions: th.Tensor
+    old_values: th.Tensor
+    old_log_prob: th.Tensor
+    advantages: th.Tensor
+    returns: th.Tensor
+    action_masks: th.Tensor
+    demo_action: np.ndarray
+
+
+class DemoMaskableRolloutBuffer(MaskableRolloutBuffer):
+    """記錄 per-transition demo_action 的 MaskableRolloutBuffer（Stage 4 BC loss 用）。
+
+    結構與 AuxMaskableRolloutBuffer 同慣例：demo_action 與 obs 同 swap_and_flatten，
+    minibatch random index 完全對齊；-1 = 該 bar 無 demo（BC loss 排除）。
+    """
+
+    demo_action: np.ndarray
+
+    def reset(self) -> None:
+        super().reset()
+        self.demo_action = np.full((self.buffer_size, self.n_envs), -1, dtype=np.int64)
+
+    def add(self, *args, demo_action: Optional[np.ndarray] = None, **kwargs) -> None:
+        """於 super().add() 遞增 self.pos 之前，先把 demo_action 寫進當前 slot。"""
+        if demo_action is not None:
+            self.demo_action[self.pos] = np.asarray(
+                demo_action, dtype=np.int64).reshape((self.n_envs,))
+        super().add(*args, **kwargs)
+
+    def get(
+        self, batch_size: Optional[int] = None
+    ) -> Generator[DemoMaskableRolloutBufferSamples, None, None]:  # type: ignore[override]
+        if not self.generator_ready:
+            self.demo_action = self.swap_and_flatten(self.demo_action)
+        yield from super().get(batch_size)
+
+    def _get_samples(  # type: ignore[override]
+        self, batch_inds: np.ndarray, env: Optional[VecNormalize] = None
+    ) -> DemoMaskableRolloutBufferSamples:
+        base: MaskableRolloutBufferSamples = super()._get_samples(batch_inds, env)
+        demo = self.demo_action[batch_inds]  # 已 flatten → (batch,) int64 numpy
+        return DemoMaskableRolloutBufferSamples(*base, demo_action=demo)

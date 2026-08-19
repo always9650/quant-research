@@ -137,6 +137,17 @@ def _build_model(
             "demo_p_start": hp.network.dqfd_p_start,
             "demo_anneal_end_steps": hp.network.dqfd_anneal_end_steps,
         }
+        # Stage 4 BC 輔助損失（flag-gated：dqfd_bc_coef>0 才換 buffer / 開 BC train path）
+        bc_coef = float(getattr(hp.network, 'dqfd_bc_coef', 0.0))
+        if bc_coef > 0.0:
+            from modules.buffers import DemoMaskableRolloutBuffer
+            extra_kwargs.update({
+                "rollout_buffer_class": DemoMaskableRolloutBuffer,
+                "bc_coef": bc_coef,
+                "bc_coef_end": float(getattr(hp.network, 'dqfd_bc_coef_end', 0.1)),
+                "bc_anneal_end_steps": int(getattr(hp.network, 'dqfd_bc_anneal_end_steps',
+                                                   1_500_000)),
+            })
 
     # Stage 3（PROMPT_stage3 §D）：single 系列啟用 KL 錨時切換到 MaskablePPOWithKL。
     enable_kl = bool(getattr(hp.network, 'enable_kl_anchor', False))
