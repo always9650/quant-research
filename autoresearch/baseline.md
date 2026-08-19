@@ -53,6 +53,13 @@ config 區段——**§C 只新增一行索引（ID＋一句話＋closure 連結
   L-S2-04 三件套、L-S2-05 時程軸關閉均不變。Stage 3 蒸餾主線無對象結案；
   reward 幾何修復（raw_pnl_dense/KL 錨）flag-gated 入庫未啟用。
   詳見 [stage3](./btcusdt_1min_mcts_oracle/reports/stage3_distill_finetune.md)。
+- **Stage 4 慢 cell DQfD+BC h-sweep（2026-08-20，注入軸重定性關閉）**：BC loss 錨
+  （λ 恆 0.1 不歸零）使一致率 69–88%（Stage 2 forcing ≈基線）——注入首次「教得進去
+  且記得住」；h240/F3 seed 複製成立（s0 +108 四執行器過 gate、帶 17/18 正；≥2/3
+  seeds）= saga RL 首個完整紀律 seed 複製正讀數，**但跨 fold F4 帶負（3/18）轉移
+  失敗 → 不升格**；edge = regime 條件性慢頻動量先驗（2021-01+05 佔 84%），BC 繞過
+  而非突破 obs 天花板（根因 A 相容）；+15% 資料 overfitting 無好轉無延遲。
+  詳見 [stage4](./btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md)（L-S4-01~03）。
 - 沿用現有配置直接 RL，**請預期 trading-real 失敗**；campaign 目標應設為 diagnose 而非正 CAGR。
   決策必須交叉看 `total_assets_max` 時序 + CAGR + Win Rate（L-D09）。
 - 歸因修訂史（5 次，2026-05-25 ~ 06-10）與破局路徑演進全文見 [archive](./baseline_archive.md)。
@@ -296,6 +303,7 @@ uv run python main.py \
 | L-S2-01~03 / R-S2-A1F3 | Stage 2 DQfD G1 結案（fold-win 0/8）：~~B2 τ0.6 監督執行器升格部署候選~~（**2026-08-18 撤銷**，Stage 3 揪出 lookahead bug，見 L-S3 列）；R-S2-A1F3 經 Addendum 重定性=+52.6 為選模尖峰（鄰點 −78/−47、train −19.8、跨 fold 12/12 死、demo 一致率=獨立基線→L-S2-01 升級：demo forcing 無可測貢獻）；15MIN env=（Δ,h）約束零修改實現、熵全程無塌縮（L-EP01 熵崩潰=1min 頻率產物）；遲滯 τ 執行器對高熵策略退化；best 檔名字典序陷阱 | [stage2](./btcusdt_1min_mcts_oracle/reports/stage2_dqfd_cell1515.md) |
 | L-S2-04~05 | 選模 winner's curse 三件套護欄（split-selection/±1 鄰點穩定/train 段重放為正，RL best-ckpt 正讀數宣稱前置）；Stage 2b 退火時程 2× 消融（6M/3M）四判準全不成立→時程軸關閉：72/72 週期 ckpt 全負、demo 一致率三點 ≈ 獨立基線、best-on-valid 反前移退火早段、破產時鐘後移未解除；reward 幾何修復屬 Stage 3 不得以時程消融替代 | [stage2b](./btcusdt_1min_mcts_oracle/reports/stage2b_anneal2x.md) |
 | L-S3-01~03 | **Stage 3 糾偏（B2 撤銷）**：dh_ce_probe.build_features close_time 錯位 1440 bars（V5 warmup 剔除 + pandas insert RangeIndex 靜默對齊）→ 決策點用 t+15d 未來特徵，MS_Return_1440 直接變現 (t,t+15d) drift；修正後 B2 四 folds 全負（F3/F4 −55.3/−23.2）、CE 反升（aucT 0.58-0.66=nowcast 族統計活經濟死）→ Stage 1.5/1.5b 全 grid 作廢、Stage 2「輸 B2」重定性「監督與 RL 皆負」；紅線：merge_asof 型儀器必附特徵值 vs 可信網格逐列驗證＋時間欄取 processor 自帶；與家族史矛盾的突正讀數（delay 不敏感/CE-P&L 背離/長視窗欄位）先過洩漏審計再開戰；teacher 重放自洽 assert 是本案唯一攔截點（蒸餾/模仿管線不可省） | [stage3](./btcusdt_1min_mcts_oracle/reports/stage3_distill_finetune.md) |
+| L-S4-01~03 | Stage 4 慢 cell DQfD+BC h-sweep：注入正解=loss 端 BC 錨恆值不歸零（一致率 69–88% vs forcing 40.4%≈基線；行為端退火=零保留）；「教對課」（demo 頻帶匹配成本結構：h60/h120/h240 劑量反應與兩平門檻排序一致）+「能記住」缺一不可；h240/F3 seed 複製（≥2/3、s0 帶 17/18 正）但 F4 帶負轉移失敗 → 行為先驗 alpha 為 regime 條件性（高 |trend| 月動量、Jan+May 84%）、三 seed best 全落 BC 高劑量段（final 全劣於 best=on-policy 侵蝕）；overfitting 與資料量無關（+15% gap 重合）；機制驗證（一致率 vs 獨立基線）必須前置於績效判讀 | [stage4](./btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md) |
 | L-AA01 | PPO action-advantage readiness Phase 0 NoGo:以 PPO 同語義(target position {-1,0,+1}+inventory 四欄+成本後 A_H(a;p)+LCB 容量規則)重測 v5 觀測集可學性,H-D/H-S 雙敗——zero-fit 方向對齊真實(冠軍規則 gross +1.29 bps>null p95 0.85)但 maker2 已 −0.05;HGB probe D pooled mean −0.22(G1a/b/c 全 FAIL)、四折全在 shift-null p95 內、且輸 inventory-only(+3.10);D+S 相對 D 折勝僅 2/4=state 無序列決策殘差;H240 續行臂符號混沌;**關鍵機制:inv_entry_dist(入場以來報酬)已內嵌均值回歸資訊,市場特徵在其上加不出增量**;統計層活/經濟層死再現(同 L-FF01/L-AS01 結構),oracle-實得 ~50× 落差重演 L-XO01;結論=改學習語義(action advantage vs 分類)不是繞過根因 A 的路,PPO 不開訓;方法學:p⊥r 下 zero-fit oracle-vs-null 恆假(G0 需 fixed-rule 版)、v5 RSI 存 /100 尺度規則必配 scale assert | [ppo_actionadv](./btcusdt_1min_ppo_actionadv/closure.md) |
 
 ---
