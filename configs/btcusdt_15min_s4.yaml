@@ -1,0 +1,83 @@
+# Stage 4 — 慢 cell DQfD+BC 注入 h-sweep（PROMPT_stage4 §C/§D）
+# 基底：btcusdt_15min_s2.yaml；差異 =
+#   ① feedback → raw_pnl_dense（Δlog PV 逐 bar，S3 入庫 flag）+ shaping 關
+#   ② BC 輔助損失開（dqfd_bc_coef 1.0 → 0.1 線性 @1.5M，之後恆 0.1 不歸零）
+#   ③ bankruptcy_threshold 不設（沿預設 0.2——用戶裁決 2026-08-19 紅線；
+#      s3 yaml 的 0 不得沿用）；破產事件數為主要健康指標（TB rollout/bankruptcy_*）
+#   ④ min_holding_period 保持 0（h 約束不進 env——demo 軟性教學，預登記裁決）
+#
+# per-arm 需以 CLI 帶入（fold 值見 wf_folds_15min.json；demo 由 s2_make_demo.py --h-list 產）：
+#   --data.train_end_date {fold.train_end_date}
+#   --data.train_valid_split_rate {fold.train_valid_split_rate}
+#   --network.dqfd_demo_path Datas/s4_demo_{FOLD}_h{H}.parquet
+#   --run.project_name s4_bc_{fold}_h{H}_s{seed} --run.seed {seed}
+
+run:
+  mode: train
+  fit_model: Tw_Daily            # §9-2：drop_column=[]（obs 對等）
+  project_name: s4_hsweep_bc
+  enable_earlystop: false
+  evaluation_interval: 5         # eval_freq = 5 × 16384 ≈ 82k steps（~36 evals / 3M）
+  n_eval_episodes: 1
+  eval_hysteresis_n: 0.0
+  metric_for_best_model: total_assets
+  best_model_min_trades: 50
+  enable_checkpoint: true
+  checkpoint_interval: 163840    # 10 × n_steps ≈ 18 顆 / 3M
+  save_final_model: true         # §0 紅線（Stage 2b 曾漏帶）
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 15MIN
+  processor_version: v5
+  enable_data_process: false
+  enable_data_augmentation: false
+  enable_data_volume: true
+  enable_mtf_broadcast: false
+  enable_hour_minute_features: false
+  slide_window: 20
+  train_segment_ratio: 1.0
+  valid_segment_ratio: 1.0
+  test_start_date: "2022-01-01"  # cache 只含 dev（<2022），test 物理隔離
+
+trade:
+  leverage: 1.0
+  position_ratio: 0.99
+  trading_cost: 0.0007           # Stage 1 taker 7 bps/side
+  trading_direction: long_short
+  allow_short_selling: true
+  allow_day_trading: true
+  settlement_times: []
+  enable_funding_rate: false
+  # bankruptcy_threshold 刻意不設 → 預設 0.2（§0 紅線，不准修改）
+
+network:
+  env_mode: single_longShort
+  target_state_actions: true     # {0:SHORT, 1:FLAT, 2:LONG}（demo/DP 同編碼）
+  nn_model_type: Transformer
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+  enable_dqfd_demo: true         # 三臂皆 BC 臂；demo_path 由 CLI per-arm 帶入
+  # forcing 排程沿 Stage 2 預登記：window 16 / p_start 0.02 / anneal_end 1.5M（預設值）
+  dqfd_bc_coef: 1.0              # §C：λ_BC 初值（BC 輔助損失開關）
+  dqfd_bc_coef_end: 0.1          # §C：退火後恆 0.1 不歸零（保留機制）
+  dqfd_bc_anneal_end_steps: 1500000
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10
+  ent_coef: 0.05                 # §C：沿 Stage 2 冠軍
+  vf_coef: 0.3
+  max_grad_norm: 0.5
+  total_timesteps: 3000000
+
+feedback:
+  feedback_type: raw_pnl_dense   # §C：Δlog PV 逐 bar（S3 flag，首次量產）
+  fix_terminal_pnl_double_count: true
+  enable_pnl_shaping: false      # §C：shaping 關（σ̂ 不入 reward，僅留 parquet 供 τ 分析）
