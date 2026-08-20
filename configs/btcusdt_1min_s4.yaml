@@ -1,0 +1,87 @@
+# Stage 4 p3 — Δ=1 加測：1MIN env DQfD+BC 注入 h∈{30,60}（用戶指令 2026-08-20）
+# 基底：btcusdt_15min_s4.yaml；差異 =
+#   ① kline_freq 1MIN（obs = 1min v5 cache，139 特徵含 MTF broadcast；fold split
+#      用 wf_folds.json 的 1min bar 精確 rate）
+#   ② forcing 幾何換算（執行者裁量，wall-clock 對等 Stage 2/4）：
+#      W 16×15min=4hr → 240×1min；初始強制佔比維持 ~24% → p_start = 0.32/240 ≈ 0.00133
+#   ③ evaluation_interval 5 → 20（1min valid 全段 260k bars/eval，36 evals 會超過
+#      訓練本體；20 → ~9 evals/3M。ckpt 帶（18 顆）為主要讀數儀不受影響）
+#   其餘（BC 排程/reward/紅線/PPO/架構）與 15min s4 完全一致。
+#
+# per-arm 需以 CLI 帶入（fold 值見 wf_folds.json；demo 由 s2_make_demo.py --delta 1 產）：
+#   --data.train_end_date {fold.train_end_date}
+#   --data.train_valid_split_rate {fold.train_valid_split_rate}
+#   --network.dqfd_demo_path Datas/s4_demo_{FOLD}_d1_h{H}.parquet
+#   --run.project_name s4_bc1m_{fold}_h{H}_s{seed} --run.seed {seed}
+
+run:
+  mode: train
+  fit_model: Tw_Daily            # §9-2：drop_column=[]（obs 完整）
+  project_name: s4_d1_hsweep_bc
+  enable_earlystop: false
+  evaluation_interval: 20        # 差異③：eval_freq = 20 × 16384 ≈ 328k steps（~9 evals / 3M）
+  n_eval_episodes: 1
+  eval_hysteresis_n: 0.0
+  metric_for_best_model: total_assets
+  best_model_min_trades: 50
+  enable_checkpoint: true
+  checkpoint_interval: 163840    # 10 × n_steps ≈ 18 顆 / 3M（與 15min s4 同格）
+  save_final_model: true
+
+data:
+  symbols: [BTCUSDT]
+  data_from: npy
+  kline_freq: 1MIN               # 差異①
+  processor_version: v5
+  enable_data_process: false
+  enable_data_augmentation: false
+  enable_data_volume: true
+  enable_mtf_broadcast: false
+  enable_hour_minute_features: false
+  slide_window: 20
+  train_segment_ratio: 1.0
+  valid_segment_ratio: 1.0
+  test_start_date: "2022-01-01"  # test 凍結
+
+trade:
+  leverage: 1.0
+  position_ratio: 0.99
+  trading_cost: 0.0007           # Stage 1 taker 7 bps/side
+  trading_direction: long_short
+  allow_short_selling: true
+  allow_day_trading: true
+  settlement_times: []
+  enable_funding_rate: false
+  # bankruptcy_threshold 刻意不設 → 預設 0.2（紅線，不准修改）
+
+network:
+  env_mode: single_longShort
+  target_state_actions: true     # {0:SHORT, 1:FLAT, 2:LONG}（demo/DP 同編碼）
+  nn_model_type: Transformer
+  transformer_dim_feedforward: 256
+  transformer_dropout_rate: 0.2
+  enable_dqfd_demo: true         # demo_path 由 CLI per-arm 帶入
+  dqfd_force_window: 240         # 差異②：4hr wall-clock（= Stage 2/4 W16×15min）
+  dqfd_p_start: 0.00133          # 差異②：p·W ≈ 0.32 → 初始強制佔比 ~24%（同 Stage 2/4）
+  dqfd_anneal_end_steps: 1500000
+  dqfd_bc_coef: 1.0              # λ_BC 排程與 15min s4 完全一致
+  dqfd_bc_coef_end: 0.1          # 退火後恆 0.1 不歸零（保留錨）
+  dqfd_bc_anneal_end_steps: 1500000
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 16384
+  batch_size: 2048
+  n_epochs: 6
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.10
+  ent_coef: 0.05
+  vf_coef: 0.3
+  max_grad_norm: 0.5
+  total_timesteps: 3000000
+
+feedback:
+  feedback_type: raw_pnl_dense   # Δlog PV 逐 bar（同 15min s4）
+  fix_terminal_pnl_double_count: true
+  enable_pnl_shaping: false      # shaping 關（σ̂ 不入 reward）
