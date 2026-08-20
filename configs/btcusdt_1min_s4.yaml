@@ -35,9 +35,12 @@ data:
   processor_version: v5
   enable_data_process: false
   enable_data_augmentation: false
-  enable_data_volume: true
-  enable_mtf_broadcast: false
-  enable_hour_minute_features: false
+  # 以下三 flag 對齊 BTCUSDT_1min_v5 cache 實際欄位（139 特徵：OHLC-only、
+  # MTF 7 specs、weekday/hour/minute）；與 15min arm 的 obs 組成差異屬 Δ=1
+  # 的固有座標差（1min 標準 obs），記錄於報告
+  enable_data_volume: false
+  enable_mtf_broadcast: true
+  enable_hour_minute_features: true
   slide_window: 20
   train_segment_ratio: 1.0
   valid_segment_ratio: 1.0
