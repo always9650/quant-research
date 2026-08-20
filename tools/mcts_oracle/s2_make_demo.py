@@ -19,6 +19,10 @@ Stage 4（h-sweep）：`--h-list 60 120 240` 把 min-hold 參數化（Δ 固定 
   Datas/s4_demo_{fold}_h{h}.parquet（同 schema；σ̂ per-fold 只擬合一次共用）。
 h=15（預設）保持 Stage 2 檔名與行為完全不變。
 
+Stage 4 p3（Δ=1 加測）：`--delta 1` 切至 1MIN cache（BTCUSDT_1min_v5.npy），
+  demo 逐 1min bar 對齊（bar_close = ts+1min）、換倉間隔 assert 改 ≥ h/Δ bars，
+  輸出 Datas/s4_demo_{fold}_d1_h{h}.parquet。--delta 15（預設）行為完全不變。
+
 內建 asserts：
   - demo 1min 展開重放 net ≡ DP value（1e-8；Stage 1 不變量）
   - demo_action 覆蓋率（train 段 bar 對齊率 > 99%）
@@ -60,9 +64,9 @@ GBDT_KW = dict(max_iter=250, learning_rate=0.1, max_depth=None,
 FOLD_SPECS = REPO_ROOT / "autoresearch" / "btcusdt_1min_mcts_oracle" / "wf_folds.json"
 
 
-def load_cache() -> pd.DataFrame:
-    cols = CACHE_NPY.with_suffix(".txt").read_text().split()
-    arr = np.load(CACHE_NPY, allow_pickle=True)
+def load_cache(cache_npy: Path = CACHE_NPY) -> pd.DataFrame:
+    cols = cache_npy.with_suffix(".txt").read_text().split()
+    arr = np.load(cache_npy, allow_pickle=True)
     df = pd.DataFrame(arr, columns=cols)
     df["Date"] = pd.to_datetime(df["Date"].astype(np.int64), unit="s")
     return df
@@ -74,14 +78,20 @@ def main():
     ap.add_argument("--h-list", nargs="+", type=int, default=[H],
                     help="min-hold（分鐘）列表；預設 [15] = Stage 2 原行為。"
                          "非 15 → 輸出 s4_demo_{fold}_h{h}.parquet")
+    ap.add_argument("--delta", type=int, default=DELTA, choices=[1, 15],
+                    help="決策粒度 Δ（分鐘）；15=Stage 2/4 原行為（15min cache），"
+                         "1=Stage 4 p3（1MIN cache，輸出 s4_demo_{fold}_d1_h{h}.parquet）")
     args = ap.parse_args()
 
     import json
+    delta = args.delta
+    cache_npy = (CACHE_NPY if delta == 15
+                 else REPO_ROOT / "Datas" / "BTCUSDT_1min_v5.npy")
     specs = json.loads(FOLD_SPECS.read_text())["folds"]
     grid = pd.read_csv(GRID_TSV, sep="\t") if GRID_TSV.exists() else None
-    cache = load_cache()
+    cache = load_cache(cache_npy)
     bar_ts = pd.to_datetime(cache["Date"]).to_numpy().astype("datetime64[ns]")
-    bar_close = (bar_ts + np.timedelta64(15, "m")).astype(np.int64)
+    bar_close = (bar_ts + np.timedelta64(delta, "m")).astype(np.int64)
     feat_cols = [c for c in cache.columns if c not in NON_FEAT]
     X_all = cache[feat_cols].to_numpy(np.float32)
     close = cache["Close"].to_numpy(np.float64)
@@ -105,7 +115,7 @@ def main():
 
         for h in args.h_list:
             # ── demo：DP on fold train 段 1min（min-hold = h 分鐘）──────────
-            res = solve_dh(r_tr, DELTA, h, cost_per_side=COST_PER_SIDE_TAKER, exposure=1.0)
+            res = solve_dh(r_tr, delta, h, cost_per_side=COST_PER_SIDE_TAKER, exposure=1.0)
             t_1min = np.asarray(res["targets"], dtype=int)          # per-bar -1/0/1
             rep = replay_1x(t_1min.astype(np.float64), r_tr, COST_PER_SIDE_TAKER)
             assert abs(rep["net"] - res["value"]) < 1e-8, \
@@ -131,17 +141,17 @@ def main():
             chg = np.flatnonzero(np.diff(d_tr) != 0)
             gaps = np.diff(chg)
             gap_med = float(np.median(gaps)) if len(gaps) else float("inf")
-            assert gap_med >= h / 15, \
-                f"{fold} h{h} 換倉間隔中位 {gap_med:.1f} bars < h/15={h / 15:.0f}"
+            assert gap_med >= h / delta, \
+                f"{fold} h{h} 換倉間隔中位 {gap_med:.1f} bars < h/Δ={h / delta:.0f}"
 
             # ── Stage 4 自洽②：fold valid 段同 cell DP net vs premium_dh_grid ─
             grid_note = "grid_cell_absent"
             if grid is not None:
-                row = grid[(grid["fold"] == fold) & (grid["delta"] == DELTA)
+                row = grid[(grid["fold"] == fold) & (grid["delta"] == delta)
                            & (grid["h"] == h)]
                 if len(row):
                     ts_va, r_va = load_universe_ts(fold, SIGNALS_DIR, "valid")
-                    res_va = solve_dh(r_va, DELTA, h,
+                    res_va = solve_dh(r_va, delta, h,
                                       cost_per_side=COST_PER_SIDE_TAKER, exposure=1.0)
                     ref = float(row["net_total_bps"].iloc[0])
                     got = res_va["value"] * 1e4
@@ -155,8 +165,11 @@ def main():
                 "sigma_hat": sigma.astype(np.float32),
                 "sigma_bar": np.float32(sigma_bar),
             })
-            name = (f"s2_demo_{fold}.parquet" if h == H
-                    else f"s4_demo_{fold}_h{h}.parquet")
+            if delta != 15:
+                name = f"s4_demo_{fold}_d{delta}_h{h}.parquet"
+            else:
+                name = (f"s2_demo_{fold}.parquet" if h == H
+                        else f"s4_demo_{fold}_h{h}.parquet")
             path = REPO_ROOT / "Datas" / name
             out.to_parquet(path, index=False)
             long_share = float((demo[tr_bars] == 2).mean())

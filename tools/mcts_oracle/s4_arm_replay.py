@@ -41,14 +41,18 @@ GATE_P = 0.05
 GATE_CONC = 0.50
 
 
-def judge_s4(fold: str, segment: str, dates, poss, label: str, executor: str) -> dict:
-    """15min 倉位 → 1min target → replay_1x + gates；截斷覆蓋段會計。"""
+def judge_s4(fold: str, segment: str, dates, poss, label: str, executor: str,
+             bar_min: int = 15) -> dict:
+    """env-TF 倉位 → 1min target → replay_1x + gates；截斷覆蓋段會計。
+
+    bar_min = env bar 長度（分鐘）；15 = Stage 4 原行為，1 = Stage 4 p3（1MIN env）。
+    """
     ts_seg, r_seg = load_universe_ts(fold, SIGNALS_DIR, segment)
     ts_ns_all = pd.to_datetime(ts_seg).to_numpy().astype("datetime64[ns]").astype(np.int64)
-    eff_from = (dates + np.timedelta64(15, "m")).astype(np.int64)   # bar close 起生效
+    eff_from = (dates + np.timedelta64(bar_min, "m")).astype(np.int64)   # bar close 起生效
 
     # 截斷覆蓋段：提早破產終止 → 只會計 rollout 實際覆蓋的 1min bars
-    cov = (ts_ns_all >= eff_from[0]) & (ts_ns_all < eff_from[-1] + 15 * 60 * 10**9)
+    cov = (ts_ns_all >= eff_from[0]) & (ts_ns_all < eff_from[-1] + bar_min * 60 * 10**9)
     ts_ns, r = ts_ns_all[cov], np.asarray(r_seg)[cov]
     ts_cov = pd.to_datetime(ts_seg).to_numpy()[cov]
 
@@ -87,7 +91,7 @@ def judge_s4(fold: str, segment: str, dates, poss, label: str, executor: str) ->
     fold_win = bool(econ_gate and net_day > al_day)   # B2 撤銷：AL 唯一經濟 baseline
 
     # 提早終止 = rollout 未覆蓋段尾（頭端 slide_window warmup 屬正常，不計）
-    early_stop = bool(eff_from[-1] + 15 * 60 * 10**9 < ts_ns_all[-1])
+    early_stop = bool(eff_from[-1] + bar_min * 60 * 10**9 < ts_ns_all[-1])
     return {
         "label": label, "fold": fold, "segment": segment, "executor": executor,
         "net_bps_day": net_day,
@@ -118,20 +122,26 @@ def main():
     ap.add_argument("--taus", nargs="*", type=float, default=[0.5, 0.6, 0.7],
                     help="遲滯 τ sweep（分析欄）；空 = 只跑 argmax")
     ap.add_argument("--out", default=str(OUT_TSV))
+    ap.add_argument("--bar-min", type=int, default=15, choices=[1, 15],
+                    help="env bar 長度（分鐘）；15=Stage 4 原行為，1=Stage 4 p3（1MIN env）")
+    ap.add_argument("--folds-json", default="",
+                    help="fold split json 覆寫；空=wf_folds_15min.json（原行為）")
     args = ap.parse_args()
 
     from sb3_contrib import MaskablePPO
-    hp, _ = build_hp(args.config, args.fold)
+    hp, _ = build_hp(args.config, args.fold, folds_json=args.folds_json or None)
     os.makedirs(hp.log_dir, exist_ok=True)
     model = MaskablePPO.load(args.model_path, device="auto")
 
     t0 = time.time()
     rows = []
     dates, poss = rollout_seg(hp, args.segment, "argmax", model, 0.0)
-    rows.append(judge_s4(args.fold, args.segment, dates, poss, args.label, "argmax"))
+    rows.append(judge_s4(args.fold, args.segment, dates, poss, args.label, "argmax",
+                         bar_min=args.bar_min))
     for tau in args.taus:
         d2, p2 = rollout_seg(hp, args.segment, f"hyst{tau}", model, tau)
-        rows.append(judge_s4(args.fold, args.segment, d2, p2, args.label, f"hyst{tau}"))
+        rows.append(judge_s4(args.fold, args.segment, d2, p2, args.label, f"hyst{tau}",
+                             bar_min=args.bar_min))
 
     out = Path(args.out)
     df_new = pd.DataFrame(rows)

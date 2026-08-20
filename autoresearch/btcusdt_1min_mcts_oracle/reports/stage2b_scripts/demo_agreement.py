@@ -22,7 +22,7 @@ sys.path.insert(0, str(REPO_ROOT))
 FOLDS_15M = REPO_ROOT / "autoresearch/btcusdt_1min_mcts_oracle/wf_folds_15min.json"
 
 
-def build_hp(config_path, fold):
+def build_hp(config_path, fold, folds_json=None):
     from modules.params import Hyperparameters
     hp = Hyperparameters()
     cfg = yaml.safe_load(Path(config_path).read_text())
@@ -30,7 +30,8 @@ def build_hp(config_path, fold):
         obj = getattr(hp, section)
         for k, v in kv.items():
             setattr(obj, k, v)
-    sp = json.loads(FOLDS_15M.read_text())["folds"][fold]
+    folds_path = Path(folds_json) if folds_json else FOLDS_15M
+    sp = json.loads(folds_path.read_text())["folds"][fold]
     hp.data.train_end_date = sp["train_end_date"]
     hp.data.train_valid_split_rate = sp["train_valid_split_rate"]
     hp.feedback.enable_pnl_shaping = False
@@ -47,6 +48,8 @@ def main():
     ap.add_argument("--n-bars", type=int, default=2700)
     ap.add_argument("--models", nargs="+", required=True, help="label=path pairs")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--folds-json", default="",
+                    help="fold split json 覆寫；空=wf_folds_15min.json（原行為）")
     args = ap.parse_args()
 
     import torch
@@ -55,7 +58,7 @@ def main():
     from modules.load_data import DataLoader
     from modules.make_env import make_env
 
-    hp = build_hp(args.config, args.fold)
+    hp = build_hp(args.config, args.fold, folds_json=args.folds_json or None)
     data = DataLoader(hp).prepare_all_data(hp.symbols)
     demo = pd.read_parquet(args.demo).set_index("ts")["demo_action"]
 
