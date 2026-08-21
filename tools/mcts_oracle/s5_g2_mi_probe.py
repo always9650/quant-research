@@ -87,14 +87,21 @@ def align_features(delta: int, ts_grid: np.ndarray, cache) -> tuple[np.ndarray, 
 
 
 def mi_pair(y: np.ndarray, proba: np.ndarray) -> tuple[float, float]:
-    """(mi_nat, mi_bal) in nats。y ∈ {0,1,2}；proba (N,3)。"""
-    _, cnt = np.unique(y, return_counts=True)
+    """(mi_nat, mi_bal) in nats。y ∈ {0,1,2}；proba (N,3)。
+
+    類別可缺席（極高覆蓋臂 valid 段 flat 近零）：pi 以 minlength=3 計；
+    balanced 參考熵 = ln(k)，k = 在場類數（k=3 時退化為 ln3 標準式）。
+    """
+    cnt = np.bincount(y, minlength=3)
     pi = cnt / cnt.sum()
-    h_nat = float(-(pi * np.log(pi)).sum())
+    present = pi > 0
+    k = int(present.sum())
+    h_nat = float(-(pi[present] * np.log(pi[present])).sum())
     mi_nat = h_nat - log_loss(y, proba, labels=[0, 1, 2])
-    w = (1.0 / len(cnt)) / pi
-    sw = w[y]
-    mi_bal = np.log(3.0) - log_loss(y, proba, labels=[0, 1, 2], sample_weight=sw)
+    w = np.zeros(3)
+    w[present] = (1.0 / k) / pi[present]
+    mi_bal = float(np.log(k)) - log_loss(y, proba, labels=[0, 1, 2],
+                                         sample_weight=w[y])
     return float(mi_nat), float(mi_bal)
 
 
