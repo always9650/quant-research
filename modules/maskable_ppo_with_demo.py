@@ -53,19 +53,39 @@ from sb3_contrib.common.maskable.utils import get_action_masks, is_masking_suppo
 class DemoLoader:
     """demo parquet（ts → target-state action id）查表；exact-match（同 cache bar ts）。"""
 
-    def __init__(self, parquet_path: str):
-        df = pd.read_parquet(parquet_path, columns=["ts", "demo_action"])
+    def __init__(self, parquet_path: str, use_weights: bool = False):
+        cols = ["ts", "demo_action"]
+        import pyarrow.parquet as pq
+        schema_cols = pq.read_schema(parquet_path).names
+        has_w = "bc_weight" in schema_cols
+        if use_weights and not has_w:
+            raise ValueError(f"bc_use_weights=True 但 {parquet_path} 無 bc_weight 欄。")
+        if use_weights:
+            cols.append("bc_weight")
+        df = pd.read_parquet(parquet_path, columns=cols)
         df = df.sort_values("ts").reset_index(drop=True)
         self.ts = pd.to_datetime(df["ts"]).to_numpy().astype("datetime64[ns]").astype(np.int64)
         self.action = df["demo_action"].to_numpy(np.int64)
+        # [S5 §8] bc_weight：flag off 或欄缺 → 全 1（Stage 4 bit-for-bit 同行為）
+        self.weight = (df["bc_weight"].to_numpy(np.float32) if use_weights
+                       else np.ones(len(df), dtype=np.float32))
 
     def lookup(self, dt) -> int:
         """回傳 demo action ∈ {0,1,2}；查無（ts 不匹配或 sentinel -1）→ -1。"""
+        i = self._idx(dt)
+        return -1 if i < 0 else int(self.action[i])
+
+    def lookup_weight(self, dt) -> float:
+        """該 bar 的 BC 樣本權重；查無 → 1.0（該樣本本就被 demo_action=-1 排除）。"""
+        i = self._idx(dt)
+        return 1.0 if i < 0 else float(self.weight[i])
+
+    def _idx(self, dt) -> int:
         key = np.int64(pd.Timestamp(dt).value)
         i = int(np.searchsorted(self.ts, key))
         if i >= len(self.ts) or self.ts[i] != key:
             return -1
-        return int(self.action[i])
+        return i
 
 
 class MaskablePPOWithDemo(MaskablePPO):
@@ -81,6 +101,7 @@ class MaskablePPOWithDemo(MaskablePPO):
         bc_coef: float = 0.0,
         bc_coef_end: float = 0.1,
         bc_anneal_end_steps: int = 1_500_000,
+        bc_use_weights: bool = False,
         **kwargs,
     ):
         self._demo_path = str(demo_path or "")
@@ -90,6 +111,7 @@ class MaskablePPOWithDemo(MaskablePPO):
         self._bc_coef = float(bc_coef)                    # [BC] λ_BC 初值；0 = off
         self._bc_coef_end = float(bc_coef_end)            # [BC] 退火後恆值（不歸零）
         self._bc_anneal_end = max(1, int(bc_anneal_end_steps))
+        self._bc_use_weights = bool(bc_use_weights)       # [S5 §8] BC 加權 CE
         self.demo_loader: DemoLoader | None = None
         self._demo_force_left = 0
         self._bankrupt_total = 0                          # [DEMO] 破產事件累計（TB）
@@ -103,7 +125,7 @@ class MaskablePPOWithDemo(MaskablePPO):
     def _setup_model(self) -> None:
         super()._setup_model()
         if self._demo_path:
-            self.demo_loader = DemoLoader(self._demo_path)
+            self.demo_loader = DemoLoader(self._demo_path, self._bc_use_weights)
         # 專用 RNG：與 policy 取樣流分離，seed 派生自 self.seed 保重現性
         self._demo_rng = np.random.default_rng(
             None if self.seed is None else self.seed + 977)
@@ -153,6 +175,7 @@ class MaskablePPOWithDemo(MaskablePPO):
 
         while n_steps < n_rollout_steps:
             a_demo_store = -1  # [BC] 本 step 的 BC 標籤
+            w_demo_store = 1.0  # [S5 §8] 本 step 的 BC 樣本權重
             with th.no_grad():
                 obs_tensor = obs_as_tensor(self._last_obs, self.device)
                 if use_masking:
@@ -173,6 +196,9 @@ class MaskablePPOWithDemo(MaskablePPO):
                         )
                     if mask_ok:
                         a_demo_store = a_demo
+                        if self._bc_use_weights:
+                            w_demo_store = self.demo_loader.lookup_weight(
+                                env_datetime.iloc[cur_step])
 
                     # [DEMO] window 式 forcing：先更新窗狀態，再嘗試覆寫動作
                     if self._demo_force_left <= 0 and \
@@ -231,7 +257,9 @@ class MaskablePPOWithDemo(MaskablePPO):
                 values,
                 log_probs,
                 action_masks=action_masks,
-                **({"demo_action": np.array([a_demo_store])} if bc_buffer else {}),
+                **({"demo_action": np.array([a_demo_store]),
+                    "demo_weight": np.array([w_demo_store], dtype=np.float32)}
+                   if bc_buffer else {}),
             )
             self._last_obs = new_obs
             self._last_episode_starts = dones
@@ -334,7 +362,15 @@ class MaskablePPOWithDemo(MaskablePPO):
                     dist_bc = self.policy.get_distribution(
                         rollout_data.observations[sel],
                         action_masks=rollout_data.action_masks[sel])
-                    bc_loss = -dist_bc.log_prob(demo_t).mean()
+                    nll = -dist_bc.log_prob(demo_t)
+                    if self._bc_use_weights:
+                        # [S5 §8] 加權 CE = Σw·nll/Σw；權重全 1 時 ≡ mean（Stage 4）
+                        w_t = th.as_tensor(
+                            np.asarray(rollout_data.demo_weight).reshape(-1)[valid_np],
+                            device=self.device, dtype=nll.dtype)
+                        bc_loss = (w_t * nll).sum() / w_t.sum().clamp_min(1e-8)
+                    else:
+                        bc_loss = nll.mean()
                     bc_losses.append(float(bc_loss.item()))
                 else:
                     bc_loss = th.zeros((), device=self.device)
