@@ -50,7 +50,9 @@ GATE_P = 0.05
 GATE_CONC = 0.50
 
 
-def build_hp(config_path: str, fold: str):
+def build_hp(config_path: str, fold: str, folds_json: str | None = None):
+    """folds_json：fold split json 覆寫（Stage 4 p3 1MIN 用 wf_folds.json）；
+    None = wf_folds_15min.json（原行為不變）。"""
     from modules.params import Hyperparameters
     hp = Hyperparameters()
     cfg = yaml.safe_load(Path(config_path).read_text())
@@ -58,7 +60,8 @@ def build_hp(config_path: str, fold: str):
         obj = getattr(hp, section)
         for k, v in kv.items():
             setattr(obj, k, v)
-    sp = json.loads(FOLDS_15M.read_text())["folds"][fold]
+    folds_path = Path(folds_json) if folds_json else FOLDS_15M
+    sp = json.loads(folds_path.read_text())["folds"][fold]
     hp.data.train_end_date = sp["train_end_date"]
     hp.data.train_valid_split_rate = sp["train_valid_split_rate"]
     # replay 端與 reward 無關：關 shaping / demo，避免外部檔案依賴
