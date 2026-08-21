@@ -1,0 +1,4 @@
+label	fold	segment	n_bars	cover_days	model_net_bpd	demo_net_bpd	al_net_bpd	tsmom_net_bpd	capture	seg_hit_null_p95	n_pred_seg	seg_hit_rate	hit_rate_long	hit_rate_short	entry_delay_med	bar_cov
+he_d1W300_n3_F3_s42_best	F3	valid	259844	180.4	-28.8	806.1	27.9	2.3	-0.0357	0.1971	791	0.1504	0.1315	0.1726	256.0	0.5182
+he_d1W300_n3_F3_s42_spike	F3	valid	259844	180.4	6.4	806.1	27.9	2.3	0.008	0.1831	650	0.1538	0.1173	0.1942	218.0	0.5326
+he_d1W300_n3_F3_s42_final	F3	valid	259844	180.4	-73.8	806.1	27.9	2.3	-0.0915	0.2075	1177	0.1801	0.1576	0.2054	230.5	0.5317
