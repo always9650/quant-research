@@ -141,3 +141,27 @@ jitter 後衰減最陡——oracle 出場不可執行；ft 臂衰減最平（障
   （`load_universe_ts`；dev < 2022-01-01）。**test 2022+ 凍結不碰**
   （`feedback_frozen_test_discipline`）。
 - fold 切分 = `wf_folds.json`（F1–F4 expanding）。
+
+---
+
+## §7 G2 執行參數 addendum（2026-08-21，用戶裁決「G2 全部執行」；本節於 G2 執行前 commit）
+
+- **臂集**：全 36 G1 存活臂（K1/K2 未 bind，形式存活即入場）。
+- **估計器**：HGB 自然先驗 fit（`GBDT_KW` 慣例參數，seed 0）；MI = Barber–Agakov
+  MI_LB（`sequence_joint_probe.mi_lower_bound`，H(y)−CE nats）。**mi_nat** = 自然
+  權重；**mi_bal** = 以 (1/3)/π_y 樣本權重之加權 CE 對 ln3（單一 fit、雙權重評估
+  ——鏡像 L-IMB01 表列重加權協定）；**null** = 20 個 deterministic circular-roll
+  offsets（roll 預測 proba 對 label），mi_nat/mi_bal 各配自身 p95。
+- **AUC**：one-vs-rest（+1/−1 各對 rest，Mann–Whitney）；另報 balanced accuracy。
+- **交集率（G3 預測天花板）**：valid argmax 路徑 → 活躍區間 ⊆ demo 段（±2 bar
+  容差）**且**區間單獨重放（gross − c_rt）> 0 → 命中；報 seg_hit_rate、demo bar
+  覆蓋率、capture ratio（pred 路徑重放 net / demo net0）、進場延遲分佈、多空分開；
+  circular-shift null（20 offsets）p95 必配。
+- **特徵對齊**：d1 臂 = 1min v5 cache（139 特徵）ts 直接 join（缺列 pred=0，join
+  覆蓋 assert >0.98）；d15 臂 = 15min v5 cache 特徵，block k 取 bar_close ≤ block
+  決策時點（block 首 1min bar 收盤）的**最後一根已完成 15min bar**（backward
+  searchsorted，零 lookahead；段對齊 block 與 calendar bar 錯位平均 ~7.5min 屬
+  staleness 非洩漏，報告揭露）。
+- **判準**：期望校準非否決——無 kill；讀數供 G3 歸因（交集率=天花板）與臂選擇。
+- **mfe/he 實現倍數多類版（選配）**：遞延至 G3 臂選定後，僅對入選臂執行
+  （BC 樣本權重配置用）。
