@@ -165,3 +165,36 @@ jitter 後衰減最陡——oracle 出場不可執行；ft 臂衰減最平（障
 - **判準**：期望校準非否決——無 kill；讀數供 G3 歸因（交集率=天花板）與臂選擇。
 - **mfe/he 實現倍數多類版（選配）**：遞延至 G3 臂選定後，僅對入選臂執行
   （BC 樣本權重配置用）。
+
+---
+
+## §8 G3 執行 addendum（2026-08-21，用戶裁決「依序從最有機會的臂開始執行，v5 dataprocess」；本節於訓練前 commit）
+
+- **臂序（G1 sj10 retention 降冪，逐臂 sequential、臂間先裁決再續）**：
+  1. `he_d1W300_n3`（sj10 0.980；n2/n5 同質取中位 n 代表）
+  2. `he_d1W60_n3`（0.898）　3. `mfe_d1W300_n3`（0.762）　4. 之後依 retention
+  表往下，臂臂皆先 F3 後 F4；G1 無 buffer 臂（sj10<0.4）除非用戶再裁決不投。
+- **每臂協議（沿 Stage 4 p3 管線，單變數=demo 內容）**：1MIN env、obs=1min v5
+  cache 139 特徵（`--data.processor_version v5`，enable_data_process=false 讀
+  cache）；config=`btcusdt_1min_s5.yaml`（基底 s4 p3 版逐欄一致：forcing
+  W240/p0.00133、λ_BC 1.0→0.1@1.5M 恆值、raw_pnl_dense、3M steps、eval 20）；
+  fold F3 先行（seed 42）→ F3 過 gate 才展開 F4 + seed 複製（s0/s123）。
+- **demo 物化**：`s5_make_demo.py` — s5_labels train 段 → cache bar_close
+  backward-lookup（逐字沿 s2_make_demo Δ=1 慣例）→
+  `Datas/s5_demo_{fold}_{arm}.parquet`（schema 同 s4 + 新欄 `bc_weight`）。
+- **BC 加權（比例入生成 config，訓練端 flag `dqfd_bc_use_weights` 預設 off）**：
+  方向 bar w=1；轉折鄰域 ±2 bar 內 0 類 w=1；其餘 0 類
+  `w0 = clip((zero_ratio×n_dir − n_near0)/n_far0, 0.01, 1.0)`（zero_ratio=1.0，
+  **cap 1.0=只降權不升權**——0 類為少數的臂（如 he_d1W300 覆蓋 ~96%）自動退化
+  為全 1 權重=Stage 4 配方原樣，密集 0 類臂（ft 短窗）才實際降權）；倍數多類
+  加權維持選配，首臂不啟用。BC loss 改加權 CE（Σw·nll/Σw）；權重欄缺席或
+  flag off → 與 Stage 4 bit-for-bit 同行為。
+- **裁決（沿 s4_run_1min.sh 全套）**：best/final + 全週期 ckpt argmax + τ sweep
+  + train 段重放（L-S2-04 (c)）+ demo 一致率三點；**新增 G3 交集統計**（spec §3：
+  活躍區間 ⊆ demo 段 ±2 bar 且區間重放為正、circular-shift null、bar 覆蓋、
+  進場延遲、capture、多空分開）——超出 G2 null 水位（he_d1W300_n3 hit null
+  p95 ≈ 0.07–0.13）之部分歸因 BC 行為先驗。對照=crypto_universal TSMOM
+  （4H L=168h 同 fold valid 重放）與 always-long。
+- **正讀數宣稱前置**：L-S2-04 三件套全套；經濟 gate 沿 Stage 4（AL、shift-null、
+  集中度 <50%、鄰點穩定）。輸出 `reports/stage5_g3_results.tsv`／
+  `stage5_g3_agreement.tsv`／報告 `stage5_g3.md`。

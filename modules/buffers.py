@@ -73,7 +73,8 @@ class AuxMaskableRolloutBuffer(MaskableRolloutBuffer):
 
 
 class DemoMaskableRolloutBufferSamples(NamedTuple):
-    """MaskableRolloutBufferSamples + demo_action（numpy int64；-1 = 無 demo 覆蓋）。"""
+    """MaskableRolloutBufferSamples + demo_action（numpy int64；-1 = 無 demo 覆蓋）
+    + demo_weight（numpy float32；BC 加權 CE 用，預設 1.0——Stage 5 §8）。"""
 
     observations: th.Tensor
     actions: th.Tensor
@@ -83,6 +84,7 @@ class DemoMaskableRolloutBufferSamples(NamedTuple):
     returns: th.Tensor
     action_masks: th.Tensor
     demo_action: np.ndarray
+    demo_weight: np.ndarray
 
 
 class DemoMaskableRolloutBuffer(MaskableRolloutBuffer):
@@ -93,16 +95,22 @@ class DemoMaskableRolloutBuffer(MaskableRolloutBuffer):
     """
 
     demo_action: np.ndarray
+    demo_weight: np.ndarray
 
     def reset(self) -> None:
         super().reset()
         self.demo_action = np.full((self.buffer_size, self.n_envs), -1, dtype=np.int64)
+        self.demo_weight = np.ones((self.buffer_size, self.n_envs), dtype=np.float32)
 
-    def add(self, *args, demo_action: Optional[np.ndarray] = None, **kwargs) -> None:
-        """於 super().add() 遞增 self.pos 之前，先把 demo_action 寫進當前 slot。"""
+    def add(self, *args, demo_action: Optional[np.ndarray] = None,
+            demo_weight: Optional[np.ndarray] = None, **kwargs) -> None:
+        """於 super().add() 遞增 self.pos 之前，先把 demo_action/weight 寫進當前 slot。"""
         if demo_action is not None:
             self.demo_action[self.pos] = np.asarray(
                 demo_action, dtype=np.int64).reshape((self.n_envs,))
+        if demo_weight is not None:
+            self.demo_weight[self.pos] = np.asarray(
+                demo_weight, dtype=np.float32).reshape((self.n_envs,))
         super().add(*args, **kwargs)
 
     def get(
@@ -110,6 +118,7 @@ class DemoMaskableRolloutBuffer(MaskableRolloutBuffer):
     ) -> Generator[DemoMaskableRolloutBufferSamples, None, None]:  # type: ignore[override]
         if not self.generator_ready:
             self.demo_action = self.swap_and_flatten(self.demo_action)
+            self.demo_weight = self.swap_and_flatten(self.demo_weight)
         yield from super().get(batch_size)
 
     def _get_samples(  # type: ignore[override]
@@ -117,4 +126,5 @@ class DemoMaskableRolloutBuffer(MaskableRolloutBuffer):
     ) -> DemoMaskableRolloutBufferSamples:
         base: MaskableRolloutBufferSamples = super()._get_samples(batch_inds, env)
         demo = self.demo_action[batch_inds]  # 已 flatten → (batch,) int64 numpy
-        return DemoMaskableRolloutBufferSamples(*base, demo_action=demo)
+        return DemoMaskableRolloutBufferSamples(
+            *base, demo_action=demo, demo_weight=self.demo_weight[batch_inds])

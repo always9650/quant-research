@@ -147,6 +147,7 @@ def _build_model(
                 "bc_coef_end": float(getattr(hp.network, 'dqfd_bc_coef_end', 0.1)),
                 "bc_anneal_end_steps": int(getattr(hp.network, 'dqfd_bc_anneal_end_steps',
                                                    1_500_000)),
+                "bc_use_weights": bool(getattr(hp.network, 'dqfd_bc_use_weights', False)),
             })
 
     # Stage 3（PROMPT_stage3 §D）：single 系列啟用 KL 錨時切換到 MaskablePPOWithKL。

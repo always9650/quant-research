@@ -607,6 +607,10 @@ class NetworkConfig:
         default=1_500_000,
         metadata={"說明": "λ_BC 由 dqfd_bc_coef 線性退火至 dqfd_bc_coef_end 的 timestep 終點。"
                   "§C 預登記 1.5M（與 forcing 退火同窗）。"})
+    dqfd_bc_use_weights: bool = field(
+        default=False,
+        metadata={"說明": "Stage 5 §8：BC 加權 CE（Σw·nll/Σw）。True 時 demo parquet 必須含 "
+                  "bc_weight 欄（s5_make_demo.py 產）；False = Stage 4 行為 bit-for-bit 不變。"})
 
     # ── Stage 3 distill-then-finetune（PROMPT_stage3 §D；flag-gated 預設關）──
     enable_kl_anchor: bool = field(
