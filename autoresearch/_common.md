@@ -5,6 +5,57 @@
 
 ---
 
+## ★ 研究北極星（Step 1 最先讀，設定 WHY）
+
+> 這一節設定所有 campaign 的 **why**；下面所有 gate 與紀律設定 **how**。兩者不衝突——
+> 北極星要求進取，gate 要求誠實，缺一不可。
+
+**信念與目標**：**堅信能找到更好的模型、提升投報與 RL 量化交易指標。**
+研究的目的是**持續擴充「互相獨立的 edge 來源」（找新井）**，不是證明沒有 edge。
+把握現有 OHLCV + dataprocess 突破，必要時**新增 dataprocess 方法**。
+
+**NoGo / 軸飽和的正確語意**：一個 `(dataprocess × label × horizon × 標的框架)` 格子的 NoGo，
+是**那一個格子的邊界**，不是研究的終點。過去幾十筆 NoGo 共享同一隱藏假設——
+**「單標的 × 報酬正負號 × 固定 horizon × 平均 IC」**。攻擊這個共同假設就是新井的來源。
+> **飽和/early-abort（§10）觸發的正確動作＝生成新井候選，不是停下等人指方向。**
+
+**目前三口出水但受限的井**（使命＝找更多互相獨立的井補彈性/容量，非只吃這三口）：
+
+| 活井 | 打破了哪個假設 | 已知限制 |
+|------|---------------|---------|
+| 關係/配置（cross_asset_alloc, tilt Δ+0.129 OOS） | 「單標的」→ 關係/配置目標 | 彈性低 |
+| 規則載體（crypto_universal, TSMOM 4H OOS +12.6%/yr） | 「單 horizon 平均 IC」→ 多尺度規則 | 訊號薄 |
+| 校準+棄權（R-CT01 / R-DC01，唯一 mean 雙正部署冠軍） | 「預測方向」→ 校準+只在有把握時動 | 容量有限 |
+
+**可自主展開的動作空間**（agent 可自主跑前 4 步、不必請示；第 5 步回報待人裁決）：
+
+```
+動作空間 = { dataprocess 方法 } × { label 定義 } × { 目標框架 } × { horizon 集合 }
+```
+
+1. **生成**：組出一個沒測過的新格子，或提出新 dataprocess 加進登記表
+2. **離線打分**：跑 `tools/feature_diagnostics/run_all.py` 的 oracle-MI gate（便宜、無需 RL）
+3. **排序**：過門檻者排序
+4. **升格**：只有過 gate 的 Top-K 進 RL（守 §3.1 P-METHO-01 紀律）
+5. **回報**：哪些過、哪些死、死在哪個假設——這份回報＝與使用者討論的桌面
+
+> **紀律不降**：noise-floor（§5.3）、hold-out（§7）、P-METHO-01 gate（§3.1）全部保留。
+> 進取只改變「NoGo 之後做什麼」（→ 生成新井），不改變「什麼算真訊號」。
+> 舊 `oracle-MI ≪ 0.3` 只判過**舊特徵家族 × 方向 label**；genuinely 新家族
+> （path signature / 橫斷面 rank / lead-lag network / 自監督對比嵌入）**尚未過 gate＝還沒有「乾」的證據**。
+
+**新井生成優先方向**（各打破一個共同假設）：
+- **關係型**：橫斷面 rank transform、lead-lag 網路特徵（單標的→關係，接上已出水的軸）
+- **二階 / vol**：波動狀態 label（R-DC01/tail 暗示 vol 面訊號比方向面厚）
+- **棄權 / meta-label**：一般化 R-CT01 的校準+棄權（第一模型判動不動，第二模型定 size）
+- **多尺度一致**：只在多 horizon 同號時算訊號
+- **新編碼**：path/log-signature（抓事件順序與交互，補 summary-stat 家族盲區）、自監督對比嵌入
+
+**RL 要給有解的問題**：不叫 RL 從零發現方向（必崩 always-hold）；
+把**已校準訊號**餵給它，RL 只做 **sizing / 棄權 / 資金配置**——上游有真訊號，RL 才有梯度可爬。
+
+---
+
 ## 0. 文件治理：四層職責分離（最重要）
 
 > **背景**：歷史上 `summary.md`、`feedback_results.tsv`、`research_tree.md` 三者語意重疊（單 campaign
@@ -329,10 +380,16 @@ n_evals/fold  = total_timesteps / (evaluation_interval × n_steps)
 ## 10. Campaign-level early-abort
 
 任何 campaign 若連續 ≥ 3 個 trial 對 primary objective 與 baseline 無顯著差異
-（|Δ̂metric| < noise_floor），且**根因已在 baseline.md 結構性結論**——強制 STOP 並重新定義 campaign 目標。
+（|Δ̂metric| < noise_floor），且**根因已在 baseline.md 結構性結論**——強制 STOP 當前 campaign。
 
-例：BTC 1MIN 在 L-D12（direction-prediction collapse）未解前，feedback / weights 探索的 CAGR 必然 ≤ 0；
-繼續跑 weight axis trials 只會產出同質 Lesson。此時應切到 `debug_program.md` 或調整 leverage / position_ratio。
+**STOP 不等於空手停下等人指方向。** 依 §★ 研究北極星執行**新井生成協定**：
+生成打破共同假設的候選格子 → 離線 oracle-MI gate 打分 → 排序 → 過門檻者升 RL →
+把「哪些過/哪些死/死在哪個假設」整理成一輪回報，交使用者裁決該打哪一格。
+只有連 oracle-MI gate 都無新家族可過時，才回報「當前模態已窮盡、建議注入新 observation 模態」。
+
+例：BTC 1MIN 在 L-D12（direction-prediction collapse）未解前，方向式 feedback / weights 探索的 CAGR 必然 ≤ 0；
+繼續跑同質 weight axis 只會產出同質 Lesson。正確轉場＝改攻**關係型 / 二階 vol / 棄權-meta / 新編碼**新井
+（見 §★ 生成優先方向），或把 RL 重定位為「校準訊號上的 sizing/棄權」而非從零發現方向。
 
 ---
 
