@@ -286,17 +286,20 @@ def scan_sr(O, H, L, C, atr, mode: str, band: float, exit_bars: int = 20,
                 lv.prune(float(C[k]), 20.0 * a)
         sig = 0
         if fin and k >= warm:
-            sup, res = lv.nearest(float(C[k]))
             w = band * a
             if mode == "bounce":
+                sup, res = lv.nearest(float(C[k]))
                 if sup is not None and L[k] <= sup + w and C[k] > sup:
                     sig = 1
                 elif res is not None and H[k] >= res - w and C[k] < res:
                     sig = -1
-            else:                           # breakout（由上而下/由下而上穿帶）
-                if sup is not None and C[k] < sup - w and C[k - 1] >= sup:
+            else:
+                # breakout：以前一根收盤定參考水平（由上而下/由下而上穿帶；
+                # sup_p ≤ C[k-1] 保證「自上方穿越」）
+                sup_p, res_p = lv.nearest(float(C[k - 1]))
+                if sup_p is not None and C[k] < sup_p - w:
                     sig = -1
-                elif res is not None and C[k] > res + w and C[k - 1] <= res:
+                elif res_p is not None and C[k] > res_p + w:
                     sig = 1
         if sig != 0:
             if sig != p:
@@ -566,7 +569,8 @@ def census():
     df.to_csv(REPORTS / "stage6_census.tsv", sep="\t", index=False)
 
     # 成臂名單（凍結判準：in_band；>24 → 每 (card,variant) 取最近 2/day 的 TF）
-    band = df[df["in_band"]].copy()
+    # 1min 僅 documentation 不成臂（spec §2-A 凍結）
+    band = df[df["in_band"] & (df["tf"] != "1min")].copy()
     base_arms = [dict(card=row["card"], variant=row["variant"], tf=row["tf"],
                       per_day=row["per_day"])
                  for _, row in band.iterrows()]
