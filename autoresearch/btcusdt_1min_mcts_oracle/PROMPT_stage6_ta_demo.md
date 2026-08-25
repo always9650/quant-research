@@ -304,3 +304,38 @@ slice 頭 warmup（≥ 60 TF bars）不出訊號；反向訊號=直接翻倉。
 - **出場**：measured move（neckline ∓ 型態高度）達標 ∨ 時間出場 40 TF bars
   ∨ 反向訊號翻倉。
 - **主參數（K3'）**：雙峰價差容差 0.25×ATR。
+
+---
+
+## §8 G2' 執行 addendum（2026-08-25，用戶裁決「擴充臂集：納入被 kill 的可執行 base 臂作純方法學 MI 讀數」；本節於 G2' 執行前 commit）
+
+- **臂集（10 臂 × F1–F4）**：2 存活教材臂（engulf_mfx / hammer_mfx）＋ 8 個
+  G0' 被 kill 的可執行 base 臂——後者為**純方法學 MI 讀數**（量測 obs 對
+  TA 標籤的可預測性；不構成任何經濟宣稱，G0' kill 不因此翻案）。
+  Track B 0/36 全滅 → 不入 G2'。
+- **儀器**：沿 s5_g2_mi_probe 協定逐字（HGB `GBDT_KW` seed 0、train fit /
+  valid 評估、MI_LB 雙權重 mi_nat/mi_bal 各配 20-offset circular-roll null、
+  one-vs-rest AUC、balanced accuracy、交集統計 hit/capture/shift-null——
+  此處 demo=臂自身 target、capture 對臂自身 replay）。Track A 全臂 Δ=1 grid、
+  obs = 1min v5 cache 139 特徵 ts join（覆蓋 assert >0.98）。
+- **MI 期望反轉配對測試（P-S6-2 主測）**：每個 Track A 臂配 S5 未濾構造匹配臂
+  **he_d1W300_n3**（主對照；G1 容錯冠軍、G2 已測 hit<null）；2 存活教材臂另配
+  **he_d1W60_n3**（次對照）。**等量下採樣控制**：per (pair × fold × split)
+  各類取兩臂較小者 n_c = min(count_A(c), count_ref(c))，deterministic
+  subsample（rng seed [8, pair_idx, fold_idx] 固定）保持時間序；兩臂各自於
+  下採樣 train 重 fit、下採樣 valid 評 mi_nat/mi_bal＋自身 circular-roll null。
+  讀數 = Δmi_nat = A − ref（逐 fold）；預測 P-S6-2：A 顯著超自身 null 且
+  Δ > 0 跨 folds（絕對量級仍 ≪ oracle gate 0.3）。
+- **配對鑑別 probe（P-S6-4 裁決）**：基底 = s6_labels **he_W60_n5_k030**
+  （主；濾後 kept ~124 段/fold）＋ he_W60_n3_k030（副）——Track B 臂經濟層
+  已死不影響此零訓練統計儀器。樣本 = 每段一列：kept（乾淨趨勢）vs masked
+  （被濾反轉）於**進度對齊點** p ∈ {10%, 25%}（段長 ×p 處 bar，min 第 2 bar）
+  取 v5 特徵＋方向欄；GBDT 二分類（同 GBDT_KW），train 段 fit → valid 段
+  AUC；null = valid label-shuffled 20 draws p95。**裁決規則（spec §4 凍結）**：
+  AUC > null p95 於 ≥3/4 folds → 「可分」→ G3 教材可積極教 0；否則 0 類
+  矛盾主張成立 → 維持遮罩設計。
+- **不可執行項記錄**：P-S6-3（Track B mfe 平坦區 vs he 形狀臂 MI 比較）與
+  κ 等量控制因 Track B 教材量歸零（κ015 以下近空集）**本輪不可執行**，
+  於報告記錄不裁決；雙儀器之 BC policy 側屬 G3。
+- **無臂級 kill**（G2' = 期望校準）；輸出 stage6_g2_mi.tsv／
+  stage6_g2_pairtest.tsv／stage6_g2_pairdisc.tsv／報告 stage6_g2_mi.md。
