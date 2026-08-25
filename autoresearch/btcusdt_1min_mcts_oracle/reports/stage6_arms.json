@@ -1,0 +1,106 @@
+[
+ {
+  "arm": "A_donch_N20_15min",
+  "card": "donch",
+  "variant": "N20",
+  "tf": "15min",
+  "per_day": 2.668,
+  "mfx": false
+ },
+ {
+  "arm": "A_donch_N20_15min_mfx",
+  "card": "donch",
+  "variant": "N20",
+  "tf": "15min",
+  "per_day": 2.668,
+  "mfx": true
+ },
+ {
+  "arm": "A_donch_N55_15min",
+  "card": "donch",
+  "variant": "N55",
+  "tf": "15min",
+  "per_day": 1.061,
+  "mfx": false
+ },
+ {
+  "arm": "A_donch_N55_15min_mfx",
+  "card": "donch",
+  "variant": "N55",
+  "tf": "15min",
+  "per_day": 1.061,
+  "mfx": true
+ },
+ {
+  "arm": "A_kline_engulf_15min",
+  "card": "kline",
+  "variant": "engulf",
+  "tf": "15min",
+  "per_day": 1.517,
+  "mfx": false
+ },
+ {
+  "arm": "A_kline_engulf_15min_mfx",
+  "card": "kline",
+  "variant": "engulf",
+  "tf": "15min",
+  "per_day": 1.517,
+  "mfx": true
+ },
+ {
+  "arm": "A_kline_hammer_15min",
+  "card": "kline",
+  "variant": "hammer",
+  "tf": "15min",
+  "per_day": 1.113,
+  "mfx": false
+ },
+ {
+  "arm": "A_kline_hammer_15min_mfx",
+  "card": "kline",
+  "variant": "hammer",
+  "tf": "15min",
+  "per_day": 1.113,
+  "mfx": true
+ },
+ {
+  "arm": "A_kline_invham_15min",
+  "card": "kline",
+  "variant": "invham",
+  "tf": "15min",
+  "per_day": 0.955,
+  "mfx": false
+ },
+ {
+  "arm": "A_kline_invham_15min_mfx",
+  "card": "kline",
+  "variant": "invham",
+  "tf": "15min",
+  "per_day": 0.955,
+  "mfx": true
+ },
+ {
+  "arm": "A_sr_bounce_4h",
+  "card": "sr",
+  "variant": "bounce",
+  "tf": "4h",
+  "per_day": 1.179,
+  "mfx": false
+ },
+ {
+  "arm": "A_sr_breakout_1h",
+  "card": "sr",
+  "variant": "breakout",
+  "tf": "1h",
+  "per_day": 3.177,
+  "mfx": false
+ },
+ {
+  "arm": "A_zz_kz3_15min",
+  "card": "zz",
+  "variant": "kz3",
+  "tf": "15min",
+  "per_day": 2.326,
+  "mfx": false
+ }
+]

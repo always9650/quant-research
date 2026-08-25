@@ -1,0 +1,50 @@
+arm	track	pooled_valid_net0	pos_folds	pooled_s30	r_s30	segjit30	prm_lo_net	prm_lo_ret	prm_hi_net	prm_hi_ret	kills	flags	status	density
+A_donch_N20_15min	A	-58227.6	0	-48822.9		-48215.9	-63663.4		-55435.9		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+A_donch_N20_15min_mfx	A	-30397.1	0	-38322.1		-32594.3	-36802.7		-24506.5		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+A_donch_N55_15min	A	-25307.5	0	-18138.7		-18556.1	-34741.3		-20805.3		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+A_donch_N55_15min_mfx	A	17570.3	4	12354.7	0.703	16985.5	1184.5	0.067	22100.8	1.258	K3'(lo)	-	KILL	
+A_kline_engulf_15min	A	-16870.1	0	-12355.6		-16855.1	-16248.1		-18614.0		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+A_kline_engulf_15min_mfx	A	9787.7	4	5654.7	0.578	6455.2	11344.7	1.159	7140.1	0.729	-	-	SURVIVE	
+A_kline_hammer_15min	A	-5541.2	1	-6243.6		-6425.1	-5050.6		-5289.9		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	short_side<0	KILL	
+A_kline_hammer_15min_mfx	A	6899.6	3	3603.2	0.522	4630.6	8795.4	1.275	6437.5	0.933	-	short_side<0	SURVIVE	
+A_kline_invham_15min	A	-4748.8	2	-7973.3		-7860.3	-4001.5		-3652.3		K-A1;K3'(lo);K3'(hi);K1';K2'	short_side<0	KILL	
+A_kline_invham_15min_mfx	A	8030.4	4	-1741.8	-0.217	2166.0	9764.4	1.216	7683.3	0.957	K1'	-	KILL	
+A_sr_bounce_4h	A	-19768.4	1	-16908.4		-17616.2	-14285.0		-16765.5		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	short_side<0	KILL	
+A_sr_breakout_1h	A	-22242.2	0	-18577.2		-14355.1	-38038.1		-23334.5		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+A_zz_kz3_15min	A	-27396.1	0	-23311.4		-21690.4	-32084.8		-15375.5		K-A1;K-A2;K3'(lo);K3'(hi);K1';K2'	long_side<0;short_side<0	KILL	
+B_he_d15W20_n3_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d15W20_n3_k015	B	455.0	1	395.1	0.868	416.6					K-B0	fold_conc>80%	KILL	0.2
+B_he_d15W20_n3_k030	B	689.1	3	572.4	0.831	630.7					K-B0	-	KILL	1.5
+B_he_d15W20_n5_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d15W20_n5_k015	B	165.9	1	135.3	0.816	150.9					K-B0	fold_conc>80%	KILL	0.2
+B_he_d15W20_n5_k030	B	4768.3	4	3919.8	0.822	4335.6					K-B0	-	KILL	11.5
+B_he_d1W300_n3_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W300_n3_k015	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W300_n3_k030	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W300_n5_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W300_n5_k015	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W300_n5_k030	B	192.8	1	151.8	0.787	160.2					K-B0	fold_conc>80%	KILL	0.8
+B_he_d1W60_n3_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W60_n3_k015	B	76.3	1	-3.0	-0.039	34.3					K-B0;K1'	fold_conc>80%	KILL	0.5
+B_he_d1W60_n3_k030	B	5051.1	4	1711.5	0.339	3122.9					K1'	-	KILL	36.2
+B_he_d1W60_n5_k005	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_he_d1W60_n5_k015	B	1205.3	4	809.5	0.672	1024.9					K-B0	-	KILL	4.8
+B_he_d1W60_n5_k030	B	31897.7	4	13757.7	0.431	21672.7					K1'	-	KILL	123.5
+B_mfe_d15W20_n3_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d15W20_n3_m2	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d15W20_n3_m5	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d15W20_n5_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d15W20_n5_m2	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d15W20_n5_m5	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W300_n3_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W300_n3_m2	B	44.4	1	0.0	0.0	-8.6					K-B0;K1';K2'	fold_conc>80%	KILL	0.2
+B_mfe_d1W300_n3_m5	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W300_n5_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W300_n5_m2	B	61.5	1	6.3	0.102	25.8					K-B0;K1'	fold_conc>80%	KILL	0.2
+B_mfe_d1W300_n5_m5	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W60_n3_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W60_n3_m2	B	706.8	3	-458.5	-0.649	-230.8					K-B0;K1';K2'	-	KILL	5.2
+B_mfe_d1W60_n3_m5	B	70.3	2	-54.3	-0.772	-23.3					K-B0;K1';K2'	-	KILL	0.5
+B_mfe_d1W60_n5_m10	B	0.0	0	0.0		0.0					K-B0;K1';K2'	-	KILL	0.0
+B_mfe_d1W60_n5_m2	B	1813.4	4	-574.1	-0.317	107.0					K-B0;K1'	-	KILL	7.2
+B_mfe_d1W60_n5_m5	B	179.5	2	-69.2	-0.386	9.3					K-B0;K1'	-	KILL	0.8
