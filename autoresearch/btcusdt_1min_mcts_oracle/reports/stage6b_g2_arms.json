@@ -1,0 +1,22 @@
+{
+ "reps": [
+  "s6b_donch_he_d1W60_n3_c40",
+  "s6b_donch_he_d15W300_n3_c40",
+  "s6b_donch_mfe_d1W60_n3_c40",
+  "s6b_donch_mfe_d15W300_n3_c40",
+  "s6b_zz_he_d1W60_n3_c40",
+  "s6b_zz_he_d15W300_n3_c40",
+  "s6b_zz_mfe_d1W60_n3_c40",
+  "s6b_zz_mfe_d15W300_n3_c40",
+  "s6b_engulf_he_d1W60_n3_c40",
+  "s6b_engulf_he_d15W300_n3_c40",
+  "s6b_engulf_mfe_d1W60_n3_c40",
+  "s6b_engulf_mfe_d15W300_n3_c40",
+  "s6b_demo_he_d15W300_n3_c40",
+  "s6b_demo_mfe_d15W300_n3_c40"
+ ],
+ "sweep": [
+  "s6b_donch_he_d1W60_n3_c30",
+  "s6b_donch_he_d1W60_n3_c50"
+ ]
+}
