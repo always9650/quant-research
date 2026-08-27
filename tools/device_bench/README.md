@@ -126,6 +126,30 @@ N=1 也用同樣設定，確保 scaling 曲線內部自洽——因此 **L4 的 
 
 ---
 
+### 跨機彙整有可比性 gate
+
+`merge.py` 不只檢查 `SPEC_VERSION`，還會比對決定「量到的是不是同一件事」的欄位：
+`synth_seed` / `processor_version` / `n_bars` / `n_features` / `n_columns`，
+以及 L3/L4 的 quick/full 模式。任一不符即拒絕彙整，並指名是哪台機器、哪個欄位不同。
+
+**為什麼需要**：合成資料集的欄位是向 processor 動態索取的，因此同一版規格在特徵集不同的
+分支上會產生不同寬度的 observation。實測 `main` 與 `tooling/device-bench`：
+
+| processor | main | tooling/device-bench |
+|---|---|---|
+| v1 | 60 | 55 |
+| v2 | 74 | 78 |
+| v3 | 103 | 94 |
+| v5 | 不存在 | 139 |
+
+連 V1 都不一致——V1 檔案本身相同，但它依賴的 core 特徵模組被改過。observation 寬度會
+改變網路輸入維度，進而改變 fps。若這種結果被靜默併入對照表，會產生看似合理、實則不可比
+的數字，而這張表的用途是**數年後的採購決策**。
+
+通過 gate 後，共用的欄位會寫進對照表開頭的「本表比較的是什麼」段落，讓表格自證比較基礎。
+
+只跑 L1+L2（`--skip l3 l4`）的結果不貢獻 L3/L4 欄位，不會被擋。
+
 ## 修改規格時
 
 `spec.py` 的常數是**凍結值**，刻意不從 `configs/*.yaml` 讀取——profile 會隨研究演進

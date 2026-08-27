@@ -22,6 +22,7 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from tools.device_bench import (  # noqa: E402
+    compatibility,
     merge,
     parallel_bench,
     report,
@@ -263,6 +264,97 @@ def check_merge_ratio_math() -> None:
             f"延遲比例應取倒數（0.25×），實得 {rows['slow']['fwd_b1_us_best_x']}")
 
 
+def _bench_payload(tag: str, *, n_features: int = 139, quick=False, **overrides) -> dict:
+    """組出一份最小但欄位齊全的結果 payload，供可比性 gate 測試。"""
+    dataset = {
+        "spec_version": spec.SPEC_VERSION,
+        "synth_seed": spec.SYNTH_SEED,
+        "processor_version": spec.PROCESSOR_VERSION,
+        "n_bars": spec.N_BARS,
+        "n_features": n_features,
+        "n_columns": n_features + 5,
+    }
+    dataset.update(overrides)
+    l3 = None if quick is None else {"quick": quick, "cells": {"cpu_threads_all": {"ok": True, "fps": 500.0}}}
+    payload = {
+        "spec": {"spec_version": spec.SPEC_VERSION},
+        "fingerprint": {"tag": tag},
+        "dataset": dataset,
+    }
+    if l3 is not None:
+        payload["l3_train"] = l3
+    return payload
+
+
+def check_gate_accepts_identical_shape() -> None:
+    shared = compatibility.assert_comparable(
+        [_bench_payload("a"), _bench_payload("b"), _bench_payload("c")]
+    )
+    _assert(shared["n_features"] == 139, f"共用 key 的特徵數錯誤：{shared}")
+    _assert(shared["l3_mode"] == "full", f"L3 模式判定錯誤：{shared}")
+
+
+def check_gate_rejects_feature_count_mismatch() -> None:
+    """這是本 gate 存在的核心理由：特徵數不同 = observation 寬度不同 = 量的不是同一件事。"""
+    try:
+        compatibility.assert_comparable(
+            [_bench_payload("devbench", n_features=139),
+             _bench_payload("mainbranch", n_features=94, n_columns=99)]
+        )
+    except ValueError as exc:
+        message = str(exc)
+        _assert("n_features" in message, f"錯誤訊息未指名差異欄位：{message}")
+        _assert("devbench" in message and "mainbranch" in message,
+                f"錯誤訊息未指名差異來源機器：{message}")
+        return
+    raise AssertionError("特徵數不同卻通過了 gate——不可比的結果會被靜默併入對照表。")
+
+
+def check_gate_rejects_shape_fields() -> None:
+    for field, bad_value in (
+        ("processor_version", "v3"),
+        ("n_bars", 100_000),
+        ("synth_seed", 12345),
+        ("n_columns", 999),
+    ):
+        _expect_raises(
+            ValueError,
+            lambda f=field, v=bad_value: compatibility.assert_comparable(
+                [_bench_payload("a"), _bench_payload("b", **{f: v})]
+            ),
+            f"{field} 不同卻通過了 gate。",
+        )
+
+
+def check_gate_rejects_quick_full_mix() -> None:
+    _expect_raises(
+        ValueError,
+        lambda: compatibility.assert_comparable(
+            [_bench_payload("full_run", quick=False), _bench_payload("quick_run", quick=True)]
+        ),
+        "quick 與完整模式混用卻通過了 gate——短跑會高估並行度上限。",
+    )
+
+
+def check_gate_allows_skipped_l3() -> None:
+    """只跑 L1+L2 的結果不貢獻 L3/L4 欄位，不該被擋。"""
+    shared = compatibility.assert_comparable(
+        [_bench_payload("full_run", quick=False), _bench_payload("l1l2_only", quick=None)]
+    )
+    _assert(shared["l3_mode"] == "full", f"L3 模式應取有量測者：{shared}")
+
+
+def check_comparison_records_shape_key() -> None:
+    """對照表必須自證它比較的是什麼——數年後回看時沒人記得當時的特徵集。"""
+    comparison = merge.build_comparison(
+        [_bench_payload("a"), _bench_payload("b")], baseline_tag="a",
+    )
+    _assert("shape_key" in comparison, "build_comparison 未帶回 shape_key。")
+    rendered = merge.render_comparison_markdown(comparison)
+    _assert("139" in rendered, "對照表未記錄特徵數。")
+    _assert("本表比較的是什麼" in rendered, "對照表缺少可比性自證段落。")
+
+
 def check_merge_rejects_version_mismatch() -> None:
     payloads = [
         {"spec": {"spec_version": "DB-1"}, "fingerprint": {"tag": "a"}},
@@ -354,6 +446,12 @@ _CHECKS: List[_Check] = [
     ("決策數字換算", check_decision_metrics),
     ("跨機比例計算", check_merge_ratio_math),
     ("拒絕混用 SPEC_VERSION", check_merge_rejects_version_mismatch),
+    ("gate 放行完全相同的量測", check_gate_accepts_identical_shape),
+    ("gate 攔截特徵數不符", check_gate_rejects_feature_count_mismatch),
+    ("gate 攔截其餘 shape 欄位", check_gate_rejects_shape_fields),
+    ("gate 攔截 quick/full 混用", check_gate_rejects_quick_full_mix),
+    ("gate 放行只跑 L1+L2 的結果", check_gate_allows_skipped_l3),
+    ("對照表自證比較基礎", check_comparison_records_shape_key),
     ("subprocess 環境旗標", check_child_env_flags),
     ("並行度階梯裁切", check_concurrency_ladder_clipping),
     ("L4 停止條件不早停", check_l4_stop_condition),

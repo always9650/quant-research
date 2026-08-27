@@ -22,7 +22,7 @@ _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from tools.device_bench import report, spec  # noqa: E402
+from tools.device_bench import compatibility, report, spec  # noqa: E402
 
 _RATIO_COLUMNS = (
     "env_only_fps", "best_l3_fps", "peak_aggregate_fps", "trials_per_day",
@@ -32,29 +32,26 @@ _INVERSE_RATIO_COLUMNS = ("fwd_b1_us_best", "fwd_b2048_us_best", "single_trial_h
 
 
 def load_results(results_dir: str) -> List[Dict[str, object]]:
-    """載入目錄下所有 benchmark JSON，並拒絕混用不同 SPEC_VERSION 的結果。"""
+    """載入目錄下所有 benchmark JSON，並確認它們量的是同一件事。
+
+    可比性由 ``compatibility.assert_comparable()`` 把關——它比 SPEC_VERSION 嚴格得多，
+    因為同一版規格在特徵集不同的分支上會產生不同寬度的 observation（見該模組說明）。
+    """
     pattern = os.path.join(results_dir, "device_bench_*.json")
     paths = sorted(glob.glob(pattern))
     if not paths:
         raise FileNotFoundError(f"在 '{results_dir}' 找不到任何 device_bench_*.json。")
 
     loaded: List[Dict[str, object]] = []
-    versions = set()
     for path in paths:
         try:
             with open(path, "r", encoding="utf-8") as fh:
                 payload = json.load(fh)
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError(f"無法讀取 '{path}': {exc}") from exc
-        version = payload.get("spec", {}).get("spec_version")
-        versions.add(version)
         loaded.append(payload)
 
-    if len(versions) > 1:
-        raise ValueError(
-            f"結果目錄混用了不同 SPEC_VERSION {sorted(versions)}。"
-            "L2/L3/L4 數字只在同一版規格內可比，請分開彙整或以同一版重跑。"
-        )
+    compatibility.assert_comparable(loaded)
     return loaded
 
 
@@ -99,7 +96,11 @@ def build_comparison(
             record[f"{column}_x"] = _ratio(row.get(column), baseline.get(column), inverse=True)
         enriched.append(record)
 
-    return {"baseline_tag": baseline_tag, "rows": enriched}
+    return {
+        "baseline_tag": baseline_tag,
+        "rows": enriched,
+        "shape_key": compatibility.assert_comparable(results),
+    }
 
 
 def render_comparison_markdown(comparison: Dict[str, object]) -> str:
@@ -115,10 +116,18 @@ def render_comparison_markdown(comparison: Dict[str, object]) -> str:
             ) + " |")
         return "\n".join(lines)
 
+    shape_key = comparison.get("shape_key", {})
     return "\n".join([
         f"# Device Bench 跨機對照（{spec.SPEC_VERSION}）",
         "",
         f"Baseline：**{baseline_tag}**（所有 `×` 欄位皆相對於它；>1 代表更快／更強）",
+        "",
+        "## 本表比較的是什麼",
+        "",
+        compatibility.format_shape_key(shape_key),
+        "",
+        "> 以上欄位在所有機器上完全一致才會產出本表——它們決定 observation 寬度與網路",
+        "> 輸入維度，不同即代表量到的不是同一件事。`merge.py` 會在不一致時拒絕彙整。",
         "",
         "## 決策數字",
         "",
@@ -178,8 +187,14 @@ def main(argv: List[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    results = load_results(args.results_dir)
-    comparison = build_comparison(results, args.baseline)
+    # 可比性失敗是預期中的使用者錯誤（某台機器跑錯分支/模式），不是程式缺陷——
+    # 印出可讀訊息並以非零碼結束，而不是丟一整串 traceback。
+    try:
+        results = load_results(args.results_dir)
+        comparison = build_comparison(results, args.baseline)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"彙整中止：{exc}", file=sys.stderr)
+        return 1
 
     md_path = os.path.join(args.results_dir, "device_bench_comparison.md")
     with open(md_path, "w", encoding="utf-8") as fh:
