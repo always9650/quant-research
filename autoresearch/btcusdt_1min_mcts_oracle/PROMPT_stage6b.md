@@ -234,3 +234,92 @@ j ∈ {1..4} 成立，任一深度 ≤ 0 → 臂關閉。**
   `stage6b_survivors.json`、`stage6b_g2_mi.md`、`stage6b_g2_mi.tsv`、
   `stage6b_g2_pairtest.tsv`、`stage6b_g2_pairdisc.tsv`；
   research_tree.md 節點＋baseline.md lesson 索引＋記憶檔狀態同步更新。
+
+---
+
+## §9 G3 執行 addendum（2026-08-27，用戶裁決啟動；本節於任何訓練前 commit）
+
+**裁決紀錄**：用戶 2026-08-27 裁決——(a) 18 demo d1W60 臂特許跳過 K-6b-D
+上限（G2 補跑已完成，報告 §8 addendum，結論不變）；(b) G3 啟動，臂集採
+**4 臂最小集**（假設載體制，非 cell 完備制）；(c) timesteps 不壓縮、維持
+3M；(d) 新增 **BC 退火段 vs 弱錨段相位比較**報告層讀數（用戶假設預登記於
+P-6bG3-4）；(e) 擴臂條件寫死於 §9.5。
+
+### §9.1 臂集（預註冊排序鍵；執行序即下表序）
+
+| # | 臂 | 假設載體 | 選臂鍵（既有離線讀數） |
+|---|---|---|---|
+| 1 | `s6b_donch_he_d1W60_n3_c40` | 通道 A（提前）主載體 | r_m4=1.07>1；G2 hit 4/4 超 null；G2' 系 mi 0.347 pedigree |
+| 2 | `s6b_zz_he_d1W60_n3_c40` | 通道 A 次載體 | r_m4=1.08>1；hit 4/4 |
+| 3 | `s6b_engulf_he_d1W60_n3_c40` | 通道 B（否決）唯一弱可分規則載體 | Part C 3/4、AUC 0.593；r_m4=0.97（無提前空間對照） |
+| 4 | `s6b_demo_he_d1W60_n3_c40` | S5 錨對照（特許臂） | 對照職責=連續性，故取 he 非 Part C 最高之 mfe（避免揀好看讀數之選擇偏差）；密度 1897.5 落 L-S5-03 破產帶 |
+
+全臂 he 族（無 mfe → future_exit 紅線本輪不涉入場路徑爭議）；(Δ,W)=d1W60
+（現行 1min env，d15W300 遞延——工程投資跟讀數走）；F3 seed 42 先行，
+過 gate 才 F4＋seed 複製（S6 spec §4 凍結配方沿用）。
+
+### §9.2 判準（S6 spec §4 G3 凍結原文，引用不複製）＋絕對 net 重述紀律
+
+- 主判準 capture>1 嚴格版＋A/B 通道歸因＋教 0 vs 遮罩消融＋position 消融
+  ＋L-S2-04 三件套＋集中度<50%，全套沿 S6 spec §4 凍結原文。
+- **絕對 net 重述（L-S6-02 紀律，前置聲明）**：規則臂 capture 分母（規則
+  base costed replay）為負（G0' 8/8＋6b exec 變體 18/18），capture 比值
+  負/負禁經濟解讀——**經濟裁決一律以絕對量陳述：RL pooled valid net>0
+  且 > 規則 base net 且超 circular-shift null p95**。demo 錨臂無規則
+  base，分母改用 S5 G3 同構讀數（AL/TSMOM 對照沿 S6 spec §4 第二對照組）。
+- 消融與歸因儀器於 gate 讀數後依序執行（先 gate 後歸因；全負則歸因僅作
+  報告層描述）。通道 A 歸因=進場延遲分佈 vs 觸發表 `s6b_trigs_*`（負質量
+  =提前）；通道 B 歸因=RL 跳過觸發之規則重放符號。儀器沿 `s5_g3_intersect`
+  轉接（gate 全負時轉接可簡化為描述統計，不另立 kill）。
+
+### §9.3 demo 物化（`s6b_make_demo.py`；4 值標籤 → bc_weight）
+
+- 映射沿 `s5_make_demo` 逐字（bar_close backward lookup、cover>0.99、
+  類分佈 assert），標籤源改 `Datas/s6b_labels_{fold}_train_d1.parquet`
+  欄 `{src}_{exit}_n{n}_c{k}`。
+- **demo_action**：{−1,0,+1,3} 之 3→0 collapse 後 +1 → {0,1,2}。
+- **bc_weight（§1 標籤編碼表的公式化）**：t∈{−1,+1,3} → w=1（教材全額；
+  active-0 積極教 0）；t=0 → S5 §8 降權公式，其中教材質量計數
+  n_teach = |{±1,3}|（取代 S5 之 n_dir；轉折鄰域 ±2 bar w=1 沿用）。
+- σ̂ 欄 schema 相容填 0/1（G3 shaping off 不讀，沿 S5）。
+- 輸出 `Datas/s6b_demo_{fold}_{armcol}_d1.parquet`（欄同 s5_demo）。
+
+### §9.4 相位比較讀數（報告層，非 kill；用戶假設 2026-08-27 預登記）
+
+- ckpt 帶（18 顆/3M）按 λ_BC 時程切兩相：**退火段** ck≤1,474,560
+  （λ_BC 1.0→0.1 進行中）vs **弱錨段** ck>1.5M（λ_BC=0.1 恆值——
+  非零 BC，「純 RL」措辭不精確，記為弱錨段）。
+- 讀數：per 相 best/median pooled valid net、best-on-valid ckpt 落點相位、
+  demo 一致率三點（mid/tail/final 沿 S5）。
+- **P-6bG3-4（用戶假設）**：弱錨段收益不優於退火段（reward 幾何死板，
+  BC 錨撤除後行為劣化）；佐證先例 L-S2-05（best-on-valid 反前移退火
+  早段）。若反轉（弱錨段顯著更優）＝RL 增量正讀數，升級通道歸因檢查。
+
+### §9.5 擴臂條件（寫死）與收口形狀
+
+- 任一臂過 econ gate → 該臂 F4＋seed 複製＋同 cell 鄰格（n/κ）擴臂；
+  屆時臂數上兩位數才引入 Screen(1.5M)/Full(3M) 分層漏斗（Screen 只作
+  排序淘汰不作宣稱）。
+- 4 臂全負 → **假設層完備性論證收口**：通道 A 最強載體負 → donch/zz he
+  36 臂族預測同負；通道 B 唯一弱可分載體負 → 12 不可分臂預測同負；
+  demo 錨負（密度帶預測破產）→ S5 連續性收口。d15W300/15min env 擴充
+  永久遞延。
+- 後續放寬條件增臂（用戶保留選項）：須新 addendum 預註冊排序鍵後執行。
+
+### §9.6 P-6bG3 預測預登記（訓練前寫死）
+
+- **P-6bG3-1**：4/4 臂 econ gate 不過（G2 統計層四面圍死之先驗）；demo
+  臂終態落破產帶（密度 1897.5 > L-S5-03 he_d1W60 1058 破產實測點）。
+- **P-6bG3-2**：克隆率 ≥90%（S4/S5 98–99% 前例）——「教得會」不是問題。
+- **P-6bG3-3**：通道 A 若有非零增量，呈現為進場延遲分佈負質量，量級
+  ≤ r_m4 幅度（6–8%），不足以翻正規則 base 負值。
+- **P-6bG3-4**：見 §9.4（弱錨段不優於退火段）。
+- **P-6bG3-5**：engulf 臂 RL 否決集合與壞觸發集合重疊 ≈ 隨機水位
+  （AUC 0.593 弱可分不足變現為行為層否決）。
+
+### §9.7 紅線沿用
+
+frozen test（ts≥2022-01-01 不讀）；禁並行訓練（4 臂 sequential）；
+教材紅線（future_gate=true 不入執行路徑、B 非可執行報酬宣稱）；demo 臂
+future-defined 進場——通道 B 命題不適用聲明沿報告 §8；commit 分層
+（spec／code／report 拆開）；程式碼走 worktree。
