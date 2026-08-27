@@ -18,5 +18,9 @@
  "sweep": [
   "s6b_donch_he_d1W60_n3_c30",
   "s6b_donch_he_d1W60_n3_c50"
+ ],
+ "supplement_exempt_20260827": [
+  "s6b_demo_he_d1W60_n3_c40",
+  "s6b_demo_mfe_d1W60_n3_c40"
  ]
 }

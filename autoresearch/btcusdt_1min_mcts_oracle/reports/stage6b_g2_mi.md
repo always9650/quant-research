@@ -132,3 +132,26 @@ G2 報告落盤即停。G3 桌面事實（僅列狀態不啟動、不建議）�
 - 執行成本：smoke 316s；全量 9,423s（Part C→A→B，單進程離線）。
 - 附註：TSV `verdict` 欄含字串 "null"——pandas 讀取須
   `keep_default_na=False`（否則誤讀 NaN）。
+
+## 8. Addendum — demo d1W60 特許補跑（2026-08-27，用戶裁決；非預註冊 gate 內）
+
+**Provenance**：用戶特許 18 個 demo d1W60 臂跳過 K-6b-D 密度上限（>1200 kill
+維持在 verdicts.tsv 不回改；survivors.json 保持預註冊 123 臂原檔）。依 spec §5
+cell 規則補選 2 代表臂 `s6b_demo_{he,mfe}_d1W60_n3_c40` 補跑 Part A/B/C，
+新列併入三個 TSV（64／104／64）；臂集記於 arms.json
+`supplement_exempt_20260827`。smoke 181s／全量 3,576s。
+
+| 讀數 | demo_he_d1W60_n3_c40 | demo_mfe_d1W60_n3_c40 |
+|---|---|---|
+| A：mi_nat med／hit>null | +0.048／1/4 | +0.067／0/4 |
+| B：Δ vs W300 主對照／vs W60 次對照 | +0.028 4/4／−0.023 1/4 | +0.045 4/4／+0.007 2/4 |
+| C：AUC med／separable | 0.573／4/4 | **0.653／4/4** |
+
+- **G2 結論全部不變**：Part A ≈ S5 水位、hit≤null（demo 錨不可定位，S5 連續
+  性，與 d15W300 demo 臂同型）；Part B 對主對照的小正 Δ 在同座標次對照下歸零
+  ＝ΔW 座標效應非 6b 構造增益（次對照設計兌現其用途）。
+- **Part C 兩臂皆 4/4 可分**（he 0.573 與 d15W300 he 0.5736 幾乎同值；mfe
+  0.653＝6b Part C 最高，仍低於 G2' 0.69–0.80）——強化「demo 錨可分性載於
+  S5 錨段結構（mfe bad 以 ③短段為主）非觸發品質預知」解讀。**紀律註記**：
+  demo 臂進場為 future-defined，G3 通道 B「否決可觀測觸發」命題不適用於
+  demo 臂；此讀數不構成通道 B 復活。規則臂（donch/zz 8/8 不可分）結論不變。
