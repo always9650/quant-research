@@ -1,0 +1,13 @@
+label	fold	n_bars	n_cmp	agreement	indep_baseline	excess	dir_agreement	n_dir
+donch_he_n3_c40_mid	F3	2700	2700	0.987	0.987	0.0		0
+donch_he_n3_c40_tail	F3	2700	2700	1.0	1.0	0.0		0
+donch_he_n3_c40_final	F3	2700	2700	1.0	1.0	0.0		0
+zz_he_n3_c40_mid	F3	2700	2700	0.997	0.9537	0.0433	1.0	60
+zz_he_n3_c40_tail	F3	2700	2700	0.9819	0.9392	0.0427	1.0	60
+zz_he_n3_c40_final	F3	2700	2700	1.0	0.9565	0.0435	1.0	60
+engulf_he_n3_c40_mid	F3	2700	2700	0.9437	0.9437	0.0		0
+engulf_he_n3_c40_tail	F3	2700	2700	0.9974	0.9974	0.0		0
+engulf_he_n3_c40_final	F3	2700	2700	1.0	1.0	0.0		0
+demo_he_n3_c40_mid	F3	2700	2700	0.9463	0.347	0.5993	0.9639	2021
+demo_he_n3_c40_tail	F3	2700	2700	0.9548	0.3489	0.6059	0.963	2052
+demo_he_n3_c40_final	F3	2700	2700	0.9919	0.3496	0.6422	0.9952	2075
