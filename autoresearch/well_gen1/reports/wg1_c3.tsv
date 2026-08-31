@@ -1,0 +1,9 @@
+metric	value
+sharpe_base_W1dev(sign-only)	0.849
+sharpe_agree	1.189
+ann_base_pct / ann_agree_pct	+78.3 / +92.7
+exposure_frac_agree	0.654
+sharpe_agree_active_only	1.323
+null_p95(shifted_sig720)	0.867
+GATE(sharpe_agree>base AND >null_p95)	PASS
+window	dev 2017-09-16→2024-12-09 (6751 seg-days)

@@ -1,0 +1,11 @@
+probe	item	value	note
+S1_c1_p_vs_feature	sigma_ratio	-0.0943	
+S1_c1_p_vs_feature	mom_strength	-0.0248	
+S1_c1_p_vs_feature	trend_r6	-0.4497	
+S1_c1_p_vs_feature	breadth	-0.1168	
+S1_c1_p_vs_feature	flip_age	0.0566	
+S2_c2_ownlag	ic_btc_lag1	-0.0432	C2 主讀數複現口徑
+S2_c2_ownlag	ic_own_lag1	-0.0313	alt 自身短期反轉
+S2_c2_ownlag	ic_btc_partial_own	-0.0297	own_lag1 殘差化後
+S2_c2_ownlag	partial_null_p95	0.0166	24 offsets
+S2_c2_ownlag	partial_exceeds	1.0	1=lead-lag 獨立成分存活

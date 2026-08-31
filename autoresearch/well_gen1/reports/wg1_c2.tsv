@@ -1,0 +1,8 @@
+feature	pooled_ic	abs_ic	null_p95	exceeds	sign_consist	gate
+btc_lag1	-0.0432	0.0432	0.0137	True	8/8	PASS
+btc_lag2	-0.0319	0.0319	0.0135	True	8/8	PASS
+btc_lag3	-0.041	0.041	0.0125	True	8/8	PASS
+btc_lag4	-0.0187	0.0187	0.0176	True	5/8	fail
+btc_lag5	-0.023	0.023	0.0157	True	7/8	PASS
+btc_lag6	-0.0237	0.0237	0.0111	True	8/8	PASS
+eth_lag1	-0.0404	0.0404	0.0128	True	8/8	PASS
