@@ -1,0 +1,4 @@
+pair	window	n_days	cooc_rate	indep_null	ratio_vs_indep	shift_null_mean	shift_null_p95	exceeds_shift_p95	span
+W3newxW1	pairwise_max_overlap_LOWPOWER<180d	123	0.0325	0.0112	2.91	0.011	0.0244	True	2024-12-11→2025-05-01
+W3newxW2	pairwise_max_overlap	419	0.0263	0.01	2.61	0.0102	0.018	True	2024-01-11→2025-05-01
+W3newxW4(sel)	pairwise_max_overlap	739	0.0149	0.01	1.48	0.0098	0.0162	False	2022-01-03→2025-05-01

@@ -1,0 +1,17 @@
+metric	rebuilt	recorded	err_pct	pass
+FULL_n_trades	2577.0	2577.0	0.0	True
+FULL_win_rate	0.5037	0.5037	0.003	True
+FULL_pf	1.0056	1.006	0.041	True
+2022_n_trades	773.0	773.0	0.0	True
+2022_win_rate	0.5162	0.5162	0.006	True
+2022_pf	0.9889	0.989	0.013	True
+2023_n_trades	834.0	834.0	0.0	True
+2023_win_rate	0.5168	0.5168	0.003	True
+2023_pf	0.991	0.991	0.001	True
+2024_n_trades	745.0	745.0	0.0	True
+2024_win_rate	0.4738	0.4738	0.005	True
+2024_pf	0.9877	0.988	0.03	True
+2025_n_trades	225.0	225.0	0.0	True
+2025_win_rate	0.5111	0.5111	0.002	True
+2025_pf	1.1716	1.172	0.037	True
+FULL_final_equity	1.0341	1.0341	0.001	True

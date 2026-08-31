@@ -1,0 +1,17 @@
+metric	value
+tri_stack_window	2024-12-21→2025-05-01 (132d)
+tri_members	W1+W2+W3new（D1 原命題補齊；W3new 無成交日補 0）
+sharpe_stack3_W1W2W3new	-1.423
+sharpe_stack2_W1W2_samewin	-2.095
+sharpe_W1_normed_samewin	-0.947
+sharpe_W2_normed_samewin	-1.549
+sharpe_W3new_normed_ownDays_samewin	0.29
+max_single_normed	0.29
+stack3_gt_max_single	False
+sharpe_stack4_plus_W4	-1.623
+sharpe_W4_normed_ownCal_samewin_sqrt252	-1.279
+stack4_gt_max_single_inclW4	False
+rho_pairwise(n12,n13,n23)	-0.1254,-0.1003,+0.1880
+rho_bar_W1W2W3new	-0.0126
+n_eff_3wells	3.077
+caveat	tri 窗 ~135d（W1 起點→W3new 終點）低統計力；W3new=已消費 frozen 讀數（L-FT01）edge≈0；W4 帶 selection caveat
