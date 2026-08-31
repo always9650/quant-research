@@ -1,0 +1,4 @@
+well	metric	value	note
+W3new	w3new_trades_per_week	14.83	R-CT01 mk2 非重疊逐筆（build 工具讀數）
+W3new	w3new_trade_days_per_week	6.07	有成交日/週
+STACK	note		頻率達標已由 D1/D2 裁決（W1 廣度承擔）；W3new 現行不可部署（L-FT01 edge≈0），不入 stack 頻率帳
