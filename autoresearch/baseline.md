@@ -469,12 +469,31 @@ live-forward 監測 2-sleeve+tilt book；第三 sleeve（商品/FX/債）/ point
 ---
 ---
 
-# ═══════════ edge_stack（三口井獨立性與疊加，meta-campaign）═══════════
+# ═══════════ edge_stack（三口井獨立性與疊加，meta-campaign，✅已收口）═══════════
 
-> Campaign：`autoresearch/edge_stack/`（spec 1434a43，P-ES-1..4 凍結）｜跨井 meta 層，無自身 RL config。
-> 井：W1=crypto_universal TSMOM、W2=cross_asset_alloc tilt、W3=R-CT01 maker-chain。零新 frozen 讀取。
+> Campaign：`autoresearch/edge_stack/`（2026-08-31 一日三讀 D1/D2/D3 收口）｜跨井 meta 層，無自身 RL config。
+> 井：W1=crypto_universal TSMOM、W2=cross_asset_alloc tilt、W3=R-CT01 maker-chain、W4=cross_asset_equity sleeve。
+> 全程**零新 frozen 讀取**（D3 消費 L-FT01 已留存 tape）。spec：PROMPT_edge_stack.md（1434a43+8d571f5+4e04fed）。
 
-- **D1 gate 0（2026-08-31）**：重建對帳 3/3 PASS（誤差 <0.1%）；主發現=**W3 tape 窗 2018-07→2021-12 與 W1/W2 2024+ OOS 窗零重疊→三井共同窗 0 天，含 W3 主讀數結構性不可量測**；唯一可量測對 W1×W2（485 天）：去相關真實（Pearson −0.024/Spearman −0.101）、左尾 q10 共現 2.42× 超雙 null（低於 L-PD01 3–5× 假分散帶）、equal-risk 疊加 0.241 < max 單井 0.298（P-ES-3 否證；共同窗截掉 W1 最強段、t 值皆與零不可分）、頻率 17.6 次/週達標（歸因 W1 廣度，W2 實為 20 交易日一調非每日）；spec §4 兩分支皆不觸發→**疊加不立案亦不假分散收口**；前進=W3 補 2024+ OOS tape（新 frozen 消費需新 spec+裁決）或加第四口井 → [es_d1_read](./edge_stack/reports/es_d1_read.md) · [tree](./edge_stack/research_tree.md)
+## 一句話結論
+
+**三井獨立性為真（ρ̄≈0、N_eff 3.08）但疊加無增益**——equal-risk 等權疊加三輪四組合（D1 W1+W2 0.241<0.298；D2 +W4 0.622<0.932；D3 +W3new −1.42<+0.29、四流同判）皆輸最佳單井；瓶頸=井的當期出水量異質（W3new 窗內 edge≈0、共同窗恰截 W1 強段），非相關性。權重法前提三輪未成立不重開；前進=北極星新井生成。
+
+- **D1**：對帳 3/3 PASS；W3 tape 窗 2018-21 與 W1/W2 2024+ 零重疊→矩陣不可量測；W1×W2 −0.02/左尾 2.42× → [es_d1_read](./edge_stack/reports/es_d1_read.md)
+- **D2**（路線 B）：對帳 7/7 PASS；**W4 與 W2 共享美股載體=非獨立井**（+0.23/+0.30、左尾 2.94×）；W4×W1 −0.09/0.78× 真去相關 → [es_d2_read](./edge_stack/reports/es_d2_read.md)
+- **D3**（路線 A，用戶裁決 A+B）：對帳 16/16 PASS（trade 層錨）；三井 |ρ| 全 <0.2；**crypto-touching 對左尾一律 2.4–2.9× 超 null，equity 對乾淨**；P-ES-11/12 確認收口 → [es_d3_read](./edge_stack/reports/es_d3_read.md) · [tree](./edge_stack/research_tree.md)
+
+## Lessons（一行一 ID；長文見 es_d3_read.md §3）
+
+| ID | 一句話結論 | 來源 |
+|----|-----------|------|
+| L-ES-01 | （方法）疊加 gate 必先做載體資產去重+窗重疊審計；獨立井計數以載體資產與可量測共同窗為準，非 campaign 名稱（W4≈W2 美股 sleeve 重複計數、W3 零重疊皆為井數高估錯覺） | D1+D2 |
+| L-ES-02 | （實證）體相關近零≠分散：crypto-touching 載體對左尾共現 2.4–2.9× 一律超雙 null（策略形式無關）；跨資產類別對乾淨→分散預算按資產類別配置 | D1+D3 |
+| L-ES-03 | （終局）equal-risk 等權疊加在井當期出水量異質下必輸最佳單井（三輪四組合同構）；N_eff≈3 完美去相關救不了 μ≈0 的井——疊加前提=每井在共同窗自帶正 premium | D1~D3 |
+
+## 殘值 / Open threads
+
+W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 2-sleeve live-forward 監測（cross_asset_equity closure 原判維持，非新 spec）；頻率約束由 W1 廣度承擔（17.6→18.0 次/週）。
 
 ---
 ---
