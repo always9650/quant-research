@@ -498,6 +498,21 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 ---
 ---
 
+# ═══════════ well_gen1（北極星新井生成第一輪，⛔升格待裁決）═══════════
+
+> Campaign：`autoresearch/well_gen1/`（2026-08-31，_common.md §★ 協定第一次落地）｜spec 9bac7a3，P-WG-1..4 凍結。
+> 紀律：全讀數 dev < 2024-12-11、**零 frozen 接觸**；null ≥20 offsets 實跑；過 gate ≠ 加冕。
+
+- **3/3 過 gate（預測 1/3）**，「單標的×方向符號×固定h×平均IC」三假設各破一次：
+  **C3 ms-agree**（sign(r_168h)==sign(r_720h) 才持倉）Sharpe 0.849→**1.189** > null p95 0.867、ann +78→+93%、曝險 65%、per-exposure 亦升＝三格最強；
+  **C1 meta-abstain-W1**（HGB 判「段付不付得起」棄權 18%）pooled ΔSharpe **+0.139** > null +0.057、3/4 折，S1 歸因載體=短期過熱迴避（trend_r6 −0.45）非 vol-regime＝與 W1 overlay 不重複、壞年保險結構；
+  **C2 lead-lag**（BTC/ETH 滯後→alt fwd 24h）6/7 特徵 |IC|≈3×null、符號 8/8，S2 own-lag partial 後 −0.030>null 0.017 存活＝真跨標的成分，⚠經濟化未測（成本刀鋒前科）。
+- 誠實邊界：全 dev 零 OOS；W1 OOS 已消費→改良變體驗證路徑只剩 live-forward；三格皆 crypto-touching（L-ES-02 同帶）＝W1 載體增強多於完全獨立新井；C4 vol-label／C5 path-signature 登記延後。
+- **⛔待裁決**：(a) well_gen2 升格輪（C3+C1 疊 W1 完整載體交互消融＋C2 成本後 rule probe）／(b) 真獨立新井輪（C4/C5/非 crypto 資產類別）／(c) 並行 → [wg1_read](./well_gen1/reports/wg1_read.md) · [tree](./well_gen1/research_tree.md)
+
+---
+---
+
 # ═══════════ tw_stock / tw_stock_swing / tw_stock_daytrading ═══════════
 
 > 尚無 autoresearch campaign。首次對該 config 啟動 campaign 時，於此新增對應區段
