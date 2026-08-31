@@ -74,6 +74,8 @@ def runlen_row(arm, split, runs, w_cap):
 
 def auc_with_null(yv, score):
     auc = ovr_auc(yv, score, 1)
+    if not np.isfinite(auc):          # 單類子集：AUC 無定義，p 不得回報
+        return float("nan"), float("nan"), float("nan")
     nulls = np.array([ovr_auc(yv, np.roll(score, o), 1)
                       for o in null_offsets(len(yv))])
     return auc, float(np.percentile(nulls, 95)), p_value(auc, nulls)
@@ -122,8 +124,9 @@ def exit_cell_rows(arm, cache, seg, enc, vol_idx, stride, w_cap):
           f"({time.time() - t0:.0f}s)", flush=True)
 
     # 觸頂/未觸頂分層（診斷列；各配自身 train 分層 hazard）
+    # capped 判定用 ≥（相鄰同號 run 合併可致 L > w_cap——demo/donch d15 實測）
     for tag, cond in (("uncapped", lambda L: L < w_cap), ("capped",
-                                                      lambda L: L == w_cap)):
+                                                      lambda L: L >= w_cap)):
         mtr = cond(d["train"]["L"])
         mva = cond(d["valid"]["L"])
         if mva.sum() < 50 or d["valid"]["y"][mva].sum() < 5:
