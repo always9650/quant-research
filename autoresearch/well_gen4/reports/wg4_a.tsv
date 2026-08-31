@@ -1,0 +1,6 @@
+fold	delta_sharpe
+2023	-0.103
+2024	0.076
+POOLED	0.01
+plain=1.173 gated=1.183 abstain=7/36	
+GATE_A(d>+0.077 & wins1/2)	FAIL

@@ -1,0 +1,11 @@
+feature	ic_full	ic_event	null_p95_sizematched	ratio_e_over_f	gate
+btc_lag1	-0.0437	-0.1248	0.1005	2.85	PASS
+eth_lag1	-0.0404	-0.1118	0.094	2.77	PASS
+own_lag1	-0.0313	-0.1282	0.0627	4.09	PASS
+own_mom168	0.001	-0.0631	0.0605	62.53	PASS
+SUPP_mag_btc_lag1_full	0.1276	0.0567			supp(ic_full=raw|r|IC, ic_event=σ-partial)
+SUPP_mag_own_lag1_full	0.2314	0.1126			supp(ic_full=raw|r|IC, ic_event=σ-partial)
+SUPP_mag_QVcontrol_full	0.3562				supp(σ 自身=支配對照)
+SUPP_mag_btc_lag1_event	0.2047	0.0825			supp(ic_full=raw|r|IC, ic_event=σ-partial)
+SUPP_mag_own_lag1_event	0.2795	0.1492			supp(ic_full=raw|r|IC, ic_event=σ-partial)
+SUPP_mag_QVcontrol_event	0.2831				supp(σ 自身=支配對照)

@@ -1,0 +1,4 @@
+arm	pooled_cs_ic	ic_null_p95	gate_stat	sharpe_maker	sharpe_taker	ann_maker_pct	turnover_per_seg	sharpe_null_p95	gate_econ
+REV	-0.007	0.0122	fail	-1.567	-2.084	-72.6	1.312	0.217	fail
+MOM	0.0103	0.018	fail	1.586	1.396	74.4	0.489	0.464	PASS
+MIX	-0.0065	0.0139	fail	-0.115	-0.712	-3.6	1.025	0.409	fail
