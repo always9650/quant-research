@@ -1,0 +1,7 @@
+fold	sharpe_nowcast	sharpe_forecast	delta
+2021	1.858	1.589	-0.269
+2022	0.817	0.844	0.027
+2023	1.238	1.279	0.04
+2024	0.821	0.726	-0.095
+POOLED	1.182	1.129	-0.053
+GATE_C4(wins2/4, 超越型弱null)			FAIL

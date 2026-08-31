@@ -1,0 +1,8 @@
+metric	value
+sharpe_base(=cae_004 載體@5bps)	0.394
+sharpe_agree(120/250 同號)	0.389
+ann_base_pct / ann_agree_pct	+8.8 / +8.0
+exposure_frac_agree	0.79
+null_p95(shifted_sig120)	0.765
+GATE_E1	FAIL
+window	2000-12-29→2024-12-09
