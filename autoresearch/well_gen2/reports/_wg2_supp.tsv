@@ -1,0 +1,12 @@
+probe	item	value	note
+S1_arm7_vs_arm8	2021	0.046	s7=2.726 s8=2.680
+S1_arm7_vs_arm8	2022	-0.144	s7=0.938 s8=1.082
+S1_arm7_vs_arm8	2023	-0.041	s7=1.126 s8=1.167
+S1_arm7_vs_arm8	2024	0.095	s7=1.238 s8=1.143
+S2_r2_yearly	2018	0.82	ann=+51.7%
+S2_r2_yearly	2019	-0.443	ann=-13.4%
+S2_r2_yearly	2020	0.565	ann=+16.6%
+S2_r2_yearly	2021	0.828	ann=+35.4%
+S2_r2_yearly	2022	0.142	ann=+5.2%
+S2_r2_yearly	2023	0.64	ann=+11.6%
+S2_r2_yearly	2024	-0.043	ann=-1.1%

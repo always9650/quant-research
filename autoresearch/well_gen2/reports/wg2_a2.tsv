@@ -1,0 +1,5 @@
+arm	cost	sharpe	ann_pct	turnover_per_seg	null_p95	gate
+R1_always	maker2	0.141	14.7	1.041	0.433	fail
+R1_always	taker7	-0.04	-4.2	1.041		
+R2_conviction	maker2	0.46	16.9	0.178	0.301	PASS
+R2_conviction	taker7	0.37	13.6	0.178		
