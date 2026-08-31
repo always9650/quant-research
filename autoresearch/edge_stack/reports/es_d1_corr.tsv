@@ -1,0 +1,5 @@
+pair	window	n_days	pearson	pearson_p	spearman	spearman_p	span
+W1xW2	pairwise_max_overlap	485	-0.0242	0.5953	-0.1014	0.0255	2024-12-11→2026-04-09
+W1xW3	pairwise_max_overlap	0					NO_OVERLAP
+W2xW3	pairwise_max_overlap	0					NO_OVERLAP
+W1dev(IS)xW3	SUPPLEMENTARY_insample	263	0.1652	0.0073	0.1261	0.0411	2018-07-10→2021-12-31

@@ -1,0 +1,15 @@
+well	metric	value	note
+W1	w1_signflips_per_week	11.744	TSMOM 24h rebalance x9 syms
+W1	w1_rebal_gt5pct_per_week	14.705	TSMOM 24h rebalance x9 syms
+W1	w1_rebalance_events_per_week	7.013	TSMOM 24h rebalance x9 syms
+W2	w2_rebalance_events_per_week	0.359	tilt rebalance (H=20 trading days) x34 syms
+W2	w2_orders_per_week	5.856	tilt rebalance (H=20 trading days) x34 syms
+W2	w2_rebalance_interval_days	20.0	tilt rebalance (H=20 trading days) x34 syms
+W3	w3_events_per_week	205.581	calib_pi0.5107 cluster-head events
+W3	w3_filled_events_per_week	188.672	calib_pi0.5107 cluster-head events
+W3	w3_event_days_per_week	5.753	calib_pi0.5107 cluster-head events
+W3	w3_tape_weeks_total	45.714	calib_pi0.5107 cluster-head events
+STACK	stack_trades_per_week_defA(signflip)	206.27	W1 signflip + W2 orders + W3 filled events
+STACK	stack_trades_per_week_defB(rebal5pct)	209.23	W1 |Δpos|>5% + W2 orders + W3 filled events
+STACK	stack_trades_per_week_ex_W3_defA	17.6	僅現行可同時部署之 W1+W2（W3 tape 窗歷史）
+STACK	meets_2_3_per_week	1.0	W1 單井即 ≥2-3/週；廣度自然達標
