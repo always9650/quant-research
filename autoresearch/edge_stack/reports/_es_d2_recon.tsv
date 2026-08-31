@@ -1,0 +1,8 @@
+metric	rebuilt	recorded	err_pct	pass
+ec2_equity_sharpe	0.83	0.83	0.002	True
+ec2_vp_walkfwd_sharpe	0.8893	0.889	0.032	True
+crypto_sharpe(共通)	0.4101	0.41	0.031	True
+ec5_equity_sharpe	0.827	0.827	0.001	True
+ec5_vp_walkfwd_sharpe	0.8873	0.887	0.034	True
+ec10_equity_sharpe	0.822	0.822	0.005	True
+ec10_vp_walkfwd_sharpe	0.884	0.884	0.002	True

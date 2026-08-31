@@ -1,0 +1,16 @@
+metric	value
+stack_window	2024-12-21→2026-04-09 (475d)
+stack_members	W1+W2+W4 (W3 仍零重疊；W4 非交易日補 0)
+sharpe_stack3_equal_risk(sqrt365)	0.622
+sharpe_stack2_W1W2_samewin(D1 口徑)	0.241
+sharpe_W1_normed_samewin	0.298
+sharpe_W2_normed_samewin	0.021
+sharpe_W4_normed_ownCal_sqrt252	0.932
+max_single_normed	0.932
+stack3_gt_max_single	False
+stack3_gt_stack2	True
+rho_pairwise(n12,n14,n24)	-0.1254,-0.0566,+0.3146
+rho_bar	0.0442
+n_eff_3wells(3/(1+2rho))	2.756
+sharpe_stack3_weekdaysInner_sqrt252	0.316
+caveat	W4 序列非 frozen held-out（L=250 全歷史選出）；Sharpe 級讀數帶 selection caveat（spec §6.4）
