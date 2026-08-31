@@ -93,3 +93,55 @@ L-XT01（極值 nowcast 洩漏前科）。
 全族掃描（選項二）依用戶另行裁決。P-6CB-2 反轉且 sign-carried → 呈報用戶，
 開訓需新 addendum。產出：`reports/stage6c_b_cells.tsv`、`stage6c_b_runlen.tsv`、
 `stage6c_b_read.md`；於 `worktree/s6c-cells` branch 續作，commit 分層。
+
+---
+
+## §7 6c-C addendum — mfe 家族 top-5 全 battery（2026-08-31 用戶裁決；本節於執行前 commit）
+
+**任務**：S6b 4 源 × mfe × n{2,3,5} × κ{30,40,50} 中按預註冊鍵選 top 5 未審臂，
+執行完整 battery（B1a/B1b/B3/B4）。純離線，零訓練。
+
+### §7.1 選臂鍵（確定性，零裁量；已於 commit 前計算並凍結）
+
+- 母體：mfe 存活臂 63（demo_mfe_d1W60 家族 9 臂已被 G0 密度 gate 全殺）扣除 6c-B
+  已審 6 臂（3 源 × n3_c40 × 兩窗）→ 57 臂。
+- 主鍵：mean r_m4 = mean(net_m4_bps/net0_bps, F1–F4 train, g0g1.tsv) 降冪
+  （提前空間 pedigree；註：mfe 族 r_m4 全 <1，與 G0/G1「r_m4>1 僅 he 族」一致，
+  此處僅作相對排序）。
+- 覆蓋制：每源取最高 1 臂（4 源假設載體覆蓋；demo 源為其**首次**狀態條件化審計）＋
+  第 5 席取全域次高。
+
+**凍結臂集**：
+| # | 臂 | mean r_m4 | 席位 |
+|---|---|---|---|
+| 1 | `s6b_donch_mfe_d15W300_n2_c50` | 0.970 | donch 最高 |
+| 2 | `s6b_zz_mfe_d15W300_n2_c40` | 0.898 | zz 最高 |
+| 3 | `s6b_engulf_mfe_d1W60_n5_c30` | 0.712 | engulf 最高 |
+| 4 | `s6b_demo_mfe_d15W300_n5_c30` | 0.194 | demo 最高（源首審） |
+| 5 | `s6b_donch_mfe_d15W300_n3_c50` | 0.967 | 全域次高 |
+
+### §7.2 Battery（沿 §3/§6 配方逐字）
+
+每臂：run 長度審計（w_cap 依窗：d1W60=60、d15W300=20 blocks；觸頂分層）→
+B1a entry（3-way + ctrl good/bad mfe 淨損益口徑 c_rt=14bp）→ B1b exit
+（persistence hazard baseline + 超額 + shift-null）→ B3 分解（direction-blind、
+sign Δ、vol-proxy+dur 追平檢查）→ B4 引用 g0g1.tsv 該臂 costed replay 列
+（net0/net_m4，不重跑）。harness 沿 `stage6c_b_cells.py`，d15W300 對齊沿 6c-B
+條件步既有實作。
+
+### §7.3 預測預登記（執行前寫死）
+
+- **P-6CC-1**：5/5 臂 entry AUC 高（觸發偵測）且 ctrl good/bad 落 null——
+  n/κ 掃過 {2,5}×{30,50} 極端不改變三口徑不可分結論。
+- **P-6CC-2**：5/5 臂 exit 超額 ≤ 6c-B d1W60 量級（≤0.07）且經 B3 塌縮為
+  vol/duration；d15W300 臂超額 ≈ 0（沿 6c-B 條件步讀數）。
+- **P-6CC-3**：demo 源首審與規則源同型（無 sign-carried cell）——S5 錨家族
+  不因源構造不同而逃逸。
+- **P-6CC-4**：無任一臂觸發開訓分支（顯著且 sign-carried）。
+
+### §7.4 裁決形狀
+
+全兌現 → mfe 家族沿 n/κ/源三軸的狀態條件化完備性建立，選項二全族掃描的
+剩餘價值歸零，7 類/出場軸收口為終局。任一預測反轉 → 呈報用戶。
+產出：`reports/stage6c_c_cells.tsv`、`stage6c_c_runlen.tsv`、`stage6c_c_read.md`；
+於 `worktree/s6c-cells` 續作，commit 分層，零訓練，frozen test 不讀，F3 only。
