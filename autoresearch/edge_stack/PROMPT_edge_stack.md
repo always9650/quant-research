@@ -109,12 +109,56 @@
 
 ---
 
-## §7 路線 A 草案 — W3 補 2024-01+ OOS tape（⛔ 待用戶明確裁決，本節非授權）
+## §7 D3 addendum — 路線 A：W3 補 2022+ 窗（用戶裁決 2026-08-31「執行 A+B」）
 
-**性質**：一次性新 frozen tape 消費。calib_pi0.5107 規則凍結不動（R-CT01 closure），僅以既有
-規則對 2024-01-01 之後從未消費的 tape 窗產生逐 event `net_chain`（maker-chain 2/6bps 會計，
-與 E3 同口徑），聚合日報酬後補齊 W3×W1、W3×W2 相關/左尾/三井疊加主讀數。
+### §7.1 性質修正（撰寫本節時發現，如實記載）
 
-**執行前置（缺一不可）**：(1) 用戶明確裁決放行；(2) 裁決後補寫本節之完整 addendum
-（預登記讀取範圍：資料窗迄點、event 母體定義、預測 P-ES-9..n 凍結）並 commit；(3) 只讀一次，
-讀後該窗記名為已消費（同 L-FT01 紀律）。**在此之前本節不構成任何讀取授權。**
+原草案假設 A 需一次新 frozen tape 消費。**實況**：2026-07-29 frozen test（L-FT01）消費 2022+
+窗時已留存逐 trade tape `autoresearch/btcusdt_1min_frozen_test/results_ft_trades.tsv`
+（R-CT01/R-DC01 × mk2/tk10，2022-01-01→2025-05-01，13,184 trades）。因此 **D3 = 消費既有
+已記名讀數（與 D1 消費 results_e3_m1m4.tsv 同紀律），零新 frozen 讀取**；不重跑 tape、
+不動任何未消費資料。已知前置（L-FT01，引用非新讀）：R-CT01 該窗 ≈打平（FULL sharpe +0.049、
+CAGR +1.01%）——本節預測據此如實撰寫。
+
+### §7.2 W3new 序列定義（凍結）
+
+- 主載體 = **R-CT01 × mk2**（部署首選對應會計）；日聚合口徑同 D1 W3 主口徑：每 trade 等名目
+  1 單位，日報酬 = Σ net_bps/1e4（by entry_date）。
+- 敏感度（僅記錄不入裁決）：R-DC01 × mk2 同聚合（W3b）。
+- 窗：2022-01-01→2025-05-01。與 W1 重疊 ≈141 天（**<180 → 沿用 §1 降級條款，pairwise 讀數
+  標註低統計力**）；與 W2 重疊 ≈476 天；三井 W1∩W2∩W3new ≈141 天（campaign 首次非零）。
+- 對帳錨（`results_ft.tsv` 記載值，<10% 才進讀數）：R-CT01 mk2 per-year n_trades
+  [773,834,745,+2025 列] 與 ev_med/ev_mean 逐列重現。
+
+### §7.3 讀數
+
+1. 相關矩陣補齊：W3new×W1、W3new×W2、W3new×W4（W4 帶 selection caveat 照 §6.4）。
+2. 左尾共現 q10：同上三對，雙 null（獨立乘積＋circular-shift ≥200 offsets p95）。
+3. 疊加終測：三井 W1+W2+W3new（D1 原命題補齊）與四流 W1+W2+W4+W3new，equal-risk 同 D1 法；
+   對照 max(單井)；ρ̄ 與 N_eff。
+4. 頻率帳：W3new trades/週（已知 tape 讀數口徑）。
+
+### §7.4 預測預登記（P-ES-9..12，分析前寫死）
+
+- **P-ES-9**：三對相關 |ρ| < 0.2；W3new×W1 為三對中最大正值（同 BTC 標的；D1 補充讀數
+  W1dev×W3 +0.17 同機制）。
+- **P-ES-10**：左尾共現 W3new×W1 超獨立 null（2–4×，crypto 共同崩盤日）；W3new×W2 介於
+  1.5–3×；W3new×W4 不超 shift-null p95。
+- **P-ES-11**：**含 W3new 的任何疊加皆不勝 max(單井)**——W3new 自身窗內 edge≈0（L-FT01），
+  零均值去相關流只稀釋不增益。此為 D1 P-ES-3「增益主來自 W3」機制的終局否證預測。
+- **P-ES-12**：{W1,W2,W3new} ρ̄ < 0.1 → N_eff ≥ 2.5——**獨立性為真、疊加無增益**：瓶頸不是
+  相關性而是井的當期出水量。
+
+### §7.5 裁決形狀
+
+- P-ES-11 確認 → **campaign 收口**：疊加軸終局（等權形式 D1/D2/D3 三輪、三種井組合皆負；
+  權重法前提不成立不重開）；殘值=獨立性矩陣本身（W1×W4 真去相關屬 live-forward 監測層資訊，
+  非新 spec）；前進=北極星新井生成。
+- 若 stack > max(單井)（反預測）→ 權重法 spec 重開。
+- 對帳 >10% → W3new 剔出，D3 記帳失敗，campaign 以 D2 態收口。
+
+### §7.6 產出
+
+`es_d3_series_w3new.tsv`（＋`_es_d3_w3b.tsv` 敏感度）、`es_d3_corr.tsv`、`es_d3_tail.tsv`、
+`es_d3_stack.tsv`、`_es_d3_recon.tsv`、`es_d3_read.md`；research_tree＋baseline＋記憶同步。
+程式碼走 worktree；commit 分層（spec／code／report）。
