@@ -498,7 +498,16 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 ---
 ---
 
-# ═══════════ well_gen1（北極星新井生成第一輪，⛔升格待裁決）═══════════
+# ═══════════ well_gen（北極星新井生成，wg1→wg2 進行中）═══════════
+
+## well_gen2 升格輪（2026-08-31，spec 818be1a，P-WG2-1..5 凍結；用戶裁決 (a) 先跑）
+
+- **四 gate 全 PASS** → 兩個記錄件（全 dev、驗證路徑=live-forward、不加冕）：
+  **W1v2 dev 配方**＝`sig168 × agree(sign r_720h) × meta-keep × clip(σ*/σ)`：2021–24 Sharpe **1.530** vs W1 現行 overlay 1.199（Δ+0.33）、曝險 55%、ann 87%；agree 在完整載體存活（1.463>null 1.121）、abstain 邊際 +0.067>null +0.035（3/4 折）；次可加確認（+0.43 < Σ單項 +0.66）；臂 7（無 overlay）點估計 1.630 最高但逐年 ±互見=overlay 冗餘非拖累，依預註冊取臂 8。
+  **R2 conviction lead-lag 記錄件**＝alt 反向 BTC+ETH 大動量日（|r|>1.5σ，換手砍 6×）：maker Sharpe 0.460/+16.9%、**taker 仍正** 0.370/+13.6%；逐年非純早期紅利但 **2024≈0 衰減註記**；R1 always-on 死於換手（如預測）。
+- ⛔待裁決：live-forward 監測 W1→W1v2（或並列）；R2 入觀察清單與否 → [wg2_read](./well_gen2/reports/wg2_read.md)
+
+## well_gen1 第一輪（⛔升格已裁決：(a) 升格輪已執行、(b) 真獨立輪排後）
 
 > Campaign：`autoresearch/well_gen1/`（2026-08-31，_common.md §★ 協定第一次落地）｜spec 9bac7a3，P-WG-1..4 凍結。
 > 紀律：全讀數 dev < 2024-12-11、**零 frozen 接觸**；null ≥20 offsets 實跑；過 gate ≠ 加冕。
