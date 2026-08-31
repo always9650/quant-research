@@ -1,0 +1,14 @@
+metric	value
+stack_window	2024-12-21→2026-04-09 (475d)
+stack_members	W1+W2 (W3 無重疊，無法入疊加)
+sharpe_stack_equal_risk	0.241
+sharpe_W1_normed_samewin	0.298
+sharpe_W2_normed_samewin	0.021
+sharpe_W1_raw_samewin	0.013
+sharpe_W2_raw_samewin	0.281
+max_single_normed	0.298
+stack_gt_max_single	False
+pearson_rho_normed	-0.1254
+n_eff_from_rho(2/(1+rho))	2.287
+sharpe_ratio_stack_vs_max	0.808
+annualization	sqrt(365) 日曆日（兩序列皆 7d/wk 日曆）
