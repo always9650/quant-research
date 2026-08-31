@@ -498,7 +498,14 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 ---
 ---
 
-# ═══════════ well_gen（北極星新井生成，wg1→wg5）═══════════
+# ═══════════ well_gen（北極星新井生成，wg1→wg5＋wf1 frozen 收口）═══════════
+
+## well_frozen1 frozen 一次性監測讀取（2026-08-31，spec 0fca0cc，merge 6ade3a5；用戶裁決授權）——**frozen 窗 2024-12-11→2026-06-11 已消費**，live 配置定案
+
+- **D1 換裝 W1v2**：frozen 段口徑 W1v2 +0.380（ann +20.9%、曝險 53%）> W1 overlay +0.148；2025 震盪年 −0.08 vs +0.51＝濾網防禦機制 OOS 成立（L-WF1-02）；兩臂皆遠低於 dev（1.199/1.530）＝家族衰減確認。
+- **D2 R2 入觀察清單**：maker +0.569／taker +0.432；**反預測復活**（2025 +0.42、2026H1 +1.51）——事件 edge 時變劇烈，監測用事件段 rolling 非年曆 Sharpe（L-WF1-03）。
+- **D3 CS 附錄腿被 OOS 否決**：dev 1.586 → frozen **−0.759**（逐段惡化 −0.16→−0.28→−2.50）、combo +0.361 < W1v2 單臂 0.528 雙判準同否決——**L-WF1-01：橫斷面 edge 的逐年遞減斜率比 pooled 水平更具預測力**（wg5 殘差 2.91→0.64 早已示警；用戶原「納入」裁決被監測讀數依凍結規則否決）。
+- **此後 2024-12-11+ 對 W1/W1v2/R2/CS 家族皆屬 in-sample**；live=W1v2 單獨＋R2 觀察清單 → [wf1_read](./well_frozen1/reports/wf1_read.md)
 
 ## well_gen5 B MOM 升格輪（2026-08-31，spec 9db1b6c，P-WG5-1..5 凍結，merge a07e7c3；用戶裁決升格）——G-O1 獨立性 FAIL（3/4 gate PASS）→ W5 不立，併入 W1 家族附錄
 
@@ -506,7 +513,7 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 - **W1-CS 附錄記錄件**（supp 正交化）：β=0.41、**增量 α Sharpe 0.915（+35.6%/yr）逐年全正但遞減**（2020 2.91→2024 0.64）；50:50 疊加 1.725 > 兩單臂（1.586/1.483）。
 - 穩健三臂 PASS：dynamic-19（動態進場、FTM 準下市自然退出）全窗 1.378>null 0.365、taker 1.133、早期窗 1.601 反預測更強；LOO min 1.318（無單幣依賴）；慢速兩點皆正但 48h 僅 0.23× 基線＝edge 集中 24h 快排序、容量窄。
 - **衰減家族註記**：R2（2024≈0）、wg4 Cell C（2024 IC≈0）、本輪 O1 殘差/P1 寬池近三年遞減——crypto-4H 多 edge 同步變薄，live-forward 期望值一律下修。
-- ⛔待裁決：W1 live-forward 是否納 CS 附錄腿（50:50/70:30）或與 W1v2 同桌觀察 → [wg5_read](./well_gen5/reports/wg5_read.md)
+- **已裁決（wf1 frozen 讀數，2026-08-31）**：CS 腿 frozen −0.759 被否決不納入（衰減斜率兌現）→ [wg5_read](./well_gen5/reports/wg5_read.md)
 
 ## well_gen4 「新 label／新目標框架」象限（2026-08-31，spec 8b3f2b9，P-WG4-1..5 凍結，merge 410e47e）——2/3 格出讀數（預測 2/5 命中，3 個有利向反預測）
 
@@ -528,7 +535,7 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
   **W1v2 dev 配方**＝`sig168 × agree(sign r_720h) × meta-keep × clip(σ*/σ)`：2021–24 Sharpe **1.530** vs W1 現行 overlay 1.199（Δ+0.33）、曝險 55%、ann 87%；agree 在完整載體存活（1.463>null 1.121）、abstain 邊際 +0.067>null +0.035（3/4 折）；次可加確認（+0.43 < Σ單項 +0.66）；臂 7（無 overlay）點估計 1.630 最高但逐年 ±互見=overlay 冗餘非拖累，依預註冊取臂 8。
   **R2 conviction lead-lag 記錄件**＝alt 反向 BTC+ETH 大動量日（|r|>1.5σ，換手砍 6×）：maker Sharpe 0.460/+16.9%、**taker 仍正** 0.370/+13.6%；逐年非純早期紅利但 **2024≈0 衰減註記**；R1 always-on 死於換手（如預測）。
   **佐證附件（wg4 Cell C，用戶裁決降位入此）**：R2 事件母體上 24h 反轉監督鏈濃縮 2.8-4.1×（own_lag1 −0.128 最強、過 100-draw p99）＝機制的統計面背書；事件 IC 2024≈0 與本記錄件衰減同步 → [wg4_read §3](../well_gen4/reports/wg4_read.md)。
-- ⛔待裁決：live-forward 監測 W1→W1v2（或並列）；R2 入觀察清單與否 → [wg2_read](./well_gen2/reports/wg2_read.md)
+- **已裁決（wf1 frozen 讀數，2026-08-31）**：W1→**W1v2 換裝**（frozen +0.380 vs +0.148）；**R2 入觀察清單**（frozen +0.569、2026H1 +1.51 復活）→ [wg2_read](./well_gen2/reports/wg2_read.md)
 
 ## well_gen1 第一輪（⛔升格已裁決：(a) 升格輪已執行、(b) 真獨立輪排後）
 
@@ -540,7 +547,7 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
   **C1 meta-abstain-W1**（HGB 判「段付不付得起」棄權 18%）pooled ΔSharpe **+0.139** > null +0.057、3/4 折，S1 歸因載體=短期過熱迴避（trend_r6 −0.45）非 vol-regime＝與 W1 overlay 不重複、壞年保險結構；
   **C2 lead-lag**（BTC/ETH 滯後→alt fwd 24h）6/7 特徵 |IC|≈3×null、符號 8/8，S2 own-lag partial 後 −0.030>null 0.017 存活＝真跨標的成分，⚠經濟化未測（成本刀鋒前科）。
 - 誠實邊界：全 dev 零 OOS；W1 OOS 已消費→改良變體驗證路徑只剩 live-forward；三格皆 crypto-touching（L-ES-02 同帶）＝W1 載體增強多於完全獨立新井；C4 vol-label／C5 path-signature 登記延後。
-- **⛔待裁決**：(a) well_gen2 升格輪（C3+C1 疊 W1 完整載體交互消融＋C2 成本後 rule probe）／(b) 真獨立新井輪（C4/C5/非 crypto 資產類別）／(c) 並行 → [wg1_read](./well_gen1/reports/wg1_read.md) · [tree](./well_gen1/research_tree.md)
+- 已裁決（用戶）：(a) 先跑（→wg2 執行）、(b) 排後（→wg3 執行）→ [wg1_read](./well_gen1/reports/wg1_read.md) · [tree](./well_gen1/research_tree.md)
 
 ---
 ---
