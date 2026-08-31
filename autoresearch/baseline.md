@@ -469,6 +469,16 @@ live-forward 監測 2-sleeve+tilt book；第三 sleeve（商品/FX/債）/ point
 ---
 ---
 
+# ═══════════ edge_stack（三口井獨立性與疊加，meta-campaign）═══════════
+
+> Campaign：`autoresearch/edge_stack/`（spec 1434a43，P-ES-1..4 凍結）｜跨井 meta 層，無自身 RL config。
+> 井：W1=crypto_universal TSMOM、W2=cross_asset_alloc tilt、W3=R-CT01 maker-chain。零新 frozen 讀取。
+
+- **D1 gate 0（2026-08-31）**：重建對帳 3/3 PASS（誤差 <0.1%）；主發現=**W3 tape 窗 2018-07→2021-12 與 W1/W2 2024+ OOS 窗零重疊→三井共同窗 0 天，含 W3 主讀數結構性不可量測**；唯一可量測對 W1×W2（485 天）：去相關真實（Pearson −0.024/Spearman −0.101）、左尾 q10 共現 2.42× 超雙 null（低於 L-PD01 3–5× 假分散帶）、equal-risk 疊加 0.241 < max 單井 0.298（P-ES-3 否證；共同窗截掉 W1 最強段、t 值皆與零不可分）、頻率 17.6 次/週達標（歸因 W1 廣度，W2 實為 20 交易日一調非每日）；spec §4 兩分支皆不觸發→**疊加不立案亦不假分散收口**；前進=W3 補 2024+ OOS tape（新 frozen 消費需新 spec+裁決）或加第四口井 → [es_d1_read](./edge_stack/reports/es_d1_read.md) · [tree](./edge_stack/research_tree.md)
+
+---
+---
+
 # ═══════════ tw_stock / tw_stock_swing / tw_stock_daytrading ═══════════
 
 > 尚無 autoresearch campaign。首次對該 config 啟動 campaign 時，於此新增對應區段
