@@ -1,0 +1,9 @@
+probe	value	note
+beta_on_w1	0.408	corr=0.557
+alpha_ann_pct	35.6	OLS 截距年化
+resid_sharpe	0.915	扣 W1 成分後的增量 edge
+resid_sharpe_2020	2.911	ann=94.4%
+resid_sharpe_2021	1.108	ann=74.6%
+resid_sharpe_2022	0.839	ann=20.9%
+resid_sharpe_2023	0.778	ann=14.9%
+resid_sharpe_2024	0.638	ann=15.8%

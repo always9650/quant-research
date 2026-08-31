@@ -1,0 +1,4 @@
+variant	sharpe_maker	sharpe_taker	ann_maker_pct	gate
+base_24h	1.586	1.396	74.4	-
+slow_48h	0.36	0.249	20.3	PASS
+slow_72h	0.685	0.566	29.3	PASS

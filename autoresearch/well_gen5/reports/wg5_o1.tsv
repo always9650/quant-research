@@ -1,0 +1,6 @@
+metric	value	note
+corr_net	0.557	gate |corr|<0.5 → FAIL
+sharpe_mom	1.586	
+sharpe_w1_sign168	1.483	wg1 C3 base 口徑
+sharpe_combo_5050	1.725	> max(單臂) [informational]
+lefttail_cooccur_x	3.85	59 段 / 獨立期望 15.3 [informational]
