@@ -7,4 +7,5 @@ well_gen4（spec 8b3f2b9，P-WG4-1..5 凍結；wg1~3 唯一未開象限）
 └─◐ C 事件條件化 label | R2 事件母體監督鏈更厚？ | 3 lag 特徵過 size-matched null（濃縮 2.8-4.1×，own_lag1 最強）；own_mom168 100-draw 翻面；2024 IC≈0 與 R2 衰減同步 | Keep(帶衰減註記) → [wg4_read §3](reports/wg4_read.md)
 ```
 
-待裁決：B MOM 升格 spec（W1 重疊度＋point-in-time 壓測）／C 降位為 R2 佐證附件／A 格關。
+已裁決（用戶，2026-08-31）：B MOM 升格→wg5（G-O1 獨立性 FAIL，併入 W1 家族附錄）；
+C 降位為 R2 記錄件佐證附件；A 格關。
