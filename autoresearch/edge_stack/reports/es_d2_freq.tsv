@@ -1,0 +1,5 @@
+well	metric	value	note
+W4	w4_signflip_orders_per_week	0.432	equity20 L=250/H=20，2024+ 窗；|pos|=1 → 訂單=sign 翻轉
+W4	w4_rebalance_event_days_per_week	1.472	basket 層 distinct rebalance 日（多數無翻轉=零單）
+STACK	stack_trades_per_week_W1W2W4_defA	18.03	W1 signflip + W2 orders + W4 signflip orders
+STACK	meets_2_3_per_week	1.0	達標仍由 W1 廣度承擔（D1 讀數）；W4 慢速貢獻邊際
