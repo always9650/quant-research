@@ -498,7 +498,14 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 ---
 ---
 
-# ═══════════ well_gen（北極星新井生成，wg1→wg2 進行中）═══════════
+# ═══════════ well_gen（北極星新井生成，wg1→wg3；crypto 軸收穫兩記錄件）═══════════
+
+## well_gen3 (b) 真獨立輪（2026-08-31，spec 9008605，P-WG3-1..5 凍結）——0/4 全滅（3/4 預測命中）
+
+- **E1/E2 美股軸移植死**：equity 120/250d 符號一致率 79% 濾網不 binding（agree 0.389≈base 0.394、連 shifted-null p95 0.765 都不及）；meta-abstain pooled Δ−0.013、wins 3/7——**wg1/wg2 兩機制屬 crypto-4H-特定非 universal**（W4 原載體 premium 不受影響）。
+- **C4 sizing-forecast 軸關**：HGB 預測 24h RV 換 sizing 分母 pooled 1.129 < nowcast 1.182（wins 2/4）→ EWMA nowcast=充分統計量。
+- **C5 path-signature 關**：Lévy area 方向 +0.004 深在 null；vol 面被 QV +0.147 支配（residual_vol_ic 三度複現）→ 根因 A 家族性證據 +1。
+- Lessons：**L-WG3-01** 機制移植不跨資產類別免費（先量濾網 binding 率/尺度分離度）；**L-WG3-02** 24h sizing 分母 nowcast 充分；**L-WG3-03** 順序編碼不破方向天花板、vol 面必對照 QV → [wg3_read](./well_gen3/reports/wg3_read.md)
 
 ## well_gen2 升格輪（2026-08-31，spec 818be1a，P-WG2-1..5 凍結；用戶裁決 (a) 先跑）
 
