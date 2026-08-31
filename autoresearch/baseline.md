@@ -498,7 +498,14 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 ---
 ---
 
-# ═══════════ well_gen（北極星新井生成，wg1→wg3；crypto 軸收穫兩記錄件）═══════════
+# ═══════════ well_gen（北極星新井生成，wg1→wg4）═══════════
+
+## well_gen4 「新 label／新目標框架」象限（2026-08-31，spec 8b3f2b9，P-WG4-1..5 凍結，merge 410e47e）——2/3 格出讀數（預測 2/5 命中，3 個有利向反預測）
+
+- **A meta-label→W2 FAIL**：tilt-vs-equal 決策品質 label 學不動（Δ+0.010 ≤ null p95 +0.077、wins 1/2、36 段小樣本）；與 E2 合讀→ meta-label 機制限 crypto-4H 密集母體。
+- **B crypto9 24h CS rank**：統計面 3/3 fail（CS 反轉=共同成分、demean 歸零）；**MOM（r_168h）經濟面 PASS**——top3-bottom3 dollar-neutral maker Sharpe 1.586／**taker 仍 1.396**（null p95 0.464）、逐年全正含 2022 熊市（+37.8%）、ex-2021 1.583、β=0.13、換手 0.489/段＝「絕對方向符號」假設打破的首個經濟面正讀數；⚠survivorship（2026 視角池）與 4.2y 窗未壓測。
+- **C 事件條件化 label PASS（帶衰減）**：R2 事件母體（9.7%）上 24h 反轉監督鏈濃縮 2.8~4.1×（own_lag1 −0.128 最強，過 100-draw p99；own_mom168 20-draw PASS 經複讀翻面）；**2024 事件 IC≈0 與 R2 衰減同步**。
+- ⛔待裁決：B MOM 升格 spec（W1 重疊度＋point-in-time 壓測）／C 降位為 R2 佐證附件／A 格關 → [wg4_read](./well_gen4/reports/wg4_read.md)
 
 ## well_gen3 (b) 真獨立輪（2026-08-31，spec 9008605，P-WG3-1..5 凍結）——0/4 全滅（3/4 預測命中）
 
