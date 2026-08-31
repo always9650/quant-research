@@ -1,0 +1,30 @@
+arm	sharpe	ann_pct	n_seg	note
+W1_overlay	0.148	10.9	1638.0	expo=1.00
+W1_overlay_y2024	-1.405	-90.3	63.0	yearly
+W1_overlay_y2025	-0.081	-6.0	1095.0	yearly
+W1_overlay_y2026	0.846	62.8	480.0	yearly
+W1v2_full	0.38	20.9	1638.0	expo=0.53
+W1v2_full_y2024	-2.248	-89.5	63.0	yearly
+W1v2_full_y2025	0.513	27.7	1095.0	yearly
+W1v2_full_y2026	0.338	19.9	480.0	yearly
+base_sign_only	-0.175	-10.8	1638.0	expo=1.00
+ov+agree_info	0.205	12.8	1638.0	expo=0.64
+R2_maker	0.569	14.0	1638.0	
+R2_taker	0.432	10.6	1638.0	
+R2_maker_y2024	-2.432	-72.2	63.0	yearly
+R2_maker_y2025	0.42	10.7	1095.0	yearly
+R2_maker_y2026	1.511	32.8	480.0	yearly
+CS_maker	-0.759	-16.2	546.0	
+CS_taker	-1.206	-25.8	546.0	
+CS_maker_y2024	-0.157	-4.9	21.0	yearly
+CS_maker_y2025	-0.276	-6.3	365.0	yearly
+CS_maker_y2026	-2.495	-40.4	160.0	yearly
+daily_W1v2_full	0.528	62.7	546.0	daily 口徑
+daily_CS_maker	-0.759	-16.2	546.0	daily 口徑
+combo_50_50	0.361	23.2	546.0	daily 口徑
+combo_y2024	-2.576	-136.7	21.0	yearly
+combo_y2025	0.625	38.4	365.0	yearly
+combo_y2026	0.135	9.7	160.0	yearly
+D1: W1v2 換裝（W1 +0.148 vs W1v2 +0.380）				DECISION
+D2: R2 入觀察清單（maker +0.569）				DECISION
+D3: CS 不納入（frozen maker -0.759 ≤ 0）				DECISION
