@@ -145,3 +145,52 @@ sign Δ、vol-proxy+dur 追平檢查）→ B4 引用 g0g1.tsv 該臂 costed repl
 剩餘價值歸零，7 類/出場軸收口為終局。任一預測反轉 → 呈報用戶。
 產出：`reports/stage6c_c_cells.tsv`、`stage6c_c_runlen.tsv`、`stage6c_c_read.md`；
 於 `worktree/s6c-cells` 續作，commit 分層，零訓練，frozen test 不讀，F3 only。
+
+---
+
+## §8 6c-D addendum — S6b mfe 餘部 + S6 TA census 全 battery（2026-08-31 用戶裁決；本節於執行前 commit）
+
+**任務**：(a) S6b mfe 存活臂餘部 **52 臂**（63 − 6c-B 已審 6 − 6c-C 已審 5）；
+(b) **S6 TA census 13 臂**（`stage6_arms.json` 全列；標籤源 `Datas/s6_ta_targets_F3_*.parquet`）。
+完整 battery B1a/B1b/B3/B4。純離線，零訓練。
+
+### §8.1 B3′ 判準升級（修 6c-C 揭露的粒度漏洞；候選 L-S6C-03 的實測封口）
+
+任一臂 directional−blind gap >0.02 且顯著時，加跑 **rule-recompute control**：
+僅用「規則狀態 proxy 特徵集」預測進場方向——凍結 proxy 集：close 相對 rolling
+max/min 的距離（視窗取該臂規則原生尺度：d1 用 {20,60,300}、d15/census 用規則
+TF 原生 N）、上/下軌距離比、最近 swing 符號。若 proxy AUC ≥ directional − 0.02
+→ 判 sign = 規則重算（非新訊號），該臂不觸發呈報。proxy 追不平 → 殘留 sign，呈報。
+**census 臂之 B1b 同樣適用 B3′**：翻倉出場 = 反向觸發 = 規則可觀測，出場 AUC
+須經同一 control 歸因後才可解讀。
+
+### §8.2 Battery 配方
+
+沿 §7.2 逐字（run 審計含 w_cap 分層 → B1a + ctrl good/bad mfe 淨損益口徑
+c_rt=14bp → B1b persistence 超額 + shift-null → B3 + B3′ → B4）。census 臂註記：
+(i) 標籤語義先驗證（翻倉編碼、run 結構）再套 battery，構造不同處如實分層，
+不硬套 s6b 假設；(ii) B4 引用 `stage6_census.tsv`／`stage6_g0g1.tsv` 該臂
+costed 列（L-S6-01 規則無淨 edge 錨），不重跑；(iii) ctrl good/bad 口徑對 census
+臂改用**規則自身出場**之實現淨損益（可執行口徑——census 出場非 future-defined，
+此為本輪首個可執行口徑的 good/bad 量測）。
+
+### §8.3 預測預登記（執行前寫死）
+
+- **P-6CD-1**：S6b mfe 餘部 52/52 exit/ctrl/econ 三面複現關閉（exit 超額 ≤0.07 且
+  塌縮；ctrl 可量測者全 null；demo_mfe_d15 ctrl 構造性不可量測同 6c-C）。
+- **P-6CD-2**：d15 臂 directional gap 復現，但 B3′ proxy 追平 → sign=規則重算，
+  L-S6C-03 實測封口，零臂呈報。
+- **P-6CD-3**：census 臂 entry 高 AUC（觸發偵測）且 nowcast-state 族（donch/zz/sr）
+  > event-anchored 族（kline）；ctrl good/bad（可執行口徑）全 null——「好壞不可分」
+  首次在可執行出場口徑上覆核。
+- **P-6CD-4**：census 臂 exit AUC 高但被 B3′ 追平（反向觸發=規則重算）；
+  persistence 超額經歸因後無觀測殘留。
+- **P-6CD-5**：0/65 臂觸發（B3′ 歸因後）開訓分支。
+
+### §8.4 裁決形狀
+
+全兌現 → S6+S6b 標籤家族的狀態條件化審計**終局完備**（he/mfe/翻倉三種出場、
+4+5 源、n/κ/m 全參數、d1/d15/15min-4h 全粒度），6c 系列收口，選項二殘值歸零。
+任一臂 B3′ 後仍有殘留 sign 或 ctrl 脫 null → 呈報用戶。
+產出：`reports/stage6c_d_cells.tsv`、`stage6c_d_runlen.tsv`、`stage6c_d_read.md`；
+於 `worktree/s6c-cells` 續作，commit 分層，零訓練，frozen test 不讀，F3 only。
