@@ -17,7 +17,9 @@ root (繼承)
 │  ├─ 副產物 c：日線 proxy 逐日 rank corr 僅 0.662 → universe 綁 1min 408 檔
 │  ├─ 副產物 d：共同因子佔 label 方差 31% → 雙模組（selector demeaned / gate day-mean）
 │  ├─ 副產物 e：集中優於分散（k=1 預設）——固定成本不隨 k 變、共同因子擋住分散
-│  └─ 副產物 f：oracle 棄權上界 +58%/年 @f≈0.3-0.5 vs selector@IC0.064 僅打平 → G2.5 優先於 G2
+│  ├─ 副產物 f：oracle 棄權上界 +58%/年 @f≈0.3-0.5 vs selector@IC0.064 僅打平 → G2.5 優先於 G2
+│  └─ 副產物 g：外部模態實測——美股 gate 軸有料（IC −0.09~−0.14，t 至 −6.0；U>V 50%）、
+│               selector 橫斷面臂**否證**（beta split-half rho +0.097）；同期 corr 0.64=方差天花板
 │
 ├─⌛ G1 | 三條基準線：隨機選股 bootstrap / 0050 buy-and-hold / 零參數規則載體 | — | — 
 │
@@ -25,6 +27,14 @@ root (繼承)
 │         oracle 上界 +58%/年；第一版限內部特徵（市場狀態/波動/breadth） | — | —
 ├─⏸ G2   | 橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）：rank-IC 能否 >= 0.064？ | — | —
 └─⏸ G3   | RL 僅做 sizing/棄權（L-CAA02：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | —
+```
+
+## 兩階段（§10）
+
+```
+Study A（408 檔，覆蓋 0.591）── 立即執行 ──┐
+                                          ├─→ A/B 差異 = universe 偏誤量級（P-TWX-10）
+Study B（459 檔，覆蓋 0.80）── 補資料後 ──┘   協定逐字相同、起點必須齊頭（L-UG02）
 ```
 
 ## 廢棄分支
@@ -37,3 +47,4 @@ root (繼承)
 | 日線 `close==high` 剔除漲停 | 過度保守；55.2% 於 09:30 後才鎖、過半可買到 | G0 §2 |
 | 分散部署（k=3/5/10 為主形式） | 固定成本不隨 k 變、共同因子擋住分散 → k=1 全區間佔優（IC<0.12） | G0 §6 |
 | listwise argmax（一天一樣本、label=買哪檔） | 樣本數 1811 vs 180107（100×）、argmax 丟棄排序資訊；改用 softmax 加權形式 | L-CAA02 |
+| selector 的美股 beta 橫斷面臂 | beta spread 0.106 看似有料，但 split-half rho +0.097 不顯著＝估計噪音／時變 beta | §6.5 C |
