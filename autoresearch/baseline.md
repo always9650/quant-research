@@ -510,6 +510,7 @@ W1×W4 真去相關（−0.09 體/0.78× 尾）支持 crypto-rule + equity-rule 
 - **D2 R2 入觀察清單**：maker +0.569／taker +0.432；**反預測復活**（2025 +0.42、2026H1 +1.51）——事件 edge 時變劇烈，監測用事件段 rolling 非年曆 Sharpe（L-WF1-03）。
 - **D3 CS 附錄腿被 OOS 否決**：dev 1.586 → frozen **−0.759**（逐段惡化 −0.16→−0.28→−2.50）、combo +0.361 < W1v2 單臂 0.528 雙判準同否決——**L-WF1-01：橫斷面 edge 的逐年遞減斜率比 pooled 水平更具預測力**（wg5 殘差 2.91→0.64 早已示警；用戶原「納入」裁決被監測讀數依凍結規則否決）。
 - **此後 2024-12-11+ 對 W1/W1v2/R2/CS 家族皆屬 in-sample**；live=W1v2 單獨＋R2 觀察清單 → [wf1_read](./well_frozen1/reports/wf1_read.md)
+- **funding-adjusted 補充（2026-09-01，用戶裁決 funding 先算/滑價留 live/容量不計）**：拖累不翻盤——W1v2 frozen +0.380→**+0.351**（1.66%/yr）、W1 +0.148→+0.121；R2 逆勢腿**收** funding +0.569→**+0.581**（D2 強化）；dev 含牛市段拖累 ~6%/yr → live 監測常設「淨 funding 暴露」欄；殘餘未建模=滑價/fill 率 → [wf1_funding_supp](./well_frozen1/reports/wf1_funding_supp.md)。**用戶讀後裁決（2026-09-01）：年報酬量級有底但不滿意，W 家族 live 掛載至此告一段落，前進=多模型研究。**
 
 ## well_gen5 B MOM 升格輪（2026-08-31，spec 9db1b6c，P-WG5-1..5 凍結，merge a07e7c3；用戶裁決升格）——G-O1 獨立性 FAIL（3/4 gate PASS）→ W5 不立，併入 W1 家族附錄
 
