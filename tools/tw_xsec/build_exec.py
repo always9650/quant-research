@@ -5,6 +5,9 @@ convert timezones):
 
     w30 = 09:01-09:30   first 30 bars, the U-convention buy window
     w15 = 09:01-09:15   the sell window for both conventions
+    mid = 09:30-13:00   the session BETWEEN them -- not an execution window, but
+                        the only channel that is already observable at the 13:00
+                        decision point the abstention gate acts on (G2.5)
     wpc = 13:00-13:25   the V-convention buy window (excludes the 13:30
                         closing auction, per the user's execution constraint)
 
@@ -45,6 +48,8 @@ SELECT symbol, (ts)::date AS d,
   stddev(close)     FILTER (WHERE ts::time > '09:00' AND ts::time <= '09:15') s15,
   sum(close*volume) FILTER (WHERE ts::time > '09:00' AND ts::time <= '09:15') cv15,
   sum(volume)       FILTER (WHERE ts::time > '09:00' AND ts::time <= '09:15') v15,
+  avg(close)        FILTER (WHERE ts::time > '09:30' AND ts::time < '13:00') pmid,
+  sum(volume)       FILTER (WHERE ts::time > '09:30' AND ts::time < '13:00') vmid,
   avg(close)        FILTER (WHERE ts::time >= '13:00' AND ts::time <= '13:25') ppc,
   stddev(close)     FILTER (WHERE ts::time >= '13:00' AND ts::time <= '13:25') spc,
   sum(close*volume) FILTER (WHERE ts::time >= '13:00' AND ts::time <= '13:25') cvpc,
@@ -78,7 +83,7 @@ def attach_adjust_factor(exec_df: pd.DataFrame, engine=None) -> pd.DataFrame:
     fac = (p.adj_close / p.raw_close).stack().rename("fac").reset_index()
     fac.columns = ["d", "sym", "fac"]
     out = exec_df.merge(fac, on=["sym", "d"], how="left")
-    for c in ("p30", "p15", "ppc", "px_first", "px_last", "hi", "lo"):
+    for c in ("p30", "p15", "ppc", "pmid", "px_first", "px_last", "hi", "lo"):
         out[c + "_a"] = out[c] * out["fac"]
     out["vw30"] = (out.cv30 / out.v30.replace(0, np.nan)) * out.fac
     out["vw15"] = (out.cv15 / out.v15.replace(0, np.nan)) * out.fac
@@ -98,7 +103,7 @@ def to_panels(exec_df: pd.DataFrame) -> dict:
     return {k: pw(k) for k in
             ("vw30", "vw15", "vwpc", "p30_a", "p15_a", "ppc_a",
              "rs30", "rs15", "rspc", "v_day", "v30", "nb30",
-             "ppc", "p15", "vpc", "v15", "fac")}
+             "ppc", "p15", "vpc", "v15", "fac", "pmid", "pmid_a", "vmid")}
 
 
 def main() -> None:
