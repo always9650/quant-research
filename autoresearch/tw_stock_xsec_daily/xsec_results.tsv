@@ -1,2 +1,3 @@
-trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	board	convention	k	cost_bps	rank_ic	net_bps	decision	report_link
-G0	tw_xsec_g0_census	-	-	-	-	-	-	turnoverK+chg	U/V/W/X	-	58.5/47.1/38.0	-	34.21(pool base)	Keep	reports/g0_census.md
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	board	convention	k	cost_bps	rank_ic	net_bps	bench_ann	decision	report_link
+G0	tw_xsec_g0_census	-	-	-	-	-	-	turnoverK+chg	U/V/W/X	-	58.5/47.1/38.0	-	34.21(pool base)	-	Keep	reports/g0_census.md
+G1	tw_xsec_g1_baselines	-2.33	-	-72.1%	-	0.402	1812	turnoverK	V	1	58.5/47.1/38.0	0.0597	-29.43	+27.4%(0050)	Keep	reports/g1_baselines.md
