@@ -1,0 +1,236 @@
+"""Shared plumbing for the tw_stock_xsec_daily campaign.
+
+Three invariants this module exists to enforce (design.md §7 red lines):
+
+1. **No lookahead.** The ranking signal must be observable strictly BEFORE the
+   buy window opens. `assert_no_lookahead()` is called by every board builder;
+   G0 produced a +135bps phantom edge by violating this (same shape as L-S3-01).
+2. **Dual-track prices.** Boards are ranked on RAW quotes (what an investor
+   actually saw on the leaderboard); returns/labels use back-adjusted prices
+   (total return). Mixing them turns every ex-dividend day into a fake crash.
+3. **Time-window filtering by wall clock, never by row number.** tw_min.klines
+   bars are NOT backfilled before ~2025, so `rn <= 30` is not "09:01-09:30".
+   Also: `ts` carries Taipei wall-clock under a (wrong) UTC label -- never
+   convert timezones.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from tools.feature_diagnostics.dist_stable.build_universe import back_adjust_ohlcv  # noqa: E402
+
+# ── cost book (design.md §2 decision 7) ────────────────────────────────────
+# TWSE: 0.30% transaction tax on the sell leg + 0.1425% brokerage each way.
+TAX_BPS = 30.0
+FEE_BPS_FULL = 14.25
+COST_TIERS = {           # label -> round-trip bps
+    "no_discount": TAX_BPS + FEE_BPS_FULL * 2 * 1.00,   # 58.5
+    "disc_60pct": TAX_BPS + FEE_BPS_FULL * 2 * 0.60,    # 47.1
+    "disc_28pct": TAX_BPS + FEE_BPS_FULL * 2 * 0.28,    # 38.0
+}
+PRIMARY_COST_BPS = COST_TIERS["no_discount"]
+
+# ── hygiene floor (tw_universe_gate: the only defensible pool rule) ────────
+MIN_PRICE = 5.0
+MIN_LIQ_TWD = 2e7        # 20d median turnover
+LIQ_WINDOW = 20
+
+
+@dataclass
+class Panels:
+    """Wide (date x symbol) panels, all sharing one index/columns."""
+
+    raw_close: pd.DataFrame          # RAW quotes -> board construction only
+    raw_high: pd.DataFrame
+    raw_low: pd.DataFrame
+    volume: pd.DataFrame
+    adj_close: pd.DataFrame          # back-adjusted -> returns/labels only
+    adj_open: pd.DataFrame
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def turnover(self) -> pd.DataFrame:
+        return self.volume * self.raw_close
+
+    @property
+    def raw_return(self) -> pd.DataFrame:
+        """Simple close-to-close return on RAW quotes = what the board shows."""
+        return self.raw_close / self.raw_close.shift(1) - 1.0
+
+    def hygiene_mask(self) -> pd.DataFrame:
+        liq = self.turnover.rolling(LIQ_WINDOW).median()
+        return (
+            self.volume.gt(0)
+            & self.raw_close.ge(MIN_PRICE)
+            & liq.ge(MIN_LIQ_TWD)
+            & self.raw_return.notna()
+        )
+
+
+def get_engine():
+    load_dotenv()
+    ip, port = os.getenv("psql_ip"), os.getenv("psql_port")
+    user, pw = os.getenv("psql_user"), os.getenv("psql_psword")
+    db = os.getenv("psql_db") or "netget_stocks"
+    if not all((ip, port, user, pw)):
+        raise RuntimeError(
+            "DB credentials missing. Provide psql_ip/psql_port/psql_user/psql_psword "
+            "via .env or the environment."
+        )
+    return create_engine(f"postgresql+psycopg2://{user}:{pw}@{ip}:{port}/{db}")
+
+
+def norm_symbol(s) -> str:
+    """tw_daily uses '2330.TW'/'xxxx.TWO'; tw_min uses bare '2330'."""
+    return str(s).upper().replace(".TW", "").replace(".TWO", "")
+
+
+def load_daily_panels(start: str = "2015-01-01", engine=None) -> Panels:
+    """Load tw_daily.bars and build both price tracks."""
+    engine = engine or get_engine()
+    df = pd.read_sql(
+        text("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
+             "WHERE date >= :s"),
+        engine, params={"s": start},
+    )
+    df.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume"]
+    df["Date"] = pd.to_datetime(df["Date"])
+    df["sym"] = df.Symbol.map(norm_symbol)
+
+    parts, n_events = [], 0
+    for _, g in df.groupby("Symbol", sort=False):
+        a, n = back_adjust_ohlcv(g)
+        a["sym"] = g["sym"].iloc[0]
+        parts.append(a)
+        n_events += n
+    adj = pd.concat(parts, ignore_index=True)
+
+    pv = lambda f, c: f.pivot_table(index="Date", columns="sym", values=c)  # noqa: E731
+    return Panels(
+        raw_close=pv(df, "Close"), raw_high=pv(df, "High"), raw_low=pv(df, "Low"),
+        volume=pv(df, "Volume"),
+        adj_close=pv(adj, "Close").replace(0, np.nan),
+        adj_open=pv(adj, "Open").replace(0, np.nan),
+        meta={"n_symbols": df.sym.nunique(), "n_rows": len(df),
+              "corp_action_events": n_events, "start": start},
+    )
+
+
+def assert_no_lookahead(signal: pd.DataFrame, buy_slot: str) -> None:
+    """Guard the red line that produced G0's phantom +135bps.
+
+    `buy_slot` names the earliest execution window the signal will drive:
+      'am' -> buy at 09:01-09:30 of day t; only info up to close(t-1) is legal.
+      'pm' -> buy at 13:00-13:25 of day t; info up to 13:00(t) is legal.
+
+    The signal frame must carry, on row t, only values derivable from that
+    information set. We cannot verify that from values alone, so callers tag
+    the frame via `signal.attrs['known_at']`; this asserts the tag is coherent.
+    """
+    known_at = signal.attrs.get("known_at")
+    if known_at is None:
+        raise AssertionError(
+            "signal frame is missing .attrs['known_at']; tag it with one of "
+            "'close_t_minus_1' / 'intraday_1300_t' before ranking"
+        )
+    legal = {"am": {"close_t_minus_1"},
+             "pm": {"close_t_minus_1", "intraday_1300_t"}}[buy_slot]
+    if known_at not in legal:
+        raise AssertionError(
+            f"lookahead: signal known at {known_at!r} cannot drive a {buy_slot!r} "
+            f"buy window (legal: {sorted(legal)})"
+        )
+
+
+def board_turnover_prev(p: Panels) -> pd.DataFrame:
+    """Turnover leaderboard as of close(t-1). Legal for both am and pm buys."""
+    s = p.turnover.shift(1)
+    s.attrs["known_at"] = "close_t_minus_1"
+    return s
+
+
+def board_change_prev(p: Panels) -> pd.DataFrame:
+    """Percent-change leaderboard as of close(t-1), on RAW quotes."""
+    s = p.raw_close.shift(1) / p.raw_close.shift(2) - 1.0
+    s.attrs["known_at"] = "close_t_minus_1"
+    return s
+
+
+def board_change_intraday(p: Panels, preclose_raw: pd.DataFrame) -> pd.DataFrame:
+    """Percent-change as of 13:00 of day t (needs the 1min pre-close panel)."""
+    s = preclose_raw / p.raw_close.shift(1) - 1.0
+    s.attrs["known_at"] = "intraday_1300_t"
+    return s
+
+
+def top_n_members(signal: pd.DataFrame, mask: pd.DataFrame, n: int,
+                  buy_slot: str) -> pd.DataFrame:
+    """Boolean membership frame for the top-n names of `signal` under `mask`."""
+    assert_no_lookahead(signal, buy_slot)
+    ranked = signal.where(mask).rank(axis=1, ascending=False, method="first")
+    return ranked.le(n)
+
+
+def locked_limit_up(p: Panels) -> pd.DataFrame:
+    """Daily-bar proxy for a sealed limit-up.
+
+    NOTE (G0 §2): this proxy is over-conservative as an "unbuyable" filter --
+    55.2% of sealed limit-ups first print the day high after 09:30 and the
+    median share of first-30min volume transacting AT the limit is 0.000.
+    Use `tools/tw_xsec/build_exec.py` 1min output to decide buyability instead;
+    keep this only as a labelling/diagnostic flag.
+    """
+    return p.raw_return.ge(0.095) & p.raw_close.ge(p.raw_high * 0.999)
+
+
+def summarize_daily(x: pd.DataFrame, min_names: int = 20) -> dict:
+    """Per-day cross-sectional mean series plus the stats G0/G1 report."""
+    n_valid = x.notna().sum(axis=1)
+    ok = n_valid.ge(min_names)
+    d = x.mean(axis=1)[ok]
+    sd = x.std(axis=1)[ok].mean()
+    se = d.std() / np.sqrt(max(len(d), 1))
+    return {
+        "days": int(ok.sum()), "n_avg": float(n_valid[ok].mean()),
+        "mean_bps": float(d.mean() * 1e4), "t": float(d.mean() / se) if se else np.nan,
+        "median_bps": float(d.median() * 1e4), "pos_day": float((d > 0).mean()),
+        "sd_xs_bps": float(sd * 1e4),
+        "oracle_best_bps": float(x.max(axis=1)[ok].mean() * 1e4),
+        "series": d,
+    }
+
+
+def expected_top_k_z(k: int, n_pool: int) -> float:
+    """E[mean of the top k order statistics] of n iid standard normals.
+
+    k == 1 uses the Blom approximation E[X_(n:n)] ~ Phi^-1((n-0.375)/(n+0.25)).
+    The asymptotic sqrt(2 ln n) overstates this badly at n=100 (3.03 vs 2.50)
+    and would understate IC_needed by ~20%, so it is deliberately not used.
+    k > 1 uses the tail expectation E[Z | Z > z_q] = phi(z_q)/(1-q), q = 1-k/n.
+    """
+    from scipy.stats import norm
+    if k == 1:
+        return float(norm.ppf((n_pool - 0.375) / (n_pool + 0.25)))
+    q = 1.0 - k / n_pool
+    return float(norm.pdf(norm.ppf(q)) / (1.0 - q))
+
+
+def ic_needed(base_ret: float, sd_xs: float, cost_bps: float, k: int = 1,
+              n_pool: int = 100) -> float:
+    """Cross-sectional IC required for a top-k basket to clear `cost_bps`.
+
+    uplift ~ IC * sd_xs * E[z | top-k of n]  (see `expected_top_k_z`).
+    Returns the IC at which a top-k basket exactly breaks even.
+    """
+    return (cost_bps / 1e4 - base_ret) / (sd_xs * expected_top_k_z(k, n_pool))

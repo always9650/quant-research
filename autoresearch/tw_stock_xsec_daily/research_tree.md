@@ -1,0 +1,34 @@
+# Research Tree — tw_stock_xsec_daily
+
+> 壓縮格式見 [_common.md §0.3](../_common.md)。每 trial 一行；詳述在 `reports/`。
+
+```
+root (繼承)
+│  baseline.md §A：tw_stock 尚無 campaign → 無冠軍參數可繼承
+│  跨 config 先驗：L-CAA02/04（選股天花板）、L-CAE02（成本×turnover）、
+│                  tw_dist_stable（TW h1 統計 GO / 經濟未過）、L-UNI-02（規則勝 ML）
+│  假設：橫斷面 × session 分解 × 深尾 三軸同時打破 saga 共同假設
+│
+├─✓ G0 | 母體普查：成本方程式能否先驗判死？ | IC_need=0.064 vs 既有 IC 0.024-0.044＝缺口 1.5-3× 非數量級；
+│       隔夜/日內分離（+32.6 / −37.6）；k=1 分布右偏是 L-CAA02 的分布學根源 | Keep → [report](reports/g0_census.md)
+│  │
+│  ├─ 副產物 a：漲停 55.2% 於 09:30 後才鎖 → 日線 close==high 剔除法作廢，改 1min 判定
+│  ├─ 副產物 b：榜新鮮度無差異（+31.51 vs +30.67）→ 免建盤中即時排榜
+│  ├─ 副產物 c：日線 proxy 逐日 rank corr 僅 0.662 → universe 綁 1min 408 檔
+│  └─ 副產物 d：共同因子佔 label 方差 31% → 雙模組（selector demeaned / gate day-mean）
+│
+├─⌛ G1 | 三條基準線：隨機選股 bootstrap / 0050 buy-and-hold / 零參數規則載體 | — | — 
+│
+├─⏸ G2   | 橫斷面監督（GBDT，禁先上序列模型 L-CAA09）：rank-IC 能否 >= 0.065？ | — | —
+├─⏸ G2.5 | 棄權層（學 day-mean，棄權=續抱）：條件期望 > 58.5bps 的子集是否存在？ | — | —
+└─⏸ G3   | RL 僅做 sizing/棄權（L-CAA02：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | —
+```
+
+## 廢棄分支
+
+| 分支 | 廢棄理由 | Lesson |
+|---|---|---|
+| cc 口徑（收盤買→隔日收盤賣，原始構想） | 11 年 gross −3.5 bps（t=−1.17），未扣成本已負 | G0 §1 |
+| `rank.snapshots` 作 universe 來源 | 僅 227 天且停更 13 個月；降級為儀器驗證集 | G0 §0 |
+| 日線 proxy label（擴大到全市場 1443 檔） | 逐日 rank corr 0.662 → IC_need 0.064→0.097 | G0 §5 |
+| 日線 `close==high` 剔除漲停 | 過度保守；55.2% 於 09:30 後才鎖、過半可買到 | G0 §2 |
