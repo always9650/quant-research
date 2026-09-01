@@ -21,6 +21,15 @@ root (繼承)
 │  └─ 副產物 g：外部模態實測——美股 gate 軸有料（IC −0.09~−0.14，t 至 −6.0；U>V 50%）、
 │               selector 橫斷面臂**否證**（beta split-half rho +0.097）；同期 corr 0.64=方差天花板
 │
+├─✓ 儀器 | 重建榜 vs 交易所實榜（rank.snapshots_twse 265 天 × 6 榜，權威來源）| overlap|coverage
+│         0.991-1.000、rank_corr 0.979-1.000 → **重建邏輯無誤**；原始 overlap 高低完全由 coverage 決定 |
+│         Keep → [report](reports/board_recon.md)
+│  │
+│  ├─ 缺口成分：turnoverK 只缺 5.4% 且**八成是 ETF**（選股 universe 本應排除）；volume 榜 98% 是 ETF
+│  │             （事後正當化裁決 3 選 turnoverK）；漲幅榜缺 21.3% 且 **57% 是上櫃小型股**
+│  ├─ 7769（鴻勁）168/265 天在成交額榜 top-100 卻**不在 tw_daily.bars** → Study B 要補的不只 1min，日線本身就有洞
+│  └─ 單位正確（turnover 比值 0.975）但 tw_daily 成交量系統性低於交易所 ~1.8%（p5 −9.3%）；排序不受影響
+│
 ├─✓ G1 | 三條基準線：隨機選股 bootstrap / 0050 buy-and-hold / 零參數規則載體 | 三條線量出，binding 是 0050
 │       （+27.4%/yr、SR 1.26）而非隨機 null（−24.36 bps/day）→ selector 門檻 IC 0.064→0.093＝L-CAA04 天花板 1.86×；
 │       三條規則載體 alpha 全部顯著負（|t| 2.4-24.1）| Keep → [report](reports/g1_baselines.md)
@@ -57,6 +66,7 @@ Study B（459 檔，覆蓋 0.80）── 補資料後 ──┘   協定逐字�
 |---|---|---|
 | cc 口徑（收盤買→隔日收盤賣，原始構想） | 11 年 gross −3.5 bps（t=−1.17），未扣成本已負 | G0 §1 |
 | `rank.snapshots` 作 universe 來源 | 僅 227 天且停更 13 個月；降級為儀器驗證集 | G0 §0 |
+| G0 §0 的 changePercent_up 重建對帳 0.498 | 探索階段未工具化、程式碼未留；工具化重測 Yahoo 0.794 / TWSE 0.785，條件重疊 0.998 | 儀器 §2 |
 | 日線 proxy label（擴大到全市場 1443 檔） | 逐日 rank corr 0.662 → IC_need 0.064→0.097 | G0 §5 |
 | 日線 `close==high` 剔除漲停 | 過度保守；55.2% 於 09:30 後才鎖、過半可買到 | G0 §2 |
 | 分散部署（k=3/5/10 為主形式） | 固定成本不隨 k 變、共同因子擋住分散 → k=1 全區間佔優（IC<0.12） | G0 §6 |
