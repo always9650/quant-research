@@ -1,0 +1,41 @@
+arm	cell	n_tr	n_va	n_va_long	n_va_short	auc	auc_p1	auc_m1	null_p95	p	p_p1	p_m1	d_blind_vs_dir	d_vs_binary_blind	n_va_pos	n_va_neg	auc_dir_only	auc_volproxy	volproxy_null_p95	p_volproxy	auc_persist	excess	auc_dur_only	auc_vol_dur	auc_plus_dir	d_sign	d_vol_gap	auc_long_bars	auc_short_bars	note
+s6b_donch_mfe_d15W300_n2_c50	B1a_entry	106478	15495	124.0	118.0	0.7853	0.8452	0.7983	0.5433	0.01	0.01	0.01																		
+s6b_donch_mfe_d15W300_n2_c50	B3_blind	106478	15495	242.0	0.0	0.7111			0.5377	0.01			-0.1106																	
+s6b_donch_mfe_d15W300_n2_c50	B3_blind_derived	106478	15495			0.7124			0.543	0.01			-0.1093	0.0013																
+s6b_donch_mfe_d15W300_n2_c50	ctrl_mfe_goodbad	5078	822			0.5023			0.5529	0.45					640.0	182.0	0.5318	0.5363	0.558	0.13										
+s6b_donch_mfe_d15W300_n2_c50	B1b_mfe_exit	8605	1595			0.8483			0.5465	0.01					241.0	1354.0					0.8452	0.0032								
+s6b_donch_mfe_d15W300_n2_c50	B1b_mfe_uncapped	6770	1163			0.843			0.5418	0.01					193.0	970.0					0.8552	-0.0122								
+s6b_donch_mfe_d15W300_n2_c50	B1b_mfe_capped	1835	432			1.0			1.0	0.08					48.0	384.0					1.0	0.0								
+s6b_donch_mfe_d15W300_n2_c50	B1b_mfe_decomp	8605	1595			0.8483																	0.8452	0.8412	0.8483	0.0	0.0072	0.8224	0.8756	
+s6b_zz_mfe_d15W300_n2_c40	B1a_entry	108114	15765	108.0	96.0	0.8162	0.8459	0.8639	0.5356	0.01	0.01	0.01																		
+s6b_zz_mfe_d15W300_n2_c40	B3_blind	108114	15765	204.0	0.0	0.7345			0.5379	0.01			-0.1204																	
+s6b_zz_mfe_d15W300_n2_c40	B3_blind_derived	108114	15765			0.7387			0.5433	0.01			-0.1162	0.0042																
+s6b_zz_mfe_d15W300_n2_c40	ctrl_mfe_goodbad	4447	684			0.5163			0.5578	0.33					536.0	148.0	0.4408	0.5594	0.557	0.06										
+s6b_zz_mfe_d15W300_n2_c40	B1b_mfe_exit	7209	1363			0.848			0.558	0.01					203.0	1160.0					0.8564	-0.0084								
+s6b_zz_mfe_d15W300_n2_c40	B1b_mfe_uncapped	5175	1039			0.852			0.5555	0.01					167.0	872.0					0.8643	-0.0123								
+s6b_zz_mfe_d15W300_n2_c40	B1b_mfe_capped	2034	324			1.0			0.9147	0.06					36.0	288.0					1.0	0.0								
+s6b_zz_mfe_d15W300_n2_c40	B1b_mfe_decomp	7209	1363			0.848																	0.856	0.8243	0.848	0.0	0.0237	0.8546	0.8452	
+s6b_engulf_mfe_d1W60_n5_c30	B1a_entry	1754619	256975	52.0	90.0	0.9407	0.9345	0.9639	0.549	0.01	0.01	0.01																		
+s6b_engulf_mfe_d1W60_n5_c30	B3_blind	1754619	256975	142.0	0.0	0.9368			0.5496	0.01			-0.0124																	
+s6b_engulf_mfe_d1W60_n5_c30	B3_blind_derived	1754619	256975			0.9237			0.5593	0.01			-0.0255	-0.0131																
+s6b_engulf_mfe_d1W60_n5_c30	ctrl_mfe_goodbad	3762	562			0.5483			0.5719	0.11					450.0	112.0	0.4588	0.4576	0.5692	0.87										
+s6b_engulf_mfe_d1W60_n5_c30	B1b_mfe_exit	11018	2920			0.8263			0.5527	0.01					142.0	2778.0					0.7853	0.041								
+s6b_engulf_mfe_d1W60_n5_c30	B1b_mfe_uncapped	10032	2456			0.8137			0.5476	0.01					126.0	2330.0					0.7789	0.0348								
+s6b_engulf_mfe_d1W60_n5_c30	B1b_mfe_capped	986	464			1.0			0.9611	0.04					16.0	448.0					1.0	0.0								
+s6b_engulf_mfe_d1W60_n5_c30	B1b_mfe_decomp	11018	2920			0.8263																	0.7833	0.8231	0.8263	0.0	0.0032	0.8558	0.809	
+s6b_demo_mfe_d15W300_n5_c30	B1a_entry	29575	1852	174.0	184.0	0.6173	0.6749	0.6278	0.5216	0.01	0.01	0.01																		
+s6b_demo_mfe_d15W300_n5_c30	B3_blind	29575	1852	358.0	0.0	0.5495			0.5277	0.01			-0.1019																	
+s6b_demo_mfe_d15W300_n5_c30	B3_blind_derived	29575	1852			0.5494			0.5262	0.01			-0.102	-0.0001																
+s6b_demo_mfe_d15W300_n5_c30	ctrl_mfe_goodbad	4596	456												456.0	0.0														insufficient_pretrig
+s6b_demo_mfe_d15W300_n5_c30	B1b_mfe_exit	78226	14042			0.7415			0.5135	0.01					1438.0	12604.0					0.747	-0.0055								
+s6b_demo_mfe_d15W300_n5_c30	B1b_mfe_uncapped	31928	5456			0.8289			0.5245	0.01					882.0	4574.0					0.8644	-0.0355								
+s6b_demo_mfe_d15W300_n5_c30	B1b_mfe_capped	46298	8586			0.7538			0.5293	0.01					556.0	8030.0					0.8391	-0.0853								
+s6b_demo_mfe_d15W300_n5_c30	B1b_mfe_decomp	78226	14042			0.7415																	0.7482	0.7368	0.7458	0.0042	0.0047	0.7362	0.747	
+s6b_donch_mfe_d15W300_n3_c50	B1a_entry	106945	15495	124.0	118.0	0.7993	0.8581	0.8112	0.5353	0.01	0.01	0.01																		
+s6b_donch_mfe_d15W300_n3_c50	B3_blind	106945	15495	242.0	0.0	0.7271			0.538	0.01			-0.1076																	
+s6b_donch_mfe_d15W300_n3_c50	B3_blind_derived	106945	15495			0.7286			0.5375	0.01			-0.1061	0.0015																
+s6b_donch_mfe_d15W300_n3_c50	ctrl_mfe_goodbad	5070	822			0.4779			0.5487	0.75					640.0	182.0	0.5318	0.5021	0.5501	0.53										
+s6b_donch_mfe_d15W300_n3_c50	B1b_mfe_exit	8206	1595			0.8474			0.542	0.01					241.0	1354.0					0.8439	0.0035								
+s6b_donch_mfe_d15W300_n3_c50	B1b_mfe_uncapped	6407	1163			0.8364			0.5421	0.01					193.0	970.0					0.8552	-0.0188								
+s6b_donch_mfe_d15W300_n3_c50	B1b_mfe_capped	1799	432			1.0			1.0	0.08					48.0	384.0					1.0	0.0								
+s6b_donch_mfe_d15W300_n3_c50	B1b_mfe_decomp	8206	1595			0.8474																	0.8437	0.8459	0.8474	0.0	0.0015	0.8314	0.8648	

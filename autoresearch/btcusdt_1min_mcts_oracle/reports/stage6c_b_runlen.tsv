@@ -1,0 +1,13 @@
+arm	split	w_cap	n_runs	len_min	len_p25	len_med	len_p75	len_max	frac_cap	n_len_lt_q1	n_len_q1_q2	n_len_q2_cap	n_len_cap
+s6b_donch_mfe_d1W60_n3_c40	train	60	887	9	19.0	35.0	50.0	60	0.0688	102	251	473	61
+s6b_donch_mfe_d1W60_n3_c40	valid	60	175	9	18.5	30.0	46.5	60	0.0457	22	63	82	8
+s6b_zz_mfe_d1W60_n3_c40	train	60	737	9	19.0	35.0	50.0	60	0.0651	91	201	397	48
+s6b_zz_mfe_d1W60_n3_c40	valid	60	147	9	20.0	35.0	50.5	60	0.0816	16	47	72	12
+s6b_engulf_mfe_d1W60_n3_c40	train	60	505	9	25.0	41.0	52.0	60	0.0614	38	129	307	31
+s6b_engulf_mfe_d1W60_n3_c40	valid	60	103	9	32.0	44.0	55.0	60	0.1165	8	8	75	12
+s6b_donch_mfe_d15W300_n3_c40	train	20	568	9	12.0	15.0	18.25	20	0.1549	0	31	449	88
+s6b_donch_mfe_d15W300_n3_c40	valid	20	112	9	12.0	15.0	19.0	20	0.1964	0	9	81	22
+s6b_zz_mfe_d15W300_n3_c40	train	20	512	9	13.0	16.0	19.0	20	0.2148	0	33	369	110
+s6b_zz_mfe_d15W300_n3_c40	valid	20	100	9	12.0	16.0	19.0	20	0.18	0	5	77	18
+s6b_engulf_mfe_d15W300_n3_c40	train	20	533	9	13.0	16.0	19.0	20	0.1989	0	31	396	106
+s6b_engulf_mfe_d15W300_n3_c40	valid	20	81	9	12.0	16.0	19.0	20	0.1605	0	3	65	13
