@@ -15,11 +15,13 @@ root (繼承)
 │  ├─ 副產物 a：漲停 55.2% 於 09:30 後才鎖 → 日線 close==high 剔除法作廢，改 1min 判定
 │  ├─ 副產物 b：榜新鮮度無差異（+31.51 vs +30.67）→ 免建盤中即時排榜
 │  ├─ 副產物 c：日線 proxy 逐日 rank corr 僅 0.662 → universe 綁 1min 408 檔
-│  └─ 副產物 d：共同因子佔 label 方差 31% → 雙模組（selector demeaned / gate day-mean）
+│  ├─ 副產物 d：共同因子佔 label 方差 31% → 雙模組（selector demeaned / gate day-mean）
+│  ├─ 副產物 e：集中優於分散（k=1 預設）——固定成本不隨 k 變、共同因子擋住分散
+│  └─ 副產物 f：oracle 棄權上界 +58%/年 @f≈0.3-0.5 vs selector@IC0.064 僅打平 → G2.5 優先於 G2
 │
 ├─⌛ G1 | 三條基準線：隨機選股 bootstrap / 0050 buy-and-hold / 零參數規則載體 | — | — 
 │
-├─⏸ G2   | 橫斷面監督（GBDT，禁先上序列模型 L-CAA09）：rank-IC 能否 >= 0.065？ | — | —
+├─⏸ G2   | 橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）：rank-IC 能否 >= 0.064？ | — | —
 ├─⏸ G2.5 | 棄權層（學 day-mean，棄權=續抱）：條件期望 > 58.5bps 的子集是否存在？ | — | —
 └─⏸ G3   | RL 僅做 sizing/棄權（L-CAA02：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | —
 ```
@@ -32,3 +34,5 @@ root (繼承)
 | `rank.snapshots` 作 universe 來源 | 僅 227 天且停更 13 個月；降級為儀器驗證集 | G0 §0 |
 | 日線 proxy label（擴大到全市場 1443 檔） | 逐日 rank corr 0.662 → IC_need 0.064→0.097 | G0 §5 |
 | 日線 `close==high` 剔除漲停 | 過度保守；55.2% 於 09:30 後才鎖、過半可買到 | G0 §2 |
+| 分散部署（k=3/5/10 為主形式） | 固定成本不隨 k 變、共同因子擋住分散 → k=1 全區間佔優（IC<0.12） | G0 §6 |
+| listwise argmax（一天一樣本、label=買哪檔） | 樣本數 1811 vs 180107（100×）、argmax 丟棄排序資訊；改用 softmax 加權形式 | L-CAA02 |

@@ -38,7 +38,7 @@ saga 的 NoGo 幾乎全部共享同一隱藏假設：**單標的 × 報酬正負
 | 5 | **榜重建自 `tw_daily.bars`**（2741 天），`rank.snapshots` 227 天降級為儀器驗證集 |
 | 6 | **雙軌價格**：universe 建構用 raw 價（重現當時可見性）、label/報酬用還權息 adjusted |
 | 7 | **成本三檔並報**：58.5（無折扣，**主判準**）/ 47.1（6折）/ 38.0（2.8折）bps 來回 |
-| 8 | **量測用 top-decile spread**，部署形式 k∈{1,3,5} 並報 |
+| 8 | **量測用 top-decile spread**；**部署預設 k=1**（集中優於分散，見 §4.4），k∈{3,5} 並報為對照 |
 | 9 | **第一版納入棄權層**；棄權定義 = **不換股（續抱）**，非空手 → 維持每日持倉且降 turnover |
 | 10 | 動態 universe 需**額外 drift 診斷**（不假設自動免疫） |
 
@@ -100,14 +100,29 @@ MI 一律 nat+bal 雙報配各自 null。
 均值無偏但**逐日排序僅 0.66 相關**，而我們要的正是排序 → proxy 訓練會使 IC_need 由
 0.064 惡化至 ~0.097。故 label 必須用 1min，universe 隨之框在 408 檔。
 
+### 4.4 部署形式：集中優於分散（k=1 預設）
+
+IC_need 只排序期望；補上方差後結論不變且更強。隨機等權 k 檔組合的 sd 服從
+1/k 規則（實測 k=1 195.0 / k=5 133.4 / k=100 112.1，解析值 201.4 / 134.8 / 113.3），
+但**收斂到 σ_common=112.1 就停住 —— 共同因子分散不掉**。
+
+期望淨 bps/day 與年化 Sharpe（@58.5 bps）在幾乎整個 IC 區間都是 k=1 最優，
+僅 IC≥0.12 時 k=3 微幅勝出（+17.3/+1.83 vs +21.5/+1.67）。
+
+機制：`base − cost = −24.29 bps` 是**不隨 k 變的固定負項**。分散稀釋 alpha
+（E[z] 2.499→1.755，−30%）卻稀釋不了成本，而可降的方差被共同因子擋住（僅 −37%）。
+
+> **通則**：固定成本大而 edge 薄時，集中優於分散。對抗固定成本的正確工具是
+> **降低交易次數（棄權，§5 G2.5）**，不是分散。完整讀數見 [g0_census §6](reports/g0_census.md)。
+
 ## 5. Gate 階梯與預註冊 kill criteria
 
 | Gate | 內容 | 通過判準 | 未過 |
 |---|---|---|---|
 | **G0** 母體普查 | 榜重建、口徑分解、分布形狀、label 診斷 | 已完成（[g0_census](reports/g0_census.md)） | — |
 | **G1** 基準線 | (a) 池內隨機選 k 隻 bootstrap 1000× (b) 0050 buy-and-hold 分 alpha/beta（`L-CAA08` 硬性） (c) 零參數規則載體（榜排名本身） | 後續 ML 必須**同時**贏三條線 | ML 無立項資格 |
-| **G2** 橫斷面監督 | GBDT/HGB（**不先上 LSTM/Transformer**，`L-CAA09` 已三證序列表徵無增量）；rank-IC + 深尾會計（top-1/3/5 + decile spread）；成本三檔並報 | top-1 net > 0 且過 shift-null p95 於 **>=3/4 folds** | 記 Lesson，不投 G3 |
-| **G2.5** 棄權層 | 獨立模型學 day-mean；棄權 = 續抱。量「條件期望 > 58.5 bps 的子集」是否存在 | 棄權後年化淨 > 不棄權，且 turnover 降 >=50% | 棄權軸關閉 |
+| **G2** 橫斷面監督（**雙臂**） | **主臂 pointwise**：一筆樣本 = 一個 (symbol,date)，GBDT/HGB（**不先上 LSTM/Transformer**，`L-CAA09` 已三證序列表徵無增量）。**副臂 listwise softmax**：`loss = −Σ softmax(score/τ)·y`，直接最佳化組合期望報酬（= `cross_asset_alloc` B1 冠軍配方，τ=1.5 為起點）。兩臂同 label、同 fold、同 null。度量 rank-IC + 深尾會計（k=1 主、3/5 對照 + decile spread），成本三檔並報 | top-1 net > 0 且過 shift-null p95 於 **>=3/4 folds** | 記 Lesson，不投 G3 |
+| **G2.5** 棄權層 | 獨立模型學 day-mean；棄權 = 續抱。量「條件期望 > 58.5 bps 的子集」是否存在。oracle 上界 **+58%/年 @f≈0.3–0.5**（[g0_census §7](reports/g0_census.md)） | 棄權後年化淨 > 不棄權，且 turnover 降 >=50% | 棄權軸關閉 |
 | **G3** RL | 僅 sizing / 棄權，**不做選股**（`L-CAA02`：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | 不啟動 |
 
 ### 必配對照（每個 gate 皆適用）
@@ -128,6 +143,8 @@ MI 一律 nat+bal 雙報配各自 null。
 | **P-TWX-4** | 棄權層（G2.5）的增量**大於** selector（G2）的增量 —— 31% 共同因子方差比橫斷面殘差更可預測 | 波動/市場狀態面訊號一貫厚於方向面（`R-DC01`/tail） |
 | **P-TWX-5** | U 對照臂全面劣於 V，且 U−V 差距 ≈ 日內段 −25~−27 bps | G0 口徑分解 |
 | **P-TWX-6** | 榜的新鮮度（13:00 即時 vs t-1 收盤）差異落在噪音內 | G0 實測 +30.64 vs +31.55 |
+| **P-TWX-7** | G2 的 listwise softmax 副臂在 τ≈1.5 附近**不劣於** pointwise 主臂，且 τ→0（退化 argmax）崩潰 | `L-CAA02` 軟 tilt robust / 硬選股崩 |
+| **P-TWX-8** | G2.5 實得的 gate 增量落在 oracle 上界 +58%/年 的 **2–20%** 區間（優於 saga 一貫的 ~2%，因 gate 資訊需求低於 selector） | `L-XO01`/`L-AA01` 落差 + gate/selector 資訊需求差異 |
 
 ## 7. 紅線（沿用 saga，違反即報告作廢）
 
@@ -159,7 +176,7 @@ MI 一律 nat+bal 雙報配各自 null。
 |---|---|
 | `tools/tw_xsec/common.py` | 雙軌價格 panel、衛生 floor、榜建構、**前視 assert**、成本檔、`ic_needed` / `expected_top_k_z` |
 | `tools/tw_xsec/build_exec.py` | 1min 執行窗價格聚合（w30 / w15 / wpc）+ 還權息 rescale + 窗內 sd 滑價尺度 |
-| `tools/tw_xsec/g0_census.py` | 複現 G0 §3–§5（口徑比較 / 滑價 / 新鮮度 / 分布形狀 / label 診斷） |
+| `tools/tw_xsec/g0_census.py` | 複現 G0 §3–§7（sections A–G：口徑比較 / 滑價 / 新鮮度 / 分布形狀 / label 診斷 / k 選擇 / 棄權上界） |
 
 前視防護的機制：每個榜建構函式在回傳的 frame 上標記 `.attrs['known_at']`
 （`close_t_minus_1` 或 `intraday_1300_t`），`top_n_members(..., buy_slot=)` 呼叫
