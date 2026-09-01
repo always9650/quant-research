@@ -92,9 +92,13 @@ def attach_adjust_factor(exec_df: pd.DataFrame, engine=None) -> pd.DataFrame:
 
 def to_panels(exec_df: pd.DataFrame) -> dict:
     pw = lambda c: exec_df.pivot_table(index="d", columns="sym", values=c)  # noqa: E731
+    # `ppc`/`p15` are RAW (unadjusted) window means -- the buyability audit in
+    # g1_baselines compares them against the RAW daily high/low, so they must
+    # stay on the same price track as the daily bars (design.md §7 red line 3).
     return {k: pw(k) for k in
             ("vw30", "vw15", "vwpc", "p30_a", "p15_a", "ppc_a",
-             "rs30", "rs15", "rspc", "v_day", "v30", "nb30")}
+             "rs30", "rs15", "rspc", "v_day", "v30", "nb30",
+             "ppc", "p15", "vpc", "v15", "fac")}
 
 
 def main() -> None:
