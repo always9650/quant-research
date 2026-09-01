@@ -21,8 +21,9 @@ root (繼承)
 │
 ├─⌛ G1 | 三條基準線：隨機選股 bootstrap / 0050 buy-and-hold / 零參數規則載體 | — | — 
 │
+├─⏸ G2.5 | 【優先】棄權層（學 day-mean，棄權=續抱）：條件期望 > 58.5bps 的子集是否存在？
+│         oracle 上界 +58%/年；第一版限內部特徵（市場狀態/波動/breadth） | — | —
 ├─⏸ G2   | 橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）：rank-IC 能否 >= 0.064？ | — | —
-├─⏸ G2.5 | 棄權層（學 day-mean，棄權=續抱）：條件期望 > 58.5bps 的子集是否存在？ | — | —
 └─⏸ G3   | RL 僅做 sizing/棄權（L-CAA02：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | —
 ```
 
