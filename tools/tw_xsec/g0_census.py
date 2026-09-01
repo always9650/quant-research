@@ -165,13 +165,84 @@ def section_e(p: Panels, ex: dict, n: int) -> None:
         print(f"     {tag:12s} {c_bps:5.1f} {cells}")
 
 
+def _v_label(p: Panels, ex: dict, n: int) -> pd.DataFrame:
+    """The V-convention raw label on the turnover board -- shared by F and G."""
+    ok = p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
+    Y = (ex["vw15"].shift(-1) / ex["vwpc"] - 1.0).where(mem)
+    return Y[Y.notna().sum(axis=1).ge(20)]
+
+
+def section_f(p: Panels, ex: dict, n: int, draws: int = 200) -> None:
+    """Concentration vs diversification: does a small k win once variance is in?
+
+    IC_needed only ranks the mean. Here we measure the realised sd of a random
+    equal-weight k-basket (validating the 1/k rule against industry clustering)
+    and then read expected net and annualised Sharpe off the (IC, k) grid.
+    """
+    print("\n=== F. basket concentration (k) ===")
+    Y = _v_label(p, ex, n)
+    mu = Y.mean(axis=1)
+    sd_common, sd_idio = mu.std(), Y.sub(mu, axis=0).stack().std()
+    base, sd_xs = mu.mean(), Y.std(axis=1).mean()
+    print(f"   sd_common={sd_common*1e4:.1f} sd_idio={sd_idio*1e4:.1f} "
+          f"sd_total={Y.stack().std()*1e4:.1f} bps  base={base*1e4:.2f}bps")
+    rng = np.random.default_rng(42)
+    V = Y.to_numpy()
+    print(f"   random equal-weight k-basket, {draws} draws:")
+    for k in (1, 3, 5, 10, 100):
+        # sd of ONE basket's day-series, averaged over draws -- averaging the
+        # draws first would cancel idiosyncratic noise and leave only the common factor
+        sims = np.vstack([
+            np.array([rng.choice(row[~np.isnan(row)],
+                                 size=min(k, int((~np.isnan(row)).sum())),
+                                 replace=False).mean() for row in V])
+            for _ in range(draws)])
+        an = math.sqrt(sd_common ** 2 + sd_idio ** 2 / k)
+        print(f"     k={k:3d}: realised sd={sims.std(axis=1).mean()*1e4:6.1f} "
+              f"analytic 1/k={an*1e4:6.1f}  mean={sims.mean()*1e4:6.2f}")
+    print(f"   expected net bps/day / annualised Sharpe @cost={PRIMARY_COST_BPS}bps:")
+    print("      IC    " + "".join(f"k={k:<14d}" for k in (1, 3, 5, 10)))
+    for ic in (0.03, 0.05, 0.064, 0.08, 0.12):
+        cells = ""
+        for k in (1, 3, 5, 10):
+            net = base + ic * sd_xs * expected_top_k_z(k, n) - PRIMARY_COST_BPS / 1e4
+            sdk = math.sqrt(sd_common ** 2 + sd_idio ** 2 / k)
+            cells += f"{net*1e4:+6.1f}/{net/sdk*math.sqrt(245):+5.2f}   "
+        print(f"    {ic:.3f}   {cells}")
+
+
+def section_g(p: Panels, ex: dict, n: int) -> None:
+    """Ceiling on what an abstention gate could buy (oracle day selection).
+
+    Trades only the fraction f of days with the highest realised day-mean --
+    perfect timing, no stock selection at all. This is the upper bound G2.5
+    is measured against; the saga's oracle-to-realised gap is ~50x, so treat
+    it as a yardstick, not a forecast.
+    """
+    print("\n=== G. abstention ceiling (oracle day selection, no stock picking) ===")
+    d = _v_label(p, ex, n).mean(axis=1)
+    print(f"   {'f':>5s} {'days':>6s} {'day_mean':>10s} {'net/traded':>11s} "
+          f"{'ann_gross':>10s} {'ann_cost':>9s} {'ann_net':>9s}")
+    for f in (1.0, 0.7, 0.5, 0.3, 0.2):
+        sel = d[d >= d.quantile(1 - f)]
+        share = len(sel) / len(d)
+        ann_g = sel.mean() * share * 245 * 100
+        ann_c = PRIMARY_COST_BPS / 1e4 * share * 245 * 100
+        print(f"   {f:5.1f} {len(sel):6d} {sel.mean()*1e4:9.2f}b "
+              f"{sel.mean()*1e4-PRIMARY_COST_BPS:+10.2f}b {ann_g:+9.1f}% "
+              f"{-ann_c:8.1f}% {ann_g-ann_c:+8.1f}%")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exec", dest="exec_pkl", default="Datas/tw_xsec_exec.pkl")
     ap.add_argument("--start", default="2015-01-01")
     ap.add_argument("--n-top", type=int, default=100)
-    ap.add_argument("--sections", default="ABCDE")
+    ap.add_argument("--sections", default="ABCDEFG")
+    ap.add_argument("--draws", type=int, default=200,
+                    help="bootstrap draws for section F")
     a = ap.parse_args()
 
     from tools.tw_xsec.build_exec import to_panels
@@ -184,9 +255,11 @@ def main() -> None:
     print(f"fixed sample: {len(p.raw_close)} days x {p.raw_close.shape[1]} symbols")
 
     for tag, fn in (("A", section_a), ("B", section_b), ("C", section_c),
-                    ("D", section_d), ("E", section_e)):
+                    ("D", section_d), ("E", section_e), ("G", section_g)):
         if tag in a.sections:
             fn(p, ex, a.n_top)
+    if "F" in a.sections:
+        section_f(p, ex, a.n_top, a.draws)
 
 
 if __name__ == "__main__":
