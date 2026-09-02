@@ -340,6 +340,55 @@ top-1 命中率 conditional on buyable / unbuyable；真 top-10 中 unbuyable �
 `median > 0050 同窗` 且 `median > 同 f 隨機 null p95` 且 `per-fold Q1 > 0`。
 未同時成立 → **不花 test 面**，記錄，續 Phase 2-B（產業對映美股）。
 
+## 5.4 G2 第三臂 Phase 2-B：產業對映美股（類別型，2026-09-02 跑前凍結）
+
+> §5.2.3 三條合法通道之一。**是對映，不是估計**：§6.5 C 已證 per-stock beta 是估計噪音。
+> 工具 `tools/tw_xsec/tw_industry.py`（TWSE/TPEx 開放 API 產業別，快取 `Datas/tw_industry.pkl`）。
+
+| 產業別 | 對映美股序列（US[t−1]） |
+|---|---|
+| 24 半導體 | SOXX |
+| 25–31 電子六類 ∪ 蘋概（手工靜態名單 35 檔，池內命中 27） | AAPL |
+| 17 金融保險 | SPY（快取無金融 ETF，以 SPY 代位） |
+| 其他 / ETF / 未列（8 檔） | SPY |
+
+**新增 X（Stage 1，5 欄）**：`us_map`（對映序列前一晚 log 報酬）、`us_map_rel`（= us_map − SPY）、
+`us_map_5`（對映序列 5 個交易日累積）、`grp`（4 類，HGB categorical）、`apple`（0/1）。
+交互由 HGB 自學，不手寫。
+
+**三臂對稱**：`base`（Phase 0 的 27 欄）/ `+ind`（27+5）/ `junk-ind`（同 5 欄，但**產業對映在
+symbol 間隨機置換**——保留每欄邊際分布，只破壞對映的意義）。
+
+**判準（inner-val、四折、window K=10、N∈{60,100}）**：`+ind` 對 `base` 的 ΔAUC 與 Δhit@5
+（**皆 buyable-filtered**，§5.3.1 規則）於 ≥3/4 折為正，**且**其 econ（hold-sim f=0，k=5）median
+提升量 > `junk-ind` 的 |Δ|。未同時成立 → 通道 1 關閉，不進 Stage 2。
+
+**蘋概名單的誠實註記**：名單以今日認知寫下，是對「集合」的輕微後見（不涉價格）；`junk-ind`
+置換臂即為其對照。
+
+## 5.5 G2 第三臂 Phase 2-C：v5 日線重參數化（2026-09-02 跑前凍結）
+
+> §5.2.3 Phase 2 原第一順位，Phase 0 §4 診斷後改為最後。工具 `tools/tw_xsec/v5_daily.py`。
+
+**重參數化**（1MIN 預設 [1,5,30,240,1440] 在日線 = 5.7 年 > DEV）：
+`window_sizes [5,20,60]`、`multi_scale_return_periods [1,5,20,60]`、`signed_structure_periods [5,20,60]`、
+`spectral_windows [64]`、`residual_windows [20,60]`、`ehlers_norm_window 60`、wavelet levels 3 /
+energy 20 / norm 60、`momentum_regime_ma_window 120`、MTF 關（需 1MIN）、Volume 開
+→ warmup 64、**143 欄**。**時序**：以 t−1 收盤前的 bar 計算、整列前移一日（`known_at=close_t_minus_1`）。
+
+**三臂對稱**：`base`（27）/ `+v5`（27+143=170）/ `junk-v5`（27 + 143 欄同形狀 N(0,1)）；
+另報 `v5-only`（143，不含 27）以判 v5 是否涵蓋榜動態與盤中形狀。
+
+**判準**：同 §5.4（ΔAUC、Δhit@5 ≥3/4 折為正且 econ 提升 > junk 的 |Δ|）。
+**有效樣本警示**：橫斷面報酬日內高度相關，n_eff ≈ 1432 天而非 143k 列；170 欄配 n≈1432 會找到
+大量噪音——`junk-v5` 的 ΔAUC 就是這個 curse 的量尺，`+v5` 只有超過它才算。
+
+## 5.6 花 test 面的統一條件（任務 5）
+
+§5.3 / §5.4 / §5.5 全部在 inner-val 完成後，**只有**某一單一組態同時滿足
+`median > 0050 同窗` 且 `median > 對應 null p95`（棄權臂 = 同 f 隨機；特徵臂 = junk 臂）且
+`per-fold Q1 > 0`，才把**那一個**組態花在四個 TEST 面上（一次）。否則不花，FROZEN 不動。
+
 ## 6. 預註冊預測（P-TWX，執行前凍結，事後逐條對照）
 
 | ID | 預測 | 依據 |
@@ -363,6 +412,8 @@ top-1 命中率 conditional on buyable / unbuyable；真 top-10 中 unbuyable �
 | **P-TWX-17** | `s1-thresh`（只用 Stage 1 機率棄權）**贏不了同 f 隨機 null**——隸屬機率高的名字正是雙峰的那群，機率本身不分離「續攻」與「急殺」 | Phase 0 §4 雙峰診斷 |
 | **P-TWX-18** | `meta-slot`/`meta-day` 於 f≈0.4–0.6 **過同 f 隨機 null p95**，且 median ann 較 no-abstain 提升 ≥ +5 pp；**但仍不過 +13.9% 的 0050 同窗線** → 本輪不花 test 面 | saga 一貫 oracle 捕獲率 10–20%（P-TWX-8/9）；G2.5 gate 的美股增量確有但薄 |
 | **P-TWX-19** | 同 f 隨機 null 自身即大幅優於 no-abstain（f=0.6 時 ≥ +10 pp）——即「少旋轉」的機械紅利佔棄權層總增量的大半 | 旋轉本身 −33.59 bps/day（G2.5 §1） |
+| **P-TWX-20** | `+ind` 的 ΔAUC median < +0.01、econ 提升落在 `junk-ind` 的 |Δ| 內——日層級美股主要是 gate 資訊（§6.5 B），產業間的橫斷面差異在隔夜窗小 | §6.5 A/C；Phase 0 §4 瓶頸不在特徵 |
+| **P-TWX-21** | `+v5` 的 ΔAUC ≤ +0.01 且 econ 不優於 `junk-v5`；`v5-only` **劣於** `base`（丟掉榜動態與盤中形狀） | Phase 0 §4；n_eff≈1432 的 curse（L-HP02） |
 
 ## 6.5 外部資料模態：時序約束與實測裁決（2026-09-01）
 
