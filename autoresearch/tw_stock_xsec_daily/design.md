@@ -131,6 +131,20 @@ IC_need 只排序期望；補上方差後結論不變且更強。隨機等權 k 
 | **G2.5** 棄權層 | 獨立模型學 day-mean；棄權 = 續抱。量「條件期望 > 58.5 bps 的子集」是否存在。oracle 上界 **+58%/年 @f≈0.3–0.5**（[g0_census §7](reports/g0_census.md)） | 棄權後年化淨 > 不棄權，且 turnover 降 >=50% | 棄權軸關閉 |
 | **G3** RL | 僅 sizing / 棄權，**不做選股**（`L-CAA02`：模型只在 sizing 軸加值） | 需 G2 或 G2.5 先過 | 不啟動 |
 
+### 資料分級（2026-09-02 追加，逐字沿用 `gbdt_*` 系列）
+
+```
+DEV     1432 天 2019-01-29..2024-12-31   TRAIN 711 / PURGE 21 / TEST 175 / STRIDE 175, K=4
+                                          inner: inner-train 515 / PURGE 21 / inner-val 175
+FROZEN   379 天 2025-01-02..2026-08-27   零接觸，單次具名消費（L-FT01）
+```
+
+**選擇只在 inner-val 發生；一折的 test 面只花在一個預登記比較上。**
+gate 形式 = `median(4 折) > null p95` **且** `per-fold Q1 > 0`，不用 pooled 單一數字。
+工具 `tools/tw_xsec/folds.py`。誠實等級與稽核見
+[data_grading_audit](reports/data_grading_audit.md)——本 frozen test 屬「檢疫區」
+而非處女地（G0/G1/G2.5 第一版已以聚合形式看過）。
+
 ### 必配對照（每個 gate 皆適用）
 
 - **shift-null / circular-roll null**，pooled >=20 offsets（`L-UNI-06`）

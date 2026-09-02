@@ -1,5 +1,21 @@
 # G2.5 — 棄權層（gate）
 
+> ## ⚠ 更正（2026-09-02）：本報告的頭條讀數已被推翻
+>
+> 本輪用 expanding walk-forward 並**在 OOS 面上挑 f**（§3 的 `best f` 對 OOS 序列取
+> argmax，4 臂 × 6 個 f = 24 個讀數）。那違反 saga 既有分級協定的核心條款——
+> **選擇只能在 inner-val 發生，test 面只花一次**。
+>
+> 補上 4 折 + inner-val 選擇後重跑（[data_grading_audit](data_grading_audit.md)）：
+> median(4 折) **+12.3%** vs roll-null p95 median **+12.7% → FAIL**；
+> per-fold **Q1 = −7.0% → FAIL**；對 0050 **逐折 0/4**。
+> **裁決由 Keep 改為 GateFail。**
+>
+> **仍然成立**（未被推翻）：§1 旋轉本身值 −33.59 bps/day、§4.2 價值在頻率而非選日、
+> §6 零參數永不旋轉勝過學出來的 gate、§4.3 flat 臂先驗判死、§9 三條預註冊預測命中。
+> 以下 §3/§5 的 +14.8% 應讀作**選擇性最大值**，非估計值。
+
+
 > 執行 2026-09-01。工具 `tools/tw_xsec/g2_5_gate.py`。無 RL。
 > OOS 窗 **2021-01-04 ~ 2026-08-27（1348 天）**，walk-forward、每年重擬合、
 > 2019–2020 為初始訓練窗。成本 58.5 bps 主判準。

@@ -1,4 +1,4 @@
 trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	board	convention	k	cost_bps	rank_ic	net_bps	bench_ann	decision	report_link
 G0	tw_xsec_g0_census	-	-	-	-	-	-	turnoverK+chg	U/V/W/X	-	58.5/47.1/38.0	-	34.21(pool base)	-	Keep	reports/g0_census.md
 G1	tw_xsec_g1_baselines	-2.33	-	-72.1%	-	0.402	1812	turnoverK	V	1	58.5/47.1/38.0	0.0597	-29.43	+27.4%(0050)	Keep	reports/g1_baselines.md
-G2.5	tw_xsec_g2_5_gate	0.67	-	+14.8%	-	0.554	76	turnoverK	V	pool	58.5	0.1966	+6.03	+26.6%(0050 OOS)	Keep	reports/g2_5_gate.md
+G2.5	tw_xsec_g2_5_gate	-	-	+12.3%(median 4folds)	-	-	7-29	turnoverK	V	pool	58.5	0.1966	Q1=-7.0%	+35.9%(0050 4folds)	GateFail	reports/data_grading_audit.md
