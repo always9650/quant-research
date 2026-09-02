@@ -389,6 +389,53 @@ energy 20 / norm 60、`momentum_regime_ma_window 120`、MTF 關（需 1MIN）、
 `median > 0050 同窗` 且 `median > 對應 null p95`（棄權臂 = 同 f 隨機；特徵臂 = junk 臂）且
 `per-fold Q1 > 0`，才把**那一個**組態花在四個 TEST 面上（一次）。否則不花，FROZEN 不動。
 
+## 5.7 test 面的單次具名消費：arm-3 nominator × 續抱會計（2026-09-02，跑前凍結）
+
+> §5.3–5.5 在 inner-val 全部完成（[g2_arm3_phase2](reports/g2_arm3_phase2.md)）。棄權層三臂
+> GateFail、產業對映 CLOSE、v5 CLOSE。**唯一**同時滿足 §5.6 三條件的組態如下，本節將它具名，
+> 之後**一次**花在四個 TEST 面上。
+
+### 5.7.1 被消費的組態（不再有任何自由度）
+
+| 項 | 值 |
+|---|---|
+| 提名模型 | Phase 0 arm-3 原樣：window label、`K_label=10`、27 欄、HGB（depth 3 / 200 iters / lr 0.05 / leaf 100 / l2 1.0 / seed 0），**fit 在該折 inner-train**（= inner-val 驗證過的同一個模型，不重 fit） |
+| 池 / 部位 | `N=60`、`k=5`，每日 top-5 buyable 提名（棄權規則 #1：鎖漲停者不提名） |
+| **會計** | **續抱會計 f=0**：被再次提名的名字**不賣掉重買**（省來回成本、承擔日內腿 W）；未再提名者以新提名替換（付 58.5 bps）；續抱名字當日無資料則強制旋轉 |
+| 成本 | 58.5 bps（主判準）；47.1 / 38.0 並報 |
+
+**與原文的偏離，明文記錄**：§5.3.2 表中「`no-abstain` | f=0，= Phase 0 的 Y2」寫錯了——
+Phase 0 的 Y2 每日賣掉再買回同一名字。續抱會計是裁決 9（棄權 = 續抱）在 f=0 的自然讀法
+（「slot 持有 X、候選是 X → 無事可做」），實作於 `g2_meta.simulate()` 且在 §B 結果出現前已寫定
+（tool docstring），但**不是 spec 的字面**。此偏離使 slot 曝險由隔夜變為 24h（約 47% 的 slot-day），
+故 benchmark 一律換成 24h 曝險匹配版（§5.7.2）。
+
+### 5.7.2 每個 TEST 面上並報的對照（皆在同一 175 天窗內重算）
+
+`full-rotation`（Phase 0 會計）/ `never-rotate`（第一天提名後永不換）/
+**`sticky-random` p95**（同 k、同持續率的隨機選股，100 draws；design §5.2.7 的「同 k 隨機選股 null」）/
+**`roll null` p95**（提名分數依日 circular-roll，≥20 offsets）/ `0050 24h` / `0050 隔夜` / `池 EW 24h`（無成本上界）。
+
+### 5.7.3 Gate（全部成立才 Record；任一不成立 → 記 Lesson，arm-3 test 面已花、此後任何調整皆 in-sample）
+
+1. `median(4 折 test) > sticky-random p95 median` **且** `> roll-null p95 median`
+2. `per-fold Q1 > 0`
+3. `median > 0050 24h median`，且逐折勝 0050 24h ≥ 3/4
+4. 四折 `n_rotations ≥ 50`
+
+### 5.7.4 預註冊預測
+
+| ID | 預測 | 依據 |
+|---|---|---|
+| **P-TWX-22** | test median 落在 **+10 ~ +30%**（inner-val +38.7 的 1/4–3/4）；過 null p95（sticky / roll 皆 ≤ −10%）；**但 Q1 ≤ 0**（test 折 1 = 2022 熊市窗，續抱的 24h 曝險在該窗必負）→ 判準 2 不成立，**不 Record**，記為「訊號真、曝險未管」 | §4 腿拆解：隔夜腿 +150% 毛是真，但續抱日內腿與 24h beta 在熊市窗無保護；折 2 inner-val −27.9 即為樣本 |
+| **P-TWX-23** | test 上 `full-rotation` median 落在 −10 ~ +10%，續抱會計對它的增量 ≥ +20 pp 於 ≥3/4 折 | 增量的來源是機械的成本節省（旋轉率 ~0.5 × 143%），不依賴 regime |
+
+### 5.7.5 消費後的紀律
+
+四個 TEST 面自此對 **arm-3 的任何變體**（N、k、K_label、特徵、會計）皆為 in-sample。
+後續若要再驗 arm-3，只剩 FROZEN（檢疫區，須另立具名消費條文）、2026-09-02 之後的前向資料、
+以及 Study B 的 +51 檔。
+
 ## 6. 預註冊預測（P-TWX，執行前凍結，事後逐條對照）
 
 | ID | 預測 | 依據 |
