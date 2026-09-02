@@ -276,6 +276,70 @@ Phase 1 特徵、`K_label=10`、`label=board`、`N=100`，**只在 inner-val**�
 - `AUC` 四折 median ≤ roll-null p95 → **G2 第三臂不立項**（連可預測性都沒有）
 - `AUC` 過但 `hit@5` 四折 median < 2× 隨機（0.100）→ 立項但先驗降級
 
+## 5.3 G2 第三臂 Phase 2-A：對帳 + meta-label 棄權層（2026-09-02，跑前凍結）
+
+> Phase 0（[g2_arm3_phase0](reports/g2_arm3_phase0.md)）立項但 Y2 最佳 +9.3% < 曝險匹配
+> benchmark +13.9%。§4 診斷指出瓶頸是「未濾掉昂貴的錯」（未命中 mean −58.8 bps），
+> 不是特徵量。本節把 Phase 2 第一順位（meta-label / 棄權）與其前置對帳凍結為協定。
+> **全部只在 inner-val；四個 TEST 面與 FROZEN 不動。**
+
+### 5.3.1 前置對帳：hit@1 0.394 vs 0.251
+
+Phase 0 §1 的 hit@1（window / K=10 / N=100）= 0.394（**未過** buyable filter、四折 median），
+§4 的命中率 = 0.251（**過** filter、四折 pooled）。兩個因素必須拆開：
+
+| 口徑 | 未過 filter | 過 filter |
+|---|---|---|
+| 四折 median | 0.394（已知） | ? |
+| 四折 pooled | ? | 0.251（已知） |
+
+並報：模型 top-1 落在 unbuyable 名字的比例 vs 池內 unbuyable 基率；
+top-1 命中率 conditional on buyable / unbuyable；真 top-10 中 unbuyable 的佔比。
+
+**預註冊裁決規則**：若 filter 因素解釋的差距 > 一半（即 `pooled 未過 − pooled 過` >
+`|median 未過 − pooled 未過|`），則判定「**模型偏好買不到的名字**」（G1 §8 陷阱在模型層
+重演），並：(a) 記為**棄權規則 #1**——決策時已鎖漲停的名字不得提名；(b) 把 label 端消融
+「訓練樣本剔除 unbuyable 列」列為 5.3.2 的必配對照臂。
+
+### 5.3.2 meta-label 棄權層
+
+**架構**（`_common.md` §★ 活井「校準+棄權」的一般化；`L-CAA02`：模型只在 sizing 軸加值）：
+
+| 層 | 內容 |
+|---|---|
+| **Stage 1（提名）** | Phase 0 的 arm-3 模型原樣：window label、`K_label=10`、27 欄、HGB 同超參數。`N ∈ {60, 100}` 並報（N 面太吵，不在此輪挑 N）。 |
+| **Stage 2（該不該動手）** | 第二個 HGB，只在 Stage 1 每日 top-m（m=10）提名列上訓練。**label `y2 = 1{V > 0}`**——成本不進 label（紅線 4）；成本只在會計加。特徵 = 27 欄 + Stage 1 分數、分數之日內名次、與次名分數差、當日提名平均分數。Stage 2 可用日層級欄（決策是絕對的「動/不動」，不是日內相對排序，§5.2.3 護欄不適用）。 |
+| **OOF 紀律** | Stage 2 的訓練用 Stage 1 在 inner-train 內的 **out-of-fold** 分數（3 個時間區塊、purge 21），避免 Stage 2 學到 Stage 1 的 in-sample 過度自信。inner-val 的 Stage 1 分數來自 fit 在全 inner-train 的模型。 |
+
+**決策規則**（棄權 = 續抱，裁決 9）：k 個部位。每日以 Stage 1 分數排 buyable 提名，取 top-k；
+第 j 個 slot 若 `p2 ≥ τ` 則旋轉（付 58.5 bps，賺 V），否則**續抱昨日該 slot 的名字**
+（賺 `(1+W)(1+V)−1`，不付費）。續抱名字若當日無資料 → 強制旋轉。
+
+三個棄權臂 + 一個對照臂，同 pipeline：
+
+| 臂 | 棄權依據 |
+|---|---|
+| `s1-thresh` | 無第二模型：Stage 1 機率 `p1 < τ` 即棄權（零額外參數，R-CT01 精神） |
+| `meta-slot` | Stage 2 `p2 < τ` 即該 slot 棄權 |
+| `meta-day` | top-k 的 `mean(p2) < τ` 即當日全部 slot 棄權 |
+| `no-abstain` | f=0，= Phase 0 的 Y2 |
+
+`τ` 在 **inner-val** 校準以實現棄權比例 `f ∈ {0.2, 0.4, 0.6, 0.8}`。
+選擇 = `argmax median(4 折 inner-val ann)` over `(臂, N, k∈{3,5}, f)`。
+
+**必配對照**（缺一即讀數作廢）：
+
+1. **同 f 隨機棄權 null**（200 draws，slot 級以機率 f 棄權）——**信用歸屬線**：G2.5 §4.2 已證
+   「少旋轉」本身值錢，只有超過同 f 隨機的部分算 gate 的功。
+2. circular-roll null ≥20 offsets（roll `p2` 序列）。
+3. **junk 對稱臂**：Stage 2 特徵換同維度雜訊，**走完整同一套選擇協定**（`L-HP02`：量選擇端 curse）。
+4. **positive control**：`p2` 換成 `1{V>0}` 加雜訊至 AUC≈0.65，證 pipeline 能把已知好的 meta 分數變成錢。
+5. 曝險匹配 benchmark：0050 在**同一 inner-val 窗**的隔夜段。
+
+**升格判準（決定要不要花 test 面，= 本輪任務 5）**：inner-val 最佳解須**同時**
+`median > 0050 同窗` 且 `median > 同 f 隨機 null p95` 且 `per-fold Q1 > 0`。
+未同時成立 → **不花 test 面**，記錄，續 Phase 2-B（產業對映美股）。
+
 ## 6. 預註冊預測（P-TWX，執行前凍結，事後逐條對照）
 
 | ID | 預測 | 依據 |
@@ -295,6 +359,10 @@ Phase 1 特徵、`K_label=10`、`label=board`、`N=100`，**只在 inner-val**�
 | **P-TWX-14** | 小池較優：`N∈{30,40}` 的 net 高於 `N=100`，方向與 IC_need 表一致 | §5.2.4 |
 | **P-TWX-15** | `K_label=10` 的 AUC 高於 `K_label=5`（正例多、梯度穩），但兩者 Y2 淨值差落在噪音內 | 不平衡溫和（`L-IMB01`） |
 | **P-TWX-10** | Study B（+51 檔、覆蓋 0.80）的 base 與 IC_need 相對 Study A 的變動**小於 noise floor**（即 universe 偏誤不 binding）；若變動顯著則 A 的全部結論須重讀 | 未知方向的偏誤，此為預註冊的雙向賭注 |
+| **P-TWX-16** | §5.3.1 對帳：差距**主要來自 buyable filter**（模型偏好已鎖漲停的名字）——`gap_open`/`morn_drift`/`mid_drift` 直接辨識已在漲停價的名字，而這些名字在真 top-10 中過度代表（鎖死漲停隔日續漲） | G1 §8；Phase 0 §4「挑的是已經在跑的名字」 |
+| **P-TWX-17** | `s1-thresh`（只用 Stage 1 機率棄權）**贏不了同 f 隨機 null**——隸屬機率高的名字正是雙峰的那群，機率本身不分離「續攻」與「急殺」 | Phase 0 §4 雙峰診斷 |
+| **P-TWX-18** | `meta-slot`/`meta-day` 於 f≈0.4–0.6 **過同 f 隨機 null p95**，且 median ann 較 no-abstain 提升 ≥ +5 pp；**但仍不過 +13.9% 的 0050 同窗線** → 本輪不花 test 面 | saga 一貫 oracle 捕獲率 10–20%（P-TWX-8/9）；G2.5 gate 的美股增量確有但薄 |
+| **P-TWX-19** | 同 f 隨機 null 自身即大幅優於 no-abstain（f=0.6 時 ≥ +10 pp）——即「少旋轉」的機械紅利佔棄權層總增量的大半 | 旋轉本身 −33.59 bps/day（G2.5 §1） |
 
 ## 6.5 外部資料模態：時序約束與實測裁決（2026-09-01）
 
