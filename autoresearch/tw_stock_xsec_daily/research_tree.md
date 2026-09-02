@@ -68,7 +68,7 @@ root (繼承)
 │               （inner-val fold2 −39.0 vs fold3 +41.3），pooled 讀數把它平均掉了
 │
 ├─◐ G2   | **第三臂 Phase 0 探針過關立項**（2026-09-02，spec 57fea1b 跑前凍結）：尾端隸屬 label
-│          AUC 0.62-0.76 四折一致（null 0.52、junk 0.4988）、hit@1 達隨機 3.9×；但 Y2 最佳僅
+│          AUC 0.62-0.76 四折一致（null 0.52、junk 0.4988）、hit@1 達隨機 3.9×（**unfiltered；Phase 2 對帳後降級為 2.5×**）；但 Y2 最佳僅
 │          inner-val +9.3% < 曝險匹配 benchmark +13.9% | Keep → [report](reports/g2_arm3_phase0.md)
 │  │
 │  ├─ 副產物 a：**k=1 是最差選項**（四組態全部 k=1<k=3<k=5）→ 推翻 G0 §6「集中優於分散」；
@@ -79,6 +79,26 @@ root (繼承)
 │  ├─ 副產物 c：window label 兩面皆勝 board（P-TWX-13 反向）→ 不必為「更可學」遷就榜定義
 │  └─ 副產物 d：AUC 不可跨 N 比較（池大＝問題簡單）；N 面很吵（相鄰 N 差 33pp），
 │               挑 N=60 本身是高變異選擇 → **建議先不花 test 面**
+│
+├─✗ G2-P2 | **第三臂 Phase 2**（2026-09-02，spec 455d263 / b6762ae / c7df059 皆跑前凍結）：對帳 → 棄權層 →
+│          產業對映 → v5 → **test 面單次消費**。inner-val 唯一過 §5.6 三條件的組態（N=60/k=5/續抱會計）
+│          在 test：median +27.7%、四折全勝同持續率隨機選股 p95（−16.5）與 roll p95（−30.3）40–95 pp，
+│          **但 Q1 −11.5%（2022 熊市折 −57.3）、對 0050 24h 勝 2/4** | GateFail → [report](reports/g2_arm3_phase2.md)
+│  │
+│  ├─ 副產物 a：**對帳**——hit@1 0.394→0.251 的差距 94% 來自 buyable filter；模型 top-1 有 33% 日子是鎖漲停
+│  │             （池基率 1.6%，20×；命中率 0.687 vs 買得到 0.263）→ **棄權規則 #1**；所有 hit@k 改報 filtered
+│  ├─ 副產物 b：**棄權層 GateFail**——s1-thresh / meta-slot / meta-day × 2N × 2k × 4f = 48/48 過不了同 f 隨機 p95；
+│  │             junk 臂走同一選擇協定 +76.6% > 真臂冠軍 +55.2%（curse ≈ +20 pp）；positive control（AUC 0.65）
+│  │             也過不了 p95 → 4×175 天下設計無 power；Stage 1 機率對 V>0 無鑑別力（AUC 0.46–0.56）
+│  ├─ 副產物 c：**續抱會計**（再提名者不賣掉重買）= 零參數把 N60/k5 由 +9.3%→+38.7%（inner-val）；腿拆解
+│  │             隔夜腿 ≈+158% 毛 / 成本 −76% / 續抱日內腿 −32%；曝險 47% slot-day 變 24h → benchmark 換 0050 24h
+│  ├─ 副產物 d：**同持續率隨機選股 null 深負**（−38%/yr）→ 「哪天換」不重要、「換成誰」重要 50 pp；
+│  │             selector 排序能力首次以 null 對照量出（test 面亦 4/4）
+│  ├─ 副產物 e：產業對映美股 CLOSE（ΔAUC ≤ +0.004 = junk 置換臂）；v5 日線 143 欄 CLOSE（ΔAUC ≤ +0.002，
+│  │             v5-only 劣 0.08；junk-v5 把 Q1 +21.9→−5.7 = L-HP02 在 TW 實測）
+│  ├─ 副產物 f：預測 8 條 6 中 2 反（P-TWX-18、23 皆「高估少旋轉紅利的穩定性」）
+│  └─ ★ **四個 TEST 面已花**（design §5.7.5）：arm-3 任何變體此後 DEV 只剩 inner-val；乾淨 hold-out 只剩 FROZEN
+│       （檢疫區、需另立條文）、2026-09-02 後前向、Study B +51 檔。**待用戶裁決：續抱會計是否屬裁決 9 範圍**
 │
 ├─⏸ G2   | 原雙臂：橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）。**G2.5 後需
 │          重新定向**：最佳旋轉頻率趨近 0 → 問題不是「今晚買哪檔」而是「挑一籃子持有一段時間」；
@@ -111,3 +131,7 @@ Study B（459 檔，覆蓋 0.80）── 補資料後 ──┘   協定逐字�
 | 漲幅榜零參數規則載體（rank#1 / rank1-10） | as-quoted +16.05 過 roll null，但 14.13% 選股在買入窗鎖漲停；繞開後 −23.78，與隨機 null 無異 | G1 §8（紅線 4）|
 | 成交額榜 rank#1 作為「選股規則」 | 77.5% 是台積電、贏不了隨機 null（第 10 百分位）；它是單標的持有，不是橫斷面選擇 | G1 §2.3 |
 | selector 的美股 beta 橫斷面臂 | beta spread 0.106 看似有料，但 split-half rho +0.097 不顯著＝估計噪音／時變 beta | §6.5 C |
+| meta-label 棄權層（s1-thresh / meta-slot / meta-day） | 48/48 過不了同 f 隨機棄權 p95；junk 臂經同一選擇協定更高；positive control 亦過不了 → 無 power 亦無訊號 | Phase 2 §2 |
+| 產業對映美股（SOXX/AAPL/SPY 類別型） | ΔAUC +0.0001/+0.0036 = junk 置換臂；econ 反降 | Phase 2 §5 |
+| v5 日線 143 欄（+v5 / v5-only） | ΔAUC ≤ +0.002 在 junk 帶寬內；v5-only 劣 base 0.08 AUC、econ −70 pp | Phase 2 §6 |
+| Phase 0 的 unfiltered hit@k（0.394 / 3.9×） | 33% 的 top-1 鎖漲停買不到；filtered 口徑 0.251 / 2.5× | Phase 2 §1 |

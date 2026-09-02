@@ -3,3 +3,4 @@ G0	tw_xsec_g0_census	-	-	-	-	-	-	turnoverK+chg	U/V/W/X	-	58.5/47.1/38.0	-	34.21(
 G1	tw_xsec_g1_baselines	-2.33	-	-72.1%	-	0.402	1812	turnoverK	V	1	58.5/47.1/38.0	0.0597	-29.43	+27.4%(0050)	Keep	reports/g1_baselines.md
 G2.5	tw_xsec_g2_5_gate	-	-	+12.3%(median 4folds)	-	-	7-29	turnoverK	V	pool	58.5	0.1966	Q1=-7.0%	+35.9%(0050 4folds)	GateFail	reports/data_grading_audit.md
 G2-P0	tw_xsec_g2_arm3_phase0	-	-	+9.3%(inner-val best)	-	-	-	turnoverK	V	5	58.5	AUC 0.691	+9.3%ann	+13.9%(0050 o/n DEV)	Keep	reports/g2_arm3_phase0.md
+G2-P2	tw_xsec_g2_arm3_phase2	-	-	+27.7%(test median, 4 faces spent)	-	-	410-514/fold	turnoverK	V+hold(24h on 47% slot-days)	5	58.5/47.1/38.0	AUC 0.691	Q1=-11.5%	+29.6%(0050 24h test)	GateFail	reports/g2_arm3_phase2.md
