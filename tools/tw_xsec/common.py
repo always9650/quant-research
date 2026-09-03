@@ -93,7 +93,10 @@ def get_engine():
 
 def norm_symbol(s) -> str:
     """tw_daily uses '2330.TW'/'xxxx.TWO'; tw_min uses bare '2330'."""
-    return str(s).upper().replace(".TW", "").replace(".TWO", "")
+    # .TWO must be stripped BEFORE .TW: the old order turned '3081.two' into
+    # '3081O', so every OTC name silently failed to align with tw_min and the
+    # campaign universe was 408 instead of 580 (found 2026-09-03).
+    return str(s).upper().replace(".TWO", "").replace(".TW", "")
 
 
 def load_daily_panels(start: str = "2015-01-01", engine=None) -> Panels:
