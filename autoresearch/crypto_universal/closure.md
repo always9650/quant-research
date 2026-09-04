@@ -31,7 +31,7 @@ dev Sharpe 1.20 / breakeven 52bps；**OOS 18mo：net@maker +12.6%/yr、Sharpe 0.
 ## Open threads（按先驗排序）
 
 1. **Live/paper 監測**冠軍載體（零成本，每月對帳累積真 OOS）——OOS 不顯著的唯一解法是時間。
-2. **擴 universe**（B_eff 隨 N 成長且 ρ̄=0.32 去相關真實；point-in-time universe 同時解 survivorship caveat）。
+2. ~~**擴 universe**~~（wg6 已結案 2026-09-04：PIT 廣度=容量非 Sharpe、封存窗全 ≤ null、U9 帳面含 ~0.35 倖存者 Sharpe→live 期望以 PIT 池為準；PIT_top40×overlay 裁決降為記錄件，L-WG6-01，[wg6 closure](../well_gen6/closure.md)）。
 3. **慢速第二載體**（L≥720h 家族 2025-26 最健康）分散 lookback 風險。
 4. TRX 三度墊底（G1 per-sym 負 / G2 唯一負 / G3 Sharpe 0.09 / OOS −21.9%）——universe 降權規則待定。
 5. 不投 Phase B RL：載體 OOS Sharpe 0.22 不足以承擔 RL 方差 + L-KRONOS-11（feature edge 必要非充分）。
