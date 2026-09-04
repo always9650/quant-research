@@ -20,7 +20,7 @@
 - **L-XDA01**：跨標的 token attention + 總經 conditioning 於日線 crypto 配置層 NoGo——三臂 24 格點全 null、A+ 串接 ≤ A、C 臂 T/macro/token 三消融零增量；P2 合成交互正控制 2/3 fold 通過證明架構有力 → 死因=觀測無訊號（與 L-CAA09、L-MG01 同構，推廣到「橫向 token 集合」）。方法學：(i) MI-LB 讀出器在 regime 翻轉下必做時序切片 temperature 校準，否則校準稅（fold0 −0.74）淹沒判讀；(ii) 凍結表徵探針的序列正控制必須讓編碼器**直接訓練於合成標籤**，且 patience 需夠（5→12 才顯現 +0.375）；(iii) 刪週末列會製造不可交易的 gross Sharpe 偽像。
 
 ## Open threads
-- 唯一未測前提：自監督預訓練（masked reconstruction / contrastive）再凍結探針——本輪 encoder 為 from-scratch 監督，樣本 ≤1,190 日。
+- ~~唯一未測前提：自監督預訓練再凍結探針~~ → 已測（ssl_pretrain_probe，2026-09-04）：4h 語料 S1/S2/S3 凍結探針同樣全 null，L-SSL01。
 - fold0（train < 400 日）在 P2 正控制亦失敗 = 日線樣本量下限約 750 日；任何日線序列模型 campaign 應以此為最小 train 窗。
 
 ## 工具 / 資料
