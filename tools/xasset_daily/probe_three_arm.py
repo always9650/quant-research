@@ -107,7 +107,7 @@ def build_Aplus(P, di, ai):
     return np.concatenate([own, flat, fr], 1)
 
 # ───────────────────────── arm C: token transformer ─────────────────────────
-def train_transformer(P, tr_days, y_tr, T, d=64, layers=2, heads=4, epochs=40, seed=0, device=None):
+def train_transformer(P, tr_days, y_tr, T, d=64, layers=2, heads=4, epochs=40, seed=0, device=None, patience=5, lr=2e-3):
     """y_tr: (n, NC) int labels (-1 = missing) aligned to panel days. Returns embed(days)→(len, NC, d)."""
     import torch, torch.nn as nn
     torch.manual_seed(seed); np.random.seed(seed)
@@ -132,7 +132,7 @@ def train_transformer(P, tr_days, y_tr, T, d=64, layers=2, heads=4, epochs=40, s
             h = s.enc(h.reshape(B, T * NT, d))
             e = s.norm(h.reshape(B, T, NT, d)[:, -1, :NC])                # last step, crypto tokens (B,NC,d)
             return e, s.head(e)
-    net = Net().to(dev); opt = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=1e-2)
+    net = Net().to(dev); opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-2)
     tr = np.array([t for t in tr_days if t >= T - 1 and (y_tr[t] >= 0).any()])
     cut = int(len(tr) * 0.85); tr_in, va_in = tr[:cut], tr[cut:]
     Y = torch.tensor(y_tr, device=dev)
@@ -149,7 +149,7 @@ def train_transformer(P, tr_days, y_tr, T, d=64, layers=2, heads=4, epochs=40, s
         if vl < best - 1e-4: best, bad, state = vl, 0, {k: v.clone() for k, v in net.state_dict().items()}
         else:
             bad += 1
-            if bad >= 5: break
+            if bad >= patience: break
     net.load_state_dict(state); net.eval()
     def embed(day_idx):
         out = []
@@ -203,7 +203,7 @@ def run(a):
             for asset in range(NC):
                 yfull[:, asset] = tercile(targets[rep][tr_days, asset], targets[rep][:, asset])
             yfull[~np.isin(np.arange(n), tr_days)] = -1
-            embed, info = train_transformer(P, tr_days, yfull, a.T, seed=k, epochs=a.epochs)
+            embed, info = train_transformer(P, tr_days, yfull, a.T, seed=k, epochs=a.epochs, patience=a.patience, lr=a.lr)
             E = np.full((n, NC, 64), np.nan, np.float32)
             ok_days = np.concatenate([tr_days[tr_days >= a.T - 1], va_days]); E[ok_days] = embed(ok_days)
             feats["C"] = (np.concatenate([E[di_tr, ai_tr], np.eye(NC)[ai_tr]], 1), np.concatenate([E[di_va, ai_va], np.eye(NC)[ai_va]], 1))
@@ -252,4 +252,5 @@ if __name__ == "__main__":
     ap.add_argument("--drop-macro", action="store_true"); ap.add_argument("--shuffle-tokens", action="store_true")
     ap.add_argument("--train-label", default=None, help="supervise arm C on this target instead of r{h0} (e.g. P2_xasset_time for the architecture positive control)")
     ap.add_argument("--only-labels", nargs="*", default=None)
+    ap.add_argument("--patience", type=int, default=5); ap.add_argument("--lr", type=float, default=2e-3)
     run(ap.parse_args())
