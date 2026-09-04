@@ -29,3 +29,11 @@ A4（Q4 特化，無殺點）
 ⏹ Phase A 結案：G1/G2/G3 全 PASS + A4 定冠軍 + OOS 不否證但不加冕。
    建議：不投 Phase B RL；走 live 監測 / 擴 universe / 慢速第二載體（見 closure.md）
 ```
+
+## 結案後補測（2026-09-03，mcts_oracle 後續輪 §B；spec `../btcusdt_1min_mcts_oracle/PROMPT_rule_exit_regime.md` 958fadc）
+
+```
+regime gate × 冠軍載體（dev < 2022-01-01 依紅線；2022-01-01～2024-12-10 未讀；OOS 未重讀；零訓練）
+└─✗ T008 | vol 三分位 / trend×vol 四象限條件化 premium 是否超 block-shuffled regime null | ≥3/4 折超 null **0/7**（BullHigh 2/4、四折同號；Bear 象限 premium −0.6~−3.1）；vol regime 持出可測 AUC 0.71–0.80 | regime gate 軸對此載體關閉（dev<2022 窗）→ [report](reports/regime_tsmom_gate.md) · L-RX01
+└─✗ T009 | addendum（09-04 裁決，spec §C.2 dea2c9a）：窗擴至自身 dev < 2024-12-11（OOS 仍不讀）複測 BullHigh 2/4 | 0/7 復現；BullHigh 3/4 正但 1/4 超 null（含 2022 熊市之折 −0.60）、Bear 象限 7/8 負；全窗 Sharpe@maker 1.201（=closure dev 1.20）| **regime gate 軸終局關閉**（dev 級證據）→ [report §7](reports/regime_tsmom_gate.md)
+```
