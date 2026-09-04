@@ -100,6 +100,13 @@ root (繼承)
 │  └─ ★ **四個 TEST 面已花**（design §5.7.5）：arm-3 任何變體此後 DEV 只剩 inner-val；乾淨 hold-out 只剩 FROZEN
 │       （檢疫區、需另立條文）、2026-09-02 後前向、Study B +51 檔。**待用戶裁決：續抱會計是否屬裁決 9 範圍**
 │
+├─✗ 儀器 2 | **上櫃代號正規化 bug**（2026-09-04，fix f33da26）：`norm_symbol` 先剝 .TW 再剝 .TWO → `3081.two`→`3081O`，
+│           572 檔上櫃股全部對不上 tw_min；universe 408 → **580**（+172 檔本就有 1min）；board-slot 覆蓋 0.584 → 0.712；
+│           Study B「缺 51」中 19 檔早已有資料 | 全部既有讀數重定名 **Study A(408)**；Study A′ 等 batch 2 補齊後重跑
+│           → [report](reports/symbol_norm_bug.md)
+│  ├─ Study B batch 1（32 檔真缺）2026-09-03 完成，tw_min 612 檔，覆蓋 0.852；batch 2 = 581 檔常客 → 1.000，ETA ~8-10 配額日
+│  └─ 池定義三條（20 日完備 / 13:00 鎖漲停雙邊剔除 / 禁日線規則）併入 Study A′（design §5.8）
+│
 ├─⏸ G2   | 原雙臂：橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）。**G2.5 後需
 │          重新定向**：最佳旋轉頻率趨近 0 → 問題不是「今晚買哪檔」而是「挑一籃子持有一段時間」；
 │          立項前先重算低頻版 IC 門檻（G1 的 0.093 是在 turnover 245 下算的，會大幅下修）；
