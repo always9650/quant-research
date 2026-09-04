@@ -10,6 +10,9 @@ convert timezones):
                         decision point the abstention gate acts on (G2.5)
     wpc = 13:00-13:25   the V-convention buy window (excludes the 13:30
                         closing auction, per the user's execution constraint)
+    1300 snapshot       last print <= 13:00 plus session high/low up to then
+                        (p1300 / hi1300 / lo1300): the legal "locked at the
+                        limit at decision time" flag for design §5.8
 
 Bars are NOT backfilled before ~2025, so every window is filtered by
 `ts::time` and never by row number.
@@ -55,6 +58,12 @@ SELECT symbol, (ts)::date AS d,
   sum(close*volume) FILTER (WHERE ts::time >= '13:00' AND ts::time <= '13:25') cvpc,
   sum(volume)       FILTER (WHERE ts::time >= '13:00' AND ts::time <= '13:25') vpc,
   max(high) hi, min(low) lo,
+  -- 13:00 decision snapshot (design §5.8): last print at or before 13:00 and the
+  -- session extremes up to then, so "sitting at the limit at 13:00" is decidable
+  -- with information that exists at the decision, not after the buy window.
+  (array_agg(close ORDER BY ts DESC) FILTER (WHERE ts::time <= '13:00'))[1] p1300,
+  max(high) FILTER (WHERE ts::time <= '13:00') hi1300,
+  min(low)  FILTER (WHERE ts::time <= '13:00') lo1300,
   (array_agg(close ORDER BY ts))[1]      px_first,
   (array_agg(close ORDER BY ts DESC))[1] px_last
 FROM tw_min.klines
@@ -83,7 +92,8 @@ def attach_adjust_factor(exec_df: pd.DataFrame, engine=None) -> pd.DataFrame:
     fac = (p.adj_close / p.raw_close).stack().rename("fac").reset_index()
     fac.columns = ["d", "sym", "fac"]
     out = exec_df.merge(fac, on=["sym", "d"], how="left")
-    for c in ("p30", "p15", "ppc", "pmid", "px_first", "px_last", "hi", "lo"):
+    for c in ("p30", "p15", "ppc", "pmid", "px_first", "px_last", "hi", "lo",
+              "p1300", "hi1300", "lo1300"):
         out[c + "_a"] = out[c] * out["fac"]
     out["vw30"] = (out.cv30 / out.v30.replace(0, np.nan)) * out.fac
     out["vw15"] = (out.cv15 / out.v15.replace(0, np.nan)) * out.fac
@@ -103,7 +113,8 @@ def to_panels(exec_df: pd.DataFrame) -> dict:
     return {k: pw(k) for k in
             ("vw30", "vw15", "vwpc", "p30_a", "p15_a", "ppc_a",
              "rs30", "rs15", "rspc", "v_day", "v30", "nb30",
-             "ppc", "p15", "vpc", "v15", "fac", "pmid", "pmid_a", "vmid")}
+             "ppc", "p15", "vpc", "v15", "fac", "pmid", "pmid_a", "vmid",
+             "p1300", "hi1300", "lo1300")}
 
 
 def main() -> None:
