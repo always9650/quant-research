@@ -16,9 +16,12 @@ regime（各標的、backward-only、rebalance bar 讀取並持有 H bars）：
 輸出：autoresearch/crypto_universal/reports/regime_tsmom_gate.tsv（＋_null.tsv、_probe.tsv）
 
 執行（repo root）：uv run python tools/universal_probe/regime_tsmom_gate.py
+  addendum §C.2（窗擴至 crypto_universal 自身 dev，OOS 仍不讀）：
+    ... --dev-end 2024-12-11 --tag dev2024   → regime_tsmom_gate_dev2024*.tsv
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import time
 from pathlib import Path
@@ -33,7 +36,9 @@ from tools.universal_probe.tsmom_scan import UNIVERSE9, DATA_DIR  # noqa: E402
 from tools.mcts_oracle.s6_ta_scanner import wilder_atr  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "autoresearch" / "crypto_universal" / "reports"
-DEV_END = pd.Timestamp("2022-01-01")
+DEV_END = pd.Timestamp("2022-01-01")   # 預設；--dev-end 覆寫（flag-gated）
+OOS_START = pd.Timestamp("2024-12-11")  # final_oos.py 一次性 OOS 起點：--dev-end 不得超過
+TAG = ""
 L_BARS, H_BARS = 42, 6
 MAKER, TAKER = 2.0 / 1e4, 7.0 / 1e4
 BARS_PER_YEAR = 2190
@@ -205,6 +210,15 @@ def probe_auc(P: pd.DataFrame, folds_by_time):
 
 
 def main():
+    global DEV_END, TAG
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dev-end", default=str(DEV_END.date()))
+    ap.add_argument("--tag", default="")
+    args = ap.parse_args()
+    DEV_END = pd.Timestamp(args.dev_end)
+    assert DEV_END <= OOS_START, "dev-end must not read the consumed OOS window"
+    TAG = f"_{args.tag}" if args.tag else ""
+    print(f"window: ts < {DEV_END.date()}  tag={TAG or '-'}")
     t0 = time.time()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     frames, probes = {}, {}
@@ -256,7 +270,7 @@ def main():
                              null_n=int(len(nl)),
                              beats_null=bool(np.isfinite(v["premium"]) and v["premium"] > p95)))
     df = pd.DataFrame(rows)
-    df.to_csv(OUT_DIR / "regime_tsmom_gate.tsv", sep="\t", index=False)
+    df.to_csv(OUT_DIR / f"regime_tsmom_gate{TAG}.tsv", sep="\t", index=False)
 
     # 判準彙總
     summ = (df.groupby(["axis", "regime"])
@@ -268,12 +282,12 @@ def main():
                    net_taker_bps=("net_taker_bps", "sum"))
               .reset_index())
     summ["report_flag"] = summ.folds_beat >= 3
-    summ.to_csv(OUT_DIR / "regime_tsmom_gate_summary.tsv", sep="\t", index=False)
+    summ.to_csv(OUT_DIR / f"regime_tsmom_gate_summary{TAG}.tsv", sep="\t", index=False)
 
     # 探針
     P = pd.concat(probes.values()).sort_index()
     pr = probe_auc(P, folds)
-    pr.to_csv(OUT_DIR / "regime_tsmom_gate_probe.tsv", sep="\t", index=False)
+    pr.to_csv(OUT_DIR / f"regime_tsmom_gate_probe{TAG}.tsv", sep="\t", index=False)
 
     with pd.option_context("display.width", 250, "display.max_rows", 200):
         print(df[["axis", "regime", "fold", "n_bars", "sharpe_maker", "sharpe_all",
