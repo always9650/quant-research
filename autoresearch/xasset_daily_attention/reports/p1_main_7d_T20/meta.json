@@ -1,0 +1,39 @@
+{
+ "args": {
+  "grid": "7d",
+  "shift": 1,
+  "hs": [
+   5,
+   20
+  ],
+  "T": 20,
+  "K": 3,
+  "null": 20,
+  "arms": [
+   "A",
+   "Aplus",
+   "C"
+  ],
+  "posctrl": true,
+  "epochs": 40,
+  "tag": "main"
+ },
+ "transformer": {
+  "0": {
+   "best_val_ce": 1.0790907144546509,
+   "epochs": 11,
+   "n_train_days": 339
+  },
+  "1": {
+   "best_val_ce": 1.151907205581665,
+   "epochs": 7,
+   "n_train_days": 747
+  },
+  "2": {
+   "best_val_ce": 1.0998914241790771,
+   "epochs": 11,
+   "n_train_days": 1155
+  }
+ },
+ "minutes": 15.969458099206289
+}

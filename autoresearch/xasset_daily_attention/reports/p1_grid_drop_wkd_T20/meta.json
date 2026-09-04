@@ -1,0 +1,28 @@
+{
+ "args": {
+  "grid": "drop_wkd",
+  "shift": 1,
+  "hs": [
+   5,
+   20
+  ],
+  "T": 20,
+  "K": 3,
+  "null": 10,
+  "arms": [
+   "A",
+   "Aplus"
+  ],
+  "posctrl": false,
+  "epochs": 40,
+  "tag": "grid",
+  "drop_macro": false,
+  "shuffle_tokens": false,
+  "train_label": null,
+  "only_labels": null,
+  "patience": 5,
+  "lr": 0.002
+ },
+ "transformer": {},
+ "minutes": 16.81868598063787
+}
