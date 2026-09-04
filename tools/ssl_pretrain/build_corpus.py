@@ -44,7 +44,8 @@ def feats_4h(df: pd.DataFrame) -> pd.DataFrame:
 def targets_4h(df: pd.DataFrame) -> np.ndarray:
     lc = np.log(df.Close.values); v30 = pd.Series(np.diff(lc, prepend=np.nan)).rolling(30).std().values
     y = np.full((len(df), len(H3)), np.nan, np.float32)
-    for j, h in enumerate(H3):
+    with np.errstate(divide="ignore", invalid="ignore"):
+      for j, h in enumerate(H3):
         f = np.full(len(df), np.nan); f[:-h] = lc[h:] - lc[:-h]
         y[:, j] = f / (v30 * np.sqrt(h))
     return y
@@ -58,12 +59,27 @@ def load_sym(sym: str):
     return df
 
 
+def plant(df: pd.DataFrame, rng):
+    """P3 learnability control: hidden 3-state Markov regime g (mean dwell 30 bars) re-shapes the return path —
+    drift mu[g]*sigma_local and vol scale s[g]; OHLC re-built from the new close path. Returns (df', g)."""
+    n = len(df); g = np.zeros(n, int); stay = 1 - 1 / 30
+    for t in range(1, n): g[t] = g[t - 1] if rng.random() < stay else rng.integers(0, 3)
+    lr = np.log(df.Close).diff().fillna(0.0).values; sig = pd.Series(lr).rolling(30).std().bfill().fillna(0.01).values
+    mu = np.array([-0.3, 0.0, 0.3]); sc = np.array([0.6, 1.0, 1.6])
+    lr2 = mu[g] * sig + lr * sc[g]; c2 = np.exp(np.log(df.Close.iloc[0]) + np.cumsum(lr2)); ratio = c2 / df.Close.values
+    out = df.copy()
+    for col in ("Open", "High", "Low", "Close"): out[col] = df[col].values * ratio
+    return out, g
+
+
 def build(a):
     roster = pd.read_csv(SRC / "roster.tsv", sep="\t"); syms = sorted(roster[roster.status == "ok"].symbol)
-    Xs, Ys, S, Tc, names, meta = [], [], [], [], [], []
+    Xs, Ys, S, Tc, names, meta, G = [], [], [], [], [], [], []
+    rng = np.random.default_rng(7)
     for i, s in enumerate(syms):
         df = load_sym(s)
         if len(df) < MIN_BARS: continue
+        if a.plant: df, g = plant(df, rng); G.append(g)
         F = feats_4h(df); Y = targets_4h(df)
         Xs.append(F.values.astype(np.float32)); Ys.append(Y); S.append(np.full(len(df), len(names), np.int16))
         Tc.append((df.close_ts.astype("int64") // 10**9).values); names.append(s)
@@ -72,9 +88,11 @@ def build(a):
     X = np.concatenate(Xs); Y = np.concatenate(Ys); sid = np.concatenate(S); tc = np.concatenate(Tc)
     off = np.cumsum([0] + [len(x) for x in Xs])
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / "corpus_4h.npz", X=X, y3=Y, sid=sid, tclose=tc, offsets=off, symbols=np.array(names),
-                        feats=np.array(FEATS), cut=np.array(CUT.strftime("%Y-%m-%d %H:%M")))
-    md = pd.DataFrame(meta); md.to_csv(OUT / "corpus_symbols.tsv", sep="\t", index=False)
+    extra = dict(g=np.concatenate(G).astype(np.int8)) if a.plant else {}
+    name = "corpus_4h_planted.npz" if a.plant else "corpus_4h.npz"
+    np.savez_compressed(OUT / name, X=X, y3=Y, sid=sid, tclose=tc, offsets=off, symbols=np.array(names),
+                        feats=np.array(FEATS), cut=np.array(CUT.strftime("%Y-%m-%d %H:%M")), **extra)
+    md = pd.DataFrame(meta); md.to_csv(OUT / ("corpus_symbols_planted.tsv" if a.plant else "corpus_symbols.tsv"), sep="\t", index=False)
     return X, Y, sid, tc, names, md
 
 
@@ -120,6 +138,8 @@ def audit(X, Y, sid, tc, names, md):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--no-audit", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--no-audit", action="store_true")
+    ap.add_argument("--plant", action="store_true", help="P3 control: write corpus_4h_planted.npz with hidden regime g")
+    a = ap.parse_args()
     out = build(a)
-    if not a.no_audit: audit(*out)
+    if not a.no_audit and not a.plant: audit(*out)
