@@ -166,3 +166,32 @@
 `crypto_universal/reports/regime_tsmom_gate.{tsv,md}`；baseline.md 新 lesson 一行索引；research_tree.md
 節點；記憶檔更新。明確不做：engulf 語境殘留、slide_window 120、mfe 好段教材、BC/RL 重開。
 全部完成後停下呈報，不自行擴臂。
+
+---
+
+## §C 用戶裁決（2026-09-04）與 addendum（本節於執行前 commit）
+
+### §C.1 出場參數軸收口（裁決：收口）
+census 規則家族（8 base 臂）的可執行出場參數軸列為已窮盡：35 格點 × F1–F4 taker 35/35 負、4/4 折正 0/70；
+改善全為交易數下降；「短單贏」為翻倉單不可經出場參數變現；先驗 L-XO01 / L-S6C-04 同向。未掃殘項（K 線
+MAE 停損、跨 TF 出場、進出場聯合改寫）不再開 sweep，理由：上限＝_mfx 未來出場教材值而該資訊觀測不可得。
+Lesson 維持 L-RX01 一行；不新增。
+
+### §C.2 B addendum — 窗擴至 crypto_universal 自身 dev（< 2024-12-11）複測 BullHigh
+- **動機**：本輪 B（<2022）BullHigh premium 四折同號正（+0.66/+1.40/+1.21/+1.74）但僅 F2/F3 超 null；
+  前兩折 universe 3–6 檔、null p95 1.7–2.2；樣本為牛市偏態、Bear 象限深負 → 需一個含熊市年（2022）
+  與完整 universe9 的非 OOS 窗複測。
+- **窗**：ts < **2024-12-11**（`final_oos.py::OOS_START`，crypto_universal 自身 dev）；OOS（2024-12-11 起）
+  **仍不讀**。BTC 1min frozen（≥2022）紅線不適用於此 4H universe9 載體之 dev 段——此為用戶 2026-09-04
+  明確裁決。
+- **方法不變**：載體、regime 定義、block-shuffle null（99 draws、seed 同）、fold=4 等長時段、判準
+  「某 regime premium > null p95 於 ≥3/4 折」逐字沿 §B。σ* 依窗重算（載體定義使然）。
+- **儀器**：`regime_tsmom_gate.py` 加 `--dev-end` 與 `--tag` 參數（flag-gated，預設 2022-01-01 行為不變）；
+  輸出 `regime_tsmom_gate_dev2024*.tsv` 另檔，不覆寫 §B 產物。
+- **誠實註記**：該段仍為載體規則的 in-sample（G1 以全歷史選出 L≥168h）；讀數屬 dev 級證據非 OOS；
+  即便 BullHigh 成立，須再與 buy-and-hold 對照方能與 beta 分離（本 addendum 不做，留報告層建議）。
+- **預測預登記（執行前寫死）**：
+  - **P-B2-1**：BullHigh premium 在 4 折中 ≥3 折為正，但超 shuffled null p95 者 <3/4 → 判準仍不成立，
+    B 軸終局關閉。
+  - **P-B2-2**：Bear 兩象限 premium 於含 2022 熊市之折仍為負；vol 三分位符號仍逐折翻轉。
+  - **P-B2-3**：全樣本 Sharpe@maker 較 <2022 窗下降（含 2022 熊市與 2023–24 震盪）。
