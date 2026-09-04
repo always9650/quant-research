@@ -1,0 +1,45 @@
+{
+ "args": {
+  "grid": "7d",
+  "shift": 1,
+  "hs": [
+   5,
+   20
+  ],
+  "T": 20,
+  "K": 3,
+  "null": 10,
+  "arms": [
+   "C"
+  ],
+  "posctrl": true,
+  "epochs": 80,
+  "tag": "p2ctrl_pat12",
+  "drop_macro": false,
+  "shuffle_tokens": false,
+  "train_label": "P2_xasset_time",
+  "only_labels": [
+   "P2_xasset_time"
+  ],
+  "patience": 12,
+  "lr": 0.002
+ },
+ "transformer": {
+  "0": {
+   "best_val_ce": 1.077410340309143,
+   "epochs": 13,
+   "n_train_days": 374
+  },
+  "1": {
+   "best_val_ce": 0.6783216595649719,
+   "epochs": 46,
+   "n_train_days": 782
+  },
+  "2": {
+   "best_val_ce": 0.7796475887298584,
+   "epochs": 38,
+   "n_train_days": 1190
+  }
+ },
+ "minutes": 3.5958428502082826
+}
