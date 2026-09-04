@@ -6,3 +6,4 @@ ROOT：W1 載體（TSMOM 4H sign r_168h, reb 24h）在全 USDT-M 永續 PIT univ
 ├─◐ G2 | 廣度 N 20→134 | Sharpe 平坦 0.92(a)/1.06(b)、4/4 折、B_eff 3.4–4.3；< U9 形式 FAIL、容量延伸實質 PASS | Refine(PIT_top40×overlay 候選) → [report](reports/wg6_pit.md)
 ├─✓ G3 | 下市漂移 | 26 檔 short 腿正 ≈ +1.7%/yr PIT_all；非折序來源 | Keep → [report](reports/wg6_pit.md)
 └─✗ G4 | PIT_tail / PIT_young 獨立性 | corr_U9 0.78/0.75、皆未脫 null → 不成新井 | Saturate → 待裁決 (1)(2)(3)
+└─✗ SEALED | 封存窗 2024-12-11→2026-06-11 PIT 池一次性讀取（用戶授權） | 全池 ≤ null p95（U9 sign −0.12/overlay +0.36；PIT_top9 同級=倖存者屬 2021）；PIT_top40×overlay +0.05 最差、N 非單調 | GateFail → 候選建議降為記錄件 → [report](reports/wg6_sealed_read.md)

@@ -11,6 +11,7 @@ U9 = ["BTCUSDT","ETHUSDT","BNBUSDT","ADAUSDT","XRPUSDT","TRXUSDT","DOGEUSDT","SO
 L, H, BPY = 42, 6, 2190                      # 168h / 24h in 4h bars; bars per year
 MAKER, TAKER = 2.0, 7.0
 DEV_END = pd.Timestamp("2024-12-10 23:59", tz="UTC"); MIN_AGE_BARS = 14 * 6
+WIN_START, WIN_END, TAG = None, DEV_END, ""   # overridden by --start/--end (one-shot sealed-window read, user-authorised)
 
 def load_panel():
     ro = pd.read_csv(SRC / "roster.tsv", sep="\t"); ro = ro[ro.n_bars > L + H]
@@ -19,7 +20,7 @@ def load_panel():
         d = pd.read_parquet(SRC / f"{s}_4h.parquet").set_index("ts"); d = d[~d.index.duplicated()]
         closes[s] = d.Close; qvs[s] = d.qv
     C = pd.DataFrame(closes).sort_index(); Q = pd.DataFrame(qvs).reindex(C.index)
-    C = C[C.index <= DEV_END]; Q = Q[Q.index <= DEV_END]
+    C = C[C.index <= WIN_END]; Q = Q[Q.index <= WIN_END]
     return C, Q
 
 def per_symbol(c: np.ndarray, sig_roll=0):
@@ -54,6 +55,8 @@ def membership(C, Q, kind, N=None):
 def basket(gross, turn, M):
     """Equal-weight pooled per-bar gross/turnover across members (membership frozen between rebalances)."""
     G = np.where(M.values & np.isfinite(gross), gross, np.nan); T = np.where(M.values, turn, 0.0)
+    if WIN_START is not None:
+        keep = np.asarray(M.index >= WIN_START); G = G[keep]; T = T[keep]; M = M[keep]
     cnt = np.isfinite(G).sum(1); g = np.nansum(G, 1) / np.maximum(cnt, 1); t = T.sum(1) / np.maximum(cnt, 1)
     ok = cnt > 0
     return pd.DataFrame({"gross": g, "turnover": t, "n": cnt}, index=M.index)[ok]
@@ -74,7 +77,12 @@ def stats(b):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--null", type=int, default=20); ap.add_argument("--overlay", action="store_true")
+    ap.add_argument("--start", default=None); ap.add_argument("--end", default=None); ap.add_argument("--tag", default="")
     a = ap.parse_args(); OUT.mkdir(parents=True, exist_ok=True); (OUT / "reports").mkdir(exist_ok=True)
+    global WIN_START, WIN_END, TAG
+    if a.end: WIN_END = pd.Timestamp(a.end + " 23:59", tz="UTC")
+    if a.start: WIN_START = pd.Timestamp(a.start, tz="UTC")
+    TAG = a.tag
     C, Q = load_panel(); print(f"panel {C.shape} {C.index[0].date()}→{C.index[-1].date()}", flush=True)
     n, S = C.shape; POS = np.full((n, S), np.nan); GR = np.full((n, S), np.nan); TU = np.zeros((n, S))
     for j, s in enumerate(C.columns): POS[:, j], GR[:, j], TU[:, j] = per_symbol(C[s].values)
@@ -98,12 +106,12 @@ def main():
             nb.append(nm.mean() / (nm.std() + 1e-12) * np.sqrt(BPY))
         st["null_p95_sharpe_maker"] = float(np.percentile(nb, 95)) if nb else np.nan; st["null_mean"] = float(np.mean(nb)) if nb else np.nan
         # B_eff: (mean σ_i)² / σ_basket² using member gross returns
-        Gm = pd.DataFrame(np.where(M.values, GR, np.nan), index=C.index).loc[b.index]
+        Gm = pd.DataFrame(np.where(M.values, GR, np.nan), index=C.index).reindex(b.index)
         st["B_eff"] = float((np.nanmean(Gm.std()) ** 2) / (b.gross.std() ** 2 + 1e-12))
         st["corr_U9"] = float(nets[name].groupby(nets[name].index.date).sum().corr(nets["U9"].groupby(nets["U9"].index.date).sum())) if "U9" in nets else 1.0
         rows.append(dict(universe=name, **st)); print(name, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in st.items() if k not in ("per_year_maker_pct",)}, flush=True)
     # G3 delisting drift: strategy return in the last 30 days of delisted symbols, long vs short leg
-    ro = pd.read_csv(SRC / "roster.tsv", sep="\t"); delisted = [s for s in C.columns if ro.set_index("symbol").loc[s, "ex_status"] == "DELISTED" or pd.Timestamp(ro.set_index("symbol").loc[s, "last"], tz="UTC") < DEV_END - pd.Timedelta(days=3)]
+    ro = pd.read_csv(SRC / "roster.tsv", sep="\t"); delisted = [s for s in C.columns if ro.set_index("symbol").loc[s, "ex_status"] == "DELISTED" or pd.Timestamp(ro.set_index("symbol").loc[s, "last"], tz="UTC") < WIN_END - pd.Timedelta(days=3)]
     dl = []
     for s in delisted:
         j = C.columns.get_loc(s); idx = np.where(np.isfinite(C[s].values))[0]
@@ -111,9 +119,9 @@ def main():
         last = idx[-1]; win = slice(last - 30 * 6, last + 1); p = POS[win, j]; g = GR[win, j]
         dl.append(dict(symbol=s, last=str(C.index[last].date()), long_sum=float(np.nansum(np.where(p > 0, g, 0))), short_sum=float(np.nansum(np.where(p < 0, g, 0))), raw_ret=float(C[s].values[last] / C[s].values[last - 180] - 1)))
     dl = pd.DataFrame(dl)
-    res = pd.DataFrame(rows); res.to_csv(OUT / ("wg6_results_overlay.tsv" if a.overlay else "wg6_results.tsv"), sep="\t", index=False)
-    dl.to_csv(OUT / "reports" / "wg6_delist.tsv", sep="\t", index=False)
+    res = pd.DataFrame(rows); res.to_csv(OUT / (f"wg6_results{TAG}_overlay.tsv" if a.overlay else f"wg6_results{TAG}.tsv"), sep="\t", index=False)
+    dl.to_csv(OUT / "reports" / f"wg6_delist{TAG}.tsv", sep="\t", index=False)
     print("\n" + res.drop(columns=["per_year_maker_pct"]).round(3).to_string()); print("\ndelisted n=%d long_sum=%.3f short_sum=%.3f median raw_ret_30d=%.3f" % (len(dl), dl.long_sum.sum() if len(dl) else 0, dl.short_sum.sum() if len(dl) else 0, dl.raw_ret.median() if len(dl) else np.nan))
-    pd.DataFrame({k: v for k, v in res.set_index("universe").per_year_maker_pct.items()}).to_csv(OUT / "reports" / ("wg6_per_year_overlay.tsv" if a.overlay else "wg6_per_year.tsv"), sep="\t")
+    pd.DataFrame({k: v for k, v in res.set_index("universe").per_year_maker_pct.items()}).to_csv(OUT / "reports" / (f"wg6_per_year{TAG}_overlay.tsv" if a.overlay else f"wg6_per_year{TAG}.tsv"), sep="\t")
 
 if __name__ == "__main__": main()
