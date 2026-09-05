@@ -44,7 +44,7 @@
 > 舊 `oracle-MI ≪ 0.3` 只判過**舊特徵家族 × 方向 label**；genuinely 新家族
 > （path signature / 橫斷面 rank / lead-lag network）**尚未過 gate＝還沒有「乾」的證據**；自監督對比/重建嵌入已測（L-SSL01，日線方向類標籤 null）、跨標的 attention 已測（L-XDA01）。
 
-**新井生成優先方向**（各打破一個共同假設）：
+**新井生成優先方向**（各打破一個共同假設；**用戶裁決順序 2026-09-05：vol 狀態 label → 棄權 meta-label → path-signature → 多尺度一致**；表徵軸對方向類標籤已收口 L-XDA01/L-SSL01）：
 - **關係型**：橫斷面 rank transform、lead-lag 網路特徵（單標的→關係，接上已出水的軸）
 - **二階 / vol**：波動狀態 label（R-DC01/tail 暗示 vol 面訊號比方向面厚）
 - **棄權 / meta-label**：一般化 R-CT01 的校準+棄權（第一模型判動不動，第二模型定 size）

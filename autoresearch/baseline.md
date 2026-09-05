@@ -60,6 +60,9 @@ config 區段——**§C 只新增一行索引（ID＋一句話＋closure 連結
   失敗 → 不升格**；edge = regime 條件性慢頻動量先驗（2021-01+05 佔 84%），BC 繞過
   而非突破 obs 天花板（根因 A 相容）；+15% 資料 overfitting 無好轉無延遲。
   詳見 [stage4](./btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md)（L-S4-01~03）。
+- **價格內表徵層對日線 crypto 方向類標籤收口（用戶裁決 2026-09-05）**：from-scratch 序列（L-CAA09/gate_001）、跨標的 token attention（L-XDA01）、自監督預訓練 masked/contrastive/return-aux（L-SSL01）三路皆無增量且正控制全過＝觀測無訊號；此後**不再以表徵軸攻方向類標籤**。
+- **紅線（用戶裁決 2026-09-05）：凍結表徵探針禁用「方向回歸」作預訓練 / auxiliary 目標**——L-SSL01 S3 於 r5 −0.14 / pool5 −0.20 深負，方向型目標把偽方向硬編進嵌入、讀出時自信地錯；預訓練目標限重建 / 對比 / 非方向（vol、狀態）標籤，且凍結探針必配植入結構可學性控制（P3）。
+- **下一口井順序（用戶裁決 2026-09-05）**：(a) vol 狀態 label（可零成本重用 ssl encoder 快取接非方向標籤）→ (b) 棄權 meta-label 一般化 → (c) path-signature → (d) 多尺度一致。
 - 沿用現有配置直接 RL，**請預期 trading-real 失敗**；campaign 目標應設為 diagnose 而非正 CAGR。
   決策必須交叉看 `total_assets_max` 時序 + CAGR + Win Rate（L-D09）。
 - 歸因修訂史（5 次，2026-05-25 ~ 06-10）與破局路徑演進全文見 [archive](./baseline_archive.md)。
@@ -192,6 +195,7 @@ uv run python main.py \
 | 單一標的 OHLCV 方向 edge（v5 全特徵） | 結構性 NoGo：~54% dir_hit、edge≪7bps、net leverage-invariant（L-V5G01~05） | [v5_bigwindow](./btcusdt_1min_mcts_v5_bigwindow/closure.md) |
 | cross-asset 橫斷面特徵工程 | 真 alpha 但三軸收斂 MI lift ~+0.021、飽和於成本牆（L-CA01） | [cross_asset](./btcusdt_1min_cross_asset/closure.md) |
 | macro 跨資產 lead-lag（1h 免費） | 三臂無 gross-lift；binding=樣本（11K bars）非訊號、未否證本體（L-MX01） | [macro_xasset](./btcusdt_1hour_macro_xasset/closure.md) |
+| **價格內表徵層 × 日線方向類標籤**（from-scratch / 跨標的 attention / 自監督預訓練） | 三路凍結探針全 null、正控制全過＝觀測無訊號；表徵軸對方向類標籤關閉（L-XDA01 + L-SSL01） | [xasset](./xasset_daily_attention/closure.md) · [ssl](./ssl_pretrain_probe/closure.md) |
 
 **仍未飽和、可探索的方向**：`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
 `network.pooling_mode` last/cls、`data.enable_data_volume` true、action 層 min-holding-period。
