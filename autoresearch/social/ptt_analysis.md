@@ -576,6 +576,20 @@ regime 層讀法不變：命中率仍由 regime 走勢主導；up_hivol long 在
 
 三個 S8 目標維持達成（八格最小 up_lovol short 33；technical 三對雙向 ≥ 20；事件 428）。S8 Opus 聚合仍待使用者指定，不自行啟動。
 
+### S8 第一次聚合（2026-09-06，T3 Opus，只跑一次；43 批、run_id `b*_sonnet_v3_kept`）
+
+輸入：crosstab base SQL 匯出 `runs/s8/claims.jsonl`——1,215 條 predict long/short 且有 ret_20d、428 事件、266 篇（與 43 批 crosstab 一致）；`runs/s8/regime_bench.json` 同期個股基準。subagent 不連 DB。
+
+**分群初稿（無 LLM）**：試了三種——(1) char 1–3gram TF-IDF + average linkage：k=40、silhouette 0.020，群由股名（台積電／鴻海／大盤／0050）與簡繁字差異主導；(2) 同上但遮蔽 `social.symbol_alias` 股名、簡轉繁、數字→N：k=39、silhouette 0.022，仍有 231 / 146 條的大雜燴群；(3) **bge-small-zh-v1.5 句向量（scratch venv，遮蔽股名）+ ward**：k=24（silhouette 0.032，15–40 內最高）、最大群 103、群語意最一致，採用。average / complete linkage 在句向量上會鏈成 1,182 條的單一大團，不可用。silhouette 絕對值都很低（短句文本常態），不以 silhouette 判定可用性，以群是否對應「規則結構」判定。初稿存 `runs/s8/clusters_draft.json`（不進 git）。
+
+**Opus 一次呼叫**（`Agent(model="opus")`，161k token、18 次工具呼叫、13 分鐘）：輸入 `runs/s8/opus_input.md`（八格基準 + 每個 draft 群的 regime×dir 統計與全部成員 rule_text，約 100k 字）。輸出 `runs/s8/clusters.json`（24 draft → **17 群**，合併 7 組：價位錨點左側承接 / 指數點位目標喊價 / 指數工具與槓桿配置 / 帶停損停利的交易計畫 / 本益比估值 / 總經政策事件 / 不擇時定期定額；draft 10 誠實標「混合：情緒性追價表態」）與 `runs/s8/hypotheses.md`（框架分布、主清單 3 條、附錄 15 條、判定）。
+
+**機械式驗證**（`claims.jsonl` 重算 17 群 × 8 格，完整表 `runs/s8/verify.md` 不進 git；門檻 events ≥ 20 且 |hit 差| 或 |ret20 差| ≥ 10pp）：136 格只有 **2 格過門檻**，兩格都在 up_hivol × long——C05 漲多回檔跌深反彈（31 / 26 事件、hit 0.77 對 0.65、ret20 +11.5% 對 +5.4%）、C02 指數點位喊價（39 / 23、hit 0.80 對 0.65、ret20 持平）。Opus 第三條 H3（C01 價位錨點 / up_lovol × long）重算 events 19，降級至附錄。**再查標的集中：C05 該格 31 條有 13 條 TAIEX，只看個股 18 條（16 事件）hit 0.61、ret20 +12.5%，命中率增量全部來自指數主張**；C02 該格 39 條有 30 條 TAIEX。也就是說兩條過門檻的假說都是「在 0050 站上 MA60 的環境裡看多指數」，與 regime 定義同義反覆；個股層沒有任何群在任何格過門檻。Opus 引用的結構數字重算相符（horizon_days 空值 1,093 / 1,215 = 90%、price_level 空值 881 = 72%、TAIEX 332 = 27%、推文來源 962 = 79%）。最厚的格 C03 工具配置 / up_hivol × long（58 事件）hit 差 −0.3pp、ret20 差 −1.9pp：被講最多的框架零偏離，可視為飽和軸。最接近門檻的個股層候選：C08 本益比 / up_hivol × long events 17、hit −27.9pp（負向）；C04 帶停損停利 / down_hivol × short events 11、hit +45.4pp；C10 籌碼 / up_hivol × long events 10、ret20 +11.1pp。
+
+**結論：S8 無眼睛一亮的項目。** 依 §4 第 4 點，判定為**先檢討 prompt，不全面擴語料**，理由（Opus 提出、主 session 重算確認）：rule_text 大宗是無條件的方向宣示（最大兩群「大盤上看 X 點」「買 0050 就好」共 322 條），九成主張沒有 horizon、七成沒有 price_level，27% 是無法進橫截面的指數主張，79% 來自未經條件閘門的推文；有條件的框架（C04 / C08 / C10）不是語料少而是被稀釋。建議下一個 run_id：T1 推文分流把 predict 細分 predict_rule / predict_stance，只有前者進 T2；T2 rule_text 強制「條件 → 動作」且條件須可由日線／籌碼／財報欄位計算、加 `condition_fields` 欄位、能推斷時必填 horizon_days；TAIEX 主張另走時序線不進 regime 對照；改完先重跑既有 266 篇看 C04 / C08 / C10 能否自然過門檻，只對 C04（停利停損進場價同現）與 C10（融資餘額／維持率／外資買賣超）定向擴語料。H1 / H2 的 tw_xsec Study 規格保留為「對照 0050 buy-and-hold 的證偽測試」，不當 alpha 候選。
+
+git 只收 `runs/s8/clusters.json` 與 `runs/s8/hypotheses.md`；claims.jsonl / opus_input.md / clusters_draft*.json / verify.md 留在本機可重現。資料層未動。
+
 ## 7. 工作流程定義（2026-09-05 提案，待使用者確認）
 
 ### 7.1 交叉統計現況（追溯至 b0000）
