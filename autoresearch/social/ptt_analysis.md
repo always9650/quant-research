@@ -243,6 +243,32 @@ b0011 第一次 5/8：三條不一致都是 rule_text 沒有方向卻給了 long
 
 **取樣視窗覆蓋確認（使用者同意維持 2024-09-04 起）**：`social.mentions` 只有 2024-09-04 → 2026-09-04（7,395 列）；`regime_daily` 2017-01-05 起；2011–2018 的文章只剩 476 篇（PTT 舊文已刪、index 頁稀疏），2019-01 → 2024-09 有 55,524 篇但沒有 mentions，`--from-events` 在該區間不能用。要擴視窗得先為 2019+ 回填 mentions（repo 內只找到讀 mentions 的程式，沒找到寫入端，待查是 SQL 還是手動）。
 
+### b0012（2026-09-06）— down_lovol，第一批帶 `--exclude-posts` 取樣
+
+第一次產排除清單用 `cat` 串接壞掉（有些 input.jsonl 沒結尾換行，只得 9 筆），抽到的 10 篇有 4 篇撞舊批；改逐檔解析（105 篇）重抽後零重疊，skill 指令已修。
+
+| 批 | regime | T1 過閘門 | T2 主張（predict / neutral） | 錨點保留 | 反向重建 | token |
+|---|---|---|---|---|---|---|
+| b0012 | down_lovol | 6/10 | 164（92 / 49） | 131/152（不在日線 12、噓卻 long 6、價位 4） | 8/8 | T1 80k · T2 114k · rev 38k |
+
+「757」在 b0009、b0012 都出現 → MANUAL_NICKS 加 00757（757 / 統一FANG / FANG+）、00924（924）並重建對照表；但 00757 不在 tw_daily，仍以「不在日線」丟棄。AMD 7 條、「科技股」等非台股不加。
+標的集中：TAIEX 42、4763 17、8358 17（各一篇文章）。
+
+**十二批去重後累積（predict）**：641 條，long/short 且有 20 日報酬 434，**獨立事件 138、文章 90**。
+
+**新出現的可讀格**：technical × down_lovol 第一次 long / short 都 n ≥ 20——
+
+| basis | regime | direction | n | events | ret20 | hit | 基準 |
+|---|---|---|---|---|---|---|---|
+| technical | down_lovol | long | 21 | 12 | −4.7% | 24% | pct_up 37% |
+| technical | down_lovol | short | 24 | 10 | −1.9% | 58% | 做空基準 63% |
+
+讀法：這是第一個能在同一 regime 內比較同一 basis 兩個方向的格子。兩個方向的命中率都**低於**基準（long 24 vs 37、short 58 vs 63），也就是技術面推文在 down_lovol 沒有方向邊際，甚至略差於「順著 regime 丟銅板」。
+合併 up_hivol 那格（technical short 0%、10 事件），技術面主張目前三格可讀、三格都不優於基準。事件數 10–13，還不到能下結論的程度，但方向一致。
+regime × direction 六格不變（up_lovol 仍 < 20）。
+
+下一批 b0013 = up_lovol（seed 13）。S8 仍建議等 events 再多累積（目前 138）。
+
 ## 7. 工作流程定義（2026-09-05 提案，待使用者確認）
 
 ### 7.1 交叉統計現況（追溯至 b0000）

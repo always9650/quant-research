@@ -11,19 +11,20 @@
 | b0009_sonnet_v3_kept | 41 | 20 | 26 | 0 |
 | b0010_sonnet_v3_kept | 126 | 79 | 99 | 0 |
 | b0011_sonnet_v3_kept | 56 | 41 | 56 | 0 |
+| b0012_sonnet_v3_kept | 131 | 77 | 110 | 0 |
 
 **regime × direction**（n ≥ 20 才可讀，其餘僅供追蹤；events = distinct (symbol, 日期)，同一事件下的主張共用同一個 ret20，events 才是獨立樣本數）
 
 | regime | direction | n | events | ret20 | hit |
 |---|---|---|---|---|---|
 | up_hivol | long | 137 | 55 | 0.108 | 0.82 |
-| up_hivol | short | 58 | 23 | 0.065 | 0.03 |
-| down_lovol | long | 51 | 21 | -0.031 | 0.31 |
-| down_lovol | short | 49 | 14 | -0.014 | 0.59 |
+| down_lovol | long | 74 | 29 | -0.034 | 0.31 |
+| down_lovol | short | 70 | 20 | -0.006 | 0.50 |
+| up_hivol | short | 59 | 24 | 0.064 | 0.03 |
 | down_hivol | long | 45 | 20 | 0.064 | 0.80 |
 | down_hivol | short | 24 | 7 | 0.093 | 0.00 |
-| up_lovol | long | 17 ⚠ | 12 | -0.044 | 0.53 |
-| up_lovol | short | 6 ⚠ | 5 | -0.024 | 0.33 |
+| up_lovol | long | 18 ⚠ | 13 | -0.034 | 0.56 |
+| up_lovol | short | 7 ⚠ | 6 | -0.002 | 0.29 |
 
 **basis × regime × direction**（n ≥ 20 才可讀，其餘僅供追蹤；events = distinct (symbol, 日期)，同一事件下的主張共用同一個 ret20，events 才是獨立樣本數）
 
@@ -31,41 +32,42 @@
 |---|---|---|---|---|---|---|
 | other | up_hivol | long | 64 | 28 | 0.071 | 0.75 |
 | None | up_hivol | long | 29 | 8 | 0.132 | 0.97 |
-| technical | up_hivol | short | 24 | 9 | 0.069 | 0.00 |
+| technical | up_hivol | short | 25 | 10 | 0.066 | 0.00 |
 | technical | down_hivol | long | 24 | 13 | 0.074 | 0.83 |
+| technical | down_lovol | short | 24 | 10 | -0.019 | 0.58 |
+| technical | down_lovol | long | 21 | 12 | -0.047 | 0.24 |
+| other | down_lovol | long | 18 ⚠ | 13 | -0.001 | 0.56 |
 | None | down_lovol | short | 18 ⚠ | 5 | 0.009 | 0.50 |
 | technical | up_hivol | long | 17 ⚠ | 11 | 0.096 | 0.94 |
 | technical | down_hivol | short | 16 ⚠ | 5 | 0.094 | 0.00 |
-| technical | down_lovol | short | 13 ⚠ | 6 | -0.044 | 0.85 |
+| fundamental | down_lovol | long | 14 ⚠ | 8 | -0.049 | 0.29 |
 | other | up_hivol | short | 13 ⚠ | 9 | 0.055 | 0.08 |
-| technical | down_lovol | long | 13 ⚠ | 8 | -0.053 | 0.23 |
 | chips | up_hivol | long | 12 ⚠ | 9 | 0.253 | 0.67 |
 | chips | up_hivol | short | 12 ⚠ | 7 | 0.031 | 0.08 |
-| fundamental | up_hivol | long | 11 ⚠ | 9 | 0.108 | 0.82 |
 | None | down_lovol | long | 11 ⚠ | 5 | -0.036 | 0.09 |
+| fundamental | up_hivol | long | 11 ⚠ | 9 | 0.108 | 0.82 |
+| chips | down_lovol | short | 10 ⚠ | 7 | 0.017 | 0.40 |
 | other | up_lovol | long | 10 ⚠ | 8 | -0.032 | 0.60 |
-| other | down_lovol | long | 10 ⚠ | 8 | 0.015 | 0.60 |
 | fundamental | down_hivol | long | 10 ⚠ | 10 | 0.093 | 0.90 |
-| fundamental | down_lovol | long | 10 ⚠ | 6 | -0.040 | 0.30 |
-| chips | down_lovol | short | 8 ⚠ | 5 | 0.024 | 0.38 |
+| event | down_lovol | short | 9 ⚠ | 6 | -0.022 | 0.44 |
 | fundamental | up_hivol | short | 8 ⚠ | 6 | 0.117 | 0.00 |
 | event | down_hivol | long | 6 ⚠ | 6 | -0.020 | 0.50 |
-| technical | up_lovol | long | 5 ⚠ | 4 | -0.090 | 0.40 |
-| event | down_lovol | short | 5 ⚠ | 4 | -0.056 | 0.80 |
+| technical | up_lovol | long | 6 ⚠ | 5 | -0.053 | 0.50 |
+| event | down_lovol | long | 5 ⚠ | 5 | -0.001 | 0.40 |
+| other | down_lovol | short | 5 ⚠ | 5 | -0.055 | 0.80 |
+| chips | down_lovol | long | 4 ⚠ | 4 | -0.087 | 0.25 |
 | event | up_hivol | long | 4 ⚠ | 4 | 0.151 | 0.75 |
-| chips | down_hivol | long | 3 ⚠ | 3 | 0.054 | 0.67 |
-| event | down_hivol | short | 3 ⚠ | 2 | 0.102 | 0.00 |
-| chips | down_lovol | long | 3 ⚠ | 3 | -0.080 | 0.33 |
 | fundamental | down_lovol | short | 3 ⚠ | 1 | 0.015 | 0.00 |
-| event | down_lovol | long | 3 ⚠ | 3 | 0.009 | 0.67 |
+| event | down_hivol | short | 3 ⚠ | 2 | 0.102 | 0.00 |
+| chips | down_hivol | long | 3 ⚠ | 3 | 0.054 | 0.67 |
 | other | down_hivol | short | 3 ⚠ | 1 | 0.085 | 0.00 |
 | other | up_lovol | short | 3 ⚠ | 3 | -0.061 | 0.33 |
+| technical | up_lovol | short | 3 ⚠ | 3 | -0.020 | 0.33 |
 | other | down_hivol | long | 2 ⚠ | 2 | 0.068 | 1.00 |
 | fundamental | down_hivol | short | 2 ⚠ | 2 | 0.086 | 0.00 |
-| other | down_lovol | short | 2 ⚠ | 2 | -0.119 | 1.00 |
-| technical | up_lovol | short | 2 ⚠ | 2 | -0.097 | 0.50 |
-| None | up_lovol | long | 1 ⚠ | 1 | -0.015 | 0.00 |
 | fundamental | up_lovol | long | 1 ⚠ | 1 | 0.033 | 1.00 |
+| None | up_lovol | long | 1 ⚠ | 1 | -0.015 | 0.00 |
+| news | down_lovol | short | 1 ⚠ | 1 | 0.086 | 0.00 |
 | event | up_lovol | short | 1 ⚠ | 1 | 0.231 | 0.00 |
 | event | up_hivol | short | 1 ⚠ | 1 | 0.100 | 0.00 |
 | news | down_lovol | long | 1 ⚠ | 1 | -0.056 | 0.00 |
@@ -75,77 +77,85 @@
 | basis | symbol | regime | direction | n | events | ret20 | hit |
 |---|---|---|---|---|---|---|---|
 | other | 0050 | up_hivol | long | 21 | 7 | 0.035 | 0.67 |
+| technical | TAIEX | up_hivol | short | 16 ⚠ | 5 | 0.040 | 0.00 |
 | None | TAIEX | down_lovol | short | 15 ⚠ | 2 | 0.031 | 0.40 |
-| technical | TAIEX | up_hivol | short | 15 ⚠ | 4 | 0.042 | 0.00 |
-| other | 00631L | up_hivol | long | 10 ⚠ | 3 | 0.172 | 1.00 |
-| technical | TAIEX | down_lovol | short | 10 ⚠ | 4 | -0.071 | 0.90 |
+| technical | TAIEX | down_lovol | short | 13 ⚠ | 5 | -0.050 | 0.69 |
 | technical | TAIEX | down_hivol | short | 10 ⚠ | 2 | 0.089 | 0.00 |
+| other | 00631L | up_hivol | long | 10 ⚠ | 3 | 0.172 | 1.00 |
 | None | 0050 | up_hivol | long | 9 ⚠ | 1 | 0.076 | 1.00 |
 | technical | 2330 | down_hivol | long | 8 ⚠ | 1 | 0.085 | 1.00 |
 | None | 2330 | down_lovol | long | 8 ⚠ | 2 | -0.096 | 0.00 |
-| None | TAIEX | up_hivol | long | 7 ⚠ | 2 | 0.102 | 1.00 |
-| chips | TAIEX | up_hivol | short | 7 ⚠ | 2 | 0.035 | 0.00 |
 | other | 0056 | up_hivol | long | 7 ⚠ | 2 | 0.164 | 0.86 |
 | other | 2330 | up_hivol | long | 7 ⚠ | 3 | 0.054 | 0.57 |
-| technical | TAIEX | down_lovol | long | 6 ⚠ | 2 | -0.089 | 0.00 |
+| None | TAIEX | up_hivol | long | 7 ⚠ | 2 | 0.102 | 1.00 |
+| chips | TAIEX | up_hivol | short | 7 ⚠ | 2 | 0.035 | 0.00 |
 | technical | TAIEX | up_hivol | long | 6 ⚠ | 4 | 0.056 | 1.00 |
-| other | 3293 | up_hivol | long | 5 ⚠ | 1 | 0.039 | 1.00 |
+| technical | TAIEX | down_lovol | long | 6 ⚠ | 2 | -0.089 | 0.00 |
+| fundamental | 2330 | down_lovol | long | 5 ⚠ | 3 | -0.051 | 0.20 |
 | None | 2330 | up_hivol | long | 5 ⚠ | 1 | 0.002 | 1.00 |
-| other | TAIEX | up_hivol | long | 4 ⚠ | 3 | 0.064 | 1.00 |
-| other | TAIEX | up_hivol | short | 4 ⚠ | 3 | 0.054 | 0.00 |
-| technical | 00631L | up_hivol | long | 4 ⚠ | 2 | 0.073 | 0.75 |
-| fundamental | 2330 | down_lovol | long | 4 ⚠ | 2 | -0.074 | 0.00 |
+| technical | 2330 | down_lovol | long | 5 ⚠ | 4 | 0.024 | 0.60 |
+| other | 3293 | up_hivol | long | 5 ⚠ | 1 | 0.039 | 1.00 |
+| technical | 2316 | down_lovol | short | 4 ⚠ | 2 | 0.054 | 0.75 |
+| event | 2330 | down_lovol | short | 4 ⚠ | 3 | -0.042 | 0.75 |
 | technical | 2330 | down_hivol | short | 4 ⚠ | 1 | 0.085 | 0.00 |
-| technical | 2330 | down_lovol | long | 4 ⚠ | 3 | 0.020 | 0.50 |
-| chips | TAIEX | down_lovol | short | 4 ⚠ | 2 | 0.053 | 0.25 |
+| technical | 00631L | up_hivol | long | 4 ⚠ | 2 | 0.073 | 0.75 |
 | None | 00631L | up_hivol | long | 4 ⚠ | 2 | 0.070 | 0.75 |
-| other | 6208 | down_lovol | long | 3 ⚠ | 1 | -0.054 | 0.00 |
-| None | 2303 | up_hivol | long | 3 ⚠ | 1 | 0.611 | 1.00 |
-| other | 6919 | up_lovol | long | 3 ⚠ | 1 | -0.227 | 0.00 |
-| event | 2330 | down_lovol | short | 3 ⚠ | 2 | -0.066 | 1.00 |
+| chips | TAIEX | down_lovol | short | 4 ⚠ | 2 | 0.053 | 0.25 |
+| event | TAIEX | down_lovol | short | 4 ⚠ | 2 | -0.010 | 0.25 |
+| other | TAIEX | up_hivol | long | 4 ⚠ | 3 | 0.064 | 1.00 |
+| technical | 8358 | down_lovol | short | 4 ⚠ | 1 | 0.086 | 0.00 |
+| other | TAIEX | up_hivol | short | 4 ⚠ | 3 | 0.054 | 0.00 |
+| fundamental | 4763 | down_lovol | long | 3 ⚠ | 1 | -0.109 | 0.00 |
+| chips | 2303 | up_hivol | long | 3 ⚠ | 1 | 0.611 | 1.00 |
 | technical | 00631L | up_hivol | short | 3 ⚠ | 1 | 0.100 | 0.00 |
 | fundamental | 4532 | down_lovol | short | 3 ⚠ | 1 | 0.015 | 0.00 |
-| chips | 2303 | up_hivol | long | 3 ⚠ | 1 | 0.611 | 1.00 |
-| technical | 2542 | down_hivol | long | 3 ⚠ | 1 | 0.049 | 1.00 |
-| technical | 3293 | up_hivol | short | 3 ⚠ | 1 | 0.039 | 0.00 |
 | other | 2330 | down_hivol | short | 3 ⚠ | 1 | 0.085 | 0.00 |
-| other | 3293 | up_hivol | short | 3 ⚠ | 1 | 0.039 | 0.00 |
+| technical | 2542 | down_hivol | long | 3 ⚠ | 1 | 0.049 | 1.00 |
+| technical | 2609 | down_lovol | long | 3 ⚠ | 1 | -0.029 | 0.00 |
+| technical | 3293 | up_hivol | short | 3 ⚠ | 1 | 0.039 | 0.00 |
+| technical | 4763 | down_lovol | long | 3 ⚠ | 1 | -0.109 | 0.00 |
 | other | 0050 | up_lovol | long | 3 ⚠ | 3 | 0.048 | 1.00 |
+| other | 3293 | up_hivol | short | 3 ⚠ | 1 | 0.039 | 0.00 |
+| other | 4763 | down_lovol | long | 3 ⚠ | 1 | -0.109 | 0.00 |
+| None | 2303 | up_hivol | long | 3 ⚠ | 1 | 0.611 | 1.00 |
+| other | 6208 | down_lovol | long | 3 ⚠ | 1 | -0.054 | 0.00 |
+| other | 6919 | up_lovol | long | 3 ⚠ | 1 | -0.227 | 0.00 |
+| other | 0050 | up_hivol | short | 2 ⚠ | 2 | 0.097 | 0.00 |
+| chips | 2330 | down_lovol | short | 2 ⚠ | 1 | 0.115 | 0.00 |
+| technical | 3037 | up_hivol | long | 2 ⚠ | 1 | 0.166 | 1.00 |
+| technical | 2474 | down_hivol | long | 2 ⚠ | 1 | -0.016 | 0.00 |
+| event | TAIEX | up_hivol | long | 2 ⚠ | 2 | 0.165 | 1.00 |
+| fundamental | TAIEX | down_lovol | long | 2 ⚠ | 1 | -0.070 | 0.00 |
+| technical | 2344 | up_hivol | long | 2 ⚠ | 1 | 0.288 | 1.00 |
+| fundamental | 8028 | up_hivol | long | 2 ⚠ | 1 | 0.299 | 1.00 |
+| event | TAIEX | down_lovol | long | 2 ⚠ | 2 | -0.049 | 0.00 |
+| fundamental | 3293 | up_hivol | short | 2 ⚠ | 1 | 0.039 | 0.00 |
+| fundamental | 3037 | up_hivol | short | 2 ⚠ | 1 | 0.166 | 0.00 |
 | technical | 1303 | down_hivol | long | 2 ⚠ | 1 | 0.124 | 1.00 |
 | fundamental | 2330 | down_hivol | long | 2 ⚠ | 2 | 0.090 | 1.00 |
-| fundamental | 3293 | up_hivol | short | 2 ⚠ | 1 | 0.039 | 0.00 |
-| chips | 2330 | down_lovol | short | 2 ⚠ | 1 | 0.115 | 0.00 |
 | other | 0050 | up_lovol | short | 2 ⚠ | 2 | 0.022 | 0.00 |
-| chips | TAIEX | down_lovol | long | 2 ⚠ | 2 | -0.003 | 0.50 |
-| fundamental | 00685L | down_lovol | long | 2 ⚠ | 1 | 0.108 | 1.00 |
-| fundamental | 3037 | up_hivol | short | 2 ⚠ | 1 | 0.166 | 0.00 |
 | None | TAIEX | down_lovol | long | 2 ⚠ | 2 | -0.078 | 0.00 |
-| event | TAIEX | down_hivol | short | 2 ⚠ | 1 | 0.091 | 0.00 |
-| fundamental | TAIEX | down_lovol | long | 2 ⚠ | 1 | -0.070 | 0.00 |
-| other | 2412 | up_hivol | short | 2 ⚠ | 1 | 0.019 | 0.00 |
-| technical | 2474 | down_hivol | long | 2 ⚠ | 1 | -0.016 | 0.00 |
-| technical | 3037 | up_hivol | long | 2 ⚠ | 1 | 0.166 | 1.00 |
+| fundamental | 00685L | down_lovol | long | 2 ⚠ | 1 | 0.108 | 1.00 |
 | chips | 00919 | up_hivol | long | 2 ⚠ | 1 | -0.008 | 0.00 |
+| event | TAIEX | down_hivol | short | 2 ⚠ | 1 | 0.091 | 0.00 |
+| chips | TAIEX | down_lovol | long | 2 ⚠ | 2 | -0.003 | 0.50 |
 | technical | 3189 | down_lovol | short | 2 ⚠ | 1 | -0.199 | 1.00 |
-| other | 2603 | up_hivol | long | 2 ⚠ | 1 | -0.017 | 0.00 |
-| fundamental | 8028 | up_hivol | long | 2 ⚠ | 1 | 0.299 | 1.00 |
 | fundamental | 2412 | up_hivol | long | 2 ⚠ | 1 | 0.019 | 1.00 |
-| technical | 2344 | up_hivol | long | 2 ⚠ | 1 | 0.288 | 1.00 |
-| other | 0050 | up_hivol | short | 2 ⚠ | 2 | 0.097 | 0.00 |
+| other | 2603 | up_hivol | long | 2 ⚠ | 1 | -0.017 | 0.00 |
+| other | 0050 | down_lovol | long | 2 ⚠ | 1 | 0.062 | 1.00 |
+| other | 2412 | up_hivol | short | 2 ⚠ | 1 | 0.019 | 0.00 |
 | technical | 6919 | up_lovol | long | 2 ⚠ | 1 | -0.227 | 0.00 |
-| event | TAIEX | up_hivol | long | 2 ⚠ | 2 | 0.165 | 1.00 |
-| other | 006208 | up_lovol | long | 1 ⚠ | 1 | 0.034 | 1.00 |
-| other | 00631L | up_hivol | short | 1 ⚠ | 1 | 0.158 | 0.00 |
-| other | 00675L | down_lovol | long | 1 ⚠ | 1 | 0.108 | 1.00 |
-| other | 00679B | up_hivol | long | 1 ⚠ | 1 | 0.015 | 1.00 |
-| other | 00680L | up_hivol | long | 1 ⚠ | 1 | 0.007 | 1.00 |
 | other | 00685L | down_lovol | long | 1 ⚠ | 1 | 0.108 | 1.00 |
 | other | 00713 | up_hivol | long | 1 ⚠ | 1 | -0.044 | 0.00 |
+| other | 00878 | down_lovol | short | 1 ⚠ | 1 | -0.017 | 1.00 |
 | other | 00904 | down_lovol | long | 1 ⚠ | 1 | 0.082 | 1.00 |
 | other | 00918 | up_hivol | long | 1 ⚠ | 1 | -0.058 | 0.00 |
 | other | 00919 | up_hivol | short | 1 ⚠ | 1 | -0.008 | 1.00 |
 | other | 00940 | down_lovol | long | 1 ⚠ | 1 | 0.015 | 1.00 |
 | other | 00940 | up_hivol | long | 1 ⚠ | 1 | 0.136 | 1.00 |
+| other | 2316 | down_lovol | long | 1 ⚠ | 1 | -0.106 | 0.00 |
+| other | 2316 | down_lovol | short | 1 ⚠ | 1 | -0.106 | 1.00 |
+| other | 2330 | down_lovol | long | 1 ⚠ | 1 | 0.068 | 1.00 |
 | other | 2344 | up_lovol | long | 1 ⚠ | 1 | -0.060 | 0.00 |
 | other | 2412 | up_hivol | long | 1 ⚠ | 1 | 0.019 | 1.00 |
 | other | 2412 | up_lovol | long | 1 ⚠ | 1 | 0.008 | 1.00 |
@@ -157,8 +167,10 @@
 | chips | 0055 | up_hivol | short | 1 ⚠ | 1 | 0.075 | 0.00 |
 | other | 6919 | up_lovol | short | 1 ⚠ | 1 | -0.227 | 1.00 |
 | other | 8150 | up_lovol | long | 1 ⚠ | 1 | 0.239 | 1.00 |
+| other | 8358 | down_lovol | short | 1 ⚠ | 1 | 0.086 | 0.00 |
 | other | TAIEX | down_lovol | long | 1 ⚠ | 1 | -0.096 | 0.00 |
 | other | TAIEX | down_lovol | short | 1 ⚠ | 1 | -0.070 | 1.00 |
+| technical | 0050 | down_lovol | long | 1 ⚠ | 1 | 0.062 | 1.00 |
 | technical | 0050 | up_hivol | long | 1 ⚠ | 1 | 0.040 | 1.00 |
 | technical | 0056 | up_hivol | short | 1 ⚠ | 1 | 0.193 | 0.00 |
 | technical | 006208 | up_lovol | long | 1 ⚠ | 1 | 0.001 | 1.00 |
@@ -170,7 +182,7 @@
 | technical | 2303 | up_lovol | long | 1 ⚠ | 1 | -0.031 | 0.00 |
 | technical | 2313 | down_hivol | long | 1 ⚠ | 1 | -0.094 | 0.00 |
 | technical | 2316 | down_hivol | long | 1 ⚠ | 1 | 0.093 | 1.00 |
-| technical | 2316 | down_lovol | short | 1 ⚠ | 1 | 0.536 | 0.00 |
+| technical | 2330 | down_lovol | short | 1 ⚠ | 1 | 0.040 | 0.00 |
 | technical | 2330 | up_hivol | long | 1 ⚠ | 1 | 0.043 | 1.00 |
 | technical | 2369 | down_lovol | long | 1 ⚠ | 1 | -0.134 | 0.00 |
 | technical | 2402 | down_hivol | short | 1 ⚠ | 1 | 0.111 | 0.00 |
@@ -185,6 +197,8 @@
 | technical | 6919 | up_lovol | short | 1 ⚠ | 1 | -0.227 | 1.00 |
 | technical | 8028 | up_hivol | short | 1 ⚠ | 1 | 0.299 | 0.00 |
 | technical | TAIEX | down_hivol | long | 1 ⚠ | 1 | 0.091 | 1.00 |
+| technical | TAIEX | up_lovol | long | 1 ⚠ | 1 | 0.135 | 1.00 |
+| technical | TAIEX | up_lovol | short | 1 ⚠ | 1 | 0.135 | 0.00 |
 | None | 00940 | up_lovol | long | 1 ⚠ | 1 | -0.015 | 0.00 |
 | None | 2316 | down_lovol | long | 1 ⚠ | 1 | 0.536 | 1.00 |
 | None | 2317 | down_lovol | short | 1 ⚠ | 1 | -0.211 | 1.00 |
@@ -196,6 +210,7 @@
 | chips | 00919 | up_hivol | short | 1 ⚠ | 1 | -0.008 | 1.00 |
 | chips | 00929 | up_hivol | short | 1 ⚠ | 1 | 0.016 | 0.00 |
 | chips | 2316 | down_hivol | long | 1 ⚠ | 1 | 0.093 | 1.00 |
+| chips | 2316 | down_lovol | short | 1 ⚠ | 1 | -0.106 | 1.00 |
 | chips | 2316 | up_hivol | long | 1 ⚠ | 1 | 0.373 | 1.00 |
 | chips | 2330 | down_hivol | long | 1 ⚠ | 1 | 0.085 | 1.00 |
 | chips | 2330 | up_hivol | long | 1 ⚠ | 1 | -0.071 | 0.00 |
@@ -207,7 +222,9 @@
 | chips | 3189 | down_lovol | short | 1 ⚠ | 1 | -0.199 | 1.00 |
 | chips | 3293 | up_hivol | long | 1 ⚠ | 1 | 0.039 | 1.00 |
 | chips | 3293 | up_hivol | short | 1 ⚠ | 1 | 0.039 | 0.00 |
+| chips | 4763 | down_lovol | long | 1 ⚠ | 1 | -0.109 | 0.00 |
 | chips | 8046 | down_lovol | long | 1 ⚠ | 1 | -0.234 | 0.00 |
+| chips | 8358 | down_lovol | short | 1 ⚠ | 1 | 0.086 | 0.00 |
 | chips | TAIEX | up_hivol | long | 1 ⚠ | 1 | 0.039 | 1.00 |
 | event | 00631L | up_hivol | short | 1 ⚠ | 1 | 0.100 | 0.00 |
 | event | 00675L | down_lovol | long | 1 ⚠ | 1 | 0.108 | 1.00 |
@@ -215,6 +232,7 @@
 | event | 2330 | up_hivol | long | 1 ⚠ | 1 | -0.050 | 0.00 |
 | event | 2330 | up_lovol | short | 1 ⚠ | 1 | 0.231 | 0.00 |
 | event | 2376 | up_hivol | long | 1 ⚠ | 1 | 0.326 | 1.00 |
+| event | 2609 | down_lovol | long | 1 ⚠ | 1 | -0.029 | 0.00 |
 | event | 2610 | down_hivol | long | 1 ⚠ | 1 | -0.041 | 0.00 |
 | event | 2618 | down_hivol | long | 1 ⚠ | 1 | -0.030 | 0.00 |
 | event | 2646 | down_hivol | long | 1 ⚠ | 1 | 0.012 | 1.00 |
@@ -223,8 +241,6 @@
 | event | 4532 | down_lovol | short | 1 ⚠ | 1 | 0.015 | 0.00 |
 | event | 6187 | down_hivol | long | 1 ⚠ | 1 | -0.127 | 0.00 |
 | event | 6757 | down_hivol | long | 1 ⚠ | 1 | 0.003 | 1.00 |
-| event | TAIEX | down_lovol | long | 1 ⚠ | 1 | -0.096 | 0.00 |
-| event | TAIEX | down_lovol | short | 1 ⚠ | 1 | -0.096 | 1.00 |
 | fundamental | 0050 | down_hivol | short | 1 ⚠ | 1 | 0.086 | 0.00 |
 | fundamental | 0050 | up_hivol | long | 1 ⚠ | 1 | 0.107 | 1.00 |
 | fundamental | 0053 | up_hivol | short | 1 ⚠ | 1 | 0.004 | 0.00 |
@@ -249,8 +265,15 @@
 | fundamental | 6525 | up_lovol | long | 1 ⚠ | 1 | 0.033 | 1.00 |
 | fundamental | 6757 | down_hivol | long | 1 ⚠ | 1 | 0.003 | 1.00 |
 | fundamental | TAIEX | up_hivol | short | 1 ⚠ | 1 | 0.039 | 0.00 |
+| news | 8358 | down_lovol | short | 1 ⚠ | 1 | 0.086 | 0.00 |
 | news | TAIEX | down_lovol | long | 1 ⚠ | 1 | -0.056 | 0.00 |
 | other | 0050 | down_hivol | long | 1 ⚠ | 1 | 0.086 | 1.00 |
+| other | 0052 | down_lovol | long | 1 ⚠ | 1 | 0.072 | 1.00 |
+| other | 006208 | up_lovol | long | 1 ⚠ | 1 | 0.034 | 1.00 |
+| other | 00631L | up_hivol | short | 1 ⚠ | 1 | 0.158 | 0.00 |
+| other | 00675L | down_lovol | long | 1 ⚠ | 1 | 0.108 | 1.00 |
+| other | 00679B | up_hivol | long | 1 ⚠ | 1 | 0.015 | 1.00 |
+| other | 00680L | up_hivol | long | 1 ⚠ | 1 | 0.007 | 1.00 |
 
 **同期基準（所有 4 碼個股 × 日，做多 20 日）**
 
