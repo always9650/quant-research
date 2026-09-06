@@ -449,6 +449,79 @@ basis 層可讀格 10 → 11。technical 六格：up_hivol long 76%（30 事件�
 **建議下五批**：up_hivol（seed 29）、down_lovol（30）、up_lovol（31）、down_hivol + title-regex（32）、down_hivol + title-regex（33）。預期五批後 events ≈ 325、八格全 ≥ 20、basis 對 ≥ 3（technical × up_hivol / down_lovol / down_hivol）。屆時 S8 門檻達成，可由使用者指定啟動 Opus 聚合。
 取樣：from-events 池已不可用（各 regime 剩 3–9 篇），一律純 regime + `--exclude-posts`；down_hivol 沿用 regex share 0.5，其他 regime 不加 regex（避免把偏差擴散到不需要的格子）。
 
+### b0029 – b0038（2026-09-06）— 第六輪，十批連跑，缺口加權排程（第二次）+ 五批後改配
+
+使用者指定排程：b0029 up_hivol、b0030 down_lovol、b0031 up_lovol、b0032 down_hivol、b0033 down_hivol、b0034 up_hivol、b0035 up_lovol、b0036 down_lovol、b0037 up_hivol、b0038 down_hivol；前五批跑完先看 crosstab，已補滿的格子可把後五批改配。seed = 批次編號。
+
+**取樣模式**（`runs/<b>/sampling.txt` 逐批記錄）：`--from-events` 池已耗盡，十批一律純 regime + `--exclude-posts`（S1 每抽完一批就逐檔解析重建 used_posts，275 → 365，程式驗證十批與歷史批零重疊、彼此零重疊）。down_hivol 批加 `--title-regex '空|跌|崩|停損|放空|反1|00632R|00664R|00673R' --title-share 0.5`（每批 5 命中 + 5 隨機；命中池 49 → 29 篇，還夠再抽約 5 批），其他 regime 不加。
+
+**五批後改配**：33 批時八格已全 ≥ 20（up_lovol short 19 → 26）、總事件 328 ≥ 300、basis 對 2/3（technical/up_hivol 36 / 22、technical/down_lovol 23 / 21），唯一缺口是 technical/down_hivol short 17（需 +3）。故 **b0034、b0037 由 up_hivol 改為 down_hivol（+regex）**，b0035 up_lovol、b0036 down_lovol、b0038 down_hivol 維持。理由：up_hivol 已是最飽和的 regime（117 / 51 事件），原本兩批 up_hivol 是為 technical/up_hivol 對與 other/up_hivol short（14）而排，前者已達成、後者兩批補不到 20；改配三批 down_hivol 給 technical/down_hivol short 留餘裕（regex 批 technical short 事件 4 / 0 / 5 / 4 / 5 ＝ b0032 / b0033 / b0034 / b0037 / b0038）。
+
+| 批 | regime | 模式 | T1 閘門 | T1 推文（pred / hind / sent / none） | T2 主張（predict / symbol_raw） | 錨點保留 | 反向 | token（T1 · T2 · rev） |
+|---|---|---|---|---|---|---|---|---|
+| b0029 | up_hivol | pure | 2/10 | 199（73 / 22 / 41 / 63） | 105（80 / 104） | 83/104（價位 14、不在日線 5、噓卻 long 2） | 8/8 | 80k · 86k · 37k |
+| b0030 | down_lovol | pure | 4/10 | 268（58 / 110 / 57 / 43） | 174（64 / 53） | 152/174（價位 15、不在日線 6、噓卻 long 2） | 8/8 | 78k · 120k · 40k |
+| b0031 | up_lovol | pure | 7/10 | 145（40 / 32 / 62 / 11） | 87（53 / 36） | 81/87（不在日線 4、價位 2） | 8/8 | 72k · 103k · 37k |
+| b0032 | down_hivol | pure+regex | 2/10 | 156（37 / 16 / 37 / 66） | 58（40 / 14） | 41/57（價位 15、噓卻 long 1；另 1 條 no_claimed_at） | 8/8 | 84k · 88k · 37k |
+| b0033 | down_hivol | pure+regex | 6/10 | 145（11 / 14 / 104 / 16） | 33（19 / 15） | 26/33（不在日線 4、價位 3） | 8/8 | 74k · 71k · 37k |
+| b0034 | **down_hivol**（改配） | pure+regex | 4/10 | 246（98 / 6 / 122 / 20） | 118（111 / 91） | 114/117（價位 3） | 8/8 | 82k · 116k · 37k |
+| b0035 | up_lovol | pure | 5/10 | 141（18 / 32 / 79 / 12） | 62（29 / 35） | 50/57（價位 7） | 8/8 | 89k · 102k · 37k |
+| b0036 | down_lovol | pure | 6/10 | 141（28 / 42 / 60 / 11） | 77（36 / 60） | 64/75（**不在日線 11**） | 8/8 | 79k · 95k · 38k |
+| b0037 | **down_hivol**（改配） | pure+regex | 6/10 | 190（27 / 10 / 53 / 100） | 59（44 / 55） | 47/58（不在日線 5、價位 5、噓卻 long 1） | 7/8 | 77k · 92k · 37k |
+| b0038 | down_hivol | pure+regex | 5/10 | 246（33 / 28 / 171 / 14） | 69（39 / 30）→ 重跑 72（40 / 28） | 66/68 → 重跑 62/65（價位 2、不在日線 1） | **6/8 → T2 重跑 → 8/8** | 77k · 92k+96k · 37k+38k |
+
+十批 subagent 合計約 2.27M token（T1 0.79M、T2 1.06M、rev 0.41M）。T1 統計全部從 t1.json 重算，十批推文覆蓋皆完整（prompt 加了「自行核對筆數」一句後無 WARN，T1 零重跑）。
+
+- **重跑一次**：b0038 反向 6/8——「保重.估您1口虧200點,4口虧8百點」與「明天一堆分析師要帶人進場了吧」都被抽成 long（自述部位虧損 / 嘲諷分析師，該填 neutral）→ T2 重跑（prompt 不變、run_id 不變，舊檔留 `t2_v1_rev075.jsonl` / `reverse_pred_v1.json`）後 8/8，predict 39 → 40、neutral 5 → 7。b0037 7/8 的不一致是「女人才買0050 男人都買正二」（嘲諷句），過門檻不重跑。
+- **MANUAL_NICKS 未新增**：未解析稱呼全為海外或泛稱——b0029 GGR（Gogoro 美股）4 / 恆生 3 / 債；b0030 TSLL 系列 / NVDL / TSDD / 美债 / 台币 / OpenAI；b0031 Coinbase / 美金；b0033 比特幣 / 黃金 / 美國科技 7 巨頭；b0034 **美债 13** / tlt 3 / 30 年美债 2；b0035 四寶；b0036 sc、bp；b0037 油品（飼料）股 / ABF；b0038 日圓 / 中小型。b0034 是一篇美債文（1301 台塑 + 美債討論），13 條美債主張全部丟棄。
+- 不在日線：b0036 11 條 = 6409 旭隼（5）+ 6945 圓祥生技（4，新上市）+ 輝達；其餘零星。價位偏離仍全是極端喊價，不放寬。
+- T1 閘門：純 regime 批仍偏高（7/10 一次、6/10 三次），b0029 / b0032 只有 2/10。b0037 none 100/190、b0038 sent 171/246 偏高（推文多為閒聊、嘲諷）。只記錄不處理。
+- 標的集中：b0029 TAIEX 22 / 3481 15 / 2881 11；b0030 2317 27 / 2330 13 / 3312 11；b0034 TAIEX 45 / 1301 14；b0035 9908 18（一篇大台北文）；b0036 TAIEX 40；b0038 TAIEX 29 / 00919 10。down_hivol 三批改配後 TAIEX 佔比高（大盤空方文），與 regex 命中「空|跌|崩」的標題型態一致。
+- 方向分布（predict 去 neutral 後 long / short）：regex 批 b0032 10 / 16、b0034 29 / 51、b0036（down_lovol，無 regex）13 / 20、b0038 11 / 22；非 regex 批 b0029 44 / 12、b0037 28 / 7。regex 對 short 佔比的拉抬持續有效；b0037 雖為 regex 批但 long 多於 short（抽到的空方標題文推文多在反駁）。
+
+**三十八批去重後累積（predict）**：1,777 條，long/short 且有 20 日報酬 1,041，**獨立事件 375、文章 294**（有 long/short 主張 237）。每批新增事件（b0029–b0038）：17, 7, 13, 6, 5, 5, 10, 6, 17, 9，平均 9.5（十批 +95；b0029 與 b0037 各 17 是本輪兩個高點，b0037 是 2330 / 0050 / 食品股散開的批）。
+
+**crosstab 新變化（28 → 38 批）**
+
+regime × direction：events **八格全部 ≥ 20**（最小 up_lovol short 30）。
+
+| regime | direction | n | events（28 批 →） | ret20（28 批 →） | hit（28 批 →） | 基準 pct_up |
+|---|---|---|---|---|---|---|
+| up_hivol | long | 285 | 102 → 117 | +6.3% → +6.1% | 67% → 65% | 45% |
+| up_hivol | short | 107 | 45 → 51 | +4.9% → +3.6% | 19% → 24% | 做空 55% |
+| down_hivol | long | 127 | 44 → **71** | +9.1% → +6.4% | 84% → 75% | 59% |
+| down_hivol | short | 122 | 25 → **52** | +10.6% → +5.1% | 8% → 21% | 做空 41% |
+| down_lovol | long | 123 | 44 → 51 | −2.0% → −3.3% | 39% → 39% | 37% |
+| down_lovol | short | 111 | 31 → 41 | −0.3% → −1.0% | 43% → 44% | 做空 63% |
+| up_lovol | long | 110 | 36 → 53 | +1.5% → +1.9% | 78% → 75% | 43% |
+| up_lovol | short | 56 | 19 → 30 | +1.9% → +1.8% | 19% → 18% | 做空 57% |
+
+讀法不變：**命中率仍由 regime 走勢主導**。down_hivol 兩向在事件數翻倍後同步往基準靠（long 84 → 75%、short 8 → 21%，ret20 +10.6 → +5.1%）——新增的五批 down_hivol 取到不同日期（2024-09、2025-04、2026-07/08），b0006 那波反彈的權重被稀釋，但 long 仍 75% 對基準 59%、short 21% 對做空基準 41%，方向與前幾輪相同，是「崩跌 regime 後 20 日平均反彈」的兩面。up_hivol long 持續稀釋（82 → 71 → 67 → 65%）。down_lovol 兩向、up_lovol short 都不優於基準；up_lovol long ret20 +1.9%（仍看 ret20 不看 hit）。
+
+basis 層可讀格 11 → 17。technical 六格全部可讀：up_hivol long **73%（36 事件；regime 格 65%，+8）** / short 30%（22；regime 24%）；down_hivol long 77%（25；regime 75%）/ short 10%（29；regime 21%）；down_lovol long 39%（24；regime 39%）/ short 48%（24；regime 44%）。**technical/up_hivol/long 連續三輪高於所在 regime 格（76 → 76 → 73% 對 71 → 67 → 65%），差距穩定在 8–9 個百分點，但 36 個事件仍不足以下結論，留給 S8 聚合**。technical/down_hivol/short 10% 比 regime 格 21% 更差（技術面看空崩跌 regime 錯得更徹底，與「規則式停損/放空在反彈時被打臉」一致）。新可讀的 fundamental/down_hivol long 77%（28）、other/up_lovol long 86%（25）、technical/up_lovol long 59%（22，低於 regime 75%）、fundamental/up_lovol long 71%（17 事件但 n 21）、other/down_hivol long 85%（19 事件）都貼著或略高於所在 regime 格。
+結論：除 technical/up_hivol/long 待 S8 外，無 basis 格穩定優於所在 regime 格；technical/down_hivol/short 是唯一穩定**低於** regime 格的 basis 格。
+
+### 任務二更新：S8 門檻達成（38 批後，2026-09-06）
+
+以 crosstab base SQL（`social.claims JOIN social.regime_daily`、`claim_type='predict'`、`ret_20d` 非空、direction ∈ {long, short}、同篇只計最早 run_id）重算：
+
+| 量 | 28 批 | 33 批 | **38 批** |
+|---|---|---|---|
+| predict 去重總數 | 1,328 | 1,540 | **1,777** |
+| long/short 且有 ret_20d | 808 | 920 | **1,041** |
+| 獨立事件 count(DISTINCT (symbol, 主張日)) | 280 | 328 | **375** |
+| 文章數（有 long/short + ret20 的 predict） | 173 | 204 | **237** |
+| 文章數（所有去重 predict） | 235 | 254 | **294** |
+
+| 目標 | 現況 | 達成 |
+|---|---|---|
+| (a) 八格 events ≥ 20 | 8/8，最小 up_lovol short 30 | ✅ |
+| (b) 至少三個 basis 在同一 regime 內 long / short 都 ≥ 20 | 3/3：technical/down_hivol 25 / 29、technical/down_lovol 24 / 24、technical/up_hivol 36 / 22（第四對候選 other/up_hivol 47 / 14、technical/up_lovol 22 / 11） | ✅ |
+| (c) 總事件 ≥ 300 | 375 | ✅ |
+
+**S8 門檻達成**。三個目標都在 38 批完成，本輪到此停止；S8 Opus 聚合等使用者另行指定，不自行啟動。
+若之後要加第四個 basis 對，最近的是 other/up_hivol short（14，約 2/批 → 3 批 up_hivol）；down_hivol regex 命中池剩 29 篇，最多再抽約 5 批。
+
 ## 7. 工作流程定義（2026-09-05 提案，待使用者確認）
 
 ### 7.1 交叉統計現況（追溯至 b0000）
