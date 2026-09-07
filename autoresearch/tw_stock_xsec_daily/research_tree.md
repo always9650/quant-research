@@ -1,4 +1,4 @@
-# Research Tree — tw_stock_xsec_daily
+# Research Tree — tw_stock_xsec_daily（2026-09-07 結案 NoGo，見 [closure.md](closure.md)）
 
 > 壓縮格式見 [_common.md §0.3](../_common.md)。每 trial 一行；詳述在 `reports/`。
 
