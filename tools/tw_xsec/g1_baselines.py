@@ -44,7 +44,7 @@ if PROJECT_ROOT not in sys.path:
 from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
                                   assert_no_lookahead, board_change_prev,
                                   board_turnover_prev, get_engine, ic_needed,
-                                  load_daily_panels)
+                                  load_daily_panels, locked_at_1300, pool_mask)
 from tools.tw_xsec.g0_census import align  # noqa: E402
 
 ANN = 245                # trading days per year
@@ -54,6 +54,7 @@ RULES = [("rank#1", 1), ("rank1-10", 10), ("whole pool", None)]   # None = no se
 # (board, convention) arms carried through every companion check. turnover x V
 # is the axis (design.md §2 decisions 1 and 3); the other two are control arms.
 ARMS = [("turnover", "V"), ("turnover", "U"), ("chg", "V")]
+POOL_DEF = "legacy"      # overridden by --pool-def; read by universe() callers
 
 
 # ── execution conventions and boards ─────────────────────────────────────
@@ -70,7 +71,7 @@ def boards(p: Panels) -> dict:
 
 
 def universe(p: Panels, ex: dict, board: pd.DataFrame, conv: str,
-             n_top: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+             n_top: int, pool_def: str = "legacy") -> tuple[pd.DataFrame, pd.DataFrame]:
     """(labels, board ranks) over the whole TRADABLE universe -- not the pool.
 
     Keeping the frames at universe width is what lets the roll-null in section D
@@ -78,8 +79,7 @@ def universe(p: Panels, ex: dict, board: pd.DataFrame, conv: str,
     t's pool: the null must be free to pick names today's board did not.
     """
     Y, slot = labels(ex)[conv]
-    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
-          & ex["vwpc"].notna() & Y.notna())
+    ok = pool_mask(p, ex, pool_def) & Y.notna()
     assert_no_lookahead(board, slot)              # red line #1, never bypassed
     rk = board.where(ok).rank(axis=1, ascending=False, method="first")
     keep = rk.le(n_top).sum(axis=1).ge(MIN_NAMES)
@@ -141,7 +141,7 @@ def section_a(p: Panels, ex: dict, n_top: int) -> None:
         for conv in ("V", "U"):
             if bname == "chg" and conv == "U":
                 continue                     # V is the axis; one control arm suffices
-            Y, rk = universe(p, ex, board, conv, n_top)
+            Y, rk = universe(p, ex, board, conv, n_top, pool_def=POOL_DEF)
             print(f"\n-- board={bname}@close(t-1)  convention={conv} --")
             for tag, k in RULES:
                 print(line(tag, rule_series(Y, rk, k, n_top)))
@@ -164,7 +164,7 @@ def section_b(p: Panels, ex: dict, n_top: int, draws: int, seed: int) -> None:
     print(f"\n=== B. (a) random k-pick bootstrap null, {draws} draws ===")
     ks = (1, 3, 5)
     for bname, conv in ARMS:
-        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top)
+        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top, pool_def=POOL_DEF)
         V = Y.where(sel(rk, None, n_top)).to_numpy()       # draw from the pool
         bad = np.isnan(V)
         rng = np.random.default_rng(seed)
@@ -214,7 +214,7 @@ def ols(y: np.ndarray, x: np.ndarray) -> tuple[float, float, float, float, float
 
 def section_c(p: Panels, ex: dict, n_top: int) -> None:
     print("\n=== C. (b) 0050 buy-and-hold benchmark, alpha/beta split (L-CAA08) ===")
-    Y, rk = universe(p, ex, boards(p)["turnover"], "V", n_top)
+    Y, rk = universe(p, ex, boards(p)["turnover"], "V", n_top, pool_def=POOL_DEF)
     bench = {}
     if "0050" in p.adj_close.columns:
         bench["0050 B&H close-close (24h exposure)"] = (
@@ -248,7 +248,7 @@ def section_d(p: Panels, ex: dict, n_top: int, offsets: list[int]) -> None:
           f"(L-UNI-06) ===")
     print(f"   offsets (trading days): {offsets}")
     for bname, conv in ARMS:
-        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top)
+        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top, pool_def=POOL_DEF)
         print(f"\n-- board={bname} convention={conv} (net bps/day @58.5) --")
         print(f"   {'rule':12s} {'observed':>9s} | {'null mean':>9s} {'null sd':>8s} "
               f"{'p5':>8s} {'p95':>8s} {'z':>6s} {'>p95?':>7s}")
@@ -272,7 +272,7 @@ def section_e(p: Panels, ex: dict, n_top: int) -> None:
 
 
 def section_e_arm(p: Panels, ex: dict, n_top: int, bname: str, conv: str) -> None:
-    Y, rk = universe(p, ex, boards(p)[bname], conv, n_top)
+    Y, rk = universe(p, ex, boards(p)[bname], conv, n_top, pool_def=POOL_DEF)
     yrs = sorted(Y.index.year.unique())
     print(f"\n-- board={bname} convention={conv} --")
     print("\n-- per-year net bps/day @58.5 (2026 = 156 days, flagged apart) --")
@@ -306,7 +306,7 @@ def section_e_arm(p: Panels, ex: dict, n_top: int, bname: str, conv: str) -> Non
 def section_f(p: Panels, ex: dict, n_top: int) -> None:
     print("\n=== F. dev(<2022) / test(>=2022) ===")
     for bname, conv in ARMS:
-        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top)
+        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top, pool_def=POOL_DEF)
         print(f"\n-- board={bname} convention={conv} (net @58.5bps) --")
         for tag, k in RULES:
             g = rule_series(Y, rk, k, n_top)
@@ -329,7 +329,7 @@ def section_g(p: Panels, ex: dict, n_top: int, seed: int) -> None:
     """
     print("\n=== G. positive control (synthetic known-IC signal; oracle, not "
           "tradable) ===")
-    Y, rk = universe(p, ex, boards(p)["turnover"], "V", n_top)
+    Y, rk = universe(p, ex, boards(p)["turnover"], "V", n_top, pool_def=POOL_DEF)
     Yp = Y.where(sel(rk, None, n_top))
     rng = np.random.default_rng(seed)
     z = Yp.rank(axis=1, pct=True).sub(0.5).mul(math.sqrt(12.0))   # ~unit variance
@@ -370,6 +370,8 @@ def flags(p: Panels, ex: dict) -> dict:
                        & ex["p15"].shift(-1).le(p.raw_low.shift(-1) * 1.001)
                        ).fillna(False),
         "vol_share_pm": ex["vpc"] / ex["v_day"].replace(0, np.nan),
+        # §5.8.2 decision-time flag: at the ceiling on the 13:00 snapshot
+        "locked_1300": locked_at_1300(p, ex),
         # the board entry itself was a corporate action on the RAW track
         "corp_action": (facd.shift(1) / facd.shift(2) - 1).abs().gt(1e-9).fillna(False),
     }
@@ -379,7 +381,7 @@ def section_h(p: Panels, ex: dict, n_top: int) -> None:
     print("\n=== H. executability / leakage audit (red lines #2 and #4) ===")
     fl = flags(p, ex)
     for bname, conv in ARMS:
-        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top)
+        Y, rk = universe(p, ex, boards(p)[bname], conv, n_top, pool_def=POOL_DEF)
         rk_pool = rk.where(sel(rk, None, n_top))
         rk_ok = rk_pool.where(~fl["unbuyable"])          # fall through to next name
         print(f"\n-- board={bname} convention={conv} --")
@@ -415,7 +417,11 @@ def main() -> None:
     ap.add_argument("--draws", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--sections", default="ABCDEFGH")
+    ap.add_argument("--pool-def", default="legacy", choices=("legacy", "aprime"),
+                    help="legacy = Study A(408) pool; aprime = design §5.8")
     a = ap.parse_args()
+    global POOL_DEF
+    POOL_DEF = a.pool_def
 
     from tools.tw_xsec.build_exec import to_panels
     p = load_daily_panels(a.start, engine=get_engine())

@@ -188,22 +188,22 @@ def roll_days(score: pd.Series, o: int) -> pd.Series:
 
 
 # ── data ─────────────────────────────────────────────────────────────────
-def load_all(exec_pkl: str, start: str, cache: str | None) -> dict:
+def load_all(exec_pkl: str, start: str, cache: str | None,
+             pool_def: str = "legacy") -> dict:
     if cache and os.path.exists(cache):
         return pd.read_pickle(cache)
     from tools.tw_xsec.build_exec import to_panels
-    from tools.tw_xsec.common import get_engine, load_daily_panels
+    from tools.tw_xsec.common import get_engine, load_daily_panels, pool_mask
     from tools.tw_xsec.g0_census import align
     from tools.tw_xsec.g1_baselines import flags
     p = load_daily_panels(start, engine=get_engine())
     p, ex = align(p, to_panels(pd.read_pickle(exec_pkl)))
     unb = flags(p, ex)["unbuyable"]
-    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
-          & ex["vwpc"].notna())
+    ok = pool_mask(p, ex, pool_def)
     W_all = (ex["vwpc"] / ex["vw15"] - 1.0).where(ok)      # intraday leg, any name
-    out = {}
+    out = {"pool_def": pool_def}
     for N in N_GRID:
-        V, G, M, f = build(p, ex, N)
+        V, G, M, f = build(p, ex, N, pool_def)
         keep = M.sum(axis=1).ge(20) & V.notna().any(axis=1)
         dev = dev_index(V.index[keep])
         out[N] = {"dev": dev, "cols": list(f),
@@ -675,8 +675,11 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--draws", type=int, default=100)
     ap.add_argument("--sections", default="AB")
+    ap.add_argument("--pool-def", default="legacy", choices=("legacy", "aprime"),
+                    help="legacy = Study A(408) pool; aprime = design §5.8")
     a = ap.parse_args()
-    data = load_all(a.exec_pkl, a.start, a.cache)
+    data = load_all(a.exec_pkl, a.start, a.cache, a.pool_def)
+    print(f"pool_def={data.get('pool_def', 'legacy')}")
     for N in N_GRID:
         d = data[N]
         print(f"N={N}: DEV {len(d['dev'])} days {d['dev'][0].date()}..{d['dev'][-1].date()}  "
