@@ -1,0 +1,14 @@
+{
+ "args": {
+  "arms": [
+   "S0",
+   "SIG",
+   "SIGS0"
+  ],
+  "null": 20,
+  "folds": null,
+  "posctrl": true,
+  "tag": "main"
+ },
+ "minutes": 4.093116851647695
+}

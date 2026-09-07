@@ -49,7 +49,7 @@
 - **二階 / vol**：~~波動狀態 label~~（well_gen7 已測：vs5/rev 統計過 Go 但 W1 sizing/棄權 ≤ null，L-WG7-01；剩餘未測 = 以段損益符號為目標的 meta-label）
 - **棄權 / meta-label**：~~一般化 R-CT01 的校準+棄權~~（well_gen8 段損益符號 L-WG8-01、well_gen9 止損柵欄 first-passage L-WG9-01 皆測：統計可預測但於 W1v2_full ≤ null；W1 段級第二模型三目標全收口）
 - **多尺度一致**：只在多 horizon 同號時算訊號
-- **新編碼**：path/log-signature（抓事件順序與交互，補 summary-stat 家族盲區）；~~自監督對比嵌入~~（L-SSL01 已測 null）
+- **新編碼**：~~path/log-signature~~（well_gen10 已測：4h 橫斷面 / lead-lag 標籤三臂全 null，植入 Lévy-area 可解 = 編碼有力觀測無訊號，L-WG10-01）；~~自監督對比嵌入~~（L-SSL01 已測 null）→ 價格內編碼軸對方向類與關係型標籤皆收口
 
 **RL 要給有解的問題**：不叫 RL 從零發現方向（必崩 always-hold）；
 把**已校準訊號**餵給它，RL 只做 **sizing / 棄權 / 資金配置**——上游有真訊號，RL 才有梯度可爬。

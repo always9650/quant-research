@@ -1,0 +1,14 @@
+trial	project_name	arm	label	stratum	mi_lb_med	null_p95_med	folds_pass	sig_marg(med/folds>0.002)	Go	decision	report_link
+P0	well_gen10	-	cs24/ll24/csrank24/dir24	-	-	-	-	-	-	Keep(audit PASS; cross-section fixed to full-U9 same-ts returns)	reports/wg10_p0_audit.md
+P1	well_gen10	S0	cs24	all	-0.0030	-0.0007	0/3	-	False	GateFail	reports/wg10_p1_probe.md
+P1	well_gen10	SIG	cs24	all	-0.0073	-0.0007	0/3	-	False	GateFail	reports/wg10_p1_probe.md
+P1	well_gen10	SIGS0	cs24	all	-0.0075	-0.0003	0/3	-0.0003/0	False	GateFail(primary)	reports/wg10_p1_probe.md
+P1	well_gen10	S0	ll24	all	-0.0109	-0.0001	0/3	-	False	GateFail	reports/wg10_p1_probe.md
+P1	well_gen10	SIGS0	ll24	all	-0.0133	-0.0008	0/3	-0.0037/0	False	GateFail	reports/wg10_p1_probe.md
+P1	well_gen10	S0	csrank24	all	+0.0035	+0.0001	3/3	-	formal	Thin(secondary; cs_z42 momentum persistence)	reports/wg10_p1_probe.md
+P1	well_gen10	SIGS0	csrank24	all	+0.0037	+0.0002	2/3	-0.0009/0	False	NoSigMarginal	reports/wg10_p1_probe.md
+P1	well_gen10	S0/SIG/SIGS0	dir24	all	-0.026/-0.055/-0.052	-0.0007	0/3	-0.0104/0	False	KnownNull(reference)	reports/wg10_p1_probe.md
+P1	well_gen10	S0/SIGS0	ll24	btc_shock	-0.0435/-0.0281	~0	-	-	-	worse in shock stratum (P-3 fails)	reports/wg10_p1_probe.md
+P1	well_gen10	S0/SIG/SIGS0	P1_flat	all	+0.465/+0.358/+0.463	~0	3/3	-	-	CtrlPass	reports/wg10_p1_probe.md
+P1	well_gen10	S0/SIG/SIGS0	P3_levy	all	+0.060/+0.225/+0.220	~0	3/3	+0.165/3	-	CtrlPass(signature reads order structure S0 cannot)	reports/wg10_p1_probe.md
+P2	well_gen10	-	-	-	-	-	-	-	-	NotEntered(STOP rule: cs24 no Go)	-
