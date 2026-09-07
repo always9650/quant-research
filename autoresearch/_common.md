@@ -48,7 +48,7 @@
 - **關係型**：橫斷面 rank transform、lead-lag 網路特徵（單標的→關係，接上已出水的軸）
 - **二階 / vol**：~~波動狀態 label~~（well_gen7 已測：vs5/rev 統計過 Go 但 W1 sizing/棄權 ≤ null，L-WG7-01；剩餘未測 = 以段損益符號為目標的 meta-label）
 - **棄權 / meta-label**：~~一般化 R-CT01 的校準+棄權~~（well_gen8 段損益符號 L-WG8-01、well_gen9 止損柵欄 first-passage L-WG9-01 皆測：統計可預測但於 W1v2_full ≤ null；W1 段級第二模型三目標全收口）
-- **多尺度一致**：只在多 horizon 同號時算訊號
+- ~~**多尺度一致**~~：只在多 horizon 同號時算訊號（well_gen11 已測：五 horizon 投票對 W1v2_full 零增量、band 336∧720 孤立峰不立案，L-WG11-01）→ **生成清單 (a)–(d) 全部測畢，價格內模態窮盡；下一步依本節末段協定回報並議新 observation 模態**
 - **新編碼**：~~path/log-signature~~（well_gen10 已測：4h 橫斷面 / lead-lag 標籤三臂全 null，植入 Lévy-area 可解 = 編碼有力觀測無訊號，L-WG10-01）；~~自監督對比嵌入~~（L-SSL01 已測 null）→ 價格內編碼軸對方向類與關係型標籤皆收口
 
 **RL 要給有解的問題**：不叫 RL 從零發現方向（必崩 always-hold）；
