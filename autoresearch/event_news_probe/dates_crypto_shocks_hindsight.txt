@@ -1,0 +1,14 @@
+2020-03-12 covid_crash
+2021-05-19 china_ban_crash
+2021-09-07 el_salvador_flash
+2021-12-04 dec_flash_crash
+2022-05-09 terra_luna
+2022-06-13 celsius_3ac
+2022-11-08 ftx_collapse
+2023-03-10 svb_usdc_depeg
+2023-06-05 sec_v_binance_coinbase
+2023-08-17 aug_liquidation_cascade
+2024-01-10 spot_etf_approval
+2024-04-19 halving
+2024-08-05 yen_carry_unwind
+2024-11-05 us_election
