@@ -64,21 +64,29 @@ has_method=true 的條件：文中有可被他人重複執行的進出場邏輯�
 純情緒、純結果、純新聞轉貼為 false。
 ```
 
-**T1 推文分流（Haiku，同 batch 內的預篩推文）**
+**T1 推文分流（Haiku，同 batch 內的預篩推文；v4 起五選一）**
 ```
-對每則推文回 {"post_id","seq","claim_type": "predict"|"hindsight"|"sentiment"|"none"}
-predict = 對未來走勢／價位的判斷；hindsight = 解釋已發生走勢；sentiment = 情緒或玩笑；none = 無關。
+對每則推文回 {"post_id","seq","claim_type": "predict_rule"|"predict_stance"|"hindsight"|"sentiment"|"none"}
+predict_rule = 對未來的判斷且附可由日線／籌碼／財報欄位計算的條件（價位、均線、量、融資、外資、本益比、事件）；
+predict_stance = 純方向／目標價表態，無可計算條件（「會漲」「上看三萬」「買 0050 就對了」）；
+hindsight = 解釋已發生走勢；sentiment = 情緒或玩笑；none = 無關。不確定填 predict_stance，不硬升格。
+只有 predict_rule 與 hindsight 進 T2。（v3 只有 predict 一類，全數進 T2。）
 ```
 
-**T2 抽取（Sonnet，只餵通過的文章 + predict/hindsight 推文）**
+**T2 抽取（Sonnet，只餵通過的文章 + predict_rule/hindsight 推文；v4）**
 ```
 輸出 JSONL，每行對齊 social.claims：
-{post_id, seq(-1=本文), claim_no, author, is_op, claimed_at, claim_type,
- symbol(4碼或TAIEX或null), direction(long/short/neutral), horizon_days(整數或null),
+{post_id, seq(-1=本文), claim_no, author, is_op, claimed_at, claim_type(predict/stance/hindsight/none),
+ symbol_raw(原文稱呼逐字), symbol(4碼或TAIEX或null), direction(long/short/neutral), horizon_days(整數或null),
  price_level(數字或null), basis(technical/chips/fundamental/event/news/other),
- rule_text(用一句可測試的規則改寫，非逐字), stance(推文才填：agree/disagree/add/mock)}
-沒寫到的欄位填 null，不要猜。一則來源可多條主張（claim_no 遞增）。
+ rule_text(固定「條件 → 動作」一句；條件須可由日線／籌碼／財報欄位計算),
+ condition_fields(規則所需欄位清單，如 ["MA20"] ["融資餘額","維持率"] ["本益比","EPS"]；predict 必填、stance 為 []),
+ stance(推文才填：agree/disagree/add/mock)}
+原文沒有條件 → claim_type=stance，不替作者補條件。horizon_days 可推斷時必填：當沖/明天 1、短線/這週 5、
+波段/這個月 20、長期/存股/年底 60；完全無線索才 null。沒寫到的欄位填 null，不要猜。一則來源可多條主張（claim_no 遞增）。
 ```
+v3 版差異：claim_type 只有 predict/hindsight/none、無 condition_fields、rule_text 只「偏向」條件→動作、horizon 幾乎全 null（S8 實測 90%）。
+v3 完整 prompt 留在 `.claude/skills/ptt-analysis/prompts/*_v3.md`。
 
 **T3 聚合（Opus，輸入是 claims + regime + 事後報酬的統計摘要，不是原文）**
 ```
@@ -642,6 +650,7 @@ skill 內容 = 本節 S0–S8 + 每步的指令與檔案路徑；S0 的 cron 部
 修過的 bug：Resolver 對純 ASCII 字串做子字串比對，`TAIEX` 被 2 字簡稱 `IE` 誤中成 4971（第一次重跑 46 條全錯），已改為 ASCII 只整字比對、且不再產生純 ASCII 簡稱。
 
 ### prompt 變更紀錄
+- 2026-09-07 **prompt v4**（run_id `b*_sonnet_v4_kept`，v3 結果全部保留）。起因 S8 第一次聚合（§6 末段）：九成主張無 horizon、七成無 price_level、最大兩群是無條件方向宣示，有條件框架（C04 / C08 / C10）被稀釋。改動：(1) T1 推文分流 predict 拆 `predict_rule` / `predict_stance`，只有前者進 T2；(2) T2 rule_text 強制「條件 → 動作」且條件須可由日線／籌碼／財報欄位計算，原文無條件填 `claim_type=stance` 不硬湊；(3) 新增 `condition_fields`（text[]，`social.claims` 加欄，舊 run_id 為 NULL 不回填），沒填者不進 crosstab；(4) horizon_days 可推斷時必填（1 / 5 / 20 / 60）；(5) crosstab v4 只計 condition_fields 非空且非 TAIEX 的 predict，TAIEX 另列「指數線」；(6) 反向重建樣本只從 predict 抽。pipeline 加 `--ver v4` 版本化中間檔、`compare` 子命令、crosstab `--out/--cond-only/--index-line`（NetGetStocks `social_pipeline.py`）。
 - 2026-09-06 T2 規則 4 補例：「典型該填 neutral 的：只講停利/停損價位而沒說看漲看跌、嘲諷別人操作、『等恐慌完才反彈』這類先跌後漲的條件句、純結果炫耀」。起因 b0011 反向重建 5/8。run_id 仍 v3（欄位未變），b0011 以新 prompt 重跑。
 - 2026-09-06 reverse prompt 的 key 改為 `post_id#seq#claim_no`（truth 同步；同一推文多條主張時原本會互相覆蓋）。
 - 2026-09-05 T2 規則 4 追加：「rule_text 必須自含方向；方向不明填 neutral 不硬猜」。起因 b0004 反向重建 4/8，四條不一致都是方向模糊的推文被硬給了 long/short（例如「就算是空頭也不會像 2022 這麼久」被抽成 short）。run_id 仍用 v3（欄位未變），b0004 以新 prompt 重跑。
