@@ -20,14 +20,14 @@
 
 ## 冠軍 / 飽和軸
 - 無冠軍。飽和軸新增：**二階 vol 狀態 label × W1 sizing / 棄權**（vs5 為相對量，與絕對風險 \|報酬\| 相關 −0.008；W1v2 的 σ*/σ 已是 vol sizing 全部）。
-- 記錄件維持：FOMC D−1..D0 日曆棄權 = W1 風險迴避候選 overlay（regime 掛鉤、frozen 已消費 → 只能 live-forward）。
+- **用戶裁決（2026-09-07）**：FOMC D−1..D0 日曆棄權標記為 **W1 live 監測配方（shadow，live-forward 驗證）**，**不進入 live-forward 倉位**——只記錄「若迴避」的假想損益與實際損益並列，累積 OOS 讀數後再裁決是否啟用。
 
 ## 新增 Lesson
 - **L-WG7-01**：見 baseline §C。
 
 ## Open threads
 - 北極星順序下一井：棄權 meta-label 一般化（R-CT01 校準+棄權）→ path-signature → 多尺度一致。本井顯示「訊號翻轉」可預測但不可變現於 W1（正 carry 段被誤殺）；meta-label 若要立案需以**段損益符號**而非翻轉為目標且過同一 shuffled null。
-- 事件旗標軸：三輪（L-FOMC、記錄件、本井）皆指向「FOMC 窗 = vol 放大 + 趨勢載體反轉風險」而無方向/vol 狀態預測力；除 live 監測 FOMC 迴避外不再開探針。
+- **事件旗標軸收口（用戶裁決 2026-09-07）**：三輪（L-FOMC、記錄件、本井）皆指向「FOMC 窗 = vol 放大 + 趨勢載體反轉風險」而無方向/vol 狀態預測力；不再開探針，只保留 live shadow 監測。
 
 ## 工具 / 資料
 `tools/well_gen/wg7_{common,p0_audit,p1_probe,p2_econ,p2_supp}.py`（flag-gated、獨立於訓練 pipeline；讀出器沿用 xasset/ssl）；日曆檔 `autoresearch/event_news_probe/dates_*.txt`（本輪 force-add 入庫）。

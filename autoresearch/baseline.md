@@ -196,6 +196,7 @@ uv run python main.py \
 | cross-asset 橫斷面特徵工程 | 真 alpha 但三軸收斂 MI lift ~+0.021、飽和於成本牆（L-CA01） | [cross_asset](./btcusdt_1min_cross_asset/closure.md) |
 | macro 跨資產 lead-lag（1h 免費） | 三臂無 gross-lift；binding=樣本（11K bars）非訊號、未否證本體（L-MX01） | [macro_xasset](./btcusdt_1hour_macro_xasset/closure.md) |
 | **價格內表徵層 × 日線方向類標籤**（from-scratch / 跨標的 attention / 自監督預訓練） | 三路凍結探針全 null、正控制全過＝觀測無訊號；表徵軸對方向類標籤關閉（L-XDA01 + L-SSL01） | [xasset](./xasset_daily_attention/closure.md) · [ssl](./ssl_pretrain_probe/closure.md) |
+| **排程事件旗標 × 方向 / vol 狀態預測**（FOMC / CPI / NFP / Fed 演講 / 月結算，PIT 日曆） | 三輪（L-FOMC 1min RL、event_news 記錄件、well_gen7 A+ 臂與分層）皆無預測力，旗標入 HGB 只稀釋；唯一事實 = FOMC D−1..D0 為 W1 劣勢窗（regime 掛鉤）；**用戶裁決 09-07 收口**，不再開探針 | [wg7](./well_gen7/closure.md) · [record](./event_news_probe/record.md) |
 | **二階 vol 狀態 label × W1 sizing / 棄權**（vs5 相對 vol 三分位、rev24/72 訊號翻轉） | 統計過 Go（A 臂）但 sizing f(P_high) 與模型棄權於 W1 皆 ≤ shuffled null；旗標 / S1 嵌入零邊際；唯一過 gate = 零模型 FOMC D−1..D0 日曆棄權（記錄件複現、升息循環掛鉤）（L-WG7-01） | [wg7](./well_gen7/closure.md) |
 
 **仍未飽和、可探索的方向**：`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
@@ -416,6 +417,7 @@ uv run python main.py \
 | 成本前提 | maker 2bps per-side；breakeven OOS 9.5bps（taker 仍正） | uni_007 |
 | **OOS 18mo（2024-12→2026-06，一次性已耗用）** | net@maker +12.6%/yr、Sharpe 0.219、6/9 標的正 | uni_007 |
 | **live 期望下修（wg6，2026-09-04）** | U9 dev 帳面含 ~0.35 Sharpe 倖存者成分（全在 2021）；live 期望以 PIT 池讀數為準：dev Sharpe_maker ≈ 0.98（sign）/1.10（overlay）、封存窗全池 ≤ null p95；PIT_top40×overlay 為記錄件非部署候選 | L-WG6-01 |
+| **FOMC D−1..D0 日曆棄權 → W1 live 監測配方（shadow，2026-09-07 用戶裁決）** | dev Δ +0.431（W1v2 基準、> shuffled null p95 0.086）、ex-2021 +0.191、3/4 年、hike 段 −123 bps；記錄件同資料複現、regime 掛鉤、frozen 已消費 → **不進入 live-forward 倉位**，live 監測並列「實際 vs 若迴避」損益累積 OOS 讀數後再裁決 | L-WG7-01 |
 
 ## §B 飽和/已決軸
 
