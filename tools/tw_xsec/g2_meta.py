@@ -201,13 +201,26 @@ def load_all(exec_pkl: str, start: str, cache: str | None,
     unb = flags(p, ex)["unbuyable"]
     ok = pool_mask(p, ex, pool_def)
     W_all = (ex["vwpc"] / ex["vw15"] - 1.0).where(ok)      # intraday leg, any name
+    # The 0050 columns of V / W are the BENCHMARK legs (bench_0050, section_c
+    # 0050 24h, the hedge overlay). They must not inherit the pool mask: under
+    # the §5.8 completeness rule 0050 drops out of the pool for 20 days after
+    # every bar gap (40 DEV days), which silently changed the benchmark day set
+    # (fold-1 0050 24h +10.5 -> -16.8). Pool membership of 0050 (the long frame)
+    # is still governed by the mask; only the wide benchmark legs are raw.
+    V_raw = ex["vw15"].shift(-1) / ex["vwpc"] - 1.0
+    W_raw = ex["vwpc"] / ex["vw15"] - 1.0
     out = {"pool_def": pool_def}
     for N in N_GRID:
         V, G, M, f = build(p, ex, N, pool_def)
         keep = M.sum(axis=1).ge(20) & V.notna().any(axis=1)
         dev = dev_index(V.index[keep])
+        Vd = V.loc[dev].copy()
+        Wd = W_all.reindex(index=dev, columns=V.columns).copy()
+        if "0050" in Vd.columns:
+            Vd["0050"] = V_raw["0050"].reindex(dev)
+            Wd["0050"] = W_raw["0050"].reindex(dev)
         out[N] = {"dev": dev, "cols": list(f),
-                  "V": V.loc[dev], "W": W_all.reindex(index=dev, columns=V.columns),
+                  "V": Vd, "W": Wd,
                   "long": stack(V, G, M, f, dev, N, K_LABEL, "window", unb)}
     if cache:
         pd.to_pickle(out, cache)
