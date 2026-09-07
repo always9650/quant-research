@@ -49,3 +49,6 @@
 P0 路徑 PIT 審計 → P1 兩臂 × 五 label（sl_hit 4 格 + mae24）× 分層 + 正控制 → P2 五臂經濟 gate（基準 W1v2_full）→ 每 Phase report 後 STOP。
 ### 執行條件
 wg8 已合併（dc1e84e）。執行期間若偵測到其他 `tools/well_gen` / `main.py` 程序在跑，暫停等待（用戶 09-07 指示：不互搶運算資源）。
+
+## 執行結果（2026-09-07，closure.md 為準）
+P0 Keep → P1 Go（Apath +0.0061，2/3 折，AUC 0.64；Apath − A 三折 > +0.002；植入只路徑臂可解）→ P2 GateFail（21/21 overlay ≤ null；機械止損零增量；P 頂十分位 = 損益最高段）。預測對照表見 [closure.md](closure.md)；報告 `reports/wg9_p{0,1,2}_*.md`。資料註記：路徑改用 W1 同源 `Datas/universal/{SYM}_4hour.npy`（OHLC），非原擬 pit_universe parquet（永續，與 W1 Close 差 1–25%）。

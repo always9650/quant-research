@@ -1,0 +1,9 @@
+# Research Tree — well_gen9（止損柵欄 first-passage meta-label 井；北極星「校準+棄權」井的路徑型變體）
+
+ROOT：把 triple-barrier 的「只止損不止盈」柵欄當 **label**（不當出場規則、不重定義進場母體）：W1 段自決策時刻起 24h 內是否先觸 −1.5σ_d（4h High/Low 首觸）；第二模型只判「這段會不會大幅逆行」，用於 W1v2 的棄權 / sizing。臂 A（日線 14 + 段入場量）vs A-path（+ 4h 路徑特徵）；P2 含機械止損零模型對照；基準 W1v2_full。零 RL、零 frozen 讀取（dev ≤ 2024-12-10）。spec 凍結 87fa19a（原 well_gen8 草稿被同日 meta-keep 一般化井佔號後改編）。
+
+├─✓ P0 | 路徑 / label PIT 審計 | 路徑用 W1 同源 4h npy（OHLC）→ seg_fwd 恆等零差；U9 缺口 ≤ 3；sl_hit_1.5_24 基率 0.109（逐年 0.096–0.158、逐幣 0.103–0.115）；High/Low 判柵比 Close-only 多 4.5% 段；觸柵段 −695 bps vs 未觸 +104 bps；回看特徵 vs label −0.03 / 未來拷貝 +0.999（無前視）；label 與 vol_size 相關 +0.024 | Keep → [report](reports/wg9_p0_audit.md)
+├─✓ P1 | A / Apath × 5 label × \|r_168h\| / 週末分層（null 20） | **主 label：Apath +0.0061（2/3 折，AUC 0.64）Go；A +0.0020 貼線**；Apath − A 三折 +0.0141 / +0.0036 / +0.0091（> +0.002）；72h 與 1.0σ 網格更薄或 null；mae24 Apath +0.0028 形式過；訊號集中 r168_hi（Apath +0.0178 > null +0.0028）；fold0（2021）兩臂負 | Go(Apath) → [report](reports/wg9_p1_probe.md)
+│  ├─✓ P1_flat | A 線性植入 | +0.414 3/3 | 讀出器有效 |
+│  └─✓ P3_plant | 隱藏 vol regime ×{0.6,1,2.5} 乘真實路徑、label 重算 | A −0.038（0/3，≤ null）/ **Apath +0.090（3/3）** | 路徑臂偵測力成立、A 對路徑盲 |
+└─✗ P2 | 7 overlay × 3 載體（shuffled-multiplier null 300 + ex-2021 null）+ 機械止損對照 | **21/21 Δ ≤ null**：Apath abst q0.8 @w1v2 −0.404 / @nokeep −0.271 / @full **−0.496**（0/4 年）；sizing −0.19～−0.02；mae24 回歸 sizing −0.16～−0.02；交集 r168_hi −0.51 @full；A 臂同號；機械止損 @nokeep −0.110 / @full −0.023 / @w1v2 +0.144 但 ex-2021 −0.003（L-XO01）；歸因線 0.18–0.21 ≪ 0.50；機制：P 頂十分位命中率 0.216（校準 2× 基率）**但 mf +44～+49 bps = 損益最高段**（corr(P, sig·fwd) −0.008、corr(P, \|fwd\|) +0.150、corr(P, vol_size) −0.065）；A-path 邊際 = weekend + hl_ratio（vol timing），MAE/MFE 歷史零貢獻；5 seed 讀出器確定性（無擾動） | **GateFail** → [report](reports/wg9_p2_econ.md) · [closure](closure.md)
