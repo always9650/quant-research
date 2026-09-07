@@ -104,8 +104,20 @@ root (繼承)
 │           572 檔上櫃股全部對不上 tw_min；universe 408 → **580**（+172 檔本就有 1min）；board-slot 覆蓋 0.584 → 0.712；
 │           Study B「缺 51」中 19 檔早已有資料 | 全部既有讀數重定名 **Study A(408)**；Study A′ 等 batch 2 補齊後重跑
 │           → [report](reports/symbol_norm_bug.md)
-│  ├─ Study B batch 1（32 檔真缺）2026-09-03 完成，tw_min 612 檔，覆蓋 0.852；batch 2 = 581 檔常客 → 1.000，ETA ~8-10 配額日
+│  ├─ Study B batch 1（32 檔真缺）2026-09-03 完成，tw_min 612 檔，覆蓋 0.852；batch 2 = 581 檔常客 → 1.000，**2026-09-06 完成**（tw_min 1,189 檔）
 │  └─ 池定義三條（20 日完備 / 13:00 鎖漲停雙邊剔除 / 禁日線規則）併入 Study A′（design §5.8）
+│
+├─◐ Study A′ | **修正 universe（1,189 檔）+ §5.8 池定義逐字重跑**（2026-09-07，batch 2 於 09-06 補齊、exec cache 重建含 13:00 快照；
+│           全部 inner-val，`--pool-def aprime`）：池變便宜（隨機 null −24.4 → −17.7 bps/day、池 gross +34.2 → +41.1）、
+│           selector 變弱（Phase 0 AUC 0.733 → 0.679 = 8×IQR；G2.5 20 格 median 全負，同格 Δ −29.5 > IQR 23.3）、
+│           續抱會計 N60k5 median +38.7 → +30.0 但 Q1 +21.9 → −10.6（N100k5 +44.1 / Q1 +30.6 反成最佳格）、旋轉率 0.53 → 0.67；
+│           §5.8.2 在池層剔除鎖漲停後 G1 漲幅榜幻影邊際消失（rank#1 +16.05 → −2.28）、Phase 0 hit@1 buyable 0.251 → 0.257 不變
+│           → **universe 偏誤方向 = A(408) 高估 selector、低估池** | 消融：§5.10.3 xboard100 1.12×（P-TWX-25 成立）、U 口徑 −288%/yr
+│           （26 半成立）、池軸 gainer > turnover > vol20（27 前半否）；§5.10.9 混合池不優於端點；§5.10.7 四修法 Δgap ≤ 0.01、
+│           唯 rank-ize hold f=0 +12～+17 pp 但逐折重洗（P-TWX-28 形式 FAIL）；§5.10.8 hedge-24h/β=1 median −21.9 pp、Q1 −3.5
+│           （P-TWX-29 三條 FAIL：三折溢價換一折保險）| 儀器：20 日完備規則會遮到 0050 基準（已修 fb1d83b）；4 檔下市無資料、
+│           實榜另 141 檔（1.8% 榜位日）不在 tw_daily | **Noise**（A′ 不改變 G2.5/G2-P2 的 GateFail；exposure 層無效）
+│           → [report](reports/study_a_prime.md)
 │
 ├─⏸ G2   | 原雙臂：橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）。**G2.5 後需
 │          重新定向**：最佳旋轉頻率趨近 0 → 問題不是「今晚買哪檔」而是「挑一籃子持有一段時間」；
@@ -119,7 +131,7 @@ root (繼承)
 ```
 Study A（408 檔，覆蓋 0.591）── 立即執行 ──┐
                                           ├─→ A/B 差異 = universe 偏誤量級（P-TWX-10）
-Study B（459 檔，覆蓋 0.80）── 補資料後 ──┘   協定逐字相同、起點必須齊頭（L-UG02）
+Study B → **Study A′（1,189 檔，覆蓋 1.00）── 2026-09-07 已跑 ──┘**   協定逐字相同、起點齊頭（L-UG02 成立）→ [report](reports/study_a_prime.md)
 ```
 
 ## 廢棄分支

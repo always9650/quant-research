@@ -44,7 +44,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, assert_no_lookahead,  # noqa: E402
-                                  board_turnover_prev, get_engine, load_daily_panels)
+                                  board_turnover_prev, get_engine, load_daily_panels, pool_mask)
 from tools.tw_xsec.g0_census import align  # noqa: E402
 from tools.tw_xsec.us_probe import fetch_alpaca_daily, us_aligned  # noqa: E402
 
@@ -69,7 +69,7 @@ def prev_pool(M: pd.DataFrame) -> pd.DataFrame:
 
 
 # ── legs ─────────────────────────────────────────────────────────────────
-def legs(p: Panels, ex: dict, n_top: int):
+def legs(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy"):
     """Per-name return legs plus the pool membership frame.
 
       V_t = vwpc(t) -> vw15(t+1)   the overnight leg we are paid for
@@ -77,8 +77,7 @@ def legs(p: Panels, ex: dict, n_top: int):
                                    portfolio is exposed to
       M_t = pool membership at t (turnover board top-n, lookahead-asserted)
     """
-    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
-          & ex["vwpc"].notna())
+    ok = pool_mask(p, ex, pool_def)
     board = board_turnover_prev(p)
     assert_no_lookahead(board, "pm")
     rk = board.where(ok).rank(axis=1, ascending=False, method="first")

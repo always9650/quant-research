@@ -185,6 +185,47 @@ def top_n_members(signal: pd.DataFrame, mask: pd.DataFrame, n: int,
     return ranked.le(n)
 
 
+# ── pool definitions (design.md §5.8, Study A′) ───────────────────────────
+# "legacy"  = Study A(408) pool: hygiene floor + the three execution windows
+#             printed on day t.  Kept verbatim so A(408) stays reproducible.
+# "aprime"  = §5.8: legacy AND (1) every one of the past COMPLETE_DAYS trading
+#             days has a 1min bar for the name, AND (2) the name is not sitting
+#             at the limit-up at the 13:00 decision snapshot (p1300 / hi1300).
+#             §5.8.3: no daily-bar rule (close==high, +9.5%) is used here.
+POOL_DEFS = ("legacy", "aprime")
+COMPLETE_DAYS = 20
+LIMIT_UP_PCT = 0.095
+
+
+def bar_complete_mask(ex: dict, days: int = COMPLETE_DAYS) -> pd.DataFrame:
+    """True on (t, sym) iff the name printed 1min bars on each of the last
+    `days` trading days INCLUDING t (§5.8.1). `v_day` is NaN exactly when the
+    exec cache has no bars for that (sym, date)."""
+    has = ex["v_day"].notna().astype(float)
+    return has.rolling(days, min_periods=days).sum().ge(days)
+
+
+def locked_at_1300(p: Panels, ex: dict) -> pd.DataFrame:
+    """§5.8.2: last print at or before 13:00 sits at the ceiling.
+
+    Decidable at the decision point: uses only p1300 / hi1300 (RAW, day t up to
+    13:00) and close(t-1). "At the ceiling" = up >= 9.5% vs close(t-1) and the
+    print equals the session high so far (within one tick of rounding)."""
+    up = ex["p1300"] / p.raw_close.shift(1) - 1.0
+    return (up.ge(LIMIT_UP_PCT) & ex["p1300"].ge(ex["hi1300"] * 0.999)).fillna(False)
+
+
+def pool_mask(p: Panels, ex: dict, pool_def: str = "legacy") -> pd.DataFrame:
+    """Tradable-universe mask shared by every board builder in the campaign."""
+    if pool_def not in POOL_DEFS:
+        raise ValueError(f"pool_def must be one of {POOL_DEFS}, got {pool_def!r}")
+    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
+          & ex["vwpc"].notna())
+    if pool_def == "aprime":
+        ok = ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex)
+    return ok
+
+
 def locked_limit_up(p: Panels) -> pd.DataFrame:
     """Daily-bar proxy for a sealed limit-up.
 

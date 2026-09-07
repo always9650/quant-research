@@ -101,12 +101,18 @@ def main() -> None:
     ap.add_argument("--n-top", type=int, default=100)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--draws", type=int, default=200)
+    ap.add_argument("--pool-def", default="legacy", choices=("legacy", "aprime"),
+                    help="legacy = Study A(408) pool; aprime = design §5.8")
+    ap.add_argument("--no-test", action="store_true",
+                    help="stop after the inner-val selection; never touch the "
+                         "four TEST faces (design §5.10.2: Study A′ is inner-val only)")
     a = ap.parse_args()
 
     from tools.tw_xsec.build_exec import to_panels
     p = load_daily_panels(a.start, engine=get_engine())
     p, ex = align(p, to_panels(pd.read_pickle(a.exec_pkl)))
-    V, W, M = legs(p, ex, a.n_top)
+    V, W, M = legs(p, ex, a.n_top, a.pool_def)
+    print(f"pool_def={a.pool_def}")
     print(describe(V.index))
 
     dev = dev_index(V.index)
@@ -144,6 +150,10 @@ def main() -> None:
     win = max(inner, key=lambda z: float(np.median(inner[z])))
     print(f"\n   FROZEN CHOICE (argmax median inner-val) = arm={win[0]} "
           f"features={win[1]} f={win[2]}")
+
+    if a.no_test:
+        print("\n   --no-test: four TEST faces + FROZEN untouched (inner-val only run).")
+        return
 
     # ── the single spend of the four test faces ──────────────────────────
     print("\n=== TEST (four fold faces, one pre-registered comparison) ===")

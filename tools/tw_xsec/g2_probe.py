@@ -32,7 +32,8 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
                                   assert_no_lookahead, board_change_prev,
-                                  board_turnover_prev, get_engine, load_daily_panels)
+                                  board_turnover_prev, get_engine, load_daily_panels,
+                                  pool_mask)
 from tools.tw_xsec.folds import dev_index, folds  # noqa: E402
 from tools.tw_xsec.g0_census import align  # noqa: E402
 from tools.tw_xsec.g1_baselines import flags  # noqa: E402
@@ -43,7 +44,7 @@ C = PRIMARY_COST_BPS / 1e4
 US_SYMS = ["SPY", "QQQ", "SOXX", "SMH", "TSM"]
 
 
-def build(p: Panels, ex: dict, n_top: int):
+def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy"):
     """Long-format (symbol, date) design matrix + the two label definitions.
 
     Every column is derivable at 13:00 of day t. From the exec cache that means
@@ -51,8 +52,7 @@ def build(p: Panels, ex: dict, n_top: int):
     `lo`, `v_day` and `rspc` all span past 13:00 and are used at t-1 or not at
     all.
     """
-    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
-          & ex["vwpc"].notna())
+    ok = pool_mask(p, ex, pool_def)      # §5.8: X and label sides share it
     tb, cb = board_turnover_prev(p), board_change_prev(p)
     assert_no_lookahead(tb, "pm")
     assert_no_lookahead(cb, "pm")
@@ -135,15 +135,20 @@ def econ(d: pd.DataFrame, score: pd.Series, k: int, buyable: bool) -> dict:
             "n_days": len(net), "pos": float((net > 0).mean())}
 
 
-def hit_at(d: pd.DataFrame, score: pd.Series, k: int, k_label: int) -> float:
+def hit_at(d: pd.DataFrame, score: pd.Series, k: int, k_label: int,
+           buyable: bool = False) -> float:
     """|model top-k ∩ true top-K_label| / k, averaged over days.
 
     The random baseline is **K_label / N, independent of k** -- the true set has
     size K_label, so each randomly chosen name is in it with that probability
     however many you choose. (An earlier version of this file printed k/N, which
     is the baseline for a different metric and understates k=1 by 5-10x.)
+
+    `buyable=True` drops names locked at the ceiling in the buy window before
+    ranking (Phase 2 §1 reconciliation; design §5.10.2.3 makes it mandatory).
     """
-    r = score.groupby(level=0).rank(ascending=False, method="first")
+    s = score.where(~d.unb.astype(bool).to_numpy()) if buyable else score
+    r = s.groupby(level=0).rank(ascending=False, method="first")
     hit = (r.le(k) & d.y.astype(bool)).groupby(level=0).sum()
     return float((hit / k).mean())
 
@@ -155,6 +160,10 @@ def main() -> None:
     ap.add_argument("--start", default="2015-01-01")
     ap.add_argument("--n-top", type=int, default=100)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--pool-def", default="legacy", choices=("legacy", "aprime"),
+                    help="legacy = Study A(408) pool; aprime = design §5.8")
+    ap.add_argument("--hit-buyable", action="store_true",
+                    help="report hit@k buyable-filtered (design §5.10.2.3)")
     a = ap.parse_args()
 
     from sklearn.ensemble import HistGradientBoostingClassifier
@@ -163,8 +172,9 @@ def main() -> None:
 
     p = load_daily_panels(a.start, engine=get_engine())
     p, ex = align(p, to_panels(pd.read_pickle(a.exec_pkl)))
-    V, G, M, f = build(p, ex, a.n_top)
+    V, G, M, f = build(p, ex, a.n_top, a.pool_def)
     unb = flags(p, ex)["unbuyable"]
+    print(f"pool_def={a.pool_def}  hit@k buyable-filtered={a.hit_buyable}")
     keep = M.sum(axis=1).ge(20) & V.notna().any(axis=1)
     dev = dev_index(V.index[keep])
     F = folds(len(dev))
@@ -193,7 +203,7 @@ def main() -> None:
                 s = pd.Series(m.predict_proba(iv[cols])[:, 1], index=iv.index)
                 aucs.append(roc_auc_score(iv.y.astype(int), s))
                 for k in (1, 3, 5, 10):
-                    hits[k].append(hit_at(iv, s, k, kl))
+                    hits[k].append(hit_at(iv, s, k, kl, a.hit_buyable))
                 for k in (1, 3, 5):
                     nets[k].append(econ(iv, s, k, True)["ann"])
                 for o in [x for x in range(-50, 51, 5) if x]:
@@ -234,7 +244,7 @@ def main() -> None:
           " ".join(f"{'hit@'+str(k):>7s}" for k in (1, 3, 5)) +
           f" {'rand':>6s} | " + " ".join(f"{'ann k='+str(k):>10s}" for k in (1, 3, 5)))
     for N in (30, 40, 60, 80, 100):
-        Vn, Gn, Mn, fn = build(p, ex, N)
+        Vn, Gn, Mn, fn = build(p, ex, N, a.pool_def)
         kp = Mn.sum(axis=1).ge(min(20, N)) & Vn.notna().any(axis=1)
         dv = dev_index(Vn.index[kp])
         FN = folds(len(dv))
@@ -247,7 +257,7 @@ def main() -> None:
             sc = pd.Series(m.predict_proba(iv[cols])[:, 1], index=iv.index)
             au.append(roc_auc_score(iv.y.astype(int), sc))
             for k in (1, 3, 5):
-                hh[k].append(hit_at(iv, sc, k, 10))
+                hh[k].append(hit_at(iv, sc, k, 10, a.hit_buyable))
                 nn[k].append(econ(iv, sc, k, True)["ann"])
         print(f"   {N:4d} | {np.median(au):8.4f} | " +
               " ".join(f"{np.median(hh[k]):7.3f}" for k in (1, 3, 5)) +
