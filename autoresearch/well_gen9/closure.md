@@ -26,7 +26,7 @@
 ## Open threads
 - 路徑家族的資訊 = 週末日曆 + 前 24h intrabar range，皆 vol timing；若要用，只能作**vol 預測**（範圍型），非棄權。反向假設（高 P 段加倉）= 事後生成、等價 vol targeting 反轉，不立案。
 - 北極星順序下一井：path-signature（新編碼）→ 多尺度一致。本井已證 summary-stat 路徑特徵（MAE/MFE/首觸）零貢獻，path-signature 井應以**方向以外**的目標或跨標的關係為 label，否則預期同構。
-- 5 seed 在此讀出器為確定性（無子抽樣）：後續 well 的 seed 穩健性改以 bootstrap 折界或 HGB `max_features`/子抽樣提供擾動。
+- 5 seed 在此讀出器為確定性：HGB `random_state` 只經 sklearn `early_stopping='auto'`（擬合 > 10,000 筆）生效，wg9 各折擬合 ≤ 8,834 筆 → 逐 bit 相同；wg8 的 seed 離散來自 K0 fold 2（13,296 筆）單折（已補記於 wg8 closure）。後續 well 的 seed 穩健性改以 bootstrap 折界或 HGB 子抽樣 / `max_features` 提供擾動，或明確關閉 early stopping。
 
 ## 工具 / 資料
 `tools/well_gen/wg9_{common,p0_audit,p1_probe,p2_econ}.py`（flag-gated、獨立於訓練 pipeline；段表 / 讀出器 / 經濟會計以 import 重用 wg7_common / wg8_common）；路徑 `Datas/universal/{SYM}_4hour.npy`。輸出 `reports/p0/`、`reports/p1_main/`、`reports/p2_main/`（arms / seeds / msp_bands / p_deciles / importance / diag）。

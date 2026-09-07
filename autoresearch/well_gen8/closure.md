@@ -28,5 +28,10 @@
 - **wg2 meta-keep 脆弱性**：live W1v2 配方含 keep；dev +0.27 為年度折 × seed 0 的一次實現，程序擾動下 +0.05～+0.32。**用戶裁決（2026-09-07）：live shadow 並列監測 keep vs no-keep**（W1v2 = sig × agree × vol_size；agree 單獨 +1.76 vs full +2.03 的差即 keep 的 live 賭注），只記錄不改倉位，零新 frozen 讀取；worktree 已合併（dc1e84e）。
 - 北極星順序下一井：path-signature（新編碼）→ 多尺度一致；另一 agent 之 sl_hit first-passage 井已改編 well_gen9。
 
+## 補記：「5 seed 5/5 / 0/5」讀數的意義（2026-09-07，wg9 結案後用戶要求）
+- 讀出器 HGB（`probe_three_arm.hgb`）無子抽樣；`random_state` 唯一生效途徑是 sklearn `early_stopping='auto'`——**擬合樣本 > 10,000 時**才啟動並隨機切 10% 驗證集。實測：K0 fold 2 擬合 13,296 筆 → seed 間預測差 max 0.13；fold 0/1（≤ 9,627 筆）與 wg9 全部折（≤ 8,834 筆）seed 間差 **0.0**（逐 bit 相同）。
+- 因此 P2 的「5 seed」= **只有 fold 2 的 early-stopping 驗證切分在變**，非五個獨立模型；y_mag @W1v2 +0.24～+0.35（5/5）與 @W1v2_full −0.07～−0.17（0/5）的結論不變（同號），但其離散帶反映的是單折的隨機驗證切分敏感度，不可解讀為「模型層穩健性」。supp (D) 的 wg2 年度 WF keep seed 離散（+0.05～+0.32）同理：wg2 模型 max_iter=200、全期訓練 > 1 萬筆 → early-stopping 切分即為變異來源，「keep 脆弱」的正確描述 = **對 early-stopping 的隨機驗證切分脆弱**（仍屬程序擾動，結論不變）。
+- 後續 well 的 seed 穩健性判準改為 bootstrap 折界或 HGB 子抽樣 / `max_features`，或明確關閉 early stopping 以消除此隱性隨機源（wg9 closure 方法學條）。
+
 ## 工具 / 資料
 `tools/well_gen/wg8_{common,p0_audit,p1_probe,p2_econ,p2_supp}.py`（flag-gated、獨立於訓練 pipeline；讀出器沿用 xasset，段表 / funding 沿用 wg7_common / wf1_run；K2 二階量以 `wg8_common.wg7_oos_probs` 重算 wg7 A 臂 OOS 機率，不引入 ssl 堆疊）。輸出 `reports/p1_main/`、`reports/p2_main/`（arms / supp / msp_bands / p1_deciles / diag）。
