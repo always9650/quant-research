@@ -1,0 +1,29 @@
+trial	project_name	arm	label	stratum	mi_lb_med	null_p95_med	folds_pass	d_vs_A	Go	decision	report_link
+P0	well_gen9	-	sl_hit_k_h/mae24	-	-	-	-	-	-	Keep(audit PASS; base rate 0.109)	reports/wg9_p0_audit.md
+P1	well_gen9	A	sl_hit_1.5_24	all	+0.0020	-0.0035	2/3	-	True(formal,borderline)	Go(formal)	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	sl_hit_1.5_24	all	+0.0061	+0.0010	2/3	+0.0091(3/3 folds >0.002)	True	Go	reports/wg9_p1_probe.md
+P1	well_gen9	A	sl_hit_1.0_24	all	-0.0084	-0.0065	0/3	-	False	GateFail	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	sl_hit_1.0_24	all	+0.0051	-0.0035	2/3	+0.0086	True	Go(secondary)	reports/wg9_p1_probe.md
+P1	well_gen9	A	sl_hit_1.0_72	all	+0.0025	-0.0002	2/3	-	True(formal)	Go(formal,thin)	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	sl_hit_1.0_72	all	-0.0006	-0.0006	1/3	-0.0008	False	NoMarginal	reports/wg9_p1_probe.md
+P1	well_gen9	A/Apath	sl_hit_1.5_72	all	-0.0118/-0.0097	-0.0071/-0.0047	0/3	+0.0008	False	GateFail	reports/wg9_p1_probe.md
+P1	well_gen9	A	mae24	all	+0.0009	-0.0001	1/3	-	False	GateFail	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	mae24	all	+0.0028	+0.0003	2/3	+0.0030	True(formal)	Go(formal,thin)	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	sl_hit_1.5_24	r168_hi	+0.0178	+0.0028	-	-	-	strongest stratum	reports/wg9_p1_probe.md
+P1	well_gen9	Apath	sl_hit_1.5_24	weekend	-0.0035	-0.0098	-	-	-	null (A: -0.0304)	reports/wg9_p1_probe.md
+P1	well_gen9	A/Apath	P1_flat	all	+0.414/+0.415	+0.002	3/3	-	-	CtrlPass	reports/wg9_p1_probe.md
+P1	well_gen9	A/Apath	P3_plant	all	-0.038/+0.090	-0.025/-0.019	0/3 / 3/3	+0.126	-	CtrlPass(path-only solvable)	reports/wg9_p1_probe.md
+trial	project_name	arm	ref	dSharpe_mf	null_p95	ex2021_d(null95)	years_improved	gate	sharpe_mf	decision	report_link
+P2	well_gen9	w1v2/nokeep/full	-	-	-	-	-	-	+1.229/+1.694/+1.939	carriers	reports/wg9_p2_econ.md
+P2	well_gen9	mech_stop_1.5	w1v2	+0.144	n/a	-0.003	2/4	False	+1.373	ZeroIncrement(L-XO01)	reports/wg9_p2_econ.md
+P2	well_gen9	mech_stop_1.5	nokeep	-0.110	n/a	-0.081	1/4	False	+1.585	ZeroIncrement	reports/wg9_p2_econ.md
+P2	well_gen9	mech_stop_1.5	full	-0.023	n/a	+0.006	1/4	False	+1.917	ZeroIncrement	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_abst_q0.8	w1v2	-0.404	+0.186	-0.145(+0.178)	2/4	False	+0.824	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_abst_q0.8	nokeep	-0.271	+0.119	-0.143(+0.184)	1/4	False	+1.423	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_abst_q0.8	full	-0.496	+0.070	-0.478(+0.127)	0/4	False	+1.443	GateFail(attr 0.18)	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_abst_q0.9	full	-0.296	+0.109	-0.254(+0.139)	1/4	False	+1.643	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_size	full	-0.192	+0.115	-0.155(+0.143)	1/4	False	+1.747	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_maesz	full	-0.156	+0.075	-0.187(+0.088)	0/4	False	+1.783	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	Apath_inter_q0.8_r168hi	full	-0.510	+0.102	-0.540(+0.128)	0/4	False	+1.430	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	A_abst_q0.8	full	-0.315	+0.115	-0.521(+0.195)	2/4	False	+1.624	GateFail	reports/wg9_p2_econ.md
+P2	well_gen9	A_size	nokeep	+0.010	+0.121	-0.013(+0.123)	2/4	False	+1.704	GateFail(only non-negative cell)	reports/wg9_p2_econ.md
