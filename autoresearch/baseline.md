@@ -421,7 +421,7 @@ uv run python main.py \
 | **OOS 18mo（2024-12→2026-06，一次性已耗用）** | net@maker +12.6%/yr、Sharpe 0.219、6/9 標的正 | uni_007 |
 | **live 期望下修（wg6，2026-09-04）** | U9 dev 帳面含 ~0.35 Sharpe 倖存者成分（全在 2021）；live 期望以 PIT 池讀數為準：dev Sharpe_maker ≈ 0.98（sign）/1.10（overlay）、封存窗全池 ≤ null p95；PIT_top40×overlay 為記錄件非部署候選 | L-WG6-01 |
 | **FOMC D−1..D0 日曆棄權 → W1 live 監測配方（shadow，2026-09-07 用戶裁決）** | dev Δ +0.431（W1v2 基準、> shuffled null p95 0.086）、ex-2021 +0.191、3/4 年、hike 段 −123 bps；記錄件同資料複現、regime 掛鉤、frozen 已消費 → **不進入 live-forward 倉位**，live 監測並列「實際 vs 若迴避」損益累積 OOS 讀數後再裁決 | L-WG7-01 |
-| **meta-keep 脆弱性註記（wg8，2026-09-07）** | W1v2 配方中的 wg2 meta-keep dev Δ +0.27（w1v2 基準、mf）為年度折 × HGB seed 0 的一次實現：同程序 K=3 折 +0.05 ≤ null、正則化+校準讀出 ≈ 0、換 seed +0.05～+0.32（gate 3/5）；一般化第二模型對 W1v2_full 零增量 → **待裁決：live shadow 並列 keep vs no-keep（sig × agree × vol_size）**，零新 frozen 讀取 | L-WG8-01 |
+| **meta-keep 脆弱性註記（wg8，2026-09-07）** | W1v2 配方中的 wg2 meta-keep dev Δ +0.27（w1v2 基準、mf）為年度折 × HGB seed 0 的一次實現：同程序 K=3 折 +0.05 ≤ null、正則化+校準讀出 ≈ 0、換 seed +0.05～+0.32（gate 3/5）；一般化第二模型對 W1v2_full 零增量 → **用戶裁決（2026-09-07）：live shadow 並列監測 keep vs no-keep（sig × agree × vol_size），只記錄不改倉位**，零新 frozen 讀取；校準+棄權井對 W1 段級收口 | L-WG8-01 |
 
 ## §B 飽和/已決軸
 

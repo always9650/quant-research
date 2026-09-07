@@ -25,7 +25,7 @@
 - Lesson：**L-WG8-01**（見 baseline §C）。
 
 ## Open threads / 待裁決
-- **wg2 meta-keep 脆弱性**：live W1v2 配方含 keep；dev +0.27 為年度折 × seed 0 的一次實現，程序擾動下 +0.05～+0.32。建議 live shadow **並列 keep vs no-keep**（W1v2 = sig × agree × vol_size；agree 單獨 +1.76 vs full +2.03 的差即 keep 的 live 賭注），零新 frozen 讀取。
+- **wg2 meta-keep 脆弱性**：live W1v2 配方含 keep；dev +0.27 為年度折 × seed 0 的一次實現，程序擾動下 +0.05～+0.32。**用戶裁決（2026-09-07）：live shadow 並列監測 keep vs no-keep**（W1v2 = sig × agree × vol_size；agree 單獨 +1.76 vs full +2.03 的差即 keep 的 live 賭注），只記錄不改倉位，零新 frozen 讀取；worktree 已合併（dc1e84e）。
 - 北極星順序下一井：path-signature（新編碼）→ 多尺度一致；另一 agent 之 sl_hit first-passage 井已改編 well_gen9。
 
 ## 工具 / 資料
