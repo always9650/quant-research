@@ -1,0 +1,22 @@
+{
+ "args": {
+  "arms": [
+   "A"
+  ],
+  "T": 60,
+  "K": 3,
+  "null": 20,
+  "folds": null,
+  "posctrl": true,
+  "only_labels": [
+   "plant_vol"
+  ],
+  "tag": "plant_strong",
+  "plant_sc": [
+   0.4,
+   1.0,
+   2.5
+  ]
+ },
+ "minutes": 3.6425425171852113
+}

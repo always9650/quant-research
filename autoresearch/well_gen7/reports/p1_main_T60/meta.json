@@ -1,0 +1,17 @@
+{
+ "args": {
+  "arms": [
+   "A",
+   "Aplus",
+   "S"
+  ],
+  "T": 60,
+  "K": 3,
+  "null": 20,
+  "folds": null,
+  "posctrl": true,
+  "only_labels": null,
+  "tag": "main"
+ },
+ "minutes": 7.401849170525868
+}
