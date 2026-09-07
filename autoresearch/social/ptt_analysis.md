@@ -598,6 +598,41 @@ regime 層讀法不變：命中率仍由 regime 走勢主導；up_hivol long 在
 
 git 只收 `runs/s8/clusters.json` 與 `runs/s8/hypotheses.md`；claims.jsonl / opus_input.md / clusters_draft*.json / verify.md 留在本機可重現。資料層未動。
 
+### prompt v4 試點（2026-09-07，五批重跑既有語料；run_id `b*_sonnet_v4_kept`，v3 全部保留）
+
+**目的**：驗證 S8 結論「有條件框架 C04 / C08 / C10 不是語料少而是被稀釋」——若成立，v4（T1 分流 predict_rule / predict_stance、T2 強制條件→動作 + `condition_fields`、TAIEX 走指數線）應讓三格的有條件事件密度上升。prompt 內容見 §5 與「prompt 變更紀錄」；pipeline 改動（`--ver v4`、`compare`、crosstab `--cond-only --index-line`）在 NetGetStocks `social_pipeline.py`；`social.claims` 加 `condition_fields text[]`（舊 run_id NULL）。
+
+**Step 1 試跑 b0039（worktree 內）**：反向一致率 8/8、T1 stance 比例 17/40 = 42%、T2 stance 比例 7/30 = 23%、22 條 kept predict 全有 condition_fields、TAIEX 從 16 → 1，通過門檻。附帶觀察：v3 的 142 則 predict 推文在 v4 有 107 則被 Haiku 改判 sentiment（抽樣全是「都買啊」「0050 10%、正二 20%」的工具配置閒聊 = S8 的飽和軸 C03，掃 107 則只找到 1–2 則帶價位條件的漏網），代表 v3 的 predict 標籤本來就把配置表態算進去；v4 分流把它們丟掉是正確的。
+
+**Step 2 五批選擇**（從 S8 draft 群成員數反查，不憑印象）：C04（draft 1,12）down_hivol 最多的 b0003（n 8）、b0015（n 5）；C08+C10（draft 8,19 / 6）up_hivol 最多的 b0039（21）、b0010（7）；down_lovol 三群合計最多的 b0008（14）。T1 Haiku、T2 Sonnet、反向 Haiku，不用 Opus。
+
+| 批 | regime | T1 predict：v3 → v4 rule / stance（stance 比例） | T2 predict：v3 → v4（v4 stance 比例） | cond 填寫 | horizon 填寫 v3 → v4 | TAIEX 佔比 v3 → v4 | 錨點保留 v3 → v4 | 反向 | v4 token T1 / T2 / rev |
+|---|---|---|---|---|---|---|---|---|---|
+| b0003 | down_hivol | 36 → 2 / 34（94%） | 43 → 4（0.67） | 4/4 | 14% → 75% | 30% → 1/4 | 67/80 → 40/43 | 無樣本（推文層零 predict；v3 8/8） | 79k / 83k / — |
+| b0015 | down_hivol | 26 → 26 / 52（67%） | 31 → 9（0.64） | 9/9 | 6% → 33% | 0 → 0 | 34/53 → 32/38 | 6/6 | 96k / 84k / 36k |
+| b0039 | up_hivol | 142 → 23 / 17（42%） | 124 → 23（0.23） | 23/23 | 3% → 35% | 13% → 4% | 159/170 → 47/49 | 8/8 | 92k / 91k / 36k |
+| b0010 | up_hivol | 89 → 11 / 43（80%） | 88 → 3（0.75） | 3/3 | 0% → 2/3 | 14% → 1/3 | 126/140 → 25/26 | 1/1 | 83k / 80k / 35k |
+| b0008 | down_lovol | 124 → 49 / 25（34%） | 121 → 47（0.19） | 47/47 | 7% → 38% | 58% → 47% | 121/130 → 76/80 | 7/8 | 76k / 106k / 37k |
+
+五批 v4 合計 ≈ 1.0M token（T1 426k、T2 444k、rev 144k），與 v3 同五批（475k / 542k / 188k）相近——T2 輸入變少但 prompt 變長，沒有省到。反向一致率全部 ≥ 0.8（唯一不一致「2018 空頭才半年」抽成 short、反推 long，屬方向模糊句）。T1 stance 比例只有 b0039 / b0008 低於 70%，b0003 / b0010 高於 70%——不是 prompt 過嚴，是這兩批的推文本來就是大盤點位喊價（b0003）與情緒（b0010，none 227 / 434）。
+
+**crosstab_v4**（`runs/crosstab_v4.md`，只計 condition_fields 非空且非 TAIEX 的 predict）：五批進格 predict 共 50 條、20 個事件，八格全部 n < 20；指數線 TAIEX 另列。
+
+**C04 / C08 / C10 對應格事件密度**（events = distinct (symbol, 日)；v3 成員 = S8 draft 群；kw = 以 condition_fields / basis / rule_text 關鍵字重分組，v3 也用同一套關鍵字算一次當對照）：
+
+| 五批合計 | 個股 predict events | C04 @down_hivol×short（S8 / kw） | C08 @up_hivol×long | C10 @up_hivol×long | C04 / C08 / C10 全格 kw |
+|---|---|---|---|---|---|
+| v3 | 58 | 2 / 1 | 5 / 3 | 5 / 6 | 15 / 10 / 18 |
+| v4（有條件） | 20 | — / 2 | — / 3 | — / 4 | 10 / 6 / 6 |
+
+**關鍵檢查**：v4 的 20 個有條件事件 **全部**是 v3 同批已抽到的事件（v4∖v3 = 0；含方向也只有 1 條方向翻轉），v4 本文來源佔 16/50 條。也就是說 v4 沒有從推文裡「救回」任何 v3 漏掉的有條件主張；它只是把 v3 predict 裡的無條件表態（58 → 20 事件，−66%）過濾掉。三格的密度：C04 1–2 → 2、C08 3–5 → 3、C10 5–6 → 4，全在雜訊內，沒有任何一格達到 v3 的 1.5 倍。
+
+**判定（Step 3）**：三格皆無變化 → **收斂為負向結論**：「有條件框架被稀釋」不成立，稀釋只影響 crosstab 的分母、不影響 events 分子；有條件主張的供給是語料本身的性質（每批個股有條件事件 ≈ 4、目標格每批 0–1），不是抽取層訊噪比。全量重跑 43 批（估 T1 3.7M Haiku、T2 3.8M Sonnet、rev 1.5M Haiku）只會得到 v3 事件的子集，**不建議**。定向擴語料（C04 title-regex `停利|停損|進場價`、C10 `融資|維持率|外資買超|千張`）是唯一剩下的槓桿，但以本輪產率（目標格每批 0–1 個有條件事件）估算，C04 down_hivol×short 從 11 補到 20 事件需要 ≥ 10 批定向 down_hivol（≈ 2–2.5M token）且無保證，不作預設建議；若要做，先跑 3 批量產率再決定。建議把此負向結論寫進 `autoresearch/baseline.md`（本輪未寫，待使用者確認）。
+
+**v4 本身值得保留的部分**（與判定無關）：horizon 填寫率 3–14% → 33–75%；TAIEX 分離；`condition_fields` 讓 crosstab 可以按欄位分組（`Close+價位` 是最大群，對應 S8 的 C01 價位錨點）。**v4 的已知問題**：(1) T1 Haiku 對「600 叫我」「至少回到 500 以下」這類價位條件會判 predict_stance（b0003 34 則 stance 裡約 6 則），predict_rule 召回偏低；(2) T2 Sonnet 對多條件敘述（「投信站賣方、假突破 → 放空」）偏嚴判 stance（b0010 兩條本文），但對敘事型條件又用 `事件` 當萬用欄位（b0008 18 條，「複製 2018 年型態 → 續空」不可計算）；(3) condition_fields 詞彙有漂移（`營收年增/月增`、`MA`、`MA10`），若續用需在 anchor 端加白名單正規化。這三點若下一版要修，方向是：T1 的 predict_rule 例句補「X 元再買／跌到 X 才考慮」；T2 把 `事件` 限定為「有日期的外生事件」並給 condition_fields 固定枚舉。
+
+git：playbook 本段 + `runs/crosstab_v4.md`；五批的 `*_v4.*` 中間檔留本機；DB 多五個 run_id `b*_sonnet_v4_kept`（v3 未動）。資料層未動（不重爬、不改取樣、MANUAL_NICKS 未加）。
+
 ## 7. 工作流程定義（2026-09-05 提案，待使用者確認）
 
 ### 7.1 交叉統計現況（追溯至 b0000）
