@@ -1,0 +1,15 @@
+{
+ "args": {
+  "arms": [
+   "K0",
+   "K1",
+   "K1r",
+   "K2"
+  ],
+  "null": 20,
+  "folds": null,
+  "posctrl": true,
+  "tag": "main"
+ },
+ "minutes": 2.2037291010220845
+}
