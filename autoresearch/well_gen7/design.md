@@ -1,6 +1,6 @@
 # Design — well_gen7（vol 狀態 label 井；北極星 (a)，用戶裁決順序第一）
 
-> **草案（2026-09-07；Q1/Q3 已裁決，Q2 待確認後凍結預測）**。零 RL、零 frozen 讀取（dev ≤ 2024-12-10）。
+> **預登記凍結（2026-09-07；Q1/Q2/Q3 皆用戶裁決）**。零 RL、零 frozen 讀取（dev ≤ 2024-12-10）。
 > 打破的共同假設：「label = 報酬正負號」。本井問的是**二階量**：未來波動狀態、以及趨勢載體在事件後的**反轉機率**，
 > 目標框架為 **sizing / 棄權**（RL 若介入只做 sizing，不做方向；北極星「RL 要給有解的問題」）。
 
@@ -13,10 +13,10 @@
 | # | 裁決 |
 |---|---|
 | Q1 label 主定義 | **用戶同意**：(a) `vs5` = log(RV_fwd5 / RV_60) 三分位為主；(c) `rev24/rev72` W1 訊號翻轉二分為次 |
-| Q2 載體 | **W1 於 USDT-M 永續**（crypto_universal live 定義、maker 2 / taker 7 bps 解耦）；vol 狀態 label 只作 W1 的 sizing / 棄權，對照 W1v2 clip(σ*/σ)。「不選 (ii)」= 不做獨立 vol 交易策略（做多/空 vol 需選擇權，現貨/永續無法表達）。本 campaign 為**可行性評估**（Phase 2 經濟 gate 實算），非純研究報告。待用戶確認 |
+| Q2 載體 | **W1 於 USDT-M 永續**（crypto_universal live 定義、maker 2 / taker 7 bps 解耦）；vol 狀態 label 只作 W1 的 sizing / 棄權，對照 W1v2 clip(σ*/σ)。「不選 (ii)」= 不做獨立 vol 交易策略（做多/空 vol 需選擇權，現貨/永續無法表達）。本 campaign 為**可行性評估**（Phase 2 經濟 gate 實算），非純研究報告。**用戶同意（09-07）：sizing 與棄權兩條路都做，以此評估優劣勢** |
 | Q3 事件旗標角色 | **用戶同意**：分層變數 + HGB 特徵兩者都做 |
 
-## 預先登記（草案）
+## 預先登記（凍結）
 ### 資料
 - 4h PIT 語料（ssl corpus，333 標的）+ 9 幣日線 panel（xasset）；事件旗標 PIT：FOMC（`dates_fomc.txt`）、CPI/NFP（BLS archive）、Fed 演講、月結算；surprise：CPI actual−consensus（來源待定，ForexFactory 週 JSON 或 Trading Economics；若不可 PIT 取得則不用）。
 ### Label
@@ -26,7 +26,7 @@
 - 分層：fomc_window in/out 分別報 MI 與 vol 狀態命中率。
 ### 經濟 gate（Phase 2，僅 Phase 1 過 Go）
 - sizing overlay：pos × f(P(high vol))，對照 W1v2 clip(σ*/σ)；abstain：P(rev)>τ 時平倉；ΔSharpe 對 shuffled-z null、四檢查、成本解耦、左尾共現（L-ES-02）。
-### 預測（凍結於用戶確認後）
+### 預測（已凍結，不得事後改）
 - P-1 `vs5` 可預測：A 的 MI-LB > null（vol 聚集是已知事實）→ 預期 **過 Go 但增量薄**；關鍵是 A+ 的旗標邊際 > +0.002？預期 **FOMC 旗標有、其餘無**。
 - P-2 `rev24`：A ≈ null、A+ 於 fomc_window 內 > null（決議反轉）；window 外 null。
 - P-3 sizing overlay 對 W1v2 的 ΔSharpe：≤ +0.10（vol-sizing 已吃掉大部分）；abstain-on-FOMC ΔSharpe +0.1～+0.3（dev，與記錄件一致），但為 regime 掛鉤（升息循環）。
