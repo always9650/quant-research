@@ -143,8 +143,13 @@ def load_all_x(exec_pkl: str, start: str, cache: str | None,
         V, G, M, f = build(p, ex, N, pool_def)
         keep = M.sum(axis=1).ge(20) & V.notna().any(axis=1)
         dev = dev_index(V.index[keep])
+        Vd = V.loc[dev].copy()
+        Wd = W_all.reindex(index=dev, columns=V.columns).copy()
+        if MKT in Vd.columns:            # benchmark legs never inherit the pool mask
+            Vd[MKT] = V_raw[MKT].reindex(dev)
+            Wd[MKT] = W_raw[MKT].reindex(dev)
         out[N] = {"dev": dev, "cols": list(f),
-                  "V": V.loc[dev], "W": W_all.reindex(index=dev, columns=V.columns),
+                  "V": Vd, "W": Wd,
                   "long": stack(V, G, M, f, dev, N, K_LABEL, "window", unb)}
     print(f"   loaded in {time.time() - t0:.0f}s")
     if cache:
