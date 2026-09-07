@@ -1,0 +1,2 @@
+arm	label	mi_med	null95_med	mi_min	folds_pass	acc_med	d_vs_A	d_vs_Aplus	Go
+A_plant	plant_vol	0.21695999978194414	0.004117083610441408	0.06575767755311346	3	0.6333333333333333			True

@@ -46,7 +46,7 @@
 
 **新井生成優先方向**（各打破一個共同假設；**用戶裁決順序 2026-09-05：vol 狀態 label → 棄權 meta-label → path-signature → 多尺度一致**；表徵軸對方向類標籤已收口 L-XDA01/L-SSL01）：
 - **關係型**：橫斷面 rank transform、lead-lag 網路特徵（單標的→關係，接上已出水的軸）
-- **二階 / vol**：波動狀態 label（R-DC01/tail 暗示 vol 面訊號比方向面厚）
+- **二階 / vol**：~~波動狀態 label~~（well_gen7 已測：vs5/rev 統計過 Go 但 W1 sizing/棄權 ≤ null，L-WG7-01；剩餘未測 = 以段損益符號為目標的 meta-label）
 - **棄權 / meta-label**：一般化 R-CT01 的校準+棄權（第一模型判動不動，第二模型定 size）
 - **多尺度一致**：只在多 horizon 同號時算訊號
 - **新編碼**：path/log-signature（抓事件順序與交互，補 summary-stat 家族盲區）；~~自監督對比嵌入~~（L-SSL01 已測 null）

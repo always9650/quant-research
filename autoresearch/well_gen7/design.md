@@ -34,3 +34,6 @@
 
 ### STOP
 P0 資料 + 旗標 PIT 審計 → P1 三臂 × 兩 label × 分層 → P2 經濟 gate → 每 Phase report 後 STOP。
+
+## 執行結果（2026-09-07，closure.md 為準）
+P0 Keep → P1 Go(A) 三 label（A+ ≤ A、S ≤ A）→ P2 GateFail（sizing / 模型棄權 ≤ null；日曆 FOMC 棄權 +0.431 過 gate = 記錄件同資料複現）。預測對照表見 [closure.md](closure.md)；報告 `reports/wg7_p{0,1,2}_*.md`。
