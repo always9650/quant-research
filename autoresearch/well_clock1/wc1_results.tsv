@@ -1,1 +1,18 @@
 phase	arm	carrier	param	fold	metric	value	null_p95	pass	note
+P0	alignment	U9	eq_1e6 min	all	ratio	1.0000		PASS	
+P0	clock_calib	BTC	trailing-90d	all	grids_in_25pct	8/9		PASS	fixed-theta 2/9 → PIT trailing
+P1	shift	nokeep	phi=-60	valid	dSharpe	+0.0903	CI[-0.110,+0.291]	null	P-1
+P1	shift	nokeep	phi=+60	valid	dSharpe	-0.0610	CI[-0.276,+0.134]	null	P-1
+P1	shift	nokeep	phi=+5	valid	dSharpe	-0.1686	CI[-0.286,-0.066]	isolated	neighbours +1/+15 inside CI
+P1	shift	nokeep	range	valid	maxmin_sharpe	0.259	shuf p95 0.56/0.68	null	
+P1	delay	nokeep	flip_slope	valid	bps_per_hour	-0.006	|slope|<=2	PASS	8528 flips; all delta within ±1 bps
+P2	Q_B_ident	BTC1min_novol	H24q0.90	0(main)	mi_lb	+0.0029	+0.0008	formal<0.01	P-3
+P2	Q_B_ident	BTC1min_novol	lead>=15	all	pass_count	0/18		null	P-3
+P2	Q_A_dir	BTC1min	H24q0.90 first	0(main)	auc	0.806		artifact	pseudo q0.5/0.7 AUC 0.65-0.79; lead240 0.55
+P2	P3_plant	BTC1min_novol	H24	all	mi_lb	+0.24..+0.55		PASS	
+P2	Q_C	BTC1min	pooled	all	mi_lb	-0.001..-0.003		null	P-5
+P3	T1_wall	U9	vs T0	valid	dSharpe	+0.261	T4 p95 +0.479	null	P-4; nbhd x0.5 -0.05 / x2 -0.03
+P3	T1_epoch	U9	vs T0	valid	dSharpe	-0.915		null	event-time lookback breaks W1
+P3	T3_wall	U9	vs T0	valid	dSharpe	-0.037	+0.479	null	
+P3	T0_phase	U9	00..20 UTC	valid	sharpe_range	0.315		note	T4 mean +0.29 = phase luck
+P3b	Q_B_novol_epoch	BTC1min	H24	all	mi_lb	-0.03..-0.10		null	
