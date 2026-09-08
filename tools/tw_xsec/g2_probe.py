@@ -44,13 +44,21 @@ C = PRIMARY_COST_BPS / 1e4
 US_SYMS = ["SPY", "QQQ", "SOXX", "SMH", "TSM"]
 
 
-def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy"):
+def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy",
+          board: pd.DataFrame | None = None):
     """Long-format (symbol, date) design matrix + the two label definitions.
 
     Every column is derivable at 13:00 of day t. From the exec cache that means
     day t's 09:01-09:15, 09:01-09:30 and 09:30-13:00 aggregates only -- `hi`,
     `lo`, `v_day` and `rspc` all span past 13:00 and are used at t-1 or not at
     all.
+
+    `board` (design §5.11.3): the signal whose top-`n_top` defines pool
+    membership `M`. Default = `board_turnover_prev`, which reproduces every
+    earlier reading bit for bit. A custom board changes ONLY `M` (and the two
+    M-derived columns `to_days20` / `entries20`); the turnover-rank columns are
+    always computed from the turnover board so the selector's information set
+    is unchanged across pools.
     """
     ok = pool_mask(p, ex, pool_def)      # §5.8: X and label sides share it
     tb, cb = board_turnover_prev(p), board_change_prev(p)
@@ -60,7 +68,12 @@ def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy"):
     G = (p.raw_close.shift(-1) / p.raw_close - 1.0).where(ok)   # tomorrow's board
     trk = tb.where(ok & V.notna()).rank(axis=1, ascending=False, method="first")
     crk = cb.where(ok & V.notna()).rank(axis=1, ascending=False, method="first")
-    M = trk.le(n_top)
+    if board is None:
+        M = trk.le(n_top)
+    else:
+        assert_no_lookahead(board, "pm")
+        brk = board.where(ok & V.notna()).rank(axis=1, ascending=False, method="first")
+        M = brk.le(n_top)
 
     f = {}
     f["to_rank"] = trk / n_top
