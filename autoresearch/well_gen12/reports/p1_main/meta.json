@@ -1,0 +1,23 @@
+{
+ "args": {
+  "mods": [
+   "C1",
+   "C2",
+   "C3",
+   "C4",
+   "C5",
+   "all"
+  ],
+  "labels": [
+   "y_net",
+   "cs24",
+   "vs5"
+  ],
+  "null": 20,
+  "shift": 20,
+  "folds": null,
+  "posctrl": true,
+  "tag": "main"
+ },
+ "minutes": 6.404644465446472
+}

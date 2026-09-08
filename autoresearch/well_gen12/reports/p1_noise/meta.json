@@ -1,0 +1,18 @@
+{
+ "args": {
+  "mods": [
+   "N0"
+  ],
+  "labels": [
+   "y_net",
+   "cs24",
+   "vs5"
+  ],
+  "null": 5,
+  "shift": 5,
+  "folds": null,
+  "posctrl": false,
+  "tag": "noise"
+ },
+ "minutes": 0.49224008321762086
+}
