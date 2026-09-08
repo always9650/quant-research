@@ -1,0 +1,4 @@
+trial	project_name	H	k	carrier	pool	cost_bps	gross_bps	net_yr	fold_med	fold_min	beat_null	beat_0050	prec_at_k	decision	report_link
+G0	tw_strong_move_g0_hsweep	1/5/10/20/40/60	10	mom20	aprime	58.5	369.85(H20)	+38.1(H20)	+37.9	-1.7	4/4	4/4	-	Keep	reports/g0_hsweep.md
+G0	tw_strong_move_g0_hsweep	1/5/10/20/40/60	10	mom60	aprime	58.5	409.57(H20)	+43.0(H20)	+29.6	+7.9	4/4	3/4	-	Keep	reports/g0_hsweep.md
+G0	tw_strong_move_g0_hsweep	1	10	all carriers	aprime	58.5	-4.9..+8.6	-122..-155	-	-	0-1/4	0/4	-	Keep(H=1 dead)	reports/g0_hsweep.md

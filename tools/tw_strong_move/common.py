@@ -1,0 +1,91 @@
+"""Shared plumbing for tw_stock_strong_move (thin layer over tools/tw_xsec).
+
+    load_panels(exec_pkl, cache)  -> (Panels, ex)  aligned, aprime-ready
+    fwd_ret(buy, ac, H)           -> pm-VWAP(t) -> pm-VWAP(t+H) simple return
+    signals(p, ex)                -> dict of zero-parameter carriers known at 13:00(t)
+
+Conventions inherited verbatim (design.md §7 red lines):
+  * signal known at 13:00(t) or close(t-1) only; buy in the pm window of day t
+  * boards on RAW quotes, returns on back-adjusted prices
+  * pool = `pool_mask(p, ex, "aprime")` (hygiene + 20-day bar completeness +
+    not locked at the 13:00 snapshot); 0050 benchmark legs are UNMASKED (L-TWX08)
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, get_engine,  # noqa: E402,F401
+                                  load_daily_panels, pool_mask)
+
+ANN = 245
+MIN_NAMES = 20
+EXEC_KEYS = ("vwpc", "vw15", "vw30", "p1300", "hi1300", "v_day")
+DEFAULT_EXEC = os.path.join(PROJECT_ROOT, "Datas", "tw_xsec_exec.pkl")
+DEFAULT_CACHE = os.path.join(PROJECT_ROOT, "Datas", "tw_strong_move_panels.pkl")
+
+
+def load_panels(exec_pkl: str = DEFAULT_EXEC, cache: str | None = DEFAULT_CACHE,
+                start: str = "2015-01-01") -> tuple[Panels, dict]:
+    if cache and os.path.exists(cache):
+        return pd.read_pickle(cache)
+    from tools.tw_xsec.build_exec import to_panels
+    from tools.tw_xsec.g0_census import align
+    p = load_daily_panels(start, engine=get_engine())
+    p, ex = align(p, to_panels(pd.read_pickle(exec_pkl)))
+    ex = {k: ex[k] for k in EXEC_KEYS}
+    if cache:
+        pd.to_pickle((p, ex), cache)
+    return p, ex
+
+
+def fwd_ret(buy: pd.DataFrame, ac: pd.DataFrame, H: int) -> pd.DataFrame:
+    """Buy pm-VWAP(t), exit pm-VWAP(t+H); fall back to adj close when the exit
+    day printed no bars. Row t = the return of a position opened on day t."""
+    return buy.shift(-H).fillna(ac.shift(-H)) / buy - 1.0
+
+
+def signals(p: Panels, ex: dict) -> dict[str, pd.DataFrame]:
+    """Zero-parameter carriers, all legal for a pm buy on day t."""
+    ac = p.adj_close
+    c1 = ac.shift(1)
+    return {
+        "gain1300": ex["p1300"] / p.raw_close.shift(1) - 1.0,        # known 13:00(t)
+        "mom5":      c1 / ac.shift(6) - 1.0,                          # close(t-1)
+        "mom20":     c1 / ac.shift(21) - 1.0,
+        "mom60":     c1 / ac.shift(61) - 1.0,
+        "mom120":    c1 / ac.shift(121) - 1.0,
+        "mom120s20": ac.shift(21) / ac.shift(121) - 1.0,
+        "hi250":     c1 / ac.rolling(250, min_periods=120).max().shift(1),
+        "volsurge":  p.turnover.shift(1) / p.turnover.rolling(20).median().shift(1),
+        "rev5":      -(c1 / ac.shift(6) - 1.0),
+        "lowvol20":  -(ac.pct_change().rolling(20).std().shift(1)),
+    }
+
+
+def net_yr(gross_per_trade: float, H: int, cost_bps: float = PRIMARY_COST_BPS) -> float:
+    """Full-rotation accounting: one round trip per slot per H days, %/yr."""
+    return (gross_per_trade - cost_bps / 1e4) * ANN / H * 100
+
+
+def top_k(signal: pd.DataFrame, ok: pd.DataFrame, k: int) -> pd.DataFrame:
+    return signal.where(ok).rank(axis=1, ascending=False, method="first").le(k)
+
+
+def random_topk_null(R_pool: np.ndarray, ok: np.ndarray, k: int, draws: int,
+                     rng: np.random.Generator) -> np.ndarray:
+    """draws x days matrix: mean H-return of k uniformly random pool names/day."""
+    out = np.empty((draws, ok.shape[0]))
+    for i in range(draws):
+        u = rng.random(ok.shape)
+        u[~ok] = -1.0
+        kth = -np.sort(-u, axis=1)[:, k - 1:k]
+        out[i] = np.nanmean(np.where(u >= kth, R_pool, np.nan), axis=1)
+    return out
