@@ -20,10 +20,17 @@ well_session1
 │      | ＝密度洞是**格點洞不是結構洞**（P-WS1-3 成立）；但 L-S5-03 密度→經濟單調外推仍為負
 │      | 副產物：段數型密度因 run 合併而非單調於 n（6b 密度 gate 的未記錄儀器性質）
 │      | Keep → [report](reports/ws1_p2_density.md)
-├─◐ P3 | C 極值時鐘：24 h 窗 MFE/MAE 出現時刻分佈 + 幅度事前可預測性
-│      | （見報告）→ [report](reports/ws1_p3_extremum.md)
+├─◐ P3 | C 極值時鐘：24 h 窗（64,040 個）MFE/MAE 出現時刻分佈 + 幅度事前可預測性
+│      | 時刻峰谷 2.30×、amp 1.254 ≫ 兩個置換 null（(a) 過），但 vol-matched 替身形狀相關 +0.712；
+│      | 幅度於開盤時段不可分（S 臂 mi −0.019 ≤ 自身 null、AUC 0.526；vol 0.600；S 在 vol 上 +0.004；
+│      | 植入 mi +0.152 / AUC 0.741 證儀器有力）＝L-S6B-01 於出場側複現；極值時鐘**釘 UTC**（與簿深相反）
+│      | GateFail（(b) 面） → [report](reports/ws1_p3_extremum.md) · [supp](reports/ws1_p3_supp.md)
 └─✗ P4 | A W1 六相位（記錄件）：offset 0–5 六個平行宇宙、symbol × phase 解耦
        | 六相位 Sharpe 極差 0.240 < shuffled-sign null p95 0.711（P-WS1-5 成立）；
        | symbol 邊際極差 1.236 ≫ phase 邊際極差 0.209；兩個被否決的 null 記錄在案
        | Noise（記錄件，不立案） → [report](reports/ws1_p4_phase.md)
 ```
+
+**P5 裁決**（[verdict](reports/ws1_p5_verdict.md)）：時段軸三尺度全關（方向 L-WC1-01 / 執行 P1 / 極值 P3）＋ 相位記錄件 P4；
+唯一升格 = 記錄件 **R-WS1-01**（live 監測加「per-symbol taker 退路成本 @ 目標 clip」欄，容量座標是標的不是小時）；
+不開新井（「簿深條件化 universe / sizing」列待裁決）；具名 open thread = 重開注入軸只該補 **n=8（d1W60、κ 0.40–0.50）**。

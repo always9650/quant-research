@@ -68,7 +68,7 @@ def audit_dst(b, out):
     share = float(b.dst.mean())
     out.append(f"## B. DST 天然實驗\n\n轉換表（2021-01-01 起，UTC 時刻）：\n\n{md(tr)}\n\n"
                f"UTC ↔ NY 小時對照（夏令 = UTC−4、冬令 = UTC−5）：\n\n{md(hh)}\n\n"
-               f"bookDegth 窗內 DST 佔比 = {share:.3f}（夏令小時 / 全部小時）；"
+               f"bookDepth 窗內 DST 佔比 = {share:.3f}（夏令小時 / 全部小時）；"
                f"歐美切換錯位 ≈ 2 週 × 2 次/年，是把「TradFi 溢出」與「交易所 UTC 機制」分開的槓桿。\n")
 
 

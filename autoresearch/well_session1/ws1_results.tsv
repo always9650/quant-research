@@ -11,5 +11,13 @@ P1	well_session1	B' session cost	per-symbol impact spread (BTC vs TRX @ $1M)	-	b
 P2	well_session1	D density hole	demo he d1W60 n=8 density (4-fold mean valid)	-	seg/fold	868-980	-	Keep	reports/ws1_p2_density.md
 P2	well_session1	D density hole	demo he d1W60 n=8 good%	-	%	81.2-91.7	-	Keep	reports/ws1_p2_density.md
 P2	well_session1	D density hole	d15W300 n<2 reverse check	-	seg/fold	308-403	-	Saturate	reports/ws1_p2_density.md
+P3	well_session1	C extremum clock	MFE occurrence hour amplitude	utc	amp	1.2544	0.3670	Keep	reports/ws1_p3_extremum.md
+P3	well_session1	C extremum clock	vol-matched surrogate shape corr	utc	corr	+0.7119	-	Noise	reports/ws1_p3_extremum.md
+P3	well_session1	C extremum clock	MFE magnitude from session (S arm)	-	mi_med / AUC	-0.0191 / 0.526	-0.0142	GateFail	reports/ws1_p3_extremum.md
+P3	well_session1	C extremum clock	session delta over vol (SV - V)	-	mi / AUC	+0.0045 / +0.004	-	GateFail	reports/ws1_p3_extremum.md
+P3	well_session1	C extremum clock	plant control (mfe_PLANT, S arm)	-	mi_med / AUC	+0.1515 / 0.741	-	Keep	reports/ws1_p3_extremum.md
+P3	well_session1	C extremum clock	DST anchoring of the extremum clock	utc	best lag h	0	-	Keep	reports/ws1_p3_supp.md
 P4	well_session1	A six phases	6-phase Sharpe range (record)	utc	Sharpe	0.240	0.711	Noise	reports/ws1_p4_phase.md
 P4	well_session1	A six phases	symbol marginal range vs phase marginal	-	Sharpe	1.236 vs 0.209	-	Keep	reports/ws1_p4_phase.md
+P5	well_session1	verdict	session axis (execution + extremum + phase)	-	decision	CLOSED	-	Saturate	reports/ws1_p5_verdict.md
+P5	well_session1	verdict	R-WS1-01 per-symbol capacity column	-	decision	Record	-	Keep	reports/ws1_p5_verdict.md
