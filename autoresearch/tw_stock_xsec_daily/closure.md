@@ -36,6 +36,7 @@
 | label 定義（window / board / xboard100）、U 口徑、池定義（turnover / vol20 / gainer / mixed） | window 最佳；U −288%/yr；gainer 池 Phase-0 econ 最高但無續抱會計；混合池不優於端點 | A′ §5/§6 |
 | 抗過擬合（bagging / rank-ize / 早停 / 強正則） | Δgap ≤ 0.01；唯 rank-ize hold +12～+17 pp 但逐折重洗 | A′ §7 |
 | 曝險層 beta 對沖（intraday / 24h × β=1 / β̂） | P-TWX-29 三條 FAIL；三折溢價換一折保險 | A′ §8 |
+| **池定義（常客名單 W=60 / W=120、top-360）— 附錄 A′-pool-stability，2026-09-08** | 池進出 −83% 只換旋轉率 −0.13～−0.20、成本腿 −18～−29 pp；V 腿反增、W 腿崩、fold 2 更深負；Q1 最高 +20.5 < +30.6；top-360 隔夜邊際歸零 | [pool_stability](reports/pool_stability.md) |
 
 ## 3. Lessons（升入 baseline.md §C-5 為 L-TWX01~09）
 
@@ -54,6 +55,7 @@
 ## 4. Open threads（不重開本 campaign）
 
 - **前向 paper-trade**：N=100 k=5、續抱 f=0、逐日 rank-ize 版，2026-09-02 之後每日記錄，六個月後對照 sticky / roll null 與 0050 24h。這是唯一乾淨的驗證。
+- **池定義軸已關閉（附錄 A′-pool-stability，2026-09-08，design §5.11）**：常客名單 (b)(c) 與 top-360 (d) 十格無一同時過 Q1 > +30.6 且 median ≥ +44.1（最佳 (b) N=100 k=5 median +51.6 / Q1 +20.5）；池的變動速度只解釋旋轉率的三分之一以下（0.67 → 0.47–0.58），省下的成本被續抱日內腿吃掉（L-TWX01 第三次實測）。**不接進前向 paper-trade**；前向仍只跑現行 turnover top-100 版。若日後要碰池軸，唯一未答的問題是「(a) 的旋轉有多少是池退出強迫的」（需直接計數，本實驗只推論）。
 - **資料缺口**：交易所實榜 141 檔（108 檔仍掛牌）不在 `tw_daily.bars`，占榜位日 1.8%；7769 日線與 1min 皆缺；4 檔下市無 券商 API 合約。若開 batch 3 須先補日線再補 1min，並改動 universe 定義（另立條文）。
 - **G3（RL 只做 sizing / 棄權）未進場**：前提 G2 / G2.5 未過，依 L-CAA02 不立項。
 - **市場衝擊未建模**（僅窗內 sd 作滑價尺度）；**倖存者偏誤未消除**（`tw_daily.bars` 1,470 檔約 7 檔下市）。

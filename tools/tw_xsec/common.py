@@ -163,6 +163,28 @@ def board_turnover_prev(p: Panels) -> pd.DataFrame:
     return s
 
 
+def board_regular_prev(p: Panels, ex: dict, N: int, W: int, d: int,
+                       pool_def: str = "aprime") -> pd.DataFrame:
+    """Regular-member board (design §5.11): as of close(t-1), how many of the
+    last W trading days did the name sit in the turnover top-N?
+
+    Day-s membership = `board_turnover_prev` ranked under `pool_mask(pool_def)`
+    at s (no `V.notna()` term -- that would need s+1 data). Row t counts the
+    memberships of rows t-W..t-1, so everything is known by close(t-1). Names
+    with fewer than `d` appearances are NaN (not in the pool); ties in the count
+    are broken by turnover(t-1), so "take the top N by appearance days" is
+    well-defined when more than N names qualify.
+    """
+    tb = board_turnover_prev(p)
+    ok = pool_mask(p, ex, pool_def)
+    member = tb.where(ok).rank(axis=1, ascending=False, method="first").le(N)
+    cnt = member.astype(float).shift(1).rolling(W, min_periods=W).sum()
+    tie = tb.rank(axis=1, ascending=True, pct=True).fillna(0.0) * 0.5   # in [0, .5]
+    s = (cnt + tie).where(cnt.ge(d))
+    s.attrs["known_at"] = "close_t_minus_1"
+    return s
+
+
 def board_change_prev(p: Panels) -> pd.DataFrame:
     """Percent-change leaderboard as of close(t-1), on RAW quotes."""
     s = p.raw_close.shift(1) / p.raw_close.shift(2) - 1.0

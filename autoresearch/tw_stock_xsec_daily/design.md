@@ -550,6 +550,57 @@ median 下降 ≤ 15 pp（失去 0050 隔夜溢價 + 成本）；`hedge-intraday
 buyable-filtered econ，並附「label 來自哪一半」的比例。**混合池不是抗過擬合手段**（它改變母體，不降低模型方差），
 是池定義的一軸。
 
+## 5.11 附錄實驗 A′-pool-stability：候選池的變動速度是否為續抱會計旋轉成本的主因（2026-09-08，跑前凍結）
+
+> campaign 已於 2026-09-07 結案 NoGo（[closure.md](closure.md)）。本節是**具名附錄實驗**，不重開 campaign；
+> 全部 inner-val，四個 TEST 面與 FROZEN 不動（§5.7.5、L-TWX09）。工具：`tools/tw_xsec/g2_pool_stability.py`。
+
+### 5.11.1 實驗規格（用戶原文，逐字）
+
+- 全部 inner-val（folds.py 四折），續抱會計 f=0（g2_meta 的 simulate / section_c / section_d 機制），N ∈ {60, 100}，k ∈ {3, 5}，
+  label=window K_label=10，pool_def=aprime（§5.8：20 日 1min 完備 + 13:00 鎖漲停雙邊剔除），成本 58.5 bps。
+- 池軸四個值：
+  (a) turnover top-N（現行，board_turnover_prev）
+  (b) 常客名單 W=60：過去 60 個交易日在 turnover top-N 出現 ≥ 10 天的名字，t-1 可知，逐日滾動；名單超過 N 時依 60 日出現天數取前 N
+  (c) 常客名單 W=120，d ≥ 20，同上
+  (d) turnover top-360（衛生 floor 與 aprime 遮罩照用；k 仍為 3/5）
+- 每格報：池每日進出名字數、旋轉率、成本腿、V 腿、W 腿、hold f=0 逐折 + median + Q1、同持續率 sticky-random null（100 draws）mean/p95、
+  roll null p95、0050 o/n 與 0050 24h（基準腿必須用未遮罩資料）、pool EW 24h。
+- 預註冊預測（寫進 §5.11）：(b)(c) 旋轉率由 0.67 降到 0.5 以下、成本腿縮 ≥ 30 pp，但 V 腿同步縮，median 淨變化在 ±10 pp；
+  (d) 的 Q1 不高於 N=100 現行值 +30.6。
+- kill criterion：沒有任何池同時 Q1 > +30.6 且 median ≥ +44.1（現行 N=100 k=5 的 A′ 讀數）→ 關閉池定義軸，寫入 closure.md Open threads。
+- 現行 A′ 讀數（對照用）：N=60 k=5 hold f=0 逐折 +153.0 / −52.4 / +3.4 / +56.6，median +30.0，Q1 −10.6，旋轉率 0.67，
+  成本腿 −95.7，V 腿 +45.9，W 腿 −14.1；N=100 k=5 逐折 +63.2 / +2.2 / +40.1 / +48.0，median +44.1，Q1 +30.6；
+  0050 24h 逐折 +10.5 / −48.1 / +33.8 / +25.7。跑出 (a) 後先確認與這些數字逐位相同，再看其他池。
+
+### 5.11.2 預註冊預測（編號，事後逐條對照）
+
+| ID | 預測 |
+|---|---|
+| **P-TWX-30** | (b)(c) 的旋轉率由 0.67 降到 **0.5 以下** |
+| **P-TWX-31** | (b)(c) 的成本腿縮 **≥ 30 pp**（相對 (a) 同 N 同 k） |
+| **P-TWX-32** | (b)(c) 的 V 腿同步縮，hold f=0 **median 淨變化在 ±10 pp** |
+| **P-TWX-33** | (d) 的 Q1 **不高於** N=100 現行值 +30.6 |
+
+**Kill criterion**：沒有任何池（(b)(c)(d) 的任一 N×k 格）同時 Q1 > +30.6 且 median ≥ +44.1 → 關閉池定義軸，寫入 closure.md Open threads。
+若有格子過 → 寫「接進前向 paper-trade 與現行版並排」。
+
+### 5.11.3 實作註記（跑前寫定，屬預註冊的一部分）
+
+1. **池只換隸屬、特徵不換**：`g2_probe.build(board=...)` 的 `board` 只決定池隸屬 `M`（`board.where(ok & V.notna()).rank ≤ N`）；
+   27 欄特徵中的 turnover 榜位欄（`to_rank` 等）仍以 `board_turnover_prev` 計算，`to_days20` / `entries20` 沿用 `M` 定義（隨池而變）。
+   如此孤立「池」這一軸，selector 的資訊集不變。
+2. **常客名單的歷史隸屬**：第 s 日的「在 turnover top-N」= `board_turnover_prev` 在 `pool_mask(aprime)` 下的 rank ≤ N
+   （不含 `V.notna()`，因後者需 s+1 資料）；第 t 列的出現天數 = 該布林序列 `shift(1).rolling(W).sum()`，
+   `attrs['known_at']='close_t_minus_1'`，過 `assert_no_lookahead(·,'pm')`。天數 < d 者為 NaN（不入池）；
+   天數相同者以 turnover(t-1) 高者優先（名單超過 N 時「依出現天數取前 N」的 tiebreak）。
+3. **折幾何對齊**：(b)(c)(d) 一律沿用 (a) 同 N 的 DEV 索引（(d) 沿用 (a) N=100），使四折 inner-val 窗逐日相同；
+   工具印出各池在 DEV 上 `M ≥ 20` 的天數比例。
+4. **基準腿**：0050 的 V / W 一律取未遮罩資料（L-TWX08），工具印出 0050 o/n 與 24h 逐折並與 §5.11.1 對照。
+5. **null 的 rng**：sticky-random 100 draws 與 roll null 逐格重抽（seed 42），數值不會與 `g2_meta` §D 逐位相同；
+   hold f=0 / 腿拆解為確定性（HGB `random_state=0`），(a) 必須逐位相同。
+6. **紅線**：不跑 `g2_5_folds` 不帶 `--no-test`、不跑 `g2_meta` section E、不讀 `fold.test` / FROZEN。
+
 ## 6. 預註冊預測（P-TWX，執行前凍結，事後逐條對照）
 
 | ID | 預測 | 依據 |
