@@ -27,7 +27,8 @@ from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, get_engine,  # noqa:
 
 ANN = 245
 MIN_NAMES = 20
-EXEC_KEYS = ("vwpc", "vw15", "vw30", "p1300", "hi1300", "v_day")
+EXEC_KEYS = ("vwpc", "vw15", "vw30", "p1300", "hi1300", "v_day",
+             "rspc", "ppc", "p15", "vpc")      # rspc = pm-window sd/mean (slippage scale)
 DEFAULT_EXEC = os.path.join(PROJECT_ROOT, "Datas", "tw_xsec_exec.pkl")
 DEFAULT_CACHE = os.path.join(PROJECT_ROOT, "Datas", "tw_strong_move_panels.pkl")
 

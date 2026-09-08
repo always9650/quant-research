@@ -94,19 +94,28 @@ def frozen_index(idx: pd.DatetimeIndex, unlock: str = "") -> pd.DatetimeIndex:
     return idx[idx >= FROZEN_START]
 
 
-def folds(n_dev: int) -> list[Fold]:
-    """The K rolling folds. Test windows tile the tail of DEV exactly."""
-    need = STRIDE * (K_FOLDS - 1) + TRAIN_LEN + PURGE + TEST_LEN
+def folds(n_dev: int, purge: int = PURGE) -> list[Fold]:
+    """The K rolling folds. Test windows tile the tail of DEV exactly.
+
+    `purge` must cover the longest feature window PLUS the label span: a label
+    that looks H days ahead needs purge >= H + 1, otherwise the last H train
+    rows share outcomes with the first test rows (tw_stock_strong_move design
+    §3 / red line 7 uses 41 for its H=20 label). TRAIN_LEN and TEST_LEN are
+    unchanged, so the TEST windows are identical for every purge value as long
+    as DEV is long enough; only the train tail (and inner-val) moves.
+    """
+    need = STRIDE * (K_FOLDS - 1) + TRAIN_LEN + purge + TEST_LEN
     if n_dev < need:
-        raise ValueError(f"DEV has {n_dev} rows, geometry needs {need}")
+        raise ValueError(f"DEV has {n_dev} rows, geometry needs {need} (purge={purge})")
     off = n_dev - need                     # left-align on the most recent DEV rows
+    inner_train_len = TRAIN_LEN - purge - INNER_VAL_LEN
     out = []
     for k in range(K_FOLDS):
         a = off + k * STRIDE
         tr = slice(a, a + TRAIN_LEN)
-        te = slice(a + TRAIN_LEN + PURGE, a + TRAIN_LEN + PURGE + TEST_LEN)
-        it = slice(a, a + INNER_TRAIN_LEN)
-        iv = slice(a + INNER_TRAIN_LEN + PURGE, a + TRAIN_LEN)
+        te = slice(a + TRAIN_LEN + purge, a + TRAIN_LEN + purge + TEST_LEN)
+        it = slice(a, a + inner_train_len)
+        iv = slice(a + inner_train_len + purge, a + TRAIN_LEN)
         out.append(Fold(k + 1, it, iv, tr, te))       # folds are named 1..4
     return out
 

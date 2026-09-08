@@ -2,3 +2,6 @@ trial	project_name	H	k	carrier	pool	cost_bps	gross_bps	net_yr	fold_med	fold_min	
 G0	tw_strong_move_g0_hsweep	1/5/10/20/40/60	10	mom20	aprime	58.5	369.85(H20)	+38.1(H20)	+37.9	-1.7	4/4	4/4	-	Keep	reports/g0_hsweep.md
 G0	tw_strong_move_g0_hsweep	1/5/10/20/40/60	10	mom60	aprime	58.5	409.57(H20)	+43.0(H20)	+29.6	+7.9	4/4	3/4	-	Keep	reports/g0_hsweep.md
 G0	tw_strong_move_g0_hsweep	1	10	all carriers	aprime	58.5	-4.9..+8.6	-122..-155	-	-	0-1/4	0/4	-	Keep(H=1 dead)	reports/g0_hsweep.md
+G1	tw_strong_move_g1_rules	20	10	mom20 sticky+slip	aprime	58.5+slip36	-	+34.4(4-fold med)	+34.4	-5.9(Q1 +30.4)	4/4(roll 4/4)	3/4	-	PASS	reports/g1_rules.md
+G1	tw_strong_move_g1_rules	20	10	mom60 sticky+slip	aprime	58.5+slip36	-	+29.7(4-fold med)	+29.7	+7.7(Q1 +19.4)	4/4(roll 4/4)	3/4	-	PASS	reports/g1_rules.md
+G1	tw_strong_move_g1_rules	10/40	5/10/20	mom20/mom60 controls	aprime	58.5+slip	-	H10 f1 crash; H40 f4-driven; k5>k10>k20	-	-	-	-	-	Keep(no selection)	reports/g1_rules.md
