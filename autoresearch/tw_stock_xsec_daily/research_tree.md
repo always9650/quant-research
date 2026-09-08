@@ -118,6 +118,12 @@ root (繼承)
 │           （P-TWX-29 三條 FAIL：三折溢價換一折保險）| 儀器：20 日完備規則會遮到 0050 基準（已修 fb1d83b）；4 檔下市無資料、
 │           實榜另 141 檔（1.8% 榜位日）不在 tw_daily | **Noise**（A′ 不改變 G2.5/G2-P2 的 GateFail；exposure 層無效）
 │           → [report](reports/study_a_prime.md)
+│  │
+│  └─✗ 附錄 A′-pool-stability（2026-09-08，design §5.11 跑前凍結 41a3789）：**池變動速度不是旋轉成本主因**——常客名單
+│        （W=60 d≥10 / W=120 d≥20）把池每日進出 16.6 → 2.9 檔（−83%），旋轉率只降 0.67 → 0.47–0.58、成本腿縮 18–29 pp
+│        （P-TWX-31 預測 ≥30 未達）；V 腿反增 +20～+43 pp、W 腿（日內）崩 −19～−47 pp 全數抵銷，fold 2 更深負（−69～−93）；
+│        最佳格 regular-W60 N100k5 median +51.6 / **Q1 +20.5 < +30.6**；top-360 把 selector 隔夜邊際歸零（V 腿 −0.2、Q1 −23.3）；
+│        (a) 在新工具逐位復現 A′ §4.1 | **GateFail**（kill criterion 成立 → 池定義軸關閉，不接前向）→ [report](reports/pool_stability.md)
 │
 ├─⏸ G2   | 原雙臂：橫斷面監督雙臂（pointwise 主 / listwise softmax 副，禁先上序列模型 L-CAA09）。**G2.5 後需
 │          重新定向**：最佳旋轉頻率趨近 0 → 問題不是「今晚買哪檔」而是「挑一籃子持有一段時間」；
