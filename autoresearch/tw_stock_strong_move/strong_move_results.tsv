@@ -5,3 +5,7 @@ G0	tw_strong_move_g0_hsweep	1	10	all carriers	aprime	58.5	-4.9..+8.6	-122..-155	
 G1	tw_strong_move_g1_rules	20	10	mom20 sticky+slip	aprime	58.5+slip36	-	+34.4(4-fold med)	+34.4	-5.9(Q1 +30.4)	4/4(roll 4/4)	3/4	-	PASS	reports/g1_rules.md
 G1	tw_strong_move_g1_rules	20	10	mom60 sticky+slip	aprime	58.5+slip36	-	+29.7(4-fold med)	+29.7	+7.7(Q1 +19.4)	4/4(roll 4/4)	3/4	-	PASS	reports/g1_rules.md
 G1	tw_strong_move_g1_rules	10/40	5/10/20	mom20/mom60 controls	aprime	58.5+slip	-	H10 f1 crash; H40 f4-driven; k5>k10>k20	-	-	-	-	-	Keep(no selection)	reports/g1_rules.md
+G2	tw_strong_move_g2_tail_clf	20	10	lgbm_tail2pct	aprime	58.5+slip36	-	+12.5(4-fold med, inner-val)	+12.5	-17.4(Q1 +12.3)	3/4(roll 1/4)	3/4	0.095(base 0.0208, 4.54x)	FAIL	reports/g2_tail_clf.md
+G2	tw_strong_move_g2_tail_clf	20	10	mom20 rule (same inner-val face)	aprime	58.5+slip36	-	+15.3(4-fold med, inner-val)	+15.3	-22.4(Q1 +6.5)	2/4	4/4	0.089(4.29x)	Keep(bar)	reports/g2_tail_clf.md
+G2	tw_strong_move_g2_tail_clf	20	10	junk arm p95 / positive control	aprime	58.5+slip36	-	junk +11.6 / poscontrol +14.8	-	-	-	-	junk 0.027 / poscontrol 0.389	Keep(controls)	reports/g2_tail_clf.md
+G2	tw_strong_move_g2_tail_clf	20	10	label q1%/q5% + shuffle + fixed-tree	aprime	58.5+slip36	-	q1 +15.5 / q5 +22.6 / shuffle -8.4 / fixed +8.6	-	q1 Q1 +10.9; q5 Q1 +11.8	-	-	shuffle 0.025 / fixed 0.086	Keep(no selection)	reports/g2_tail_clf.md

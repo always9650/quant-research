@@ -29,7 +29,21 @@ root (繼承)
 │  ├─ 副產物 d：相對 0050 的優勢集中於熊市折與 2023 上半；f3 兩載體輸/平、f4 mom60 −14 pp → 多頭平穩段不贏指數
 │  ├─ 副產物 e：路徑很痛——日組合 maxDD −44/−47%、水下最長 696/477 天、逐筆 med-per-sym −220/−345 bps
 │  └─ 副產物 f：對照格同 G0 形狀（k=5 更高但集中、k=20 衰減、H=10 f1 崩、H=40 靠 f4）→ H=20 k=10 主軸維持
-├─⏸ G2 | LightGBM 尾部分類器（前 2%）+ junk 臂 + positive control，inner-val 選點；門檻 = mom20 k=10 H=20 +34.4 / Q1 +30.4 | G1 已過，待跑
-├─⏸ G2.5 | 市場層棄權（單變數 gate）；目標壓 maxDD / 水下期而非抬中位 | G1 已過，可與 G2 平行
-└─⏸ G3 | RL sizing | 需 G2 過，依 L-CAA02 不預立
+├─✗ G2 | LightGBM 尾部分類器（前 2%）能否贏規則載體？| **FAIL（precision 過、econ 不過）**：inner-val 四折 precision@10 中位
+│       0.095（4.54× 基準、junk p95 0.027）> 同面載體 0.089，但 econ 中位 **+12.5 < 同面載體 +15.3**、僅高過 junk p95 中位 +11.6 0.9 pp，
+│       且第二道欄（G1 test 面 +34.4 / +30.4）差距更大；P-TSM-03 成立（+6% ≤ +30%，未觸洩漏審計）、P-TSM-04 部分成立（2% 維持）
+│       | Drop（ML 無立項資格）→ [report](reports/g2_tail_clf.md)
+│  │
+│  ├─ 副產物 a：**尾部命中率不是瓶頸**（L-TSM01）——positive control 把 precision 拉到 0.389（18.7× 基準）econ 仍只有 +14.8，
+│  │             與 precision 0.095 的主臂、0.089 的規則載體同一檔 → 要 econ 就得把 econ 放進 label 或改成 sizing 層問題
+│  ├─ 副產物 b：對尾部隸屬訓練的 GBDT **退化成買最高波動**（L-TSM02）——gain 44.9% 在 vol20、入選名字 vol20 池內 rank 0.936、
+│  │             逐筆 q1 −1,430 bps（載體 −1,345）；高 vol 同等放大左右尾
+│  ├─ 副產物 c：增量是**靜態傾斜非時點**（L-TSM03）——主臂只 1/4 折過自己的 roll null（慢速特徵 vol20/mom60/mom120 佔 gain 71.7%），
+│  │             與 G1 副產物 c 相反
+│  ├─ 副產物 d：模型 3/4 折贏載體（+6.3/+5.0/+13.0/−20.1）卻輸四折中位——載體靠 f4 撐；差距完全落在 CI 內（每折 ±50~85 pp），
+│  │             即「分不出來」，這正是 NoGo 的理由
+│  └─ 副產物 e：洩漏 tripwire 乾淨（label-shuffle precision 0.025 ≈ 基準×1.2 = junk 池偏差；ES 偷看孿生臂 0.024）；
+│                ES 樂觀由 fixed-tree 量出 = +0.009 prec / +3.9 pp econ；ES 選中樹數僅 9/12/57/30 → 訊號薄
+├─⏸ G2.5 | 市場層棄權（單變數 gate）；目標壓 maxDD / 水下期而非抬中位 | G1 已過；G2 FAIL 不影響本軸，仍待跑
+└─✗ G3 | RL sizing | **不啟動**（需 G2 過；G2 FAIL → 依 design §5 與 L-CAA02 關閉）
 ```
