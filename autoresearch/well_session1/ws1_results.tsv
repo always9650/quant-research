@@ -1,2 +1,15 @@
-trial	project_name	phase	stat	value	null_p95	decision	report_link
-P0	well_session1	audit	label_recompute_rows_matched	1152/1152	-	Keep	reports/ws1_p0_audit.md
+trial	project_name	axis	readout	clock	stat	value	null_p95	decision	report_link
+P0	well_session1	audit	label recompute vs frozen 6b TSV	-	rows matched	1152/1152	-	Keep	reports/ws1_p0_audit.md
+P0	well_session1	audit	bookDepth hourly panel U9	utc	hours / sym	16766-16838	-	Keep	reports/ws1_p0_audit.md
+P0	well_session1	audit	W1 phase attribution (spec fact 1 corrected)	utc	distinct hours in bookDepth window	3	-	Keep	reports/ws1_p0_audit.md
+P1	well_session1	B' session cost	diurnal depth shape (detrended)	utc	hot/thin ratio	1.06	-	Noise	reports/ws1_p1_cost.md
+P1	well_session1	B' session cost	diurnal depth shape (detrended)	ny	hot/thin ratio	1.08	-	Noise	reports/ws1_p1_cost.md
+P1	well_session1	B' session cost	W1 6-phase cost span (clip $1M, all)	utc	bps	0.2552	0.4677	GateFail	reports/ws1_p1_cost.md
+P1	well_session1	B' session cost	W1 6-phase cost span (clip $1M, flip)	utc	bps	0.2404	0.5221	GateFail	reports/ws1_p1_cost.md
+P1	well_session1	B' session cost	DST anchoring (summer vs winter profile)	utc	best lag h	-1	-	Keep	reports/ws1_p1_cost.md
+P1	well_session1	B' session cost	per-symbol impact spread (BTC vs TRX @ $1M)	-	bps ratio	73x	-	Keep	reports/ws1_p1_cost.md
+P2	well_session1	D density hole	demo he d1W60 n=8 density (4-fold mean valid)	-	seg/fold	868-980	-	Keep	reports/ws1_p2_density.md
+P2	well_session1	D density hole	demo he d1W60 n=8 good%	-	%	81.2-91.7	-	Keep	reports/ws1_p2_density.md
+P2	well_session1	D density hole	d15W300 n<2 reverse check	-	seg/fold	308-403	-	Saturate	reports/ws1_p2_density.md
+P4	well_session1	A six phases	6-phase Sharpe range (record)	utc	Sharpe	0.240	0.711	Noise	reports/ws1_p4_phase.md
+P4	well_session1	A six phases	symbol marginal range vs phase marginal	-	Sharpe	1.236 vs 0.209	-	Keep	reports/ws1_p4_phase.md
