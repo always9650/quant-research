@@ -1,0 +1,19 @@
+readout	clock	hot_hour	thin_hour	hot_over_thin	per_sym_ratio_med	clip	hour_min	slip_min	hour_max	slip_max	spread_bps	subset	n_seg	turn_sum	cost_actual	cost_best6	best_offset	cost_worst6	worst_offset	gain_bps	span6_bps	unconstrained_span_bps	ann_pct_actual	ann_pct_gain	obs_span_bps	shift_null_p50	shift_null_p95	jitter_null_p50	jitter_null_p95	exceeds_p95	corr_lag0	best_lag_h	corr_best
+R1_shape	utc	10.0	21.0	1.062	1.064																												
+R1_shape	ny	7.0	17.0	1.075	1.076																												
+R2_slip	utc					1e+05	10.0	1.0276	22.0	1.1067	0.0791																						
+R2_slip	utc					1e+06	10.0	10.2758	22.0	11.0667	0.7909																						
+R2_slip	utc					1e+07	10.0	109.5229	1.0	121.1232	11.6003																						
+R2_slip	ny					1e+05	6.0	1.0286	17.0	1.1201	0.0915																						
+R2_slip	ny					1e+06	6.0	10.2859	17.0	11.201	0.9151																						
+R2_slip	ny					1e+07	2.0	109.4018	19.0	120.4301	11.0283																						
+R3_phase	utc											all	6386.0	2156.0	14.5688	14.3932	3.0	14.6484	4.0	0.1756	0.2552	1.0148	161.5988	1.9476									
+R3_phase	utc											flip	80.0	219.5	15.1964	14.956	3.0	15.1964	0.0	0.2404	0.2404	1.0294	17.1591	0.2714									
+R4_null	utc											all													0.2552	0.2845	0.4677	0.2541	0.4402	False			
+R4_null	utc											flip													0.2404	0.3289	0.5221	0.2885	0.4493	False			
+R5_dst	utc																														0.884	-1.0	0.9435
+R5_dst	ny																														0.9435	0.0	0.9435
+R5_dst	utc_placebo_dst																														0.9672	0.0	0.9672
+R5_dst	utc_placebo_std																														0.9739	0.0	0.9739
+R5_dst	ny_placebo_dst																														0.9672	0.0	0.9672
+R5_dst	ny_placebo_std																														0.9739	0.0	0.9739

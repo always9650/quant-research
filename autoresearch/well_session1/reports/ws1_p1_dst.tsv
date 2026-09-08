@@ -1,0 +1,7 @@
+clock	corr_lag0	best_lag_h	corr_best
+utc	0.884	-1	0.9435
+ny	0.9435	0	0.9435
+utc_placebo_dst	0.9672	0	0.9672
+utc_placebo_std	0.9739	0	0.9739
+ny_placebo_dst	0.9672	0	0.9672
+ny_placebo_std	0.9739	0	0.9739
