@@ -29,4 +29,4 @@
 3. worktree `worktree/well-gen12-modality-gate` 合併需裁決。
 
 ## 工具 / 資料
-`tools/well_gen/wg12_{fetch,common,p0_audit,p1_gate,p2_econ}.py`（flag-gated；import wg8 / wg9 / wg10 / wg11 common，不複製）；資料 `Datas/external/wg12/`（gitignored；`fetch_log.tsv` 記來源 / 窗口 / 抓取時間；c1_dvol_1h / c2_cot_tff / c3_stablecoins / c4_chain_daily + mempool_15m / c5_bookdepth_4h parquet，13 MB）。輸出 `reports/p1_main/`、`reports/p1_noise/`、`reports/p0_tables/`。方法學：Vision `--resolve 65.9.180.6` 繞 DNS；cftc.gov 憑證鏈不在 venv CA bundle → curl。
+`tools/well_gen/wg12_{fetch,common,p0_audit,p1_gate,p2_econ}.py`（flag-gated；import wg8 / wg9 / wg10 / wg11 common，不複製）；資料 `Datas/external/wg12/`（gitignored，13 MB；`fetch_log.tsv` 記來源 / 窗口 / 抓取時間）。輸出 `reports/p1_main/`、`reports/p1_noise/`、`reports/p0_tables/`。方法學：Vision `--resolve 65.9.180.6` 繞 DNS；cftc.gov 憑證鏈不在 venv CA bundle → curl。
