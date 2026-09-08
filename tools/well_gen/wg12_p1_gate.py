@@ -10,6 +10,7 @@ Nulls (per fold × label × x):
 Decision (design, frozen):  read-line  Δ ≥ +0.005 ∧ MI > null_p95 ∧ Δ > shift_p95  in ≥ 2 folds
                             file-line  Δ ≥ +0.010 ∧ same                            in 3/3 folds
                             primary labels y_net, cs24 (vs5 reported only).
+Noise anchor N0 (--mods N0): 6 iid Gaussian columns appended to K1 → the Δ a modality would show if it carried nothing (dilution tax).
 Controls (per x): P1_flat / P3_plant = known function of standardised Cx + noise written into the label; K1+Cx must solve, K1r_x must not.
 """
 from __future__ import annotations
@@ -39,6 +40,7 @@ def run(a):
     t0 = time.time(); rng = np.random.default_rng(0); log = lambda s: print(s, flush=True)
     P, seg, folds, di, ai = load_base(); X, fb = build_all(seg)
     mods = list(a.mods); arms = {m: X[m][0] for m in MODALITIES}; arms["all"] = np.column_stack([X[m][0] for m in MODALITIES])
+    arms["N0"] = np.random.default_rng(123).normal(size=(len(seg), 6)).astype(np.float32)          # noise anchor: 6 iid N(0,1) columns → dilution / calibration tax of adding 6 uninformative features
     rows, crows = [], []
     for k, (tr, va, cut, end) in enumerate(folds):
         if a.folds and k not in a.folds: continue
