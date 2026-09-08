@@ -262,6 +262,30 @@ def main():
                f"| **P-WS1-4** 後半 | 極值**幅度**的事前可預測性 ≤ null | 見 R2 表（S 臂 mi_med "
                f"{float(sv[sv.arm=='S'].mi_med.iloc[0]):+.4f} vs null p95 "
                f"{float(sv[sv.arm=='S'].null_p95.iloc[0]):+.4f}） |\n")
+    b1 = pd.DataFrame([r for r in rows if r["readout"] == "R1b"]).iloc[0]
+    sS = float(sv[sv.arm == "S"].mi_med.iloc[0]); sV = float(sv[sv.arm == "V"].mi_med.iloc[0])
+    sSV = float(sv[sv.arm == "SV"].mi_med.iloc[0])
+    aS = float(sv[sv.arm == "S"].auc_med.iloc[0]); aV = float(sv[sv.arm == "V"].auc_med.iloc[0])
+    aSV = float(sv[sv.arm == "SV"].auc_med.iloc[0])
+    out.append("## P3 判定\n\n"
+               f"**「何時」可定位、「多大」不可分**——與 L-S6B-01 的四象限逐字同構。\n\n"
+               f"1. 極值出現時刻**強烈非均勻**（MFE UTC 峰 16 h / 谷 5 h、峰谷比 2.30×、amp "
+               f"{float(a[(a.target=='mfe')&(a.clock=='utc')].amp.iloc[0]):.3f} ≫ N1 p95 / N2 p95）"
+               "——這是 6b `mfe` 出場族第一次拿到時段維度的量測。\n"
+               f"2. 但它**大部分就是波動時鐘**：vol-matched 替身（iid 常態 × 各小時實測 σ）重現振幅 "
+               f"{float(b1.amp_surrogate):.3f} / {float(b1.amp_observed):.3f}、形狀相關 "
+               f"{float(b1.corr_surrogate_obs):+.3f}（L-XO01 / L-S6C-02 同構）。剩餘的超額振幅"
+               "沒有配上任何可交易讀數。\n"
+               f"3. 極值**幅度**於開盤時段**不可事前預測**：S 臂 mi {sS:+.4f}（≤ 自身 null）、"
+               f"AUC {aS:.3f} ≈ 擲硬幣；可讀的全是 vol（V 臂 mi {sV:+.4f} / AUC {aV:.3f}），"
+               f"時段在 vol 之上只加 mi {sSV - sV:+.4f} / AUC {aSV - aV:+.3f}。"
+               f"植入對照 mfe_PLANT S 臂 mi {float(b[(b.target=='mfe_PLANT')&(b.arm=='S')].mi_med.iloc[0]):+.4f}"
+               f" / AUC {float(b[(b.target=='mfe_PLANT')&(b.arm=='S')].auc_med.iloc[0]):.3f}"
+               "＝儀器讀得到真的時段效應，所以第 3 點是**觀測無訊號**而非儀器無力。\n\n"
+               "**錨定方向（見 [supp](./ws1_p3_supp.md)）**：極值時鐘 **釘在 UTC**（UTC 端 DST-vs-STD lag 0、"
+               "NY 端 lag +1、placebo 兩端 lag 0），與 P1 簿深 profile **跟著美國時鐘**恰好相反。"
+               "→ 兩個時鐘分屬不同機制：**流動性供給 = 造市商作息（美國時鐘）**、"
+               "**價格極值 = 交易所/永續機制（UTC：funding 00/08/16 與 UTC 日界）**。\n")
     (REP / "ws1_p3_extremum.md").write_text("\n".join(out))
     print("\n".join(out)); print(f"\n[{time.time()-t0:.0f}s]")
 
