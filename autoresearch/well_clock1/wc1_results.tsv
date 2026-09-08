@@ -1,1 +1,8 @@
 phase	arm	carrier	param	fold	metric	value	null_p95	pass	note
+P0	alignment	U9	eq_1e6 min	all	ratio	1.0000		PASS	
+P0	clock_calib	BTC	trailing-90d	all	grids_in_25pct	8/9		PASS	fixed-theta 2/9 → PIT trailing
+P1	shift	nokeep	phi=-60	valid	dSharpe	+0.0903	CI[-0.110,+0.291]	null	P-1
+P1	shift	nokeep	phi=+60	valid	dSharpe	-0.0610	CI[-0.276,+0.134]	null	P-1
+P1	shift	nokeep	phi=+5	valid	dSharpe	-0.1686	CI[-0.286,-0.066]	isolated	neighbours +1/+15 inside CI
+P1	shift	nokeep	range	valid	maxmin_sharpe	0.259	shuf p95 0.56/0.68	null	
+P1	delay	nokeep	flip_slope	valid	bps_per_hour	-0.006	|slope|<=2	PASS	8528 flips; all delta within ±1 bps
