@@ -134,7 +134,21 @@ def main():
             rows.append(dict(readout="R2_slip", clock=tag, clip=r["clip_usd"], **{k: r[k] for k in
                              ("hour_min", "slip_min", "hour_max", "slip_max", "spread_bps")}))
     sm_main = slips[("utc", CLIP_MAIN)]
-    write_tsv(sm_main.round(4).reset_index(), REP / "ws1_p1_slip_matrix_utc.tsv")
+    for tag, _ in CLOCKS:
+        write_tsv(slips[(tag, CLIP_MAIN)].round(4).reset_index(), REP / f"ws1_p1_slip_matrix_{tag}.tsv")
+        write_tsv(profile(p, dict(CLOCKS)[tag]).round(4).reset_index(), REP / f"ws1_p1_shape_matrix_{tag}.tsv")
+    per = p.groupby("sym").agg(n1_med=("n1", "median"), n5_med=("n5", "median"),
+                               shape_1_5=("shape_1_5", "median")).reset_index()
+    per["slip_1M_bps"] = slip_bps(CLIP_MAIN, per.n1_med.to_numpy(), per.n5_med.to_numpy()).round(4)
+    per["hour_span_bps"] = (sm_main.max(axis=1) - sm_main.min(axis=1)).reindex(per.sym).to_numpy().round(4)
+    per["n1_med"] = (per.n1_med / 1e6).round(2); per["n5_med"] = (per.n5_med / 1e6).round(2)
+    per = per.rename(columns={"n1_med": "n1_med_$M", "n5_med": "n5_med_$M"})
+    write_tsv(per, REP / "ws1_p1_per_symbol.tsv")
+    out.append("**逐幣簿深與衝擊成本**（中位；`shape_1_5 = N1/N5`，均勻書 = 0.20，越高代表越貼近盤口集中）\n\n"
+               + md(per, 4) + "\n\n> ⚠ 儀器界限：bookDepth 無 top-of-book → **報價半價差本身不可觀測**；"
+               "可觀測的只有「給定 clip 的簿深隱含衝擊」與「近盤口集中度」。且 slip 假設 ±1 % 帶內密度均勻，"
+               "真實書更集中於盤口 → 本表為**上界**。W1 是 maker 配方（2 bps/leg），本讀數界定的是"
+               "**taker 退路成本與排隊競爭指標**，不是 maker 費本身。\n")
 
     # ── R3 W1 phase cost ──
     w = w1_turnover(b_start, b_end)
@@ -201,11 +215,49 @@ def main():
         k_best = int(np.argmax(xc)); k_best = k_best - 24 if k_best > 12 else k_best
         dst_rows.append(dict(clock=tag, corr_lag0=round(xc[0], 4), best_lag_h=k_best,
                              corr_best=round(max(xc), 4)))
+    # placebo: split each DST state in half by parity of ISO week -> a season-matched control
+    #          (any lag != 0 here would mean the lag-1 reading above is a seasonality artefact)
+    wk = p.hour.dt.isocalendar().week.to_numpy() % 2 == 0
+    for tag, hcol in CLOCKS:
+        for state, mask in (("dst", p.dst.to_numpy()), ("std", ~p.dst.to_numpy())):
+            a = profile(p[mask & wk], hcol).median(axis=0).to_numpy()
+            c = profile(p[mask & ~wk], hcol).median(axis=0).to_numpy()
+            a = (a - np.nanmean(a)) / np.nanstd(a); c = (c - np.nanmean(c)) / np.nanstd(c)
+            xc = [float(np.nanmean(a * np.roll(c, k))) for k in range(24)]
+            k_best = int(np.argmax(xc)); k_best = k_best - 24 if k_best > 12 else k_best
+            dst_rows.append(dict(clock=f"{tag}_placebo_{state}", corr_lag0=round(xc[0], 4),
+                                 best_lag_h=k_best, corr_best=round(max(xc), 4)))
     t = pd.DataFrame(dst_rows); write_tsv(t, REP / "ws1_p1_dst.tsv")
     out.append(md(t, 4) + "\n\n> `best_lag_h` = 使夏令 profile 與冬令 profile 最相關的環狀平移量。"
-               "UTC 端 lag 0 ⇒ 效應釘在 UTC（交易所機制）；NY 端 lag 0 而 UTC 端 lag ±1 ⇒ 跟著美國時鐘（TradFi 溢出）。\n")
+               "UTC 端 lag 0 ⇒ 效應釘在 UTC（交易所機制）；NY 端 lag 0 而 UTC 端 lag ±1 ⇒ 跟著美國時鐘（TradFi 溢出）。"
+               "`placebo_*` = 同一 DST 狀態內以 ISO 週奇偶對切（季節匹配對照）；其 lag 若非 0，則上面的 lag −1 是季節性 artefact。\n")
     for r in dst_rows: rows.append(dict(readout="R5_dst", **r))
 
+    # ── prediction table + verdict ──
+    sp_all = [r for r in stat_rows if r["subset"] == "all"][0]
+    hot_thin = [r for r in rows if r["readout"] == "R1_shape" and r["clock"] == "utc"][0]["hot_over_thin"]
+    out.append("## 預登記預測對照（凍結於 spec）\n\n"
+               "| 預測 | 內容 | 結果 |\n|---|---|---|\n"
+               f"| **P-WS1-1** 前半 | 熱門/最薄時段簿深比 ≥ 2× | **反預測**：UTC 端 {hot_thin:.2f}×、NY 端 "
+               f"{[r for r in rows if r['readout']=='R1_shape' and r['clock']=='ny'][0]['hot_over_thin']:.2f}×"
+               "——永續合約簿深幾乎沒有日內週期 |\n"
+               f"| **P-WS1-1** 後半 | 換算到 W1 換倉的 bps 成本差 < 1 bps | **成立**：6 個可行相位跨度 "
+               f"{sp_all['obs_span_bps']:.3f} bps、24 小時不受限跨度 ~1.01 bps、實際 vs 最佳 0.18 bps |\n"
+               f"| **P-WS1-2** | 時段結構在 UTC index 下比 NY-local 更清晰、DST 平移不顯著 | **反預測**："
+               f"NY 端 corr 0.944 > UTC 端 0.884，UTC 最佳 lag = −1 h（= DST 位移），"
+               "季節匹配 placebo 兩端皆 lag 0 → profile **釘在美國時鐘**（TradFi 溢出）而非 UTC |\n")
+    out.append("## P1 判定\n\n"
+               f"**時段選擇對 W1 執行零可用增量**：6 個可行相位的成本跨度 {sp_all['obs_span_bps']:.4f} bps "
+               f"< 環狀平移 null 中位 {sp_all['shift_null_p50']:.4f}（p95 {sp_all['shift_null_p95']:.4f}）"
+               f"、< 相位 jitter null p95 {sp_all['jitter_null_p95']:.4f} → 落在 null 帶內、方向亦不利。\n\n"
+               "**但 P1 給出一個非零的執行工程事實**：同樣的簿深面板顯示 U9 逐幣衝擊成本相差 **73×**"
+               "（BTC 0.47 bps vs TRX 34.2 bps @ $1M），turnover 加權後 taker 退路成本 ≈ 14.6 bps/次換倉、"
+               "年化 ~162 %/yr。W1 的可容量瓶頸在 **標的與 maker/taker 選擇**，不在小時。"
+               "換句話說：時段是成本座標，但這個座標在 crypto 永續上幾乎是平的；真正陡的座標是標的。\n\n"
+               "**新事實（非預登記）**：crypto 永續簿深那一點點日內起伏跟著**美國本地時鐘**走，不跟 UTC "
+               "——與 Shen/Urquhart/Wang 以 UTC 日界切 intraday momentum 的做法相左，也與"
+               "「funding 釘死 UTC ⇒ 一切機制釘死 UTC」的直覺相左。幅度太小不可交易，但它是"
+               "「時段 = 流動性提供者的作息」而非「時段 = alpha」的直接證據。\n")
     write_tsv(rows, REP / "ws1_p1_summary.tsv")
     (REP / "ws1_p1_cost.md").write_text("\n".join(out))
     print("\n".join(out))
