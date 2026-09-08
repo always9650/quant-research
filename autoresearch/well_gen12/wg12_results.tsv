@@ -4,3 +4,26 @@ P0	well_gen12	C2 COT	-	-	-	-	-	-	-	-	-	Available(2018-04+, 6 feats; release=Tue+
 P0	well_gen12	C3 stablecoin	-	-	-	-	-	-	-	-	-	Available(2017-11+, 5 feats; shift 1d)	reports/wg12_p0_audit.md
 P0	well_gen12	C4 on-chain	-	-	-	-	-	-	-	-	-	Available(2009+, 6 feats; daily D+1 04:00, mempool 15m)	reports/wg12_p0_audit.md
 P0	well_gen12	C5 Vision	-	-	-	-	-	-	-	-	-	bookDepth Available(2023-01-01+, 2 feats); liquidationSnapshot UNAVAILABLE	reports/wg12_p0_audit.md
+P1	well_gen12	C1 DVOL	y_net	2	-0.0179	-0.0003	+0.0135	0/2	0/2	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C1 DVOL	cs24	2	-0.0022	-0.0012	+0.0024	0/2	0/2	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C1 DVOL	vs5	2	-0.0039	-0.0148	+0.0314	1/2	1/2	False	False	single-fold pass(not read)	reports/wg12_p1_gate.md
+P1	well_gen12	C2 COT	y_net	3	-0.0226	+0.0002	+0.0090	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C2 COT	cs24	3	-0.0017	-0.0007	+0.0019	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C2 COT	vs5	3	-0.0717	-0.0068	+0.0201	0/3	0/3	False	False	report-only	reports/wg12_p1_gate.md
+P1	well_gen12	C3 stablecoin	y_net	3	-0.0322	+0.0001	+0.0059	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C3 stablecoin	cs24	3	+0.0019	-0.0013	+0.0014	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C3 stablecoin	vs5	3	-0.0467	-0.0092	+0.0144	0/3	0/3	False	False	report-only	reports/wg12_p1_gate.md
+P1	well_gen12	C4 on-chain	y_net	3	-0.0546	-0.0001	+0.0073	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C4 on-chain	cs24	3	-0.0023	-0.0016	+0.0019	0/3	0/3	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C4 on-chain	vs5	3	-0.0161	-0.0037	+0.0132	0/3	0/3	False	False	report-only	reports/wg12_p1_gate.md
+P1	well_gen12	C5 bookDepth	y_net	1	-0.0033	-0.0003	+0.0049	0/1	0/1	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C5 bookDepth	cs24	1	+0.0000	-0.0025	+0.0015	0/1	0/1	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	C5 bookDepth	vs5	1	+0.0025	-0.0047	+0.0126	0/1	0/1	False	False	report-only	reports/wg12_p1_gate.md
+P1	well_gen12	K1+all	y_net	1	-0.0237	-0.0007	+0.0128	0/1	0/1	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	K1+all	cs24	1	-0.0003	-0.0017	+0.0016	0/1	0/1	False	False	GateFail	reports/wg12_p1_gate.md
+P1	well_gen12	K1+all	vs5	1	-0.1007	-0.0272	+0.0032	0/1	0/1	False	False	report-only	reports/wg12_p1_gate.md
+P1	well_gen12	N0 noise	y_net	3	+0.0044	-0.0003	+0.0090	0/3	0/3	False	False	NoiseAnchor(dilution≈0)	reports/wg12_p1_gate.md
+P1	well_gen12	N0 noise	cs24	3	+0.0001	-0.0019	+0.0004	0/3	0/3	False	False	NoiseAnchor(dilution≈0)	reports/wg12_p1_gate.md
+P1	well_gen12	N0 noise	vs5	3	+0.0027	-0.0119	+0.0160	0/3	0/3	False	False	NoiseAnchor(dilution≈0)	reports/wg12_p1_gate.md
+P1	well_gen12	C1..C5	P1_flat/P3_plant	-	+0.40..+0.60 / +0.007..+0.039	-	-	all	all	-	-	CtrlPass	reports/wg12_p1_gate.md
+P2	well_gen12	-	-	-	-	-	-	-	-	-	-	NotOpened(no modality filed)	reports/wg12_p1_gate.md
