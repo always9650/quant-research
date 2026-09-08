@@ -94,6 +94,7 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 |---|---|---|---|
 | **G0** 持有期掃描 | 10 載體 × 6 H × k 掃描、腿分解、尾部形狀 | 已完成：H=20 選定，mom20/mom60 為規則載體候選 | — |
 | **G1** 基準線（規則載體） | mom20 / mom60 top-10（k=5/20 對照）、H=20（10/40 對照）、sticky + 滑價 + 三檔成本、PURGE 41 折、block bootstrap；三條線：(a) 隨機 k 檔 null（逐折 p95）(b) 0050 同窗未遮罩（絕對與相對）(c) 池等權 | **兩個載體至少一個**：四折 sticky 含滑價 net 中位 > null p95、Q1（四折第 2 低）> 0、相對 0050 ≥3/4 折 | 記 Lesson；H 軸關閉，不投 G2 |
+| ↳ 結果（2026-09-08） | [g1_rules](reports/g1_rules.md) | **雙 PASS**：mom20 +34.4 / Q1 +30.4 / 3/4；mom60 +29.7 / +19.4 / 3/4；P-TSM-01、02 成立。G2 門檻 = mom20 k=10 H=20 | CI 含 0、maxDD −44～−47%：G2.5 與 G2 平行 |
 | **G2** 尾部分類器 | LightGBM binary（y = 前 2%），pooled panel，特徵逐日 rank 化（§5.1）；**junk 對稱臂**（等維隨機特徵）+ **positive control**（合成 label）；選點只在 inner-val；主判準 precision@10 與 econ | inner-val 四折：precision@10 中位 > G1 最佳規則載體的 precision@10 **且** > junk 臂 p95；econ sticky 含滑價 net 中位 > G1 最佳規則載體，Q1 > 0 | 記 Lesson；ML 無立項資格，G1 規則載體為本 campaign 交付 |
 | **G2.5** 市場層棄權 | 單變數 gate（市場寬度或 0050 相對 60 日均線），自由度 ≤ 2；shuffled-z 循環滾動 null（L-RC01） | 棄權後四折 Q1 提升且中位不降，過 null p95 | 棄權軸關閉 |
 | **G3** RL sizing | 僅 sizing / 棄權，不選股 | 需 G2 過 | 不啟動 |
@@ -121,10 +122,10 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 
 ## 6. 預註冊預測（P-TSM，執行前凍結，事後逐條對照）
 
-| # | 預測 | 若不成立 |
-|---|---|---|
-| P-TSM-01 | PURGE 41 + sticky + 滑價後，mom20 或 mom60 top-10 H=20 四折中位 net 仍 > null p95，但數字較 G0 全旋轉版下降 ≤ 30% | 若降 > 50%：G0 讀數主要是 cohort 重疊與滑價假象，H 軸關閉 |
-| P-TSM-02 | 熊市折 f1 的相對 0050 超額 > +20 pp 於兩個載體皆成立 | 若 < 0：regime 依賴同 L-TWX07，記 Lesson |
+| # | 預測 | 若不成立 | 結果 |
+|---|---|---|---|
+| P-TSM-01 | PURGE 41 + sticky + 滑價後，mom20 或 mom60 top-10 H=20 四折中位 net 仍 > null p95，但數字較 G0 全旋轉版下降 ≤ 30% | 若降 > 50%：G0 讀數主要是 cohort 重疊與滑價假象，H 軸關閉 | **成立**（−9% / 0%，G1） |
+| P-TSM-02 | 熊市折 f1 的相對 0050 超額 > +20 pp 於兩個載體皆成立 | 若 < 0：regime 依賴同 L-TWX07，記 Lesson | **成立**（+23.5 / +37.1 pp，G1） |
 | P-TSM-03 | G2 LightGBM precision@10 > 規則載體 ≤ +30% 相對提升；junk 臂 precision@10 ≈ 0.02 × (1 + 池偏差) | ML 增量 > +50%：先過洩漏審計（紅線 2） |
 | P-TSM-04 | 前 1% label 的 precision 更高但 econ Q1 更差；前 5% 反之 → 2% 維持 | 若 5% 全面優於 2%：改主 label 但只在 inner-val，並記錄 |
 | P-TSM-05 | 去 f4（2024）後四折中位 net 仍 > 0 | 若轉負：讀數為單年行情，NoGo |
@@ -155,5 +156,7 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | `tools/tw_strong_move/common.py` | `load_panels`（雙軌 panel + exec cache 對齊 → `Datas/tw_strong_move_panels.pkl`）、`fwd_ret`、`signals`（零參數載體）、`net_yr`、`random_topk_null` |
 | `tools/tw_strong_move/g0_hsweep.py` | G0 持有期掃描（本檔 §5 G0；輸出 `reports/g0_hsweep.tsv`） |
 | `tools/tw_strong_move/g0_tail.py` | G0 尾部集中度追加（k 掃描、逐筆分佈、十分位曲線、日組合勝率） |
+| `tools/tw_strong_move/g1_rules.py` | G1 規則載體：PURGE 41、sticky、滑價、三檔成本、隨機 / roll null、0050、block bootstrap、buyability、四檢查、日組合回撤（輸出 `reports/g1_rules.tsv`） |
+| `tools/tw_xsec/folds.py` | `folds(n_dev, purge=21)` 參數化（本 campaign 用 41；預設不變，既有呼叫者不受影響） |
 | 沿用 `tools/tw_xsec/` | `common.py`（池、雙軌、前視 assert、成本檔）、`build_exec.py`、`g0_census.align`、`folds.py`、`g1_baselines.flags`（buyability）、`tw_industry.py` |
-| 待建 | `g1_rules.py`（sticky + 滑價 + PURGE 41 + block bootstrap）、`g2_tail_clf.py`（LightGBM + junk + positive control） |
+| 待建 | `g2_tail_clf.py`（LightGBM + junk + positive control）、`g2_5_market_gate.py`（單變數市場層棄權） |

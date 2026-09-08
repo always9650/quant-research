@@ -19,8 +19,17 @@ root (繼承)
 │  ├─ 副產物 d：熊市折 f1 動能尾部絕對 ≈ 0、相對 0050 +30 pp（與 H=1 selector 跟市場崩相反）
 │  └─ 副產物 e：hi250 IC 最高但尾部小；gain1300（漲幅榜訊號）任何 H 皆不過；rev5 / lowvol20 為負 spread
 │
-├─⏸ G1 | 規則載體基準線：PURGE 41 + sticky + 滑價後 mom20/mom60 top-10 H=20 是否仍過 null / 0050 / Q1>0 | 待跑
-├─⏸ G2 | LightGBM 尾部分類器（前 2%）+ junk 臂 + positive control，inner-val 選點 | 需 G1 過
-├─⏸ G2.5 | 市場層棄權（單變數 gate） | 需 G1 過
+├─✓ G1 | 規則載體基準線：PURGE 41 + sticky + 滑價後 mom20/mom60 top-10 H=20 是否仍過 null / 0050 / Q1>0 |
+│       **雙 PASS**：mom20 四折中位 +34.4 / Q1 +30.4、mom60 +29.7 / +19.4；4/4 過隨機 null p95（中位 +9.6）與 roll null p95；
+│       相對 0050 各 3/4；P-TSM-01（−9% / 0%）、P-TSM-02（f1 +23.5 / +37.1 pp）成立 | Keep → [report](reports/g1_rules.md)
+│  │
+│  ├─ 副產物 a：會計階梯每步都小——sticky 對 mom20 無效（roll 0.05）、對 mom60 +2.5（roll 0.35）；滑價 −2.4~−3.9；unbuyable 1.6–2.2%
+│  ├─ 副產物 b：**點估計過、區間不過**——每折 ~9 個獨立視窗，block-boot 90% CI 寬 ±40~60 pp，f1 兩載體皆含 0
+│  ├─ 副產物 c：roll null 四折中位 p95 僅 +10 → 增量來自動態排序非靜態名單（與 tw_xsec G1-a 相反）
+│  ├─ 副產物 d：相對 0050 的優勢集中於熊市折與 2023 上半；f3 兩載體輸/平、f4 mom60 −14 pp → 多頭平穩段不贏指數
+│  ├─ 副產物 e：路徑很痛——日組合 maxDD −44/−47%、水下最長 696/477 天、逐筆 med-per-sym −220/−345 bps
+│  └─ 副產物 f：對照格同 G0 形狀（k=5 更高但集中、k=20 衰減、H=10 f1 崩、H=40 靠 f4）→ H=20 k=10 主軸維持
+├─⏸ G2 | LightGBM 尾部分類器（前 2%）+ junk 臂 + positive control，inner-val 選點；門檻 = mom20 k=10 H=20 +34.4 / Q1 +30.4 | G1 已過，待跑
+├─⏸ G2.5 | 市場層棄權（單變數 gate）；目標壓 maxDD / 水下期而非抬中位 | G1 已過，可與 G2 平行
 └─⏸ G3 | RL sizing | 需 G2 過，依 L-CAA02 不預立
 ```
