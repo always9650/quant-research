@@ -1,0 +1,4 @@
+place	has_token	has_decision	says_not_entering
+baseline.md §C L-WS1-01	True	True	True
+well_session1/closure.md P5	True	True	True
+MEMORY project_well_session1	True	True	True

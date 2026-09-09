@@ -1,0 +1,5 @@
+grid	n_rows	note
+4h DV npy	121507	bar 間距 4h 佔 0.9995；最大缺口 32h
+W1 4h 決策格	19978	ts 小時 mod 4 分佈 {0: 19978}（全 0 = 對齊 4h 邊界）
+bookDepth 1h → 4h	37830	每 4h bar 的小時數分佈 {4: 37731, 1: 63, 3: 27, 2: 9}
+1-min 執行格	-1	Track S 不落到 1-min：W1 是 4h maker 配方，衝擊以 4h clip 對簿深計（ws1 儀器界限）

@@ -1,0 +1,19 @@
+label	kind	ck	segment	executor	net_bps_day	gross_bps_day	always_long_bps_day	n_trades	flat_share	early_stop	cover_days	max_month_share	shiftnull_p	econ_gate
+demo_he_n8_c40_F3_s42_ck163840	ck163840	163840.0	valid	argmax	-231.161	-72.886	108.312	995	0.0515212	True	60.2			False
+demo_he_n8_c40_F3_s42_ck327680	ck327680	327680.0	valid	argmax	-388.627	-131.563	97.9339	1142	0.140502	True	37.7			False
+demo_he_n8_c40_F3_s42_ck491520	ck491520	491520.0	valid	argmax	-693.723	-265.035	74.0786	1120	0.214379	True	22.8			False
+demo_he_n8_c40_F3_s42_ck655360	ck655360	655360.0	valid	argmax	-799.733	-382.587	72.0783	942	0.197248	True	20.5			False
+demo_he_n8_c40_F3_s42_ck819200	ck819200	819200.0	valid	argmax	-259.836	-26.9754	108.03	1844	0.776892	True	60.2			False
+demo_he_n8_c40_F3_s42_ck983040	ck983040	983040.0	valid	argmax	-241.619	-15.4063	112.313	2106	0.780749	True	70.3			False
+demo_he_n8_c40_F3_s42_ck1146880	ck1146880	1146880.0	valid	argmax	-295.963	-50.4853	104.953	1799	0.69223	True	55.8			False
+demo_he_n8_c40_F3_s42_ck1310720	ck1310720	1310720.0	valid	argmax	-336.294	42.8982	134.273	2139	0.278963	True	46.8			False
+demo_he_n8_c40_F3_s42_ck1474560	ck1474560	1474560.0	valid	argmax	-357.768	41.8486	131.969	2143	0.371173	True	40.4			False
+demo_he_n8_c40_F3_s42_ck1638400	ck1638400	1638400.0	valid	argmax	-568.615	-196.576	80.2578	1328	0.483404	True	28.0			False
+demo_he_n8_c40_F3_s42_ck1802240	ck1802240	1802240.0	valid	argmax	-235.012	20.7521	114.301	2259	0.258096	True	68.1			False
+demo_he_n8_c40_F3_s42_ck1966080	ck1966080	1966080.0	valid	argmax	-294.933	15.3052	114.457	2218	0.497936	True	53.3			False
+demo_he_n8_c40_F3_s42_ck2129920	ck2129920	2129920.0	valid	argmax	-433.963	-119.31	112.362	1588	0.323079	True	38.4			False
+demo_he_n8_c40_F3_s42_ck2293760	ck2293760	2293760.0	valid	argmax	-270.778	48.9199	151.757	2245	0.501019	True	51.5			False
+demo_he_n8_c40_F3_s42_ck2457600	ck2457600	2457600.0	valid	argmax	-256.546	-19.4526	102.529	1904	0.501878	True	59.2			False
+demo_he_n8_c40_F3_s42_ck2621440	ck2621440	2621440.0	valid	argmax	-285.479	-66.7896	137.693	1550	0.55173	True	52.8			False
+demo_he_n8_c40_F3_s42_ck2785280	ck2785280	2785280.0	valid	argmax	-243.862	3.7215	107.434	2239	0.423109	True	66.6			False
+demo_he_n8_c40_F3_s42_ck2949120	ck2949120	2949120.0	valid	argmax	-350.744	-121.326	131.537	1466	0.503853	True	46.7			False

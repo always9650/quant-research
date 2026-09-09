@@ -16,8 +16,13 @@ Close 判定。15min block = per-segment reduceat（段首對齊，沿 s2_make_d
 輸出：Datas/s5_labels_{fold}_{split}_d{Δ}.parquet
   欄 ts + 18 標籤欄 {ft|mfe|he}_W{W}_n{n}（int8 ∈ {-1,0,+1}）。
 
+**ext 模式（well_cap1 I0-b 預註冊，flag-gated）**：給 `--n-list` 即進 ext 模式，
+輸出改寫 `Datas/s5_labels_ext_{fold}_{split}_d{Δ}.parquet`——預設值不動、
+**既有 cache 永不覆蓋**。`--deltas` 可限定只算需要的決策格（預設仍 1 15）。
+
 執行（repo root）：
   uv run python tools/mcts_oracle/s5_costmult_labels.py --folds F1 F2 F3 F4
+  uv run python tools/mcts_oracle/s5_costmult_labels.py --n-list 2 3 5 8 --deltas 1
 """
 from __future__ import annotations
 
@@ -143,11 +148,12 @@ def greedy_path(trig_dir: np.ndarray, exit_idx: np.ndarray) -> np.ndarray:
     return tgt
 
 
-def build_labels(r: np.ndarray, delta: int) -> dict[str, np.ndarray]:
-    """回傳 {col_name: target array}（18 欄；grid 已 block 化的 r）。"""
+def build_labels(r: np.ndarray, delta: int,
+                 n_list: tuple[int, ...] = N_LIST) -> dict[str, np.ndarray]:
+    """回傳 {col_name: target array}（|W|×|n|×3 欄；grid 已 block 化的 r）。"""
     out = {}
     for W in DW_GRID[delta]:
-        for n_mult in N_LIST:
+        for n_mult in n_list:
             B = n_mult * COST_RT
             ex = scan_exits(r, W, B)
             for name in EXITS:
@@ -159,21 +165,32 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--folds", nargs="+", default=["F1", "F2", "F3", "F4"])
     ap.add_argument("--splits", nargs="+", default=["train", "valid"])
+    ap.add_argument("--n-list", nargs="+", type=int, default=None,
+                    help="覆寫 n 網格；一旦給定即進 ext 模式（輸出 s5_labels_ext_*，"
+                         "既有 cache 不覆蓋）")
+    ap.add_argument("--deltas", nargs="+", type=int, default=[1, 15],
+                    choices=[1, 15])
     args = ap.parse_args()
+
+    ext = args.n_list is not None
+    n_list = tuple(args.n_list) if ext else N_LIST
+    prefix = "s5_labels_ext" if ext else "s5_labels"
 
     for fold in args.folds:
         for split in args.splits:
             ts, r = load_universe_ts(fold, SIGNALS_DIR, split)
-            for delta in (1, 15):
+            for delta in args.deltas:
                 t0 = time.time()
                 ts_g, r_g = block_reduce(r, ts, delta)
-                cols = build_labels(r_g, delta)
+                cols = build_labels(r_g, delta, n_list)
                 df = pd.DataFrame({"ts": ts_g, **cols})
-                path = REPO_ROOT / "Datas" / f"s5_labels_{fold}_{split}_d{delta}.parquet"
+                path = (REPO_ROOT / "Datas"
+                        / f"{prefix}_{fold}_{split}_d{delta}.parquet")
                 df.to_parquet(path, index=False)
                 cov = {k: float((v != 0).mean()) for k, v in cols.items()}
                 cov_rng = (min(cov.values()), max(cov.values()))
-                print(f"  {fold}/{split} d{delta}: {len(df)} bars, 18 cols, "
+                print(f"  {fold}/{split} d{delta}: {len(df)} bars, "
+                      f"{len(cols)} cols, "
                       f"coverage {cov_rng[0]:.3f}~{cov_rng[1]:.3f} "
                       f"→ {path.name} ({time.time() - t0:.0f}s)", flush=True)
 

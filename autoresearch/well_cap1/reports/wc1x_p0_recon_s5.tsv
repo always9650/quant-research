@@ -1,0 +1,9 @@
+fold	split	n_shared_cols	ts_equal	n_mismatch
+F1	train	18	True	0
+F1	valid	18	True	0
+F2	train	18	True	0
+F2	valid	18	True	0
+F3	train	18	True	0
+F3	valid	18	True	0
+F4	train	18	True	0
+F4	valid	18	True	0

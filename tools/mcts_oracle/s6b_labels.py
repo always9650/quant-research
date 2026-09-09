@@ -28,9 +28,15 @@ d15 路徑展開回 1min grid（additive 會計等價）。
   Datas/s6b_exec_{fold}_{split}.parquet — ts + 18 可執行變體欄（1min grid）
   reports/stage6b_label_stats.tsv — 構造統計
 
+**ext 模式（well_cap1 I0-b 預註冊，flag-gated）**：給 `--n-list` 即進 ext 模式——
+base 改讀 `Datas/s5_labels_ext_*`，輸出改寫 `s6b_labels_ext_* / s6b_trigs_ext_* /
+s6b_exec_ext_*` 與 `reports/stage6b_label_stats_ext.tsv`；預設值不動、
+**既有 cache 與凍結 stats TSV 永不覆蓋**。`--deltas` 限定決策格（預設仍 1 15）。
+
 執行（repo root）：
   uv run python tools/mcts_oracle/s6b_labels.py --folds F1 F2 F3 F4
   （κ 擴充波：--kappas 30 40 50 60 70 全量重物化）
+  uv run python tools/mcts_oracle/s6b_labels.py --n-list 2 3 5 8 --deltas 1
 """
 from __future__ import annotations
 
@@ -183,19 +189,23 @@ def snap_grid(e0s, delta: int):
 
 # ── 主流程 ───────────────────────────────────────────────────────────────────
 
-def build(fold, split, kappas, stats):
+def build(fold, split, kappas, stats, n_list=N_LIST, deltas=(1, 15), ext=False):
+    tag = "_ext" if ext else ""
     ts, r = load_universe_ts(fold, SIGNALS_DIR, split)
     n1 = len(ts)
     entries = rule_entries(ts, r)
     exec_cols = {}
 
     for delta, (W, dw_name, w5) in DW.items():
+        if delta not in deltas:
+            continue
         t0 = time.time()
         ts_g, r_g = block_reduce(r, ts, delta)
         n_grid = len(ts_g)
         S = np.concatenate([[0.0], np.cumsum(r_g)])
         base = pd.read_parquet(
-            REPO_ROOT / "Datas" / f"s5_labels_{fold}_{split}_d{delta}.parquet")
+            REPO_ROOT / "Datas"
+            / f"s5_labels{tag}_{fold}_{split}_d{delta}.parquet")
         assert len(base) == len(ts_g) and \
             (pd.to_datetime(base["ts"]).to_numpy() == ts_g).all(), \
             f"s5_labels d{delta} ts 不對齊"
@@ -216,7 +226,7 @@ def build(fold, split, kappas, stats):
                 trigs = trigs_u
             for exit_name in EXITS:
                 mfe = exit_name == "mfe"
-                for n_mult in N_LIST:
+                for n_mult in n_list:
                     B = n_mult * COST_RT
                     if src != "demo":
                         # 可執行參考變體（僅 he 型持 W；per src×ΔW×n，κ 無關）
@@ -259,18 +269,18 @@ def build(fold, split, kappas, stats):
                         ))
         df = pd.DataFrame(cols)
         df.to_parquet(REPO_ROOT / "Datas"
-                      / f"s6b_labels_{fold}_{split}_d{delta}.parquet",
+                      / f"s6b_labels{tag}_{fold}_{split}_d{delta}.parquet",
                       index=False)
         pd.DataFrame(trig_rows,
                      columns=["col", "s", "e", "v", "good", "vio"]).to_parquet(
             REPO_ROOT / "Datas"
-            / f"s6b_trigs_{fold}_{split}_d{delta}.parquet", index=False)
+            / f"s6b_trigs{tag}_{fold}_{split}_d{delta}.parquet", index=False)
         print(f"  {fold}/{split} d{delta}: {n_grid} grids × "
               f"{len(cols) - 1} arms ({time.time() - t0:.0f}s)", flush=True)
 
     dfx = pd.DataFrame({"ts": ts, **exec_cols})
-    dfx.to_parquet(REPO_ROOT / "Datas" / f"s6b_exec_{fold}_{split}.parquet",
-                   index=False)
+    dfx.to_parquet(REPO_ROOT / "Datas"
+                   / f"s6b_exec{tag}_{fold}_{split}.parquet", index=False)
 
 
 def main():
@@ -278,15 +288,23 @@ def main():
     ap.add_argument("--folds", nargs="+", default=list(FOLDS))
     ap.add_argument("--splits", nargs="+", default=list(SPLITS))
     ap.add_argument("--kappas", nargs="+", type=int, default=list(KAPPA_MAIN))
+    ap.add_argument("--n-list", nargs="+", type=int, default=None,
+                    help="覆寫 n 網格；一旦給定即進 ext 模式（讀 s5_labels_ext_*、"
+                         "輸出 s6b_*_ext_*，既有 cache 與凍結 stats 不覆蓋）")
+    ap.add_argument("--deltas", nargs="+", type=int, default=[1, 15],
+                    choices=[1, 15])
     args = ap.parse_args()
+    ext = args.n_list is not None
+    n_list = tuple(args.n_list) if ext else N_LIST
     stats = []
     for fold in args.folds:
         for split in args.splits:
-            build(fold, split, args.kappas, stats)
+            build(fold, split, args.kappas, stats, n_list,
+                  tuple(args.deltas), ext)
     REPORTS.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(stats).to_csv(REPORTS / "stage6b_label_stats.tsv",
-                               sep="\t", index=False)
-    print(f"done: stats {len(stats)} rows → stage6b_label_stats.tsv")
+    name = "stage6b_label_stats_ext.tsv" if ext else "stage6b_label_stats.tsv"
+    pd.DataFrame(stats).to_csv(REPORTS / name, sep="\t", index=False)
+    print(f"done: stats {len(stats)} rows → {name}")
 
 
 if __name__ == "__main__":
