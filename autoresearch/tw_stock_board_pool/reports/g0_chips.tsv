@@ -1,0 +1,7 @@
+check	value	gate	pass
+reconcile	0.0	< 1e-4	True
+coverage_aprime_min_year	0.9953530205366512	>= 0.95	True
+units_violation_vs_exchange	2.2355360815523562e-05	< 1e-3	True
+units_violation_vs_bars	0.003428848438987189	reported (bars defect)	True
+timing_ic_same_day	0.317498985109176	|IC(t)| > 3 x |IC(t+1)|	True
+timing_ic_next_day	0.07251182375566477	reported	True
