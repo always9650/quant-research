@@ -120,8 +120,10 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 - DEV 四折 test 面在 tw_xsec 已花（L-TWX09）：本 campaign 的四折 test 聚合讀數只作**檢疫區參考**，不作 gate 證據；
   gate 全在 inner-val。
 - FROZEN ≥2025 只允許**單次具名消費**：以凍結的 (載體 / 模型, k=10, H=20, sticky) 一次讀，預註冊預測寫在 §6 後才開。
-  消費後任何調整皆 in-sample。**2026-09-08 更新**：G2 FAIL，故待消費的對象是 **G1 規則載體 mom20 k=10 H=20 sticky**，
-  不是任何模型——這反而讓這一步更乾淨（沒有模型選點需要辯護）。
+  消費後任何調整皆 in-sample。**2026-09-09：已消費**（[prereg](reports/frozen_prereg.md) → [result](reports/frozen_result.md)）。
+  3 個具名臂、5 條預註冊預測；主臂 mom20 存活（+117.2%/yr、過 null、相對 0050 +65.4 pp，P-FZ-01 成立）但
+  **輸給自己的 roll null 且同期 0050 自己 +51.8%/yr**，P-FZ-02/03/04 失敗。
+  **2025-01-02..2026-08-06 此後永久 in-sample**；剩餘乾淨面只有 2026-09-03 之後自然累積的日子與 Study B 的 +51 檔。
 - 前向 paper-trade 自 campaign 開始日起逐日記錄（與 tw_xsec 的 N100k5 前向並行）。
 
 ## 6. 預註冊預測（P-TSM，執行前凍結，事後逐條對照）
@@ -163,6 +165,7 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | `tools/tw_strong_move/g1_rules.py` | G1 規則載體：PURGE 41、sticky、滑價、三檔成本、隨機 / roll null、0050、block bootstrap、buyability、四檢查、日組合回撤（輸出 `reports/g1_rules.tsv`） |
 | `tools/tw_xsec/folds.py` | `folds(n_dev, purge=21)` 參數化（本 campaign 用 41；預設不變，既有呼叫者不受影響） |
 | 沿用 `tools/tw_xsec/` | `common.py`（池、雙軌、前視 assert、成本檔）、`build_exec.py`、`g0_census.align`、`folds.py`、`g1_baselines.flags`（buyability）、`tw_industry.py` |
+| `tools/tw_strong_move/g4_frozen.py` | FROZEN 單次具名消費：3 個預註冊臂、`frozen_index` 解封、成本階梯、隨機 / roll null、0050 未遮罩、block bootstrap、日組合路徑、逐年；`--span dev` 為讀取前的會計驗證（輸出 `reports/frozen_result_*.tsv`） |
 | `tools/tw_strong_move/g3_intraday_census.py` | 盤中普查（用戶 2026-09-09 指定，非 gate 階梯）：當日來回 vw30→vwpc / pmid_a→vwpc、當沖成本檔 43.5/32.1/23.0、跳空 / 動能 / 量能規則分位、隨機 k null、空方鏡像（輸出 `reports/g3_intraday_census.tsv`） |
 | `tools/tw_strong_move/g2_5_market_gate.py` | G2.5 市場層棄權：breadth / ma60 × 6 門檻、資本中性會計、同比例隨機棄權 null、circular-roll null（L-RC01）、scaled 同曝險線、進場日條件報酬歸因、`--direction above` 反向探索臂（輸出 `reports/g2_5_market_gate.tsv`） |
 | `tools/tw_strong_move/g2_tail_clf.py` | G2 尾部分類器：LightGBM binary、label 1/2/5%、junk 對稱臂、positive control、label-shuffle tripwire、fixed-tree、隨機 k / roll null、0050、block bootstrap、四檢查、挑選成分歸因（輸出 `reports/g2_tail_clf.tsv`） |
