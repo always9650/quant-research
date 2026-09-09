@@ -13,3 +13,5 @@ S1-gate	well_cap1	S	capacity	AUM* ratio, best non-EW (CAP) vs EW	ratio	>= 11.87	
 S1-flat	well_cap1	S	control	CAPflat (liquidity-blind cap) vs CAP q20 @100M	pnl $M/yr	46.8 vs 45.5	indistinguishable	GateFail	reports/wc1x_s1_capacity.md
 S1-lw	well_cap1	S	alloc	LW d(alpha mix) vs size-matched random null	delta	-0.306	null [-0.68,+0.34]	Noise	reports/wc1x_s1_capacity.md
 S1-ew	well_cap1	S	capacity	EW dollar-PnL peak	AUM $M / $M/yr	10 / 2.58	-	Keep	reports/wc1x_s1_capacity.md
+S2-gate	well_cap1	S	universe	dynamic exclusion theta{0.10,0.20,0.33} x AUM	cells passing	3 / 9	all at $100M	GateFail	reports/wc1x_s2_universe.md
+S2-marg	well_cap1	S	universe	exclusion stacked on the S1 clip cap	d_sharpe	-0.324 .. -0.012	9/9 negative	GateFail	reports/wc1x_s2_universe.md

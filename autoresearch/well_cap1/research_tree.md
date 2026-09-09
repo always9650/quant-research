@@ -21,7 +21,11 @@ well_cap1
 │      | **但 CAPflat（liquidity-blind 固定 clip 上限）給 46.8 ＝ 逐幣簿深資訊邊際 ≈ 0**；
 │      | LW（真正的按流動性分配）Δ(alpha mix) −0.306 落在 size-matched null 帶內 ＝ 集中度機制
 │      | Keep+GateFail → [report](reports/wc1x_s1_capacity.md)
-├─⏸ P3 | Track S S2：簿深條件化 universe
+├─✗ P3 | Track S S2：簿深條件化 universe（θ ∈ {0.10,0.20,0.33}，PIT trailing-90d 校準）
+│      | 字面 3/9 過 gate 但**全在 AUM=100 M**（base Sharpe −8.93 / −472 $M/yr 的災難，
+│      | 剔除後仍 −6.6 ～ −7.5）；W1 可行區（≤10 M）5/6 格 Δ 為負；Δ(alpha mix) 全負；
+│      | **疊在 S1 的 clip 上限之上 9/9 格為負（−0.324 ～ −0.012）＝ 有害不是零增量**
+│      | GateFail（P-C-5 字面推翻、實質兌現 L-UG01）→ [report](reports/wc1x_s2_universe.md)
 ├─⏸ P4 | Track I I2：判準與歸因（主要可證偽點 = EARLY_STOP 破產迴路是否消失）
 └─⏸ P5 | 三軌裁決表
 ```
