@@ -98,6 +98,7 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | **G2** 尾部分類器 | LightGBM binary（y = 前 2%），pooled panel，特徵逐日 rank 化（§5.1）；**junk 對稱臂**（等維隨機特徵）+ **positive control**（合成 label）；選點只在 inner-val；主判準 precision@10 與 econ | inner-val 四折：precision@10 中位 > G1 最佳規則載體的 precision@10 **且** > junk 臂 p95；econ sticky 含滑價 net 中位 > G1 最佳規則載體，Q1 > 0 | 記 Lesson；ML 無立項資格，G1 規則載體為本 campaign 交付 |
 | ↳ 結果（2026-09-08） | [g2_tail_clf](reports/g2_tail_clf.md) | **FAIL**：precision@10 中位 0.095 > 載體 0.089 > junk p95 0.027（過），但 econ 中位 **+12.5 < 同面載體 +15.3**、僅高 junk p95 中位 +11.6 0.9 pp、roll null 只過 1/4；P-TSM-03 成立、P-TSM-04 部分成立 | ML 無立項資格；G1 規則載體為交付，G3 不啟動；候選 L-TSM01~04 |
 | **G2.5** 市場層棄權 | 單變數 gate（市場寬度或 0050 相對 60 日均線），自由度 ≤ 2；shuffled-z 循環滾動 null（L-RC01） | 棄權後四折 Q1 提升且中位不降，過 null p95 | 棄權軸關閉 |
+| ↳ 結果（2026-09-09） | [g2_5_market_gate](reports/g2_5_market_gate.md) | **FAIL 且方向相反**：24/24 格中位下降、maxDD 比同比例隨機棄權與純降曝險**都更深**、水下期 481→633~696 天、0/24 過 null；進場日報酬對市場強度負相關（Spearman −0.10~−0.22） | **棄權軸關閉**；候選 L-TSM05~08。反向臂為事後探索、非證據，僅可預註冊給 frozen / 前向 |
 | **G3** RL sizing | 僅 sizing / 棄權，不選股 | 需 G2 過 | **不啟動**（G2 FAIL，2026-09-08） |
 
 ### 5.1 G2 特徵（第一版凍結，加維度須配 junk）
@@ -162,5 +163,5 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | `tools/tw_strong_move/g1_rules.py` | G1 規則載體：PURGE 41、sticky、滑價、三檔成本、隨機 / roll null、0050、block bootstrap、buyability、四檢查、日組合回撤（輸出 `reports/g1_rules.tsv`） |
 | `tools/tw_xsec/folds.py` | `folds(n_dev, purge=21)` 參數化（本 campaign 用 41；預設不變，既有呼叫者不受影響） |
 | 沿用 `tools/tw_xsec/` | `common.py`（池、雙軌、前視 assert、成本檔）、`build_exec.py`、`g0_census.align`、`folds.py`、`g1_baselines.flags`（buyability）、`tw_industry.py` |
+| `tools/tw_strong_move/g2_5_market_gate.py` | G2.5 市場層棄權：breadth / ma60 × 6 門檻、資本中性會計、同比例隨機棄權 null、circular-roll null（L-RC01）、scaled 同曝險線、進場日條件報酬歸因、`--direction above` 反向探索臂（輸出 `reports/g2_5_market_gate.tsv`） |
 | `tools/tw_strong_move/g2_tail_clf.py` | G2 尾部分類器：LightGBM binary、label 1/2/5%、junk 對稱臂、positive control、label-shuffle tripwire、fixed-tree、隨機 k / roll null、0050、block bootstrap、四檢查、挑選成分歸因（輸出 `reports/g2_tail_clf.tsv`） |
-| 待建 | `g2_5_market_gate.py`（單變數市場層棄權） |
