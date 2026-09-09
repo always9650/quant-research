@@ -16,7 +16,11 @@ well_cap1
 │      | S1/S2 限 2023-01+（≈1.9 個 W1 fold），報告頭須寫明樣本限制
 │      | Keep → [report](reports/wc1x_p0_audit.md) · [S0](reports/wc1x_s0_audit.md)
 ├─⌛ P1 | Track I：addendum 預註冊 → demo_he_n8_c40 F3 s42 3M 訓練（單變因 n: 3 → 8）
-├─⏸ P2 | Track S S1：容量曲線（AUM 掃描 × EW/LW/CAP，ΔSharpe 硬拆 alpha mix + cost）
+├─◐ P2 | Track S S1：容量曲線（AUM 掃描 × EW/LW/CAP ＋ CAPflat 對照）
+│      | gate 形式上過（AUM* 比值 ≥ 11.9、EW 美元損益 10 M 見頂 2.58 $M/yr、CAP q20 100 M 仍升 45.5）
+│      | **但 CAPflat（liquidity-blind 固定 clip 上限）給 46.8 ＝ 逐幣簿深資訊邊際 ≈ 0**；
+│      | LW（真正的按流動性分配）Δ(alpha mix) −0.306 落在 size-matched null 帶內 ＝ 集中度機制
+│      | Keep+GateFail → [report](reports/wc1x_s1_capacity.md)
 ├─⏸ P3 | Track S S2：簿深條件化 universe
 ├─⏸ P4 | Track I I2：判準與歸因（主要可證偽點 = EARLY_STOP 破產迴路是否消失）
 └─⏸ P5 | 三軌裁決表

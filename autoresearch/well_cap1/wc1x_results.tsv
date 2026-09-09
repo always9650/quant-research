@@ -9,3 +9,7 @@ S0-a	well_cap1	S	frozen trap	4h DV panel cut at SEG_DEV_END	max ts after cut	202
 S0-b1	well_cap1	S	proxy	within-symbol rho(log DV, log N1) median	rho	0.056	>= 0.50	GateFail	reports/wc1x_s0_audit.md
 S0-b2	well_cap1	S	proxy	cross-symbol Kendall tau (DV vs N1 order)	tau	0.889	>= 0.70	Keep	reports/wc1x_s0_audit.md
 S0-c	well_cap1	S	wiring	W1 segment -> bookDepth join + impact monotonicity	coverage	0.9903	> 0.99	Keep	reports/wc1x_s0_audit.md
+S1-gate	well_cap1	S	capacity	AUM* ratio, best non-EW (CAP) vs EW	ratio	>= 11.87	>= 1.5	Keep	reports/wc1x_s1_capacity.md
+S1-flat	well_cap1	S	control	CAPflat (liquidity-blind cap) vs CAP q20 @100M	pnl $M/yr	46.8 vs 45.5	indistinguishable	GateFail	reports/wc1x_s1_capacity.md
+S1-lw	well_cap1	S	alloc	LW d(alpha mix) vs size-matched random null	delta	-0.306	null [-0.68,+0.34]	Noise	reports/wc1x_s1_capacity.md
+S1-ew	well_cap1	S	capacity	EW dollar-PnL peak	AUM $M / $M/yr	10 / 2.58	-	Keep	reports/wc1x_s1_capacity.md
