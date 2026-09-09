@@ -163,5 +163,6 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | `tools/tw_strong_move/g1_rules.py` | G1 規則載體：PURGE 41、sticky、滑價、三檔成本、隨機 / roll null、0050、block bootstrap、buyability、四檢查、日組合回撤（輸出 `reports/g1_rules.tsv`） |
 | `tools/tw_xsec/folds.py` | `folds(n_dev, purge=21)` 參數化（本 campaign 用 41；預設不變，既有呼叫者不受影響） |
 | 沿用 `tools/tw_xsec/` | `common.py`（池、雙軌、前視 assert、成本檔）、`build_exec.py`、`g0_census.align`、`folds.py`、`g1_baselines.flags`（buyability）、`tw_industry.py` |
+| `tools/tw_strong_move/g3_intraday_census.py` | 盤中普查（用戶 2026-09-09 指定，非 gate 階梯）：當日來回 vw30→vwpc / pmid_a→vwpc、當沖成本檔 43.5/32.1/23.0、跳空 / 動能 / 量能規則分位、隨機 k null、空方鏡像（輸出 `reports/g3_intraday_census.tsv`） |
 | `tools/tw_strong_move/g2_5_market_gate.py` | G2.5 市場層棄權：breadth / ma60 × 6 門檻、資本中性會計、同比例隨機棄權 null、circular-roll null（L-RC01）、scaled 同曝險線、進場日條件報酬歸因、`--direction above` 反向探索臂（輸出 `reports/g2_5_market_gate.tsv`） |
 | `tools/tw_strong_move/g2_tail_clf.py` | G2 尾部分類器：LightGBM binary、label 1/2/5%、junk 對稱臂、positive control、label-shuffle tripwire、fixed-tree、隨機 k / roll null、0050、block bootstrap、四檢查、挑選成分歸因（輸出 `reports/g2_tail_clf.tsv`） |
