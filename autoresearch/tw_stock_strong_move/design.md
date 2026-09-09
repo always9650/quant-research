@@ -96,13 +96,15 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | **G1** 基準線（規則載體） | mom20 / mom60 top-10（k=5/20 對照）、H=20（10/40 對照）、sticky + 滑價 + 三檔成本、PURGE 41 折、block bootstrap；三條線：(a) 隨機 k 檔 null（逐折 p95）(b) 0050 同窗未遮罩（絕對與相對）(c) 池等權 | **兩個載體至少一個**：四折 sticky 含滑價 net 中位 > null p95、Q1（四折第 2 低）> 0、相對 0050 ≥3/4 折 | 記 Lesson；H 軸關閉，不投 G2 |
 | ↳ 結果（2026-09-08） | [g1_rules](reports/g1_rules.md) | **雙 PASS**：mom20 +34.4 / Q1 +30.4 / 3/4；mom60 +29.7 / +19.4 / 3/4；P-TSM-01、02 成立。G2 門檻 = mom20 k=10 H=20 | CI 含 0、maxDD −44～−47%：G2.5 與 G2 平行 |
 | **G2** 尾部分類器 | LightGBM binary（y = 前 2%），pooled panel，特徵逐日 rank 化（§5.1）；**junk 對稱臂**（等維隨機特徵）+ **positive control**（合成 label）；選點只在 inner-val；主判準 precision@10 與 econ | inner-val 四折：precision@10 中位 > G1 最佳規則載體的 precision@10 **且** > junk 臂 p95；econ sticky 含滑價 net 中位 > G1 最佳規則載體，Q1 > 0 | 記 Lesson；ML 無立項資格，G1 規則載體為本 campaign 交付 |
+| ↳ 結果（2026-09-08） | [g2_tail_clf](reports/g2_tail_clf.md) | **FAIL**：precision@10 中位 0.095 > 載體 0.089 > junk p95 0.027（過），但 econ 中位 **+12.5 < 同面載體 +15.3**、僅高 junk p95 中位 +11.6 0.9 pp、roll null 只過 1/4；P-TSM-03 成立、P-TSM-04 部分成立 | ML 無立項資格；G1 規則載體為交付，G3 不啟動；候選 L-TSM01~04 |
 | **G2.5** 市場層棄權 | 單變數 gate（市場寬度或 0050 相對 60 日均線），自由度 ≤ 2；shuffled-z 循環滾動 null（L-RC01） | 棄權後四折 Q1 提升且中位不降，過 null p95 | 棄權軸關閉 |
-| **G3** RL sizing | 僅 sizing / 棄權，不選股 | 需 G2 過 | 不啟動 |
+| **G3** RL sizing | 僅 sizing / 棄權，不選股 | 需 G2 過 | **不啟動**（G2 FAIL，2026-09-08） |
 
 ### 5.1 G2 特徵（第一版凍結，加維度須配 junk）
 
 多尺度動能 mom5/20/60/120、mom120s20、hi250、volsurge、20 日波動、換手率 rank、產業相對強度
-（`tw_industry.py`，mom20 減產業中位）、市場寬度（池內 mom20 > 0 比例，日級廣播）。全部逐日池內 rank 化。
+（`tw_industry.py`，mom20 減產業中位）、市場寬度（池內 mom20 > 0 比例，日級廣播）。全部逐日池內 rank 化
+（**執行註記**：市場寬度是日級純量，逐日池內 rank 化會把它變成常數，故實作上不 rank、原值傳入；junk 臂同樣保留一條日級隨機欄以維持結構對稱）。
 **不用** v5 日線 143 欄（G2-P2 已證 junk）、不用 1min 特徵。
 
 ### 5.2 必配對照（每個 gate）
@@ -116,8 +118,9 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 
 - DEV 四折 test 面在 tw_xsec 已花（L-TWX09）：本 campaign 的四折 test 聚合讀數只作**檢疫區參考**，不作 gate 證據；
   gate 全在 inner-val。
-- FROZEN ≥2025 只允許**單次具名消費**：G2 過 inner-val gate 後，以凍結的 (載體 / 模型, k=10, H=20, sticky) 一次讀，
-  預註冊預測寫在 §6 後才開。消費後任何調整皆 in-sample。
+- FROZEN ≥2025 只允許**單次具名消費**：以凍結的 (載體 / 模型, k=10, H=20, sticky) 一次讀，預註冊預測寫在 §6 後才開。
+  消費後任何調整皆 in-sample。**2026-09-08 更新**：G2 FAIL，故待消費的對象是 **G1 規則載體 mom20 k=10 H=20 sticky**，
+  不是任何模型——這反而讓這一步更乾淨（沒有模型選點需要辯護）。
 - 前向 paper-trade 自 campaign 開始日起逐日記錄（與 tw_xsec 的 N100k5 前向並行）。
 
 ## 6. 預註冊預測（P-TSM，執行前凍結，事後逐條對照）
@@ -126,8 +129,8 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 |---|---|---|---|
 | P-TSM-01 | PURGE 41 + sticky + 滑價後，mom20 或 mom60 top-10 H=20 四折中位 net 仍 > null p95，但數字較 G0 全旋轉版下降 ≤ 30% | 若降 > 50%：G0 讀數主要是 cohort 重疊與滑價假象，H 軸關閉 | **成立**（−9% / 0%，G1） |
 | P-TSM-02 | 熊市折 f1 的相對 0050 超額 > +20 pp 於兩個載體皆成立 | 若 < 0：regime 依賴同 L-TWX07，記 Lesson | **成立**（+23.5 / +37.1 pp，G1） |
-| P-TSM-03 | G2 LightGBM precision@10 > 規則載體 ≤ +30% 相對提升；junk 臂 precision@10 ≈ 0.02 × (1 + 池偏差) | ML 增量 > +50%：先過洩漏審計（紅線 2） |
-| P-TSM-04 | 前 1% label 的 precision 更高但 econ Q1 更差；前 5% 反之 → 2% 維持 | 若 5% 全面優於 2%：改主 label 但只在 inner-val，並記錄 |
+| P-TSM-03 | G2 LightGBM precision@10 > 規則載體 ≤ +30% 相對提升；junk 臂 precision@10 ≈ 0.02 × (1 + 池偏差) | ML 增量 > +50%：先過洩漏審計（紅線 2） | **成立**（precision +6%、econ −18%；junk p95 0.027 = 基準×1.30，未觸審計，G2） |
+| P-TSM-04 | 前 1% label 的 precision 更高但 econ Q1 更差；前 5% 反之 → 2% 維持 | 若 5% 全面優於 2%：改主 label 但只在 inner-val，並記錄 | **部分成立**：自身基準 lift 1%>2%>5%（5.4/4.6/3.2×）、econ 中位 5% 最高 +22.6，但 Q1 仍 2% 最高（+12.3 vs +11.8）→ 2% 維持（G2） |
 | P-TSM-05 | 去 f4（2024）後四折中位 net 仍 > 0 | 若轉負：讀數為單年行情，NoGo |
 
 ## 7. 紅線（沿用 tw_xsec §7，違反即報告作廢）
@@ -159,4 +162,5 @@ y(t, sym)     = 1  iff  rel_H(t, sym) 在 pool(t) 內 ≥ 第 98 百分位（前
 | `tools/tw_strong_move/g1_rules.py` | G1 規則載體：PURGE 41、sticky、滑價、三檔成本、隨機 / roll null、0050、block bootstrap、buyability、四檢查、日組合回撤（輸出 `reports/g1_rules.tsv`） |
 | `tools/tw_xsec/folds.py` | `folds(n_dev, purge=21)` 參數化（本 campaign 用 41；預設不變，既有呼叫者不受影響） |
 | 沿用 `tools/tw_xsec/` | `common.py`（池、雙軌、前視 assert、成本檔）、`build_exec.py`、`g0_census.align`、`folds.py`、`g1_baselines.flags`（buyability）、`tw_industry.py` |
-| 待建 | `g2_tail_clf.py`（LightGBM + junk + positive control）、`g2_5_market_gate.py`（單變數市場層棄權） |
+| `tools/tw_strong_move/g2_tail_clf.py` | G2 尾部分類器：LightGBM binary、label 1/2/5%、junk 對稱臂、positive control、label-shuffle tripwire、fixed-tree、隨機 k / roll null、0050、block bootstrap、四檢查、挑選成分歸因（輸出 `reports/g2_tail_clf.tsv`） |
+| 待建 | `g2_5_market_gate.py`（單變數市場層棄權） |
