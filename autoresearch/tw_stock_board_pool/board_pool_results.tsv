@@ -1,0 +1,3 @@
+date	phase	arm	verdict	note
+2026-09-09	recon	pub_turnover/gain/pricediff/price/volume/loss/union4	Closed	八個實榜池無一贏 aprime (+34.4/對null+24.2)；縮池抬 null 大於抬載體；漲幅榜可執行率 0.399
+2026-09-09	data	chips.daily	InProgress	TWSE T86 + TPEx 回填 2019-01-02 起，1867 交易日；對帳 0 不符
