@@ -139,6 +139,58 @@ def main():
     ])
     out.append("## 單變因對照（n: 3 → 8，其餘全凍結）\n\n" + md(cmpt, 2) + "\n")
 
+    # ── 機制：虧損 ∝ 活躍度（L-S6B-02 統一機制的複驗）────────────────
+    lv = res[res.segment == "valid"].dropna(subset=["net_bps_day"])
+
+    def _cc(g, col):
+        x = pd.to_numeric(g[col], errors="coerce")
+        return float(np.corrcoef(g.net_bps_day, x)[0, 1]) if len(g) > 2 else np.nan
+    # pooling the checkpoint and the executor dimension gives a MIXED correlation whose sign
+    # flips between them -- report each dimension separately instead.
+    c_pool_f, c_pool_t = _cc(lv, "flat_share"), _cc(lv, "n_trades")
+    ck_only = lv[lv.executor == "argmax"]
+    c_ck_f, c_ck_t = _cc(ck_only, "flat_share"), _cc(ck_only, "n_trades")
+    ex_rows = []
+    for e, g in lv.groupby("executor"):
+        ex_rows.append(dict(executor=e, n=len(g), flat_share=float(pd.to_numeric(
+            g.flat_share, errors="coerce").mean()), net_med=float(g.net_bps_day.median()),
+            net_best=float(g.net_bps_day.max())))
+    ex_tab = pd.DataFrame(ex_rows).sort_values("flat_share")
+    out.append("## 機制 — 虧損通道是曝險時間，不是換手成本\n\n"
+               f"corr(net, flat_share) 在兩個維度**同號為正**（pooled {c_pool_f:+.3f}、"
+               f"ckpt 維度 {c_ck_f:+.3f}），L-S6B-02「虧損 ∝ 活躍度」方向複驗成立"
+               f"（該處 0.93–0.98，本臂較弱）。\n\n"
+               f"- **executor 維度（同一批 ckpt，只改遲滯門檻）**：更常空手 → 更不糟，單調。\n\n"
+               + md(ex_tab, 3) + "\n\n"
+               f"- **關鍵分歧：corr(net, n_trades) 也是正的**（pooled {c_pool_t:+.3f}、"
+               f"ckpt 維度 {c_ck_t:+.3f}）。「更常空手」與「換手更多」同時對應更不糟 → "
+               f"**碎、短、多為空手** 的行為最不糟，**長時間持有方向部位** 最糟。"
+               f"因此本臂的虧損通道是**曝險時間的方向性虧損**，不是換手成本——這與"
+               f"「密度/換手主導」的 L-S5-03 讀法不同，是 n=8 教材（±1 佔 24.6 %）帶出的分歧。\n"
+               f"- ckpt 梯**非單調**（首顆 −231 → ck655360 −800 → 末顆 −351），"
+               f"故端點對比不代表相關方向。\n"
+               f"- **argmax 落在第一顆 ckpt（{lad.ck.iloc[int(np.argmax(lad.net_bps_day.to_numpy()))]:.0f}）"
+               f"、±1 鄰點 {nb:.1f}** → 鄰點不穩定（L-S2-04 (b) 不成立）＝「best」是"
+               f"「還沒學會積極交易」的那一顆，屬選擇假象非策略讀數\n")
+
+    # ── 密度單調律的可外推性 ────────────────────────────────────────
+    dens = pd.DataFrame([
+        dict(family="S5 demo（無 κ 濾波 / 無 active-0）", density=510, net=-29.0, note="觸零、破產迴路切斷"),
+        dict(family="S5 demo", density=1058, net=-58.0, note=""),
+        dict(family="S5 demo", density=2796, net=-210.0, note="全破產"),
+        dict(family="6b demo（κ=0.40 濾波 + active-0 教 0）", density=1897.5, net=-406.0,
+             note="EARLY_STOP 72/75"),
+        dict(family="6b demo", density=940.0, net=round(best_v, 1),
+             note=f"EARLY_STOP {n_es}/{n_rows}（本輪）"),
+    ])
+    out.append("## 密度單調律：跨家族不可外推\n\n" + md(dens, 1) + "\n\n"
+               f"L-S5-03 的線性內插 (510, −29)–(1058, −58) 在 940 段給 −45 ～ −52；"
+               f"實得 **{best_v:.1f}**，差 **{best_v / -48.0:.1f}×**。"
+               f"密度單調在 6b 家族內部成立（1898 → 940 使 net −406 → {best_v:.0f}，"
+               f"約 {abs(-406.0 / best_v):.2f}× 改善，與活躍度同向），"
+               f"但**兩個家族不在同一條曲線上**——κ 濾波 + active-0 教 0 使同密度的經濟代價"
+               f"整體上移一個量級。\n")
+
     # ── 預測對照 ─────────────────────────────────────────────────────
     ex = float(ag.excess.max()) if len(ag) and "excess" in ag else np.nan
     agr = float(ag.agreement.max()) if len(ag) and "agreement" in ag else np.nan

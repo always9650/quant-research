@@ -1,0 +1,4 @@
+label	fold	n_bars	n_cmp	agreement	indep_baseline	excess	dir_agreement	n_dir
+demo_he_n8_c40_mid	F3	2700	2700	0.9778	0.3361	0.6417	0.9994	1726
+demo_he_n8_c40_tail	F3	2700	2700	0.8981	0.3311	0.567	0.956	1729
+demo_he_n8_c40_final	F3	2700	2700	0.9711	0.338	0.6332	0.9642	1733

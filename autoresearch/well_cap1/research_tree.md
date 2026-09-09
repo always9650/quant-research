@@ -26,7 +26,11 @@ well_cap1
 │      | 剔除後仍 −6.6 ～ −7.5）；W1 可行區（≤10 M）5/6 格 Δ 為負；Δ(alpha mix) 全負；
 │      | **疊在 S1 的 clip 上限之上 9/9 格為負（−0.324 ～ −0.012）＝ 有害不是零增量**
 │      | GateFail（P-C-5 字面推翻、實質兌現 L-UG01）→ [report](reports/wc1x_s2_universe.md)
-├─⏸ P4 | Track I I2：判準與歸因（主要可證偽點 = EARLY_STOP 破產迴路是否消失）
+├─✗ P4 | Track I I2：demo_he_n8_c40 F3 s42 3M（單變因 n: 3 → 8，密度 1898 → 940）
+│      | **P-I-2 主要可證偽點被推翻且方向相反：EARLY_STOP 75/75（n=3 錨 72/75）**
+│      | ＝填洞不但沒切斷破產迴路，反而更普遍；P-I-3 亦推翻（−231 vs 預測帶 [−100,−25]）；
+│      | P-I-1/4/5 兌現（克隆 0.978 over 獨立基線 0.336、econ gate 0/75、弱錨不優於退火）
+│      | GateFail → [report](../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md)
 └─⏸ P5 | 三軌裁決表
 ```
 

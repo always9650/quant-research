@@ -15,3 +15,7 @@ S1-lw	well_cap1	S	alloc	LW d(alpha mix) vs size-matched random null	delta	-0.306
 S1-ew	well_cap1	S	capacity	EW dollar-PnL peak	AUM $M / $M/yr	10 / 2.58	-	Keep	reports/wc1x_s1_capacity.md
 S2-gate	well_cap1	S	universe	dynamic exclusion theta{0.10,0.20,0.33} x AUM	cells passing	3 / 9	all at $100M	GateFail	reports/wc1x_s2_universe.md
 S2-marg	well_cap1	S	universe	exclusion stacked on the S1 clip cap	d_sharpe	-0.324 .. -0.012	9/9 negative	GateFail	reports/wc1x_s2_universe.md
+I2-es	well_cap1	I	injection	demo_he_n8_c40 EARLY_STOP (bankruptcy loop)	rows	75 / 75	<= 5/75 (P-I-2)	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
+I2-net	well_cap1	I	injection	best pooled valid net, argmax	bps/day	-231.16	in [-100,-25] (P-I-3)	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
+I2-clone	well_cap1	I	injection	demo agreement (indep baseline 0.336)	agreement	0.978	>= 0.90 (P-I-1)	Keep	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
+I2-gate	well_cap1	I	injection	econ gate (abs net > 0, null, train replay)	cells	0 / 75	P-I-4 holds	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
