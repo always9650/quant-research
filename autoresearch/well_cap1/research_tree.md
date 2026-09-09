@@ -1,0 +1,33 @@
+# well_cap1 研究樹 — 容量/流動性 sizing 井（Track S）＋ 密度洞補格（Track I）
+
+> 定位（用戶裁決 2026-09-09，三項）：R-WS1-01 標記但不進 live 監測（Track R，已於 cc61fac 完成）；
+> 同意重開注入軸補 well_session1 P2 量到的**唯一**密度洞格點（Track I，1 個 3M RL run）；
+> 同意開 sizing 井但問的是**容量/成本座標**、非已封死的 alpha sizing（Track S，零訓練起步）。
+> 命名：`wc1` 已被 well_clock1 佔用 → 工具 `wz1_*`、報告/TSV `wc1x`。
+
+```
+well_cap1
+├─✓ P0 | 兩軌共同審計：I0-b 標籤對帳硬 gate ＋ S0 代理驗證/接線 ＋ Track R 文字確認
+│      | I 軌 6 檢查全 PASS（s5 144 欄 / s6b 576 欄 / stats 576 列逐 bit、27,352 段構造 0 違反、
+│      | 密度 940.0 精確複現 ws1 P2）→ **可進訓練**
+│      | S 軌：frozen 陷阱已切（raw npy 到 2026-06-11 → 切 2024-12-11）；**代理雙 gate 半過**——
+│      | cross-symbol τ=0.889 過（規劃時已抽查、非預測），**within-symbol ρ 中位 0.056 ≪ 0.50 不過**
+│      | ＝ DV 在**時間維度追不動簿深**（pooled ρ 0.804 全是跨幣 level 差）→ 依 spec 預註冊條款
+│      | S1/S2 限 2023-01+（≈1.9 個 W1 fold），報告頭須寫明樣本限制
+│      | Keep → [report](reports/wc1x_p0_audit.md) · [S0](reports/wc1x_s0_audit.md)
+├─⌛ P1 | Track I：addendum 預註冊 → demo_he_n8_c40 F3 s42 3M 訓練（單變因 n: 3 → 8）
+├─⏸ P2 | Track S S1：容量曲線（AUM 掃描 × EW/LW/CAP，ΔSharpe 硬拆 alpha mix + cost）
+├─⏸ P3 | Track S S2：簿深條件化 universe
+├─⏸ P4 | Track I I2：判準與歸因（主要可證偽點 = EARLY_STOP 破產迴路是否消失）
+└─⏸ P5 | 三軌裁決表
+```
+
+## P0 揭露的新事實（S1 必須帶著走）
+
+1. **流動性代理是跨幣的、不是跨時的**：ρ_within 逐幣 −0.209（BTC）～ +0.685（SOL），中位 0.056。
+   BTC 為負 = 成交額尖峰時簿深反而薄。→ 任何「用 trailing DV 當簿深代理」的做法只能用在
+   **標的排序**，不能用在**時點加權**；S1 的 LW 權重因此只用長視窗 trailing 中位（排序用途），
+   成本面一律直接讀簿深。
+2. **儀器界限**：clip 耗盡 ±5 % 帶時 `slip_bps` 回 NaN ＝「有界成本下不可執行」，非 0 亦非可外推。
+   pooled 耗盡率 $1M 0.0 % / $3M 0.8 % / $10M 41.5 % / $100M 77.7 % → S1 的 AUM 掃描必須把這些
+   格子記為 not-executable，不得靜默丟棄（否則容量曲線會被倖存者偏誤抬高）。
