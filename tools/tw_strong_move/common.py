@@ -7,6 +7,16 @@
 Conventions inherited verbatim (design.md §7 red lines):
   * signal known at 13:00(t) or close(t-1) only; buy in the pm window of day t
   * boards on RAW quotes, returns on back-adjusted prices
+  * **two back-adjusted tracks -- never divide across them.** The exec cache's
+    adjusted columns (`vw30` / `vw15` / `vwpc` / `pmid_a` / `*_a`) were anchored
+    at 2018-12-01 by `build_exec.attach_adjust_factor`; `Panels.adj_close` is
+    anchored at whatever start date the loader was given. The two differ by a
+    per-symbol constant (measured 2026-09-09: ratio median 1.017, p90 1.044,
+    749 of 1189 symbols outside +-1%). Ratios inside one track are correct in
+    both; a ratio mixing them carries that constant. `p1300` / `hi1300` / `ppc`
+    / `p15` are the RAW originals and pair with `raw_close`, not `adj_close`.
+    The only cross-track spot in this package is `fwd_ret`'s
+    `.fillna(ac.shift(-H))` exit fallback, which fires on 0.033% of pool cells
   * pool = `pool_mask(p, ex, "aprime")` (hygiene + 20-day bar completeness +
     not locked at the 13:00 snapshot); 0050 benchmark legs are UNMASKED (L-TWX08)
 """

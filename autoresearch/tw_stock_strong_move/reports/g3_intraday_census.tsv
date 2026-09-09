@@ -1,0 +1,59 @@
+section	rule	leg	bucket	n	mean_bps	median_bps	pos	fold_med_bps	known_at	k	gross_fold_med_bps	gross_fold_min_bps	net58_fold_med_bps	net_ann_pct	net47_fold_med_bps	net38_fold_med_bps	pos_days	short_net58_bps	short_noslip58_bps	short_net_ann_pct	clears_kill_line
+unconditional	pool_all	am	all	825722.0000	-24.3449	-24.2709	0.4168	-23.8380													
+unconditional	pool_all	mid	all	825722.0000	-10.3955	-9.8031	0.4216	-8.6350													
+quintile	gap	am	Q1	160548.0000	-14.3833	-15.2920	0.4422		09:00												
+quintile	gap	am	Q2	170463.0000	-14.8792	-15.3697	0.4353		09:00												
+quintile	gap	am	Q3	165367.0000	-19.9640	-20.3527	0.4218		09:00												
+quintile	gap	am	Q4	164280.0000	-26.9315	-30.1712	0.4022		09:00												
+quintile	gap	am	Q5	165064.0000	-45.6239	-52.3894	0.3824		09:00												
+quintile	mom20_prev	am	Q1	164200.0000	-19.7940	-24.8415	0.4173		close(t-1)												
+quintile	mom20_prev	am	Q2	164756.0000	-17.2386	-17.5421	0.4260		close(t-1)												
+quintile	mom20_prev	am	Q3	164744.0000	-17.1168	-17.1758	0.4277		close(t-1)												
+quintile	mom20_prev	am	Q4	164767.0000	-24.9552	-25.8048	0.4130		close(t-1)												
+quintile	mom20_prev	am	Q5	165331.0000	-42.6807	-48.4653	0.4000		close(t-1)												
+quintile	volsurge_prev	am	Q1	164321.0000	-22.5035	-24.9109	0.4146		close(t-1)												
+quintile	volsurge_prev	am	Q2	164855.0000	-19.6537	-20.1858	0.4228		close(t-1)												
+quintile	volsurge_prev	am	Q3	164893.0000	-19.1206	-18.9042	0.4270		close(t-1)												
+quintile	volsurge_prev	am	Q4	164855.0000	-21.9094	-21.9058	0.4225		close(t-1)												
+quintile	volsurge_prev	am	Q5	165449.0000	-38.4551	-40.8677	0.3971		close(t-1)												
+quintile	am_move	mid	Q1	164581.0000	-9.9585	-10.5472	0.4185		09:30												
+quintile	am_move	mid	Q2	165123.0000	-7.4602	-7.1708	0.4309		09:30												
+quintile	am_move	mid	Q3	165173.0000	-7.0890	-7.2688	0.4335		09:30												
+quintile	am_move	mid	Q4	165123.0000	-9.1737	-10.1057	0.4223		09:30												
+quintile	am_move	mid	Q5	165722.0000	-18.2672	-17.8365	0.4029		09:30												
+quintile	am_volsurge	mid	Q1	163111.0000	-9.2823	-10.1146	0.4180		09:30												
+quintile	am_volsurge	mid	Q2	163677.0000	-8.4216	-8.8342	0.4241		09:30												
+quintile	am_volsurge	mid	Q3	163717.0000	-8.2147	-8.4543	0.4271		09:30												
+quintile	am_volsurge	mid	Q4	163684.0000	-9.7908	-9.4083	0.4251		09:30												
+quintile	am_volsurge	mid	Q5	164274.0000	-16.3833	-13.4729	0.4130		09:30												
+quintile	am_move_x_vol	mid	Q1	163112.0000	-8.7985	-9.2862	0.4219		09:30												
+quintile	am_move_x_vol	mid	Q2	163678.0000	-8.3401	-8.5092	0.4251		09:30												
+quintile	am_move_x_vol	mid	Q3	163714.0000	-8.3853	-8.7194	0.4254		09:30												
+quintile	am_move_x_vol	mid	Q4	163684.0000	-8.9109	-9.2325	0.4259		09:30												
+quintile	am_move_x_vol	mid	Q5	164275.0000	-17.6516	-15.2785	0.4091		09:30												
+topk	gap	am							09:00	10.0000	-86.4140	-94.7736	-191.9586	-470.2987	-180.5586	-171.4386	0.1096	-19.1307	42.9140	-46.8702	False
+topk	gap	am							09:00	50.0000	-59.0240	-72.9184	-152.2702	-373.0619	-140.8702	-131.7502	0.0740	-34.2222	15.5240	-83.8443	False
+topk	mom20_prev	am							close(t-1)	10.0000	-55.8544	-67.6798	-169.4775	-415.2199	-158.0775	-148.9575	0.2128	-57.7687	12.3544	-141.5334	False
+topk	mom20_prev	am							close(t-1)	50.0000	-48.7954	-57.2796	-147.2570	-360.7795	-135.8570	-126.7370	0.1207	-49.6662	5.2954	-121.6823	False
+topk	volsurge_prev	am							close(t-1)	10.0000	-48.7619	-71.9195	-151.1780	-370.3861	-139.7780	-130.6580	0.1445	-53.6541	5.2619	-131.4526	False
+topk	volsurge_prev	am							close(t-1)	50.0000	-42.9349	-59.4015	-135.3600	-331.6319	-123.9600	-114.8400	0.0691	-49.4902	-0.5651	-121.2509	False
+topk	am_move	mid							09:30	10.0000	-30.2295	-37.7492	-156.2843	-382.8966	-144.8843	-135.7643	0.0119	-95.8254	-13.2705	-234.7722	False
+topk	am_move	mid							09:30	50.0000	-23.3435	-25.5613	-125.1776	-306.6850	-113.7776	-104.6576	0.0070	-78.4906	-20.1565	-192.3020	False
+topk	am_volsurge	mid							09:30	10.0000	-22.4158	-30.5631	-138.6515	-339.6961	-127.2515	-118.1315	0.0147	-93.8198	-21.0842	-229.8586	False
+topk	am_volsurge	mid							09:30	50.0000	-17.7364	-26.2394	-117.8146	-288.6458	-106.4146	-97.2946	0.0056	-82.3417	-25.7636	-201.7372	False
+topk	am_move_x_vol	mid							09:30	10.0000	-30.9930	-35.3388	-151.6271	-371.4864	-140.2271	-131.1071	0.0098	-89.6412	-12.5070	-219.6209	False
+topk	am_move_x_vol	mid							09:30	50.0000	-21.8178	-25.9469	-122.2766	-299.5777	-110.8766	-101.7566	0.0056	-78.6411	-21.6822	-192.6706	False
+null	random_k10	am									-17.3865										
+null	random_k10	mid									-5.7748										
+per_year	am_move	mid	2019								-21.1753										
+per_year	am_move	mid	2020								-22.1072										
+per_year	am_move	mid	2021								-30.0060										
+per_year	am_move	mid	2022								-38.4496										
+per_year	am_move	mid	2023								-29.0724										
+per_year	am_move	mid	2024								-27.4535										
+per_year	mom20_prev	am	2019								-42.5443										
+per_year	mom20_prev	am	2020								-26.0819										
+per_year	mom20_prev	am	2021								-41.4262										
+per_year	mom20_prev	am	2022								-66.6440										
+per_year	mom20_prev	am	2023								-42.3791										
+per_year	mom20_prev	am	2024								-58.8748										
