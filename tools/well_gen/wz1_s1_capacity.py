@@ -134,8 +134,11 @@ def weights(d, alloc, alpha=1.0, q=5, perm=None):
     return w, n1
 
 
-def evaluate(d, alloc, aum, alpha=1.0, q=5, perm=None, zero_cost=False):
-    """→ (daily return series, beyond_pct, cap_bind_pct)."""
+def evaluate(d, alloc, aum, alpha=1.0, q=5, perm=None, zero_cost=False, cap_usd=None):
+    """→ (daily series, beyond_pct, cap_bind_pct, deployment).
+
+    `cap_usd` (S1b): an explicit per-symbol per-decision dollar clip ceiling, overriding the
+    q-derived one.  Used by the cap-level sweep; None reproduces the S1 readings exactly."""
     w, n1_alloc = weights(d, alloc, alpha, q, perm)
     turn = d.turn.to_numpy()
     cap_bind = 0.0
@@ -143,10 +146,11 @@ def evaluate(d, alloc, aum, alpha=1.0, q=5, perm=None, zero_cost=False):
         # CAPflat = liquidity-blind control: the SAME dollar ceiling for every symbol, set at
         # q % of the cross-symbol median N1, so the average cap level matches CAP and the only
         # thing removed is the per-symbol depth information.
-        cap_usd = ((q / 100.0) * n1_alloc if alloc == "CAP"
-                   else np.full(len(d), (q / 100.0) * float(np.median(n1_alloc))))
+        ceil = (np.full(len(d), float(cap_usd)) if cap_usd is not None
+                else ((q / 100.0) * n1_alloc if alloc == "CAP"
+                      else np.full(len(d), (q / 100.0) * float(np.median(n1_alloc)))))
         with np.errstate(divide="ignore", invalid="ignore"):
-            w_max = np.where(turn > 0, cap_usd / (aum * np.maximum(turn, 1e-12)), np.inf)
+            w_max = np.where(turn > 0, ceil / (aum * np.maximum(turn, 1e-12)), np.inf)
         cap_bind = float(np.mean(w_max < w))
         w = np.minimum(w, w_max)                          # remainder stays in cash
     Q = aum * w * turn

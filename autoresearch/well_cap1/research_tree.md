@@ -31,6 +31,11 @@ well_cap1
 │      | ＝填洞不但沒切斷破產迴路，反而更普遍；P-I-3 亦推翻（−231 vs 預測帶 [−100,−25]）；
 │      | P-I-1/4/5 兌現（克隆 0.978 over 獨立基線 0.336、econ gate 0/75、弱錨不優於退火）
 │      | GateFail → [report](../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md)
+├─✓ P2b| Track S S1b：上限水位掃描（用戶裁決後追加，零訓練）
+│      | 最適上限按 AUM 線性縮放 ≈ AUM 的 1–2 %（待決是無量綱比例非美元數字）；
+│      | 依簿深設上限只贏 2/5 點（+0.1 vs −1.4/−10.6/−24.1）＝ 簿深買不到東西；
+│      | 損益隨 AUM 續升但**不可宣稱**（超網格 + fold 穩健性隨上限放鬆崩壞 −48.2/+38.2）
+│      | Keep（記錄件 R-WC1X-01）→ [report](reports/wc1x_s1b_capsweep.md)
 └─✓ P5 | 三軌裁決表 → [verdict](reports/wc1x_p5_verdict.md) · [closure](closure.md)
        | R 已結；I 注入軸關閉（強化版，§9.5 條款用盡）；S 容量座標收口（L-WC1X-01）、S3 不開
 ```

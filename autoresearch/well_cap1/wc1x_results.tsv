@@ -20,3 +20,6 @@ I2-net	well_cap1	I	injection	best pooled valid net, argmax	bps/day	-231.16	in [-
 I2-clone	well_cap1	I	injection	demo agreement (indep baseline 0.336)	agreement	0.978	>= 0.90 (P-I-1)	Keep	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
 I2-gate	well_cap1	I	injection	econ gate (abs net > 0, null, train replay)	cells	0 / 75	P-I-4 holds	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
 P5	well_cap1	all	verdict	three-track decision table	tracks closed	R/I/S	-	Saturate	reports/wc1x_p5_verdict.md
+S1b-lvl	well_cap1	S	capacity	optimal flat clip ceiling vs AUM	cap / AUM	1.0-2.0 %	interior optimum	Keep	reports/wc1x_s1b_capsweep.md
+S1b-dep	well_cap1	S	control	depth-set ceiling vs flat, each at own optimum	AUM points won	2 / 5	+0.12 .. -24.10 $M/yr	GateFail	reports/wc1x_s1b_capsweep.md
+S1b-fold	well_cap1	S	robustness	fold spread at loose ceiling (5000k @ $100M)	pnl $M/yr	-48.2 / +38.2	2 folds	Crash	reports/wc1x_s1b_capsweep.md
