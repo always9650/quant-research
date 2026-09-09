@@ -31,7 +31,8 @@ well_cap1
 │      | ＝填洞不但沒切斷破產迴路，反而更普遍；P-I-3 亦推翻（−231 vs 預測帶 [−100,−25]）；
 │      | P-I-1/4/5 兌現（克隆 0.978 over 獨立基線 0.336、econ gate 0/75、弱錨不優於退火）
 │      | GateFail → [report](../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md)
-└─⏸ P5 | 三軌裁決表
+└─✓ P5 | 三軌裁決表 → [verdict](reports/wc1x_p5_verdict.md) · [closure](closure.md)
+       | R 已結；I 注入軸關閉（強化版，§9.5 條款用盡）；S 容量座標收口（L-WC1X-01）、S3 不開
 ```
 
 ## P0 揭露的新事實（S1 必須帶著走）

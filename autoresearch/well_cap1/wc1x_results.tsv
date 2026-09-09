@@ -19,3 +19,4 @@ I2-es	well_cap1	I	injection	demo_he_n8_c40 EARLY_STOP (bankruptcy loop)	rows	75 
 I2-net	well_cap1	I	injection	best pooled valid net, argmax	bps/day	-231.16	in [-100,-25] (P-I-3)	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
 I2-clone	well_cap1	I	injection	demo agreement (indep baseline 0.336)	agreement	0.978	>= 0.90 (P-I-1)	Keep	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
 I2-gate	well_cap1	I	injection	econ gate (abs net > 0, null, train replay)	cells	0 / 75	P-I-4 holds	GateFail	../btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
+P5	well_cap1	all	verdict	three-track decision table	tracks closed	R/I/S	-	Saturate	reports/wc1x_p5_verdict.md
