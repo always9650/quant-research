@@ -31,9 +31,9 @@ well_session1 P5 留下三個待裁決項，用戶全數裁決如下，本輪一
 
 ---
 
-## Track R（項目 1）— R-WS1-01 標記，不進入 live
+## Track R（項目 1）— R-WS1-01 標記，不進入 live　✅ **已於 2026-09-09 完成（commit cc61fac）**
 
-純文件動作，**不寫任何程式、不改任何配方**。於 P0 一併完成：
+純文件動作，**不寫任何程式、不改任何配方**。**已完成，P0 只需確認三處文字一致、不要重做**：
 
 - `autoresearch/baseline.md` §C 的 **L-WS1-01** 行內，把 R-WS1-01 的描述改為：
   「升格記錄件 **R-WS1-01**（live 監測類別：per-symbol taker 退路成本 @ 目標 clip）——**用戶 2026-09-09 裁決：標記但不進入 live 監測**（不新增監測欄、不改配方、不改倉位）；用途 = 未來容量規劃時的既有量測入口，資料在 `well_session1/reports/ws1_p1_per_symbol.tsv`」。
@@ -123,7 +123,7 @@ well_session1 P5 留下三個待裁決項，用戶全數裁決如下，本輪一
 
 | Phase | 內容 | STOP |
 |---|---|---|
-| **P0** | Track R 文件標記 ＋ 兩軌共同審計（I0-b 標籤對帳、S0 代理驗證與接線 assert） | report → **STOP** |
+| **P0** | 確認 Track R 三處文字（已完成，不重做）＋ 兩軌共同審計（I0-b 標籤對帳、S0 代理驗證與接線 assert） | report → **STOP** |
 | **P1** | Track I：I0-a addendum commit → I1 訓練啟動（背景、30 分監控） | 訓練啟動後**不 STOP**，直接進 P2（S 軌零訓練，不衝突） |
 | **P2** | Track S：S1 容量曲線 | report → **STOP** |
 | **P3** | Track S：S2 簿深條件化 universe | report → **STOP** |
