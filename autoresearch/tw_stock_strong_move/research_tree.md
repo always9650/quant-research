@@ -1,4 +1,4 @@
-# Research Tree — tw_stock_strong_move（2026-09-08 立案）
+# Research Tree — tw_stock_strong_move（2026-09-08 立案 → **2026-09-09 結案 Converge**，見 [closure.md](closure.md)）
 
 > 壓縮格式見 [_common.md §0.3](../_common.md)。每 trial 一行；詳述在 `reports/`。規格 [design.md](design.md)。
 

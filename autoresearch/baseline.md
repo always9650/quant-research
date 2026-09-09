@@ -192,6 +192,7 @@ uv run python main.py \
 | 單一標的 OHLCV 方向 edge（v5 全特徵） | 結構性 NoGo：~54% dir_hit、edge≪7bps、net leverage-invariant（L-V5G01~05） | [v5_bigwindow](./btcusdt_1min_mcts_v5_bigwindow/closure.md) |
 | cross-asset 橫斷面特徵工程 | 真 alpha 但三軸收斂 MI lift ~+0.021、飽和於成本牆（L-CA01） | [cross_asset](./btcusdt_1min_cross_asset/closure.md) |
 | TW 日頻橫斷面 selector（G1→G2.5→G2 arm-3→Study A′） | 隔夜段訊號真但變現輸 0050 24h、regime 依賴修不掉；池/label/口徑/對沖/正則全軸已掃（L-TWX01~09） | [tw_stock_xsec_daily](./tw_stock_xsec_daily/closure.md) |
+| TW 日線強走勢尾部 selector × H=20（G0→G1→G2→G2.5→盤中普查→frozen） | 零參數 mom20 top-10 存活但 alpha 宣稱撐不住（frozen 輸自己的 roll null、同期 0050 +51.8）；ML/棄權/當沖/反向閘門四軸全關且三軸為**反向**（L-TSM01~16） | [tw_stock_strong_move](./tw_stock_strong_move/closure.md) |
 | macro 跨資產 lead-lag（1h 免費） | 三臂無 gross-lift；binding=樣本（11K bars）非訊號、未否證本體（L-MX01） | [macro_xasset](./btcusdt_1hour_macro_xasset/closure.md) |
 
 **仍未飽和、可探索的方向**：`network.transformer_hidden_dim`（當前 reward regime 未重搜）、
@@ -278,6 +279,7 @@ uv run python main.py \
 | L-MX01 | macro lead-lag 3 臂 GateFail 但 binding=樣本；樣本<~5 萬 bar 須先確認 baseline MI_LB>0 | [macro_xasset](./btcusdt_1hour_macro_xasset/closure.md) |
 | L-AS01 | TW 1min sizing 軸：統計增量真實、經濟殘值為零（cost/gain 5–32×）；與 BTC 死因互補 | [tw_1min_actsizing](./feature_diag/tw_1min_actsizing/closure.md) |
 | L-TWX01~09 | TW 日頻橫斷面 selector：隔夜段真訊號（AUC .68、hit 2.6×、4/4 過 null）但每折輸贏由 regime 決定、輸 0050 24h；universe 偏誤=高估 selector 低估池；13:00 鎖漲停須在池層剔除；交易所漲幅榜 label 不可預測/不可交易；beta 對沖與抗過擬合皆無效；TEST 面花掉後同跨度新 label 仍 in-sample | [tw_stock_xsec_daily](./tw_stock_xsec_daily/closure.md) |
+| L-TSM01~16 | TW 日線 H=20 動能尾部：**尾部命中率不是瓶頸**（positive control precision 0.389 而 econ 不動）、GBDT 對尾部 label 退化成買最高波動、零參數規則四度勝 ML；**市場層二元棄權 24/24 反向**（maxDD 比同比例隨機棄權更深、水下期拉長），因為**進場日報酬對市場強度負相關**（Spearman −0.10~−0.22）；棄權研究必用**資本中性會計 + 同比例隨機 null + 同曝險 scaled 線**，判準勿寫「中位不降」；**台股日內腿系統性為負**（−24.3 bps/場），當沖三大指標是**單調反向指標**且比隨機更差，空方毛利為正但全落在滑價假設上；exec cache 與日線 panel 是**兩條還原軌**、跨軌相除必錯；frozen 存活但**幅度是 regime**（載體 3.4× / 指數 2.8×）且**DEV 的動態排序歸因未在 OOS 重現**；**預註冊的幅度預測比方向預測有資訊量** | [tw_stock_strong_move](./tw_stock_strong_move/closure.md) |
 | L-RC01 | regime-conditioning 非槓桿；資料集軸（L1–L4/conditioning）全關；正確 null=shuffled-z 循環滾動 | [tw_regime_conditioning](./feature_diag/tw_regime_conditioning/closure.md) |
 | L-3C03 / L-3C04 | v5-139 監督端不破 v3-94（K1 高維假象）；junk 對照臂=加特徵 probe 標配；E2 邊界格不複現（L-3C04） | [gbdt_3class_v5](./btcusdt_1min_gbdt_3class_v5/closure.md) |
 | L-3C05 | class weighting=純校準、與特徵集無關（K1；L-3C02 第三次確認）；階層分解讀數（M/D 通道+per-class AUC）標配 | [gbdt_3class_w1v5](./btcusdt_1min_gbdt_3class_w1v5/closure.md) |
@@ -367,6 +369,7 @@ uv run python main.py \
 | 43 | `btcusdt_1min_imbalance_icmi` | 07-29 | 方法學結案:L-IMB01 估計層 imbalance 偏差機制真實但 v3-94 排名免疫;真偏誤=h1 pooled IC 次成本高估;oracle gate 51/24/24 重算不翻案;IC/MI 計算方法定調(雙報+matched null+AUC) |
 | 44 | `btcusdt_1min_ppo_actionadv` | 07-30 | L-AA01 PPO action-advantage readiness Phase 0 NoGo:H-D/H-S 雙敗,D 輸 inventory-only 且全在 null 內;語義換裝不改根因 A,PPO env campaign 不開 |
 | 45 | `tw_stock_xsec_daily` | 08-31~09-07 | 結案 NoGo：L-TWX01~09 台股日頻橫斷面 selector——訊號真（AUC .68/hit 2.6×）但 58.5 bps + 續抱 24h 曝險 + fold-2 regime 使無組態同時過 null/Q1/0050 24h；Study A′（1,189 檔）量出 universe 偏誤方向；曝險層/抗過擬合/混合池/xboard100 全無效；4 TEST 面已花，只剩前向 |
+| 46 | `tw_stock_strong_move` | 09-08~09-09 | 結案 Converge（有條件）：L-TSM01~16 台股日線 H=20 動能尾部——G0 證 H=1 成本牆可靠拉長持有期攤掉、G1 雙載體 PASS（mom20 +34.4/Q1 +30.4、4/4 過雙 null、相對 0050 3/4）；G2 ML（precision 過 econ 不過）/ G2.5 棄權（24/24 反向）/ 盤中當沖普查（0/12、日內腿 −24.3 bps 且指標單調反向）三軸全關；**frozen 已花**（+117.2%/yr 過 null 但輸自己的 roll null、同期 0050 +51.8）→ 載體存活但 alpha 歸因未重現；交付 = 零參數 mom20 k=10 H=20 sticky |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
