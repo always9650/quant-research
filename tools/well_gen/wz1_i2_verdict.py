@@ -1,0 +1,170 @@
+"""well_cap1 Track I, I2 — G3b verdict: the density-hole arm against its frozen criteria.
+
+spec: autoresearch/btcusdt_1min_mcts_oracle/PROMPT_stage6b_g3b_density.md sec.10.2/10.3
+(criteria quoted from S6 spec sec.4 G3 and 6b sec.9.2 -- this tool only READS them, it may
+not relax them).  The n=3 anchor from 6b G3 is the single-variable comparison.
+
+Economic verdict is stated in ABSOLUTE net (the demo anchor has no rule base denominator):
+pooled valid net > 0 AND beyond the circular-shift null AND the train segment replays
+positive (L-S2-04 (c)).  Reported alongside: checkpoint-ladder argmax with +-1 neighbour
+stability (L-S2-04 (b)), attribution concentration < 50 %, demo agreement at three points,
+the EARLY_STOP count (the bankruptcy-loop indicator and this round's main falsifiable
+point), and the sec.9.4 annealing-vs-weak-anchor phase split.
+
+Run:  uv run python tools/well_gen/wz1_i2_verdict.py
+Out:  autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3b.md
+"""
+from __future__ import annotations
+import sys
+from pathlib import Path
+import numpy as np, pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools" / "well_gen"))
+from tools.well_gen.wz1_common import md, write_tsv                                   # noqa: E402
+
+MO = ROOT / "autoresearch" / "btcusdt_1min_mcts_oracle"
+REPO = MO / "reports"
+ARM, FOLD, SEED = "demo_he_n8_c40", "F3", 42
+ANCHOR = "demo_he_n3_c40"
+ANNEAL_END = 1_474_560
+# frozen 6b G3 anchor readings (L-S6B-02), quoted not recomputed
+ANCHOR_READ = dict(net_valid=-406.0, net_train=-32.7, net_final=-586.6,
+                   early_stop="72/75", density=1897.5, gate="0/75")
+
+
+def load(tsv, arm):
+    if not tsv.exists():
+        return pd.DataFrame()
+    d = pd.read_csv(tsv, sep="\t", keep_default_na=False, na_values=[""])
+    d = d[d.label.astype(str).str.startswith(f"{arm}_{FOLD}_s{SEED}")].copy()
+    d["kind"] = d.label.str.rsplit("_", n=1).str[-1]
+    d["ck"] = pd.to_numeric(d.kind.str.replace("ck", "", regex=False), errors="coerce")
+    for c in ("early_stop", "econ_gate", "fold_win"):
+        if c in d:
+            d[c] = d[c].astype(str).str.lower().eq("true")
+    return d
+
+
+def main():
+    res = load(REPO / "stage6b_g3b_results.tsv", ARM)
+    if res.empty:
+        print("stage6b_g3b_results.tsv 尚無本臂讀數（訓練/重放未完成）"); sys.exit(2)
+    out = [f"# Stage 6b §10 G3b — 密度洞補格臂 `{ARM}` 判定（well_cap1 Track I）\n",
+           "> spec `PROMPT_stage6b_g3b_density.md`（訓練前 commit）；判準逐字沿 S6 spec §4 G3 "
+           "與 6b §9.2，本報告只讀不放寬。單變因對照 = 6b G3 已跑的 "
+           f"`{ANCHOR}`（密度 1897.5 → 本臂 940.0，唯一改動 n: 3 → 8）。\n",
+           "> frozen 紅線：F3 valid 止於 2021-07-01，全程在 `test_start_date = 2022-01-01` 之前。\n"]
+
+    v = res[(res.segment == "valid") & (res.executor == "argmax")]
+    tr = res[(res.segment == "train") & (res.executor == "argmax")]
+    n_rows, n_es = len(res), int(res.early_stop.sum())
+    out.append(f"讀數列數 {n_rows}（best/final/18 ckpt × argmax + τ sweep），"
+               f"**EARLY_STOP {n_es}/{n_rows}**\n")
+
+    # ── 主表 ─────────────────────────────────────────────────────────
+    key = ["label", "kind", "ck", "segment", "executor", "net_bps_day", "gross_bps_day",
+           "always_long_bps_day", "n_trades", "flat_share", "early_stop", "cover_days",
+           "max_month_share", "shiftnull_p", "econ_gate"]
+    key = [c for c in key if c in res.columns]
+    hi = res[res.segment == "valid"].sort_values("net_bps_day", ascending=False).head(8)
+    out.append("## valid 段最佳 8 列\n\n" + md(hi[key], 3) + "\n")
+
+    best_v = float(v.net_bps_day.max()) if len(v) else np.nan
+    best_row = v.loc[v.net_bps_day.idxmax()] if len(v) else None
+    best_any = float(res[res.segment == "valid"].net_bps_day.max())
+    tr_at_best = float(tr.net_bps_day.iloc[0]) if len(tr) else np.nan
+
+    # ── ckpt 梯與 ±1 鄰點穩定 ────────────────────────────────────────
+    lad = v[v.ck.notna()].sort_values("ck")
+    write_tsv(lad[key], REPO / "stage6b_g3b_ckpt_ladder.tsv")
+    nb = np.nan
+    if len(lad) >= 3:
+        i = int(np.argmax(lad.net_bps_day.to_numpy()))
+        nbs = lad.net_bps_day.to_numpy()[max(0, i - 1):i + 2]
+        nb = float(np.min(nbs))
+    out.append("## ckpt 梯（valid, argmax）\n\n" + md(lad[["ck", "net_bps_day", "n_trades",
+                                                          "flat_share", "early_stop"]], 2) + "\n"
+               + f"\nargmax ckpt = {lad.ck.iloc[int(np.argmax(lad.net_bps_day.to_numpy()))] if len(lad) else 'n/a'}；"
+                 f"±1 鄰點最差 net = **{nb:.2f}**（L-S2-04 (b) 鄰點穩定）\n")
+
+    # ── §9.4 相位 ────────────────────────────────────────────────────
+    an = lad[lad.ck <= ANNEAL_END]; wk = lad[lad.ck > 1_500_000]
+    ph = pd.DataFrame([
+        dict(phase="退火段 ck ≤ 1,474,560", n=len(an),
+             best=float(an.net_bps_day.max()) if len(an) else np.nan,
+             median=float(an.net_bps_day.median()) if len(an) else np.nan),
+        dict(phase="弱錨段 ck > 1.5M", n=len(wk),
+             best=float(wk.net_bps_day.max()) if len(wk) else np.nan,
+             median=float(wk.net_bps_day.median()) if len(wk) else np.nan)])
+    out.append("## §9.4 相位比較（報告層，非 kill）\n\n" + md(ph, 2) + "\n")
+
+    # ── 一致率 ───────────────────────────────────────────────────────
+    ag = pd.DataFrame()
+    p = REPO / "stage6b_g3b_agreement.tsv"
+    if p.exists():
+        ag = pd.read_csv(p, sep="\t", keep_default_na=False, na_values=[""])
+        ag = ag[ag.label.astype(str).str.startswith(ARM)]
+    out.append("## demo 一致率三點\n\n"
+               + (md(ag, 3) if len(ag) else "_agreement TSV 無本臂列_") + "\n")
+
+    # ── 判準 ─────────────────────────────────────────────────────────
+    gate_net = best_v > 0
+    gate_train = tr_at_best > 0
+    sn = pd.to_numeric(res.shiftnull_p, errors="coerce")
+    gate_null = bool((res.econ_gate.fillna(False)).any())
+    conc = pd.to_numeric(res.max_month_share, errors="coerce")
+    conc_ok = bool(conc.dropna().empty or (conc.dropna() < 0.5).all())
+    econ = bool(gate_net and gate_train and gate_null)
+    out.append("## 經濟裁決（絕對量重述，§9.2）\n\n"
+               f"| 條件 | 讀數 | 判定 |\n|---|---|---|\n"
+               f"| pooled valid net > 0 | best(argmax) **{best_v:.2f}** /day"
+               f"（全 executor best {best_any:.2f}） | {'PASS' if gate_net else 'FAIL'} |\n"
+               f"| 超 circular-shift null p95 | econ_gate 欄任一 True = {gate_null}"
+               f"（shiftnull_p 非空列 {int(sn.notna().sum())}） | {'PASS' if gate_null else 'FAIL'} |\n"
+               f"| train 段重放為正（L-S2-04 (c)） | **{tr_at_best:.2f}** /day |"
+               f" {'PASS' if gate_train else 'FAIL'} |\n"
+               f"| 歸因集中度 < 50 % | max_month_share max = "
+               f"{('%.3f' % conc.max()) if conc.notna().any() else 'n/a'} |"
+               f" {'PASS' if conc_ok else 'FAIL'} |\n\n"
+               f"→ **econ gate {'PASS' if econ else '不過'}**\n")
+
+    # ── 對照 n=3 錨 ──────────────────────────────────────────────────
+    cmpt = pd.DataFrame([
+        dict(readout="密度（段/fold, pooled valid）", n3=ANCHOR_READ["density"], n8=940.0),
+        dict(readout="best valid net (/day)", n3=ANCHOR_READ["net_valid"], n8=round(best_v, 2)),
+        dict(readout="train 段重放 (/day)", n3=ANCHOR_READ["net_train"], n8=round(tr_at_best, 2)),
+        dict(readout="EARLY_STOP", n3=ANCHOR_READ["early_stop"], n8=f"{n_es}/{n_rows}"),
+        dict(readout="econ gate", n3=ANCHOR_READ["gate"], n8=f"{int(res.econ_gate.sum())}/{n_rows}"),
+    ])
+    out.append("## 單變因對照（n: 3 → 8，其餘全凍結）\n\n" + md(cmpt, 2) + "\n")
+
+    # ── 預測對照 ─────────────────────────────────────────────────────
+    ex = float(ag.excess.max()) if len(ag) and "excess" in ag else np.nan
+    agr = float(ag.agreement.max()) if len(ag) and "agreement" in ag else np.nan
+    p2 = n_es <= 5
+    p3 = -100.0 <= best_v <= -25.0
+    p4 = not econ
+    p5 = (float(wk.net_bps_day.max()) <= float(an.net_bps_day.max())) if len(wk) and len(an) else np.nan
+    out.append("## 預登記預測對照（§10.3 凍結）\n\n| 預測 | 內容 | 結果 |\n|---|---|---|\n"
+               f"| **P-I-1** | 克隆率 ≥ 90 % | agreement max **{agr:.3f}**"
+               f"（excess over 獨立基線 {ex:+.3f}） |\n"
+               f"| **P-I-2**（主要可證偽點） | 破產迴路消失，EARLY_STOP ≤ 5/75 | "
+               f"**{n_es}/{n_rows}** → **{'兌現' if p2 else '推翻'}**（n=3 錨 72/75） |\n"
+               f"| **P-I-3** | best net ∈ [−100, −25]/day | **{best_v:.2f}** → "
+               f"**{'兌現' if p3 else '推翻'}**（n=3 錨 −406） |\n"
+               f"| **P-I-4** | econ gate 仍不過 | econ gate "
+               f"{'不過' if p4 else '**通過**'} → **{'兌現' if p4 else '推翻'}** |\n"
+               f"| **P-I-5** | 弱錨段不優於退火段 | 弱錨 best "
+               f"{float(wk.net_bps_day.max()) if len(wk) else float('nan'):.2f} vs 退火 best "
+               f"{float(an.net_bps_day.max()) if len(an) else float('nan'):.2f} → "
+               f"**{'兌現' if p5 is True or p5 == 1 else '推翻'}** |\n")
+    if not p4:
+        out.append("\n> ⚠ **P-I-4 被推翻 → 密度洞假說成立，S5/6b 注入軸 NoGo 需重新定性。"
+                   "依 §10.3 立即 STOP 回報，不自行擴臂。**\n")
+    (REPO / "stage6b_g3b.md").write_text("\n".join(out))
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main()
