@@ -18,8 +18,14 @@ enable_pnl_shaping=false 不讀）。
 輸出：Datas/s6b_demo_{fold}_{armcol}_d{Δ}.parquet
   欄 ts / demo_action / sigma_hat / sigma_bar / bc_weight
 
+**`--labels-path` override（well_cap1 I0-b 預註冊，flag-gated）**：預設沿用
+`Datas/s6b_labels_{fold}_train_d{Δ}.parquet`；給定路徑即改讀該檔（ext 標籤），
+映射/assert 全部逐字不變。
+
 執行（worktree root）：
   uv run python tools/mcts_oracle/s6b_make_demo.py --arm donch_he_n3_c40 --fold F3 --delta 1
+  uv run python tools/mcts_oracle/s6b_make_demo.py --arm demo_he_n8_c40 --fold F3 --delta 1 \
+      --labels-path Datas/s6b_labels_ext_F3_train_d1.parquet
 """
 from __future__ import annotations
 
@@ -87,6 +93,9 @@ def main():
     ap.add_argument("--delta", type=int, choices=[1, 15], required=True)
     ap.add_argument("--zero-ratio", type=float, default=1.0)
     ap.add_argument("--turn-window", type=int, default=2)
+    ap.add_argument("--labels-path", default=None,
+                    help="標籤 parquet 覆寫（預設 Datas/s6b_labels_{fold}_train_d{Δ}"
+                         ".parquet）；ext 標籤由此接入，映射邏輯不變")
     args = ap.parse_args()
 
     spec = json.loads(FOLD_SPECS.read_text())["folds"][args.fold]
@@ -97,9 +106,13 @@ def main():
     bar_close = (bar_ts + np.timedelta64(args.delta, "m")).astype(np.int64)
 
     # ── 標籤（train 段；grid = universe/block ts）──────────────────────────
-    lab = pd.read_parquet(
-        REPO_ROOT / "Datas" /
-        f"s6b_labels_{args.fold}_train_d{args.delta}.parquet")
+    lab_path = (Path(args.labels_path) if args.labels_path else
+                REPO_ROOT / "Datas" /
+                f"s6b_labels_{args.fold}_train_d{args.delta}.parquet")
+    if not lab_path.is_absolute():
+        lab_path = REPO_ROOT / lab_path
+    print(f"  [labels] {lab_path.name}")
+    lab = pd.read_parquet(lab_path)
     ts_u, r_u = load_universe_ts(args.fold, SIGNALS_DIR, "train")
     ts_g, _ = block_reduce(r_u, ts_u, args.delta)
     assert (pd.to_datetime(lab["ts"]).to_numpy() == ts_g).all(), "label grid 不對齊"
