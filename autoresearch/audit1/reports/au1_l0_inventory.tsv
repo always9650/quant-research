@@ -1,0 +1,23 @@
+arm	family	W	n	exit	rows_valid	rows_train	n_ckpt	ck_grid_n	executors	early_stop_true	early_stop_false	cover_min	cover_med	cover_max	al_bps_full	steps_rolled_full	ckpt_on_disk	project
+S5 ft_d1W60_n3	S5	60	3	ft	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	10.4	14.1	28.2			18	s5_g3_ftd1W60n3_F3_s42
+S5 ft_d1W60_n5	S5	60	5	ft	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	18.1	32.849999999999994	62.5			18	s5_g3_ftd1W60n5_F3_s42
+S5 ft_d1W300_n2	S5	300	2	ft	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	8.3	9.6	21.8			18	s5_g3_ftd1W300n2_F3_s42
+S5 ft_d1W300_n3	S5	300	3	ft	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	10.0	14.8	26.5			18	s5_g3_ftd1W300n3_F3_s42
+S5 ft_d1W300_n5	S5	300	5	ft	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	10.1	12.850000000000001	48.1			18	s5_g3_ftd1W300n5_F3_s42
+S5 mfe_d1W60_n2	S5	60	2	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	20.4	48.5	92.1			18	s5_g3_mfed1W60n2_F3_s42
+S5 mfe_d1W60_n3	S5	60	3	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	23.5	60.5	129.2			18	s5_g3_mfed1W60n3_F3_s42
+S5 mfe_d1W60_n5	S5	60	5	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	24.7	36.599999999999994	72.1			18	s5_g3_mfed1W60n5_F3_s42
+S5 mfe_d1W300_n2	S5	300	2	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	60	14	28.4	55.0	180.4	27.8887	259845.0	18	s5_g3_mfed1W300n2_F3_s42
+S5 mfe_d1W300_n3	S5	300	3	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	60	14	28.4	55.0	180.4	27.8887	259845.0	18	s5_g3_mfed1W300n3_F3_s42
+S5 mfe_d1W300_n5	S5	300	5	mfe	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	65	9	31.9	70.35	180.4	27.8887	259845.0	18	s5_g3_mfed1W300n5_F3_s42
+S5 he_d1W60_n2	S5	60	2	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	20.6	52.4	123.7			18	s5_g3_hed1W60n2_F3_s42
+S5 he_d1W60_n3	S5	60	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	23.6	37.150000000000006	82.6			18	s5_g3_hed1W60n3_F3_s42
+S5 he_d1W60_n5	S5	60	5	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	24.2	49.95	96.8			18	s5_g3_hed1W60n5_F3_s42
+S5 he_d1W300_n2	S5	300	2	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	48	26	41.9	131.8	180.4	27.8887	259845.0	18	s5_g3_hed1W300n2_F3_s42
+S5 he_d1W300_n3	S5	300	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	58	16	34.5	91.5	180.4	27.8887	259845.0	18	s5_g3_hed1W300n3_F3_s42
+S5 he_d1W300_n5	S5	300	5	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	69	5	39.4	80.95	180.4	27.8887	259845.0	18	s5_g3_hed1W300n5_F3_s42
+6b donch_he_n3_c40	6b	60	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	8	66	69.6	180.4	180.4	27.8887	259845.0	18	s6b_g3_donchhen3c40_F3_s42
+6b zz_he_n3_c40	6b	60	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	44	30	54.7	163.25	180.4	27.8887	259845.0	18	s6b_g3_zzhen3c40_F3_s42
+6b engulf_he_n3_c40	6b	60	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	8	66	70.4	180.4	180.4	27.8887	259845.0	18	s6b_g3_engulfhen3c40_F3_s42
+6b demo_he_n3_c40	6b	60	3	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	71	3	25.8	51.05	180.4	27.8887	259845.0	18	s6b_g3_demohen3c40_F3_s42
+6b demo_he_n8_c40	6b	60	8	he	74	1	20	18	argmax|hyst0.5|hyst0.6|hyst0.7	74	0	20.5	60.9	126.8			0	s6b_g3b_demohen8c40_F3_s42

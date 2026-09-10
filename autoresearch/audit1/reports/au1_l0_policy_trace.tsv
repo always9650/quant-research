@@ -1,0 +1,23 @@
+arm	project	n_ckpt_readable	crc_first	crc_anneal_end	crc_last
+S5 ft_d1W60_n3	s5_g3_ftd1W60n3_F3_s42	18	80ddefb4	b3be53b7	60fdf919
+S5 ft_d1W60_n5	s5_g3_ftd1W60n5_F3_s42	18	628426e2	770ed9cb	5243e6cc
+S5 ft_d1W300_n2	s5_g3_ftd1W300n2_F3_s42	18	be3b4872	cfad3983	3bdcab45
+S5 ft_d1W300_n3	s5_g3_ftd1W300n3_F3_s42	18	35685392	7d64e75a	fefe04ca
+S5 ft_d1W300_n5	s5_g3_ftd1W300n5_F3_s42	18	53947734	db9607f7	ac290a56
+S5 mfe_d1W60_n2	s5_g3_mfed1W60n2_F3_s42	18	ecfd5aef	e662fe90	ce39ff5f
+S5 mfe_d1W60_n3	s5_g3_mfed1W60n3_F3_s42	18	37c34e87	efa8eca8	e14e5515
+S5 mfe_d1W60_n5	s5_g3_mfed1W60n5_F3_s42	18	6fb3da02	0ce3ccf5	801fb92b
+S5 mfe_d1W300_n2	s5_g3_mfed1W300n2_F3_s42	18	9338238c	d5a5281c	564d383f
+S5 mfe_d1W300_n3	s5_g3_mfed1W300n3_F3_s42	18	9338238c	d5a5281c	564d383f
+S5 mfe_d1W300_n5	s5_g3_mfed1W300n5_F3_s42	18	9338238c	fae99616	5771232f
+S5 he_d1W60_n2	s5_g3_hed1W60n2_F3_s42	18	b8e7a3bb	1f17150e	34d3b951
+S5 he_d1W60_n3	s5_g3_hed1W60n3_F3_s42	18	c2c4a8c9	042ae4bd	8661217e
+S5 he_d1W60_n5	s5_g3_hed1W60n5_F3_s42	18	270bd592	1b0387fc	19919d8b
+S5 he_d1W300_n2	s5_g3_hed1W300n2_F3_s42	18	091e7d5c	5be2bc67	97339ff9
+S5 he_d1W300_n3	s5_g3_hed1W300n3_F3_s42	18	415252e3	9c36c6f9	bbac78f7
+S5 he_d1W300_n5	s5_g3_hed1W300n5_F3_s42	18	230167c3	b642d83a	ef466a29
+6b donch_he_n3_c40	s6b_g3_donchhen3c40_F3_s42	18	acd3bb10	09da112c	4b171672
+6b zz_he_n3_c40	s6b_g3_zzhen3c40_F3_s42	18	60c00e27	0253fa88	14e8f274
+6b engulf_he_n3_c40	s6b_g3_engulfhen3c40_F3_s42	18	edf797cf	a8933603	378bf82c
+6b demo_he_n3_c40	s6b_g3_demohen3c40_F3_s42	18	934718fd	e2bfe121	bba57ced
+6b demo_he_n8_c40	s6b_g3b_demohen8c40_F3_s42	0			

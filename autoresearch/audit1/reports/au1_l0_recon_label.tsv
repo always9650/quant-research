@@ -1,0 +1,26 @@
+arm	key	published	recomputed	delta	ok
+S5 he_d1W300_n3	density_runs	569.25	569.25	0.0	True
+S5 he_d1W300_n3	seg_len_mean	442.6877	442.6877	4.7e-05	True
+S5 he_d1W300_n3	span_teach	0.9598	0.9598	-3.1e-05	True
+S5 he_d1W300_n3	span_act0	0.0	0.0	0.0	True
+S5 he_d1W300_n3	span_flat	0.0402	0.0402	3.1e-05	True
+S5 mfe_d1W300_n3	density_runs	1135.25	1135.25	0.0	True
+S5 mfe_d1W300_n3	seg_len_mean	230.1165	230.1165	-6e-06	True
+S5 mfe_d1W300_n3	span_teach	0.995	0.995	-4.1e-05	True
+S5 mfe_d1W300_n3	span_act0	0.0	0.0	0.0	True
+S5 mfe_d1W300_n3	span_flat	0.005	0.005	4.1e-05	True
+S5 he_d1W60_n3	density_runs	2564.25	2564.25	0.0	True
+S5 he_d1W60_n3	seg_len_mean	76.8646	76.8646	-2e-05	True
+S5 he_d1W60_n3	span_teach	0.7507	0.7507	-2.4e-05	True
+S5 he_d1W60_n3	span_act0	0.0	0.0	0.0	True
+S5 he_d1W60_n3	span_flat	0.2493	0.2493	2.4e-05	True
+6b demo_he_n3_c40	density_runs	1897.5	1897.5	0.0	True
+6b demo_he_n3_c40	seg_len_mean	81.17	81.17	-4e-05	True
+6b demo_he_n3_c40	span_teach	0.5866	0.5866	2e-06	True
+6b demo_he_n3_c40	span_act0	0.1641	0.1641	-2.5e-05	True
+6b demo_he_n3_c40	span_flat	0.2493	0.2493	2.4e-05	True
+6b demo_he_n8_c40	density_runs	940.0	940.0	0.0	True
+6b demo_he_n8_c40	seg_len_mean	68.8883	68.8883	-2e-06	True
+6b demo_he_n8_c40	span_teach	0.2466	0.2466	2.6e-05	True
+6b demo_he_n8_c40	span_act0	0.0303	0.0303	-2.2e-05	True
+6b demo_he_n8_c40	span_flat	0.7231	0.7231	-5e-06	True
