@@ -12,3 +12,7 @@ LH1-P2c	label_hygiene1	P2	demo_he_d1W60	8	52.07(B)	rho_good_R	-0.1143	Keep	repor
 LH1-P3a	label_hygiene1	P3	demo_he_d1W60	8	40	amp_pp_utc	2.7433	GateFail	reports/lh1_p3_session.md
 LH1-P3b	label_hygiene1	P3	demo_he_d1W60	8	40	volsurN2_amp_p95	7.6152	GateFail	reports/lh1_p3_session.md
 LH1-P3c	label_hygiene1	P3	demo_he_d1W60	3	40	amp_pp_utc	3.4124	GateFail	reports/lh1_p3_session.md
+LH1-P4a	label_hygiene1	P4	demo_he_n3_c40	3	40	best_artifact_vs_ladder_ratio	6.36	Keep	reports/lh1_p4_verdict.md
+LH1-P4b	label_hygiene1	P4	demo_he_n8_c40	8	40	per1000seg_median	-336.3	Keep	reports/lh1_p4_verdict.md
+LH1-P4c	label_hygiene1	P4	other4_line	-	-	per1000seg_median_CV	0.077	Keep	reports/lh1_p4_verdict.md
+LH1-P4d	label_hygiene1	P4	demo_he_n8_c40	8	40	residual_gap_vs_line	2.12	Saturate	reports/lh1_p4_verdict.md
