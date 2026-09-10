@@ -1,7 +1,10 @@
 check	value	gate	pass
 reconcile	0.0	< 1e-4	True
-coverage_aprime_min_year	0.9953530205366512	>= 0.95	True
-units_violation_vs_exchange	2.2355360815523562e-05	< 1e-3	True
-units_violation_vs_bars	0.003428848438987189	reported (bars defect)	True
-timing_ic_same_day	0.317498985109176	|IC(t)| > 3 x |IC(t+1)|	True
-timing_ic_next_day	0.07251182375566477	reported	True
+coverage_aprime_min_year	0.9871514315669484	>= 0.95	True
+units_violation_vs_exchange	2.264195372890336e-06	< 1e-3	True
+units_violation_vs_bars	0.0018328714424663585	reported (bars defect)	True
+ic_t1_close(t)->close(t+1)	0.038388411257981724	reported (not tradable)	True
+ic_t1_close(t)->open(t+1) overnight	0.1054017118735895	reported (not tradable)	True
+ic_t1_open(t+1)->close(t+1) intraday	-0.004256492605349221	reported	True
+ic_t1_pmVWAP(t+1)->pmVWAP(t+2)	-0.005084856158079088	reported	True
+timing_ic_same_day	0.3354675779708073	|IC(t)| > 3 x |IC(t+1)|	True

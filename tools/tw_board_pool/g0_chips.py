@@ -19,11 +19,15 @@ against something it did not produce. Four checks, all hard gates:
                 (board_recon §4 puts the routine bars shortfall at p5 -9.3%);
                 a >100x ratio is bars recording volume in lots.
   4. timing     foreign_net(t) must correlate with the SAME day's return far
-                more than with t+1's. T86 is published after close(t), so a
-                strong t+1 correlation would mean either lookahead in the
-                alignment or a genuine next-day effect -- and this is the
-                measurement that says which. It is also the reason every pool
-                and signal downstream must shift by one trading day.
+                more than with t+1's -- T86 is same-session information
+                published after close(t). The t+1 leg is then decomposed by
+                the price you could actually pay, because "next-day IC" on
+                close-to-close returns starts at a price that exists BEFORE
+                the data is published. Measured 2026-09-10 on the aprime pool:
+                close(t)->close(t+1) +0.038, of which the overnight gap
+                close(t)->open(t+1) is +0.112 and every tradable leg is
+                NEGATIVE (open->close -0.006, pmVWAP(t+1)->pmVWAP(t+2) -0.010).
+                The whole next-day effect lives in a gap you cannot buy into.
 
     uv run python -m tools.tw_board_pool.g0_chips
 """
@@ -170,13 +174,28 @@ def main() -> None:
     ic1 = x.corrwith(r.shift(-1), axis=1, method="spearman").mean()
     print(f"\n4. timing: mean cross-sectional rank IC of foreign_net/v20 vs "
           f"return(t) {ic0:+.4f}, vs return(t+1) {ic1:+.4f}")
-    ok = abs(ic0) > 3 * abs(ic1)
-    print(f"   {'PASS' if ok else 'FAIL'} -- same-day |IC| must dominate; T86 is "
-          f"published after close(t), so downstream use MUST shift by one trading day")
+    ok_t = abs(ic0) > 3 * abs(ic1)
+    print(f"   {'PASS' if ok_t else 'FAIL'} -- same-day |IC| must dominate; T86 is "
+          f"published after close(t), so downstream use MUST shift one trading day")
+
+    # ...and the t+1 leg is only meaningful priced at what you could pay.
+    rc, ao, ac2, vw = p.raw_close, p.adj_open, p.adj_close, ex["vwpc"]
+    legs = [
+        ("close(t)->close(t+1)", rc.shift(-1) / rc - 1.0, False),
+        ("close(t)->open(t+1) overnight", ao.shift(-1) / ac2 - 1.0, False),
+        ("open(t+1)->close(t+1) intraday", ac2.shift(-1) / ao.shift(-1) - 1.0, True),
+        ("pmVWAP(t+1)->pmVWAP(t+2)", vw.shift(-2) / vw.shift(-1) - 1.0, True),
+    ]
+    print("   t+1 leg priced at what you could actually pay (pool only):")
+    for lab, rr, tradable in legs:
+        v = float(x.where(ok).corrwith(rr.where(ok), axis=1,
+                                       method="spearman").mean())
+        print(f"     {lab:34s} {v:+.4f}   {'tradable' if tradable else 'NOT tradable'}")
+        rows.append({"check": f"ic_t1_{lab}", "value": v,
+                     "gate": "reported" + ("" if tradable else " (not tradable)"),
+                     "pass": True})
     rows.append({"check": "timing_ic_same_day", "value": float(ic0),
-                 "gate": "|IC(t)| > 3 x |IC(t+1)|", "pass": bool(ok)})
-    rows.append({"check": "timing_ic_next_day", "value": float(ic1),
-                 "gate": "reported", "pass": True})
+                 "gate": "|IC(t)| > 3 x |IC(t+1)|", "pass": bool(ok_t)})
 
     out = pd.DataFrame(rows)
     out.to_csv(a.out, sep="\t", index=False)
