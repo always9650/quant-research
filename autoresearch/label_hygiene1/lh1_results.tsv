@@ -1,0 +1,8 @@
+trial	project_name	phase	arm_family	n	kappa	key_metric	value	decision	report_link
+LH1-P0	label_hygiene1	P0	he_d1W60 ×4src	2,3,5,8	30,40,50	recon_bitwise_pass	1.0	Keep	reports/lh1_p0_audit.md
+LH1-P1a	label_hygiene1	P1	demo_he_d1W60	8	40	rho_good_R	0.0399	Refine	reports/lh1_p1_collin.md
+LH1-P1a2	label_hygiene1	P1	demo_he_d1W60	2	40	rho_good_R	0.3280	Refine	reports/lh1_p1_collin.md
+LH1-P1b	label_hygiene1	P1	demo_he_d1W60	8	40	MAE_p50_bp	14.444	Keep	reports/lh1_p1_collin.md
+LH1-P1b2	label_hygiene1	P1	demo_he_d1W60	2	40	MAE_p50_bp	12.781	Keep	reports/lh1_p1_collin.md
+LH1-P1d	label_hygiene1	P1	demo_he_d1W60	8	40	span_act0	0.0303	Refine	reports/lh1_p1_collin.md
+LH1-P1d2	label_hygiene1	P1	demo_he_d1W60	3	40	span_act0	0.1641	Refine	reports/lh1_p1_collin.md

@@ -1,0 +1,15 @@
+# label_hygiene1 研究樹 — 潔淨度（κ）標籤層診斷
+
+繼承：well_cap1 closure（注入軸關閉強化版）＋ ws1 P2（密度洞是格點洞）。
+問題：把 well_cap1 closure 裡「κ 濾波 + active-0 把成本曲線上移一個量級」這句**未量測的指名**變成量測。
+
+```
+label_hygiene1（Step 1 = 標籤層診斷；零訓練 / 零 RL / 零 frozen 讀取）
+├─✓ P0 | 新工具能否逐 bit 重現凍結標籤？ | 56 S5 欄 + 672 教材欄 bitwise、672 列計數零不符、580,085 good 段零構造違反 | Keep → [report](reports/lh1_p0_audit.md)
+├─✓ P1a | `good` 是不是「大段」的改寫？ | **不是**：ρ(good,R) 隨 n 由 +0.328 塌到 +0.040、good/bad 的 R 中位比 1.83→1.009；κ 在高 n 是近乎純路徑濾網（KS(MAE) 0.945） → P-LH1-1 推翻 | Refine → [report](reports/lh1_p1_collin.md)
+├─✓ P1a′| 「n 高教材乾淨」是分母效應嗎？ | **是，100%**：MAE 中位 12.8→14.4 bp（不改善），容忍帶 18.1→49.9 bp（2.75×）；凍結絕對帶 26 bp 則 good% 72.5%→66.9% **不升反降** | Keep → [report](reports/lh1_p1_collin.md)
+├─✓ P1d | active-0 是不是曝險虧損通道的標籤層對應？ | **方向相反**：demo act0/teach 0.28→0.12、span_act0 0.164→0.030；隨 n 暴增的是 flat 背景（0.249→0.723），±1 曝險砍 2.4× → P-LH1-2 推翻（規則源才是 4–27× 形狀） | Refine → [report](reports/lh1_p1_collin.md)
+├─⌛ P2 | κR → κ′B 換分母能否解耦？ | — | — → reports/lh1_p2_denom.md
+├─⌛ P3 | good/bad 有無時段結構？（repo 空白） | — | — → reports/lh1_p3_session.md
+└─⌛ P4 | 4.8× 落差歸因分解 + 是否提請重開一格 | — | — → reports/lh1_p4_verdict.md
+```
