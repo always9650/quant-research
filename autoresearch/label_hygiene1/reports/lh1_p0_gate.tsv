@@ -1,0 +1,2 @@
+s5_base_bitwise	s5_base_cols	label_bitwise	label_cols	stats_rows_matched	stats_mismatched	construct_violations	good_segments	PASS
+True	56	True	672	672	0	0	580085	True

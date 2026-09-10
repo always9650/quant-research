@@ -1,0 +1,19 @@
+arm	clock	split	corr_lag0	best_lag_h	corr_best
+demo_he_n3_c40	utc	DST vs STD	0.4197	0	0.4197
+demo_he_n3_c40	utc	placebo_dst	0.2805	12	0.3718
+demo_he_n3_c40	utc	placebo_std	0.0409	-4	0.5116
+demo_he_n3_c40	ny	DST vs STD	-0.1724	1	0.4197
+demo_he_n3_c40	ny	placebo_dst	0.2805	12	0.3718
+demo_he_n3_c40	ny	placebo_std	0.0409	-4	0.5116
+demo_he_n8_c40	utc	DST vs STD	0.2271	-1	0.4265
+demo_he_n8_c40	utc	placebo_dst	0.0135	4	0.33
+demo_he_n8_c40	utc	placebo_std	0.041	-1	0.561
+demo_he_n8_c40	ny	DST vs STD	0.4265	0	0.4265
+demo_he_n8_c40	ny	placebo_dst	0.0135	4	0.33
+demo_he_n8_c40	ny	placebo_std	0.041	-1	0.561
+demo_he_n8_B0.521	utc	DST vs STD	0.4067	0	0.4067
+demo_he_n8_B0.521	utc	placebo_dst	-0.234	1	0.3878
+demo_he_n8_B0.521	utc	placebo_std	0.0382	-1	0.301
+demo_he_n8_B0.521	ny	DST vs STD	0.1951	1	0.4067
+demo_he_n8_B0.521	ny	placebo_dst	-0.234	1	0.3878
+demo_he_n8_B0.521	ny	placebo_std	0.0382	-1	0.301
