@@ -6,3 +6,6 @@ LH1-P1b	label_hygiene1	P1	demo_he_d1W60	8	40	MAE_p50_bp	14.444	Keep	reports/lh1_
 LH1-P1b2	label_hygiene1	P1	demo_he_d1W60	2	40	MAE_p50_bp	12.781	Keep	reports/lh1_p1_collin.md
 LH1-P1d	label_hygiene1	P1	demo_he_d1W60	8	40	span_act0	0.0303	Refine	reports/lh1_p1_collin.md
 LH1-P1d2	label_hygiene1	P1	demo_he_d1W60	3	40	span_act0	0.1641	Refine	reports/lh1_p1_collin.md
+LH1-P2a	label_hygiene1	P2	demo_he_d1W60	8	52.07(B)	jaccard_vs_kR	0.9474	GateFail	reports/lh1_p2_denom.md
+LH1-P2b	label_hygiene1	P2	demo_he_d1W60	2	52.07(B)	jaccard_vs_kR	0.7465	Refine	reports/lh1_p2_denom.md
+LH1-P2c	label_hygiene1	P2	demo_he_d1W60	8	52.07(B)	rho_good_R	-0.1143	Keep	reports/lh1_p2_denom.md
