@@ -1,0 +1,109 @@
+source	key	field	frozen	recomputed	delta	ok
+ws1_p1_dst.tsv	utc	corr_lag0	0.884	0.884	0.0	True
+ws1_p1_dst.tsv	utc	best_lag_h	-1.0	-1.0	0.0	True
+ws1_p1_dst.tsv	utc	corr_best	0.9435	0.9435	0.0	True
+ws1_p1_dst.tsv	ny	corr_lag0	0.9435	0.9435	0.0	True
+ws1_p1_dst.tsv	ny	best_lag_h	0.0	0.0	0.0	True
+ws1_p1_dst.tsv	ny	corr_best	0.9435	0.9435	0.0	True
+ws1_p1_dst.tsv	utc_placebo_dst	corr_lag0	0.9672	0.9672	0.0	True
+ws1_p1_dst.tsv	utc_placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p1_dst.tsv	utc_placebo_dst	corr_best	0.9672	0.9672	0.0	True
+ws1_p1_dst.tsv	utc_placebo_std	corr_lag0	0.9739	0.9739	0.0	True
+ws1_p1_dst.tsv	utc_placebo_std	best_lag_h	0.0	0.0	0.0	True
+ws1_p1_dst.tsv	utc_placebo_std	corr_best	0.9739	0.9739	0.0	True
+ws1_p1_dst.tsv	ny_placebo_dst	corr_lag0	0.9672	0.9672	0.0	True
+ws1_p1_dst.tsv	ny_placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p1_dst.tsv	ny_placebo_dst	corr_best	0.9672	0.9672	0.0	True
+ws1_p1_dst.tsv	ny_placebo_std	corr_lag0	0.9739	0.9739	0.0	True
+ws1_p1_dst.tsv	ny_placebo_std	best_lag_h	0.0	0.0	0.0	True
+ws1_p1_dst.tsv	ny_placebo_std	corr_best	0.9739	0.9739	0.0	True
+ws1_p3_supp.tsv	mfe / utc / DST vs STD	corr_lag0	0.8303	0.8303	0.0	True
+ws1_p3_supp.tsv	mfe / utc / DST vs STD	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mfe / utc / DST vs STD	corr_best	0.8303	0.8303	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_dst	corr_lag0	0.766	0.766	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_dst	corr_best	0.766	0.766	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_std	corr_lag0	0.7813	0.7813	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_std	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mfe / utc / placebo_std	corr_best	0.7813	0.7813	0.0	True
+ws1_p3_supp.tsv	mfe / ny / DST vs STD	corr_lag0	0.5579	0.5579	0.0	True
+ws1_p3_supp.tsv	mfe / ny / DST vs STD	best_lag_h	1.0	1.0	0.0	True
+ws1_p3_supp.tsv	mfe / ny / DST vs STD	corr_best	0.8303	0.8303	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_dst	corr_lag0	0.766	0.766	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_dst	corr_best	0.766	0.766	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_std	corr_lag0	0.7813	0.7813	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_std	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mfe / ny / placebo_std	corr_best	0.7813	0.7813	0.0	True
+ws1_p3_supp.tsv	mae / utc / DST vs STD	corr_lag0	0.7235	0.7235	0.0	True
+ws1_p3_supp.tsv	mae / utc / DST vs STD	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mae / utc / DST vs STD	corr_best	0.7235	0.7235	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_dst	corr_lag0	0.756	0.756	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_dst	corr_best	0.756	0.756	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_std	corr_lag0	0.671	0.671	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_std	best_lag_h	2.0	2.0	0.0	True
+ws1_p3_supp.tsv	mae / utc / placebo_std	corr_best	0.686	0.686	0.0	True
+ws1_p3_supp.tsv	mae / ny / DST vs STD	corr_lag0	0.6897	0.6897	0.0	True
+ws1_p3_supp.tsv	mae / ny / DST vs STD	best_lag_h	1.0	1.0	0.0	True
+ws1_p3_supp.tsv	mae / ny / DST vs STD	corr_best	0.7235	0.7235	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_dst	corr_lag0	0.756	0.756	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_dst	best_lag_h	0.0	0.0	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_dst	corr_best	0.756	0.756	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_std	corr_lag0	0.671	0.671	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_std	best_lag_h	2.0	2.0	0.0	True
+ws1_p3_supp.tsv	mae / ny / placebo_std	corr_best	0.686	0.686	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / DST vs STD	corr_lag0	0.4197	0.4197	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / DST vs STD	best_lag_h	0.0	0.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / DST vs STD	corr_best	0.4197	0.4197	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_dst	corr_lag0	0.2805	0.2805	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_dst	best_lag_h	12.0	12.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_dst	corr_best	0.3718	0.3718	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_std	corr_lag0	0.0409	0.0409	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_std	best_lag_h	-4.0	-4.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / utc / placebo_std	corr_best	0.5116	0.5116	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / DST vs STD	corr_lag0	-0.1724	-0.1724	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / DST vs STD	best_lag_h	1.0	1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / DST vs STD	corr_best	0.4197	0.4197	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_dst	corr_lag0	0.2805	0.2805	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_dst	best_lag_h	12.0	12.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_dst	corr_best	0.3718	0.3718	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_std	corr_lag0	0.0409	0.0409	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_std	best_lag_h	-4.0	-4.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n3_c40 / ny / placebo_std	corr_best	0.5116	0.5116	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / DST vs STD	corr_lag0	0.2271	0.2271	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / DST vs STD	best_lag_h	-1.0	-1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / DST vs STD	corr_best	0.4265	0.4265	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_dst	corr_lag0	0.0135	0.0135	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_dst	best_lag_h	4.0	4.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_dst	corr_best	0.33	0.33	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_std	corr_lag0	0.041	0.041	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_std	best_lag_h	-1.0	-1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / utc / placebo_std	corr_best	0.561	0.561	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / DST vs STD	corr_lag0	0.4265	0.4265	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / DST vs STD	best_lag_h	0.0	0.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / DST vs STD	corr_best	0.4265	0.4265	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_dst	corr_lag0	0.0135	0.0135	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_dst	best_lag_h	4.0	4.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_dst	corr_best	0.33	0.33	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_std	corr_lag0	0.041	0.041	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_std	best_lag_h	-1.0	-1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_c40 / ny / placebo_std	corr_best	0.561	0.561	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / DST vs STD	corr_lag0	0.4067	0.4067	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / DST vs STD	best_lag_h	0.0	0.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / DST vs STD	corr_best	0.4067	0.4067	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_dst	corr_lag0	-0.234	-0.234	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_dst	best_lag_h	1.0	1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_dst	corr_best	0.3878	0.3878	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_std	corr_lag0	0.0382	0.0382	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_std	best_lag_h	-1.0	-1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / utc / placebo_std	corr_best	0.301	0.301	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / DST vs STD	corr_lag0	0.1951	0.1951	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / DST vs STD	best_lag_h	1.0	1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / DST vs STD	corr_best	0.4067	0.4067	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_dst	corr_lag0	-0.234	-0.234	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_dst	best_lag_h	1.0	1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_dst	corr_best	0.3878	0.3878	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_std	corr_lag0	0.0382	0.0382	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_std	best_lag_h	-1.0	-1.0	0.0	True
+lh1_p3_dst.tsv	demo_he_n8_B0.521 / ny / placebo_std	corr_best	0.301	0.301	0.0	True

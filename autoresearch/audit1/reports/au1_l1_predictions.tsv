@@ -1,0 +1,7 @@
+pred	reading	verdict
+P-AU1-1a `per1000seg` 的 CV 0.08 是 3 點假象	同口徑 4 臂 CV 0.077（複現）→ 16 S5 臂 0.545	成立
+P-AU1-1b `per1000seg`/密度的 R² 顯著低於曝險或換手座標	主報口徑 density 0.569 vs span_teach 0.001 / n_trades 0.102；密度全域最高（105 組中 density 家族佔前段）	**推翻（反向）**
+P-AU1-1c n=8 臂離群 2.1× 不複現（殘差落 S5 帶內）	105 組中僅 5.7% 落帶外；主報口徑 0/7 座標落帶外	成立
+P-AU1-3a cover-normalised 會再改一次排序	`cover_norm ≡ total_bps/180.4` ⇒ 與 total 永遠同序；相對 bps_day 確實重排（16 臂 total CV 0.041 vs bps_day CV 0.870）	成立（但兩個尺度其實是同一個）
+P-AU1-3b cover-norm 下 `early_stop` 比 density 更能排序 net	5 個選模口徑中 4/5 成立（唯一例外 ladder_median）	大致成立
+P-AU1-6 不存在把 net 排到 R² > 0.7 的單一座標	105 組中 10 組超過 0.7，最高 0.839（皆為 argmax 選模＝winner's curse 曝露最高者）；主報口徑最高 0.569	**於 argmax 口徑推翻、於 median 口徑成立**

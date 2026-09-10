@@ -1,0 +1,4 @@
+arm_a	arm_b	ckpts	identical	kind
+S5 mfe_d1W300_n2	S5 mfe_d1W300_n3	18	18	FULL DUPLICATE
+S5 mfe_d1W300_n2	S5 mfe_d1W300_n5	18	8	identical for first 8 ckpts
+S5 mfe_d1W300_n3	S5 mfe_d1W300_n5	18	8	identical for first 8 ckpts

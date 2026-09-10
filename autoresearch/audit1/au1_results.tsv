@@ -1,0 +1,9 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	phase	pool_arms	key_metric	decision	report_link
+AU1-L0	audit1	-	-	-	-	-	-	L0 資產盤點+對帳	22	G-HOMO/G-RECON(41/41)/G-LABEL(25/25) PASS；G-UNIQ FAIL 1 對全程重複臂→池 21	Keep	reports/au1_l0_audit.md
+AU1-L1	audit1	-	-	-	-	-	-	L1 密度–經濟線	21	16 S5 臂 per1000seg CV 0.545（lh1 3 點為 0.077）；Track I 僅 5.7%/105 落 S5 帶外；bps_day 有 95.7–99.8% 由 1/cover 解釋	Keep	reports/au1_l1_line.md
+AU1-L2	audit1	-	-	-	-	-	-	L2 行為層區辨	21	控制 cover_days 後 Track I ρ(net,flat_share) +0.756→−0.452；克隆率 0.978 排第 11/22	Keep	reports/au1_l2_behaviour.md
+AU1-L3	audit1	-	-	-	-	-	-	L3 bc_weight 質量	22	w0 降權 18/22 臂不作用；Track I flat 權重質量 2.11× 同 W S5，Spearman(殘差) +0.097	Keep	reports/au1_l3_bcweight.md
+AU1-L4	audit1	-	-	-	-	-	-	L4 Track L 裁決	21	L-LH1-01 四臂共線+n8 離群不複現；L1b 不觸發（0/3 條件）	Keep	reports/au1_l4_verdict.md
+AU1-C0	audit1	-	-	-	-	-	-	C0 時鐘對帳	-	108/108 欄位值複現（tol 1e-4）	Keep	reports/au1_c0_recon.md
+AU1-C1C2	audit1	-	-	-	-	-	-	C1/C2 功效稽核	-	bookDepth 餘裕 16.7×、極值 4.5×/2.9× 皆過；標籤 n3/n8 差 1.50×/1.86× 不過	Keep	reports/au1_c1_power.md
+AU1-C3	audit1	-	-	-	-	-	-	C3 標籤時鐘重測	-	64 讀數 amp_excess 0.51–1.42（中位 0.80），0/64 ≥1.5 ⇒ 沒有東西可解析	Saturate	reports/au1_c3_labelclock.md

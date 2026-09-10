@@ -1,0 +1,13 @@
+check	value	ok
+ckpt step grid identical across 22 arms	1 distinct grid(s), size 18	True
+executor set identical	argmax|hyst0.5|hyst0.6|hyst0.7	True
+valid ladder rows identical (74)	[np.int64(74)]	True
+always_long_bps_day on full-cover rows identical (same window)	[27.8887]	True
+steps_rolled on full-cover rows identical	[259845.0]	True
+all arms F3 x s42	['3_s42_']	True
+runner token present in all 3 runners: configs/btcusdt_1min_s5.yaml	{'s5_run_g3.sh': 1, 's6b_run_g3.sh': 1, 's6b_run_g3b.sh': 1}	True
+runner token present in all 3 runners: --network.dqfd_bc_use_weights true	{'s5_run_g3.sh': 1, 's6b_run_g3.sh': 1, 's6b_run_g3b.sh': 1}	True
+runner token present in all 3 runners: --network.dqfd_demo_path	{'s5_run_g3.sh': 1, 's6b_run_g3.sh': 1, 's6b_run_g3b.sh': 1}	True
+runner token present in all 3 runners: s4_arm_replay.py	{'s5_run_g3.sh': 4, 's6b_run_g3.sh': 4, 's6b_run_g3b.sh': 4}	True
+the ONLY recipe difference is the demo parquet path	"{'s5_run_g3.sh': ['demo=""Datas/s5_demo_${FOLD}_${ARM_FILE}.parquet""'], 's6b_run_g3.sh': ['demo=""Datas/s6b_demo_${FOLD}_${ARM}_d${DELTA}.parquet""'], 's6b_run_g3b.sh': ['demo=""Datas/s6b_demo_${FOLD}_${ARM}_d${DELTA}.parquet""']}"	True
+S5 run order (append order in the frozen TSV)	he_d1W300_n3 > he_d1W60_n3 > mfe_d1W300_n3 > he_d1W300_n2 > he_d1W300_n5 > he_d1W60_n2 > he_d1W60_n5 > mfe_d1W300_n5 > mfe_d1W300_n2 > ft_d1W300_n5 > ft_d1W60_n5 > mfe_d1W60_n5 > mfe_d1W60_n3 > mfe_d1W60_n2 > ft_d1W300_n3 > ft_d1W60_n3 > ft_d1W300_n2	True

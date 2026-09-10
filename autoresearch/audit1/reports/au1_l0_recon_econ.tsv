@@ -1,0 +1,42 @@
+source	key	published	recomputed	delta	ok
+stage5_g3.md 續跑佇列	he_d1W300_n3.max	6.4	6.4284	0.0284	True
+stage5_g3.md 續跑佇列	he_d1W300_n3.median	-164.5	-164.4725	0.0275	True
+stage5_g3.md 續跑佇列	he_d1W60_n3.max	-189.5	-189.457	0.043	True
+stage5_g3.md 續跑佇列	he_d1W60_n3.median	-410.3	-410.326	-0.026	True
+stage5_g3.md 續跑佇列	he_d1W300_n2.max	2.8	2.7928	-0.0072	True
+stage5_g3.md 續跑佇列	he_d1W300_n2.median	-113.1	-113.068	0.032	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n5.max	-215.9	-215.879	0.021	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n5.median	-420.5	-420.536	-0.036	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n5.max	-0.9	-0.939	-0.039	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n5.median	-216.5	-216.5145	-0.0145	True
+stage5_g3.md 續跑佇列	ft_d1W60_n5.max	-259.5	-259.542	-0.042	True
+stage5_g3.md 續跑佇列	ft_d1W60_n5.median	-476.9	-476.894	0.006	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n2.max	-11.2	-11.2401	-0.0401	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n2.median	-268.6	-268.6245	-0.0245	True
+stage5_g3.md 續跑佇列	ft_d1W300_n5.max	-318.3	-318.343	-0.043	True
+stage5_g3.md 續跑佇列	ft_d1W300_n5.median	-1208.7	-1208.705	-0.005	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n3.max	-11.2	-11.2401	-0.0401	True
+stage5_g3.md 續跑佇列	mfe_d1W300_n3.median	-268.6	-268.6245	-0.0245	True
+stage5_g3.md 續跑佇列	ft_d1W300_n3.max	-606.3	-606.272	0.028	True
+stage5_g3.md 續跑佇列	ft_d1W300_n3.median	-1110.8	-1110.815	-0.015	True
+stage5_g3.md 續跑佇列	he_d1W300_n5.max	-16.4	-16.418	-0.018	True
+stage5_g3.md 續跑佇列	he_d1W300_n5.median	-178.7	-178.7215	-0.0215	True
+stage5_g3.md 續跑佇列	ft_d1W300_n2.max	-627.6	-627.587	0.013	True
+stage5_g3.md 續跑佇列	ft_d1W300_n2.median	-1753.8	-1753.835	-0.035	True
+stage5_g3.md 續跑佇列	he_d1W60_n2.max	-108.6	-108.576	0.024	True
+stage5_g3.md 續跑佇列	he_d1W60_n2.median	-284.2	-284.175	0.025	True
+stage5_g3.md 續跑佇列	ft_d1W60_n3.max	-632.7	-632.656	0.044	True
+stage5_g3.md 續跑佇列	ft_d1W60_n3.median	-1113.4	-1113.425	-0.025	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n3.max	-109.2	-109.176	0.024	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n3.median	-267.0	-266.952	0.048	True
+stage5_g3.md 續跑佇列	he_d1W60_n5.max	-138.2	-138.217	-0.017	True
+stage5_g3.md 續跑佇列	he_d1W60_n5.median	-304.5	-304.5225	-0.0225	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n2.max	-177.0	-176.986	0.014	True
+stage5_g3.md 續跑佇列	mfe_d1W60_n2.median	-300.8	-300.828	-0.028	True
+stage6b_g3.md §1 best valid net	donch_he_n3_c40.best_artifact	-9.0	-9.0295	-0.0295	True
+stage6b_g3.md §1 best valid net	zz_he_n3_c40.best_artifact	-61.3	-61.3318	-0.0318	True
+stage6b_g3.md §1 best valid net	engulf_he_n3_c40.best_artifact	-5.2	-5.1693	0.0307	True
+stage6b_g3.md §1 best valid net	demo_he_n3_c40.best_artifact	-406.0	-405.98	0.02	True
+stage6b_g3b.md	demo_he_n8_c40.ck_argmax_net	-231.16	-231.161	-0.001	True
+stage6b_g3b.md	demo_he_n8_c40.ladder_argmax_net	-130.01	-130.008	0.002	True
+stage6b_g3b.md	demo_he_n8_c40.best_artifact_net	-388.63	-388.627	0.003	True
