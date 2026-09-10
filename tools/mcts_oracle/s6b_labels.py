@@ -91,11 +91,17 @@ def eval_trigger(S, s, v, W, mfe: bool):
     return R, e, mae
 
 
-def classify(R, e, s, mae, B, kappa):
-    """三條解耦條件依序：①成本 ②潔淨度 ③持單下限。0=good。"""
+def classify(R, e, s, mae, B, kappa, mae_ref: str = "R"):
+    """三條解耦條件依序：①成本 ②潔淨度 ③持單下限。0=good。
+
+    `mae_ref`（label_hygiene1 P2 預註冊，flag-gated，**預設 "R" ＝ 凍結行為**）：
+      "R" → ② MAE ≤ κ·R（比例容忍；分母隨段幅度 R 變動 ⇒ n↑ 使容錯帶變寬）
+      "B" → ② MAE ≤ κ'·B（絕對容忍；分母 = 成本障礙 B，與段幅度解耦）
+    """
     if R < B - 1e-12:
         return 1
-    if mae > kappa * R + 1e-12:
+    ref = R if mae_ref == "R" else B
+    if mae > kappa * ref + 1e-12:
         return 2
     if e - s < L_MIN:
         return 3
