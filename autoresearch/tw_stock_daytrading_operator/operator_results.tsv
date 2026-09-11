@@ -1,0 +1,7 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	decision	report_link	measure	cost_bps	slip	net_bps	null_p95_bps
+D001	tw_stock_daytrading_operator	-	-	-	-	-	-	Keep	reports/short_exec_measurement.md#1	daytrade_borrow_fee_history	-	-	298	-
+T001	tw_stock_daytrading_operator	-	-	-	-	-	14330	Noise	reports/short_exec_measurement.md#2	P-OP-01 route A c (DEV pooled, actual fee)	43.5	zero	17.6	-
+T001b	tw_stock_daytrading_operator	-	-	-	-	-	3850	GateFail	reports/short_exec_measurement.md#2	P-OP-01 route A c (2025-26 spent)	43.5	zero	-79.2	-
+T002	tw_stock_daytrading_operator	-	-	-	-	-	-	Noise	reports/short_exec_measurement.md#3	route B gap k=10 short census	58.5	zero/slip	27.9/-33.7	-
+T003	tw_stock_daytrading_operator	-	-	-	-	0.486	11550	GateFail	reports/short_exec_measurement.md#4	H-OP-02 breakdown short net_A/net_B (DEV)	43.5/58.5	zero	-21.9/-36.4	69.8
+T004	tw_stock_daytrading_operator	-	-	-	-	0.420	824921	GateFail	reports/short_exec_measurement.md#5	H-OP-03 price buckets best=<10	23.0	zero	-10.0	-20.3

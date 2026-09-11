@@ -1,0 +1,9 @@
+section	tag	fee	cover	n_cells	G_med_bps	p_lock	E_tail_bps	c_zero_slip_bps	c_with_slip_bps	c_cell_fold_med_bps	c_cell_fold_med_slip_bps	ann_zero_slip_pct	ann_with_slip_pct	kill	year	G_mean_bps	extra_open_bps	fee_bps	fee_cov
+p_op_01	spent2025	actual	open_next	3850	92.3147	0.2639	485.2068	-79.2294	-137.1226	-78.0443	-135.9375	-194.1121	-335.9504	True					
+p_op_01	spent2025	actual	vw30_next	3850	92.3147	0.2639	494.9971	-81.8131	-139.7063	-78.4644	-136.3575	-200.4421	-342.2803	True					
+p_op_01	spent2025	zero	open_next	3850	92.3147	0.2639	266.4342	-21.4962	-79.3894	-23.0654	-80.9586	-52.6657	-194.5040	True					
+p_op_01	spent2025	zero	vw30_next	3850	92.3147	0.2639	276.2245	-24.0798	-81.9730	-23.4855	-81.3786	-58.9956	-200.8339	True					
+p_op_01	spent2025	cap7	open_next	3850	92.3147	0.2639	980.5885	-209.9588	-267.8519	-209.9317	-267.8249	-514.3990	-656.2372	True					
+p_op_01	spent2025	cap7	vw30_next	3850	92.3147	0.2639	990.3789	-212.5424	-270.4356	-211.0423	-268.9355	-520.7289	-662.5671	True					
+p_op_01_year	spent2025			2230		0.2126									2025.0000	81.4492	243.4987	239.2429	0.7442
+p_op_01_year	spent2025			1620		0.3346									2026.0000	101.7924	286.4868	192.3155	0.6174
