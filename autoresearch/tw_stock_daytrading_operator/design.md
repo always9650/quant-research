@@ -114,3 +114,9 @@ TSV 依 `_common.md` §0.2；`decision` 只用 `GateFail` / `Noise` / `Keep`（K
 - 2025–26 面可評分日止於 2026-09-03（20 日完備條件），含乾淨面邊界一日。
 - 判定：P-OP-01 DEV pooled 走 §3.3 第二支（c>0、c_slip≤0 → 未死不可宣稱）；2025–26 面走第一支 KILL；T002 已跑；H-OP-02 依 §4.4 第一與第二條皆觸發 → 死；H-OP-03 依 §5 → R29 死。
 - §6 所列 `reports/h_op_03_price_bucket.md` 併入 `reports/short_exec_measurement.md` §5，不另立檔。
+
+### 7.1 同日修正（第二版數字為準）
+- **發現 `tw_daily.bars` close 為除權息還原價**（2019 與分 K 比值中位 1.205，2024 起 1.0）。第一版以它當前收算漲停價、當隔日開盤 → 2019–2023 鎖死漏判（p_lock 4.6% → 修正 **18.3%**）、E[extra] 早年失真（2019 −420 → +164）。修法：前收改用 exec cache `px_last`（`Datas/tw_min_close_panel.pkl`），隔日回補改用隔日首根成交 bar open，除權息偵測改為日線 adj 隔夜報酬 vs 分 K 隔夜報酬相差 >1%。§3.2 的定義文字不變，只是「raw 日線」在資料上不存在、改為同義的分 K 同軌值。
+- 修正後判定：P-OP-01 兩面皆走 §3.3 **第一支 KILL**（DEV c −67.0、2025–26 −79.7；fee=0 仍 −14 / −22）；H-OP-02 淨 A −29.2（原 −21.9），判定不變；H-OP-03 分箱價改分 K 軌，五箱仍全負。
+- 第一版報的「鎖死率 0.4% → 26% 的 regime 趨勢」**撤回**：修正後八個年度鎖死率 7–34%、c 全負，2021 最差。
+- 跨 campaign 影響（L-OP07）：`tw_xsec.common.locked_at_1300` 亦跨軌，2019 誤標 8.2%；列 open thread，本輪不重跑已結案 campaign。
