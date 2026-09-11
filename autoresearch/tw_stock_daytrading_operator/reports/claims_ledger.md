@@ -98,7 +98,7 @@ subagent token：T1 3×~95k、T2 2×~130k、反向 56k、grounding 73k；位移�
 | E6 | 交易時段：8:30–9:00 盤前試撮（可掛不成交）、9:00–13:25 正式撮合、13:25–13:30 收盤試撮、14:00–14:30 盤後零股 | census am 窗 09:01–09:30 / pm 窗 13:00–13:25 與此相容；**13:25–13:30 不可成交** → 任何「收盤價成交」假設在此 5 分鐘無效 | [ECFW 1:57](https://www.youtube.com/watch?v=ECFW6F-o8mU&t=117s) |
 | E7 | 瞬間價格穩定措施：下一筆成交價偏離 > 3.5% → 暫緩撮合 2 分鐘、每 5 秒集合競價 | 分鐘 bar 內可能出現 2 分鐘空洞；滑價模型在暴衝 bar 上不能假設連續成交 | [ECFW 4:37](https://www.youtube.com/watch?v=ECFW6F-o8mU&t=277s) |
 | E8 | 開盤前 1 分鐘取消單量 > 試撮量 3 成 → 交易所偵測（延後開盤） | 09:00 開盤價不保證存在 → am 窗起點用 09:01 是對的 | [ECFW 5:41](https://www.youtube.com/watch?v=ECFW6F-o8mU&t=341s) |
-| E9 | 現股當沖放空鎖死 → 改融券（付 90% 保證金 + 融券費）；券商沒券 → 借券，**無回補控制權、強制回補** | pilot_intel §1 路線 A 尾部的機制確認；P-OP-01 的 (b) 項 | [srfr 1:40](https://www.youtube.com/watch?v=srfrkWum9fc&t=100s)、[3:28](https://www.youtube.com/watch?v=srfrkWum9fc&t=208s) |
+| E9 | 現股當沖放空鎖死 → 14:30 前改融券（付 90% 保證金 + 融券費）；券商沒券 → 標借，**每日費率上限 7%、無回補控制權、強制回補**；新手建議直接用資券當沖放空 | pilot_intel §1 路線 A 尾部（標借費 + 價格風險）與路線 B（影片自己的對策）；P-OP-01 的 (b) 項 | [srfr 1:40](https://www.youtube.com/watch?v=srfrkWum9fc&t=100s)、[3:28](https://www.youtube.com/watch?v=srfrkWum9fc&t=208s) |
 | E10 | 逐筆交易後五檔/明細判讀難度提高，需加內外盤力道 | pilot_intel §3 同義（2020-03-23 微結構硬分界） | [0hAV 13:10](https://www.youtube.com/watch?v=0hAVNAqkmK0&t=790s) |
 | E11 | 進場依據 = 主力掛單手法 + 買賣力道（五檔/明細），不是技術線型 | 不可測（需逐筆委託簿）；標記為本頻道核心方法的資料需求 | [_ELd 1:51](https://www.youtube.com/watch?v=_ELdcxgpnVI&t=111s) |
 | E12 | 單筆進出多在 5 分鐘內完成；訊號接近關鍵價才看盤 | H-EVENT (a) 的觸發頻率特性：低頻、短持有 | [_ELd 11:05](https://www.youtube.com/watch?v=_ELdcxgpnVI&t=665s) |
@@ -115,7 +115,7 @@ subagent token：T1 3×~95k、T2 2×~130k、反向 56k、grounding 73k；位移�
 | 20 元股 tick 0.05 = 0.205%/tick → 3 tick 才過 0.435%；ETF tick 0.01 = 0.042% → 11 tick | 講者算法 | **tick/成本比是價位的函數** → R29 / H-OP-03 | [--3H 1:47](https://www.youtube.com/watch?v=--3H-65Pm3w&t=107s) |
 | 信用戶：開戶滿 3 個月、近一年 ≥ 10 筆、成交金額 ≥ 額度 50%（50 萬額度→25 萬）、100 萬額度需 30 萬財力證明 | 與 pilot_intel §1 的 5 條件版本略有出入（滿 20 歲未提） | 待查 TWSE/券商規章 | [2bJ8 4:54](https://www.youtube.com/watch?v=2bJ8gemAxvI&t=294s) |
 | 融券保證金 90% | — | 資券當沖資金占用 | [srfr 1:40](https://www.youtube.com/watch?v=srfrkWum9fc&t=100s) |
-| **借券「每天利息」高達 3~7%** | 第二部影片再說一次「每天」（`srfrkWum9fc`）；`RIax4Ue9MnA` 創作者字幕亦寫「日利率 7%」 | **兩部影片同錯**（使用者更正：年利率日計，≈1.9 bps/天）；同頻道系統性誤解，仍 `needs_regulatory_check` | [srfr 2:44](https://www.youtube.com/watch?v=srfrkWum9fc&t=164s) |
+| **借券「每天利息」高達 3~7%**（`srfrkWum9fc`）；「借券日利率最高 7%」（`RIax4Ue9MnA`） | 現股當沖放空鎖死 → 券商向證交所**標借**的每日費率（上限 7%，收盤價計）——**使用者確認為現沖鎖死的變相懲罰機制，影片沒有錯**（2026-09-11 二次修正，推翻 pilot_intel 第一次修正） | 尾部 = 標借費（最高 700 bps/天）＋隔日強制回補價格風險；實際每日標借費率 TWSE 有公告 → P-OP-01 (b) 的資料；仍 `needs_regulatory_check`（上限 vs 實際） | [srfr 2:44](https://www.youtube.com/watch?v=srfrkWum9fc&t=164s) |
 | 瞬間價格穩定 3.5% / 2 分鐘 / 5 秒 | — | 待查 TWSE 規章（E7） | [ECFW 4:37](https://www.youtube.com/watch?v=ECFW6F-o8mU&t=277s) |
 | 開盤前 1 分鐘取消量 > 30% 試撮量 | — | 待查（E8） | [ECFW 5:41](https://www.youtube.com/watch?v=ECFW6F-o8mU&t=341s) |
 
@@ -138,7 +138,7 @@ subagent token：T1 3×~95k、T2 2×~130k、反向 56k、grounding 73k；位移�
 
 - **n = 10 部、1 個頻道、2 位講者**（Wade／Jasper 主講 + Mocha 來賓）。R30 與 R08/R09 互相矛盾（固定停損 vs 移動停損）就是兩位講者。任何「共識」讀數不可外推。
 - **批次品保未過**（§0）：本帳本的**條數不可當計數用**；每條主張各自可回放核對（url_t），所以作為情報是可用的。
-- 借券費「日利率」在本批第二部影片（`srfrkWum9fc`）再出現一次，且 `RIax4Ue9MnA` 的創作者字幕同樣寫「日利率」——pilot_intel §1 的「影片講錯」判斷維持，並升級為**該頻道系統性誤解**。
+- 借券「日利率 7%」：兩部影片（`RIax4Ue9MnA`、`srfrkWum9fc`）講的是**標借**（現沖鎖死的懲罰費率，每日上限 7%），**影片沒有錯**；錯的是 pilot_intel 第一次修正把標借、一般借券年利率、融資利息三者混為一談（使用者 2026-09-11 審查後更正）。融資（多方，年利率 5~7%）／融券（空方，融券費 + 90% 保證金）／標借（現沖鎖死）三套制度要分開看。
 - ASR 對本語料核心詞「當沖」的錯誤率極高（pilot_asr §6.2）；本批 2 部 ASR 影片（Mocha）的主張若含「當中／當充」請以語意讀，quote 照原文。
 - 停放項狀態：**P-OP-01** 未執行（障礙不變：`tools/` gitignored、worktree 看不到）；**chips.daily** 已合併進 NetGetStocks `stock_us`（21fe780）但 **crontab 無每日更新排程**——階段 3a 的「合併」完成、「排程」未做，本輪不動。
 
