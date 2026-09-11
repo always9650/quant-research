@@ -48,10 +48,12 @@ opencc `s2twp` 實測**完全清除**（轉換前 23 個簡體字 → 轉換後 
 | 設定 | 速度 |
 |---|---|
 | medium + `word_timestamps=True` | **3.5× 即時**（16 分音訊 / 4m40s） |
-| large-v3 + 無 word_timestamps | 待補（本次被模型下載時間混入） |
+| large-v3 + 無 word_timestamps | **2.5× 即時**（11.6 分音訊 / 4m38s） |
 
 `word_timestamps=True` 是主要拖累項。247 部影片若平均 6 分鐘 ≈ 25 小時音訊，
-medium 路線約 7 小時；large-v3 會更慢 → **放量前應評估 faster-whisper**（計畫階段 0 的升級路線）。
+large-v3 路線約 **10 小時** → **放量前應評估 faster-whisper**（計畫階段 0 的升級路線，預估 1.3–2 小時）。
+
+逐字稿產出位置：`autoresearch/social_yt/transcripts/<video_id>.md`（large-v3 + opencc，帶 `[mm:ss]` 時間碼；原始 json 在 `Datas/yt_work/asr_lv3/`）。
 
 ## 4. 管線面問題（已處理 / 待處理）
 
