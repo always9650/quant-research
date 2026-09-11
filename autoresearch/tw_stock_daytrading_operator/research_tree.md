@@ -5,9 +5,9 @@
 第二輪（空方執行層量測，design.md 2026-09-11 凍結）：
 ```
 root: 空方是開放問題（L-TSM11：零滑價 +105%/yr、帶滑價 −47%/yr，全落滑價）
-├─⌛ D001 | 資料缺口：現沖鎖死券差借券費率有無歷史 | TWSE BFIF8U 2014-05 起、TPEx intraday/fee 2015-06 起，逐月逐檔股數×費率 | 有 → (b') 用實際費率
-├─⌛ T001 | P-OP-01：gap top-10 空方 p_lock × E[隔夜跳空 + 券差費 | lock] → 路線 A 真實期望 (c) | — | —
-├─⌛ T002 | 路線 B：census §2.5 以 58.5 bps 重跑（零滑價 + 帶滑價） | — | —
-├─⌛ T003 | H-OP-02：前日漲停 ∪ gap top-10，跌破 09:01–09:30 低點進空、13:25 出；A/B 兩套成本；頻率；Null 1/2 | — | —
-└─⌛ T004 | H-OP-03：全池按價位分箱的日內腿 + tick/成本比 | — | —
+├─✓ D001 | 資料缺口：現沖鎖死券差借券費率有無歷史 | TWSE BFIF8U / TPEx intraday/fee 逐日逐檔，132k 筆、加權 298 bps/日（L-OP06） | Keep → [report](reports/short_exec_measurement.md)
+├─◐ T001 | P-OP-01：gap top-10 空方 p_lock × E[跳空 + 券差費 | lock] → 路線 A (c) | p_lock 4.6%（0.4%→16.7%→26.4%）、E[tail] +543 → DEV pooled +17.6 形式存活但帶滑價 −36；2024 −48.5、2025–26 −79 KILL；break-even p_lock 7.9%（L-OP02） | Noise/GateFail → [report](reports/short_exec_measurement.md)
+├─✗ T002 | 路線 B：census §2.5 以 58.5 重跑 | 零滑價 2/12（gap k=10 +27.9）、帶滑價 0/12；融券可得性未建模（L-OP03） | Noise → [report](reports/short_exec_measurement.md)
+├─✗ T003 | H-OP-02：跌破 09:01–09:30 低點進空至 13:25 | 淨 A −21.9 / 淨 B −36.4，real +18.5 < 同名隨機分鐘 null +69.8（確認成本 49 bps）；8 筆/日（L-OP04） | GateFail → [report](reports/short_exec_measurement.md)
+└─✗ T004 | H-OP-03：全池按價位分箱 | 五箱毛利 −10 ~ −28 全負，<10 元箱過 null 仍差地板 33；R29 死、H-OP-01 不開（L-OP05） | GateFail → [report](reports/short_exec_measurement.md)
 ```

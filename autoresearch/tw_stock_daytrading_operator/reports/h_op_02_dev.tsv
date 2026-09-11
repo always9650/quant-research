@@ -1,0 +1,14 @@
+section	tag	measure	n	mean_bps	median_bps	pos	day_mean_bps	fold_med_bps	fold_min_bps	with_slip_fold_med_bps	slip_med_bps	ann_zero_slip_pct	ann_with_slip_pct	year	gross_bps	net_A_bps	net_B_bps	draws	null_mean_bps	null_p95_bps	real_bps	passes	n_trig	n_univ	trig_rate	per_sym_month_mean	per_sym_month_p90	pool_sym_month_share	trades_per_day	lock_after_trigger
+h_op_02	dev	gross	11550.0000	31.3678	37.0567	0.5807	18.5103	22.0610	12.3427	-38.0605	60.1215	54.0494	-93.2483																	
+h_op_02	dev	gross_touch	11550.0000	66.2593	66.7009	0.6390	51.1136	52.3012	40.6705	-7.8203	60.1215	128.1380	-19.1597																	
+h_op_02	dev	net_A	11550.0000	-12.7279	-5.8446	0.4864	-24.7295	-21.8587	-29.8458	-81.9802	60.1215	-53.5539	-200.8516																	
+h_op_02	dev	net_B	11550.0000	-27.1322	-21.4433	0.4526	-39.9897	-36.4390	-46.1573	-96.5605	60.1215	-89.2756	-236.5733																	
+h_op_02_year	dev		1291.0000											2019.0000	33.9321	-8.1316	-24.5679													
+h_op_02_year	dev		1898.0000											2020.0000	26.4736	-17.1567	-32.0264													
+h_op_02_year	dev		2570.0000											2021.0000	22.2487	-20.1422	-36.2513													
+h_op_02_year	dev		1769.0000											2022.0000	30.7293	-10.7931	-27.7707													
+h_op_02_year	dev		1755.0000											2023.0000	42.5181	-1.1124	-15.9819													
+h_op_02_year	dev		2267.0000											2024.0000	36.2093	-13.7339	-22.2907													
+h_op_02_null	dev	null1_same_names_random_minute																200.0000	67.5227	69.8422	18.5103	False								
+h_op_02_null	dev	null2_random_names_random_minute																200.0000	10.1803	11.9188	18.5103	True								
+h_op_02_freq	dev																						11550.0000	23660.0000	0.4882	1.3194	2.0000	0.1872	8.0939	0.0067
