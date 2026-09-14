@@ -1,0 +1,11 @@
+trial	project_name	arm	tf	k	dgross_bps	surr_p95_bps	excess_bps	ci_lo	dnet_maker_bps	dsharpe_maker	years_pos	syms_pos	decision	report_link
+P0	well_sat1	-	-	-	-	-	-	-	-	-	-	-	Keep	reports/wsat1_p0_audit.md
+P1-PB+-bestnet	well_sat1	PB+	60	0.5	+6.37	+11.38	-3.75	-5.96	+3.77	-0.028	7/8	7/9	GateFail	reports/wsat1_p1_overlay.md
+P1-PB+-bestexcess	well_sat1	PB+	240	2.0	-0.18	+0.80	-0.54	-1.27	-0.26	-0.013	2/8	4/9	GateFail	reports/wsat1_p1_overlay.md
+P1-PB--bestnet	well_sat1	PB-	240	2.0	+0.18	+0.03	+0.54	+0.11	+0.09	+0.001	4/8	5/9	GateFail	reports/wsat1_p1_overlay.md
+P1-PB--bestexcess	well_sat1	PB-	15	2.0	-4.55	-13.82	+10.22	+7.25	-7.07	-0.173	0/8	1/9	GateFail	reports/wsat1_p1_overlay.md
+P1-BO+-bestnet	well_sat1	BO+	120	2.0	+3.55	+6.24	-1.91	-3.17	+3.20	+0.041	7/8	8/9	GateFail	reports/wsat1_p1_overlay.md
+P1-BO+-bestexcess	well_sat1	BO+	15	2.0	-0.38	+0.12	+0.74	-2.56	-5.27	-0.359	1/8	0/9	GateFail	reports/wsat1_p1_overlay.md
+P1-BO--bestnet	well_sat1	BO-	60	1.0	+1.24	+0.93	+1.47	+0.35	-1.19	+0.183	4/8	4/9	GateFail	reports/wsat1_p1_overlay.md
+P1-BO--bestexcess	well_sat1	BO-	1	0.5	+113.32	-2.15	+117.12	+116.99	-278.10	-7.780	1/8	0/9	GateFail	reports/wsat1_p1_overlay.md
+P1	well_sat1	all	1-240	0.5-2	-	-	-	-	-	-	-	-	GateFail	reports/wsat1_p1_overlay.md
