@@ -1,1 +1,6 @@
 trial	project_name	track	arm	cell	net_c	n_trades	folds_pass	null_p95	btc_eth	auc	years_pos	syms_pos	decision	report_link
+P0	well_swing1	main	audit	-	-	-	-	-	-	-	-	-	Keep	reports/wsw1_p0_audit.md
+P0-survival	well_swing1	main	blockP_gate	theta2/3/5	-	-	0/6 nonflat	flat	-	-	0/5	0/9	GateFail	reports/wsw1_p0_audit.md
+P1-bracket	well_swing1	main	uncond	25 cells	-4.34 (n3) ~ -3.77 (n8)	94k/cell	-	-	<0 all	-	0/5	0/9	GateFail	reports/wsw1_p1_bracket.md
+P1-oneway	well_swing1	main	uncond_sig168	25 cells	median Δ -0.48 vs bracket	-	-	-	<0 all	-	0/5	0/9	GateFail	reports/wsw1_p1_bracket.md
+P1-bracket	well_swing1	u8	uncond	25 cells	-0.48 (n3) ~ -0.27 (n8)	63k-94k/cell	-	-	2/25 >0 (168/336×n8, +0.01u)	-	0/5	≤1/9	GateFail	reports/wsw1_p1_bracket.md
