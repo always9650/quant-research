@@ -1,0 +1,8 @@
+trial	project_name	modality	label	n_folds	delta_med	null95_med	shift95_med	folds_pass	folds_pass10	read_line	file_line	decision	report_link
+P0	w1_resid1	C6	-	-	-	-	-	-	-	-	100% finite, stale 0	Keep	reports/w1r1_p0_audit.md
+P1	w1_resid1	C6	cs24	3	-0.0025	-0.0018	+0.0016	0	0	False	False	GateFail	reports/p1_main/summary.tsv
+P1	w1_resid1	C6	vs5	3	-0.0104	-0.0019	+0.0161	0	0	False	False	GateFail	reports/p1_main/summary.tsv
+P1	w1_resid1	C6	y_net	3	-0.0057	+0.0001	+0.0125	0	0	False	False	GateFail	reports/p1_main/summary.tsv
+P1	w1_resid1	N0	cs24	3	+0.0001	-0.0017	+0.0010	0	0	False	False	GateFail	reports/p1_main/summary.tsv
+P1	w1_resid1	N0	vs5	3	+0.0027	-0.0022	+0.0144	0	0	False	False	GateFail	reports/p1_main/summary.tsv
+P1	w1_resid1	N0	y_net	3	+0.0044	-0.0001	+0.0116	0	0	False	False	GateFail	reports/p1_main/summary.tsv
