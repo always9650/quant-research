@@ -26,7 +26,7 @@
 | 關係/配置（cross_asset_alloc, tilt Δ+0.129 OOS） | 「單標的」→ 關係/配置目標 | 彈性低 |
 | 規則載體（crypto_universal, TSMOM 4H OOS +12.6%/yr） | 「單 horizon 平均 IC」→ 多尺度規則 | 訊號薄 |
 | 校準+棄權（R-CT01 / R-DC01，唯一 mean 雙正部署冠軍） | 「預測方向」→ 校準+只在有把握時動 | 容量有限 |
-| **收入載體（well_carry1 R-CR1-01 候選：現貨對沖 funding carry，dev +12.2%/yr、Sharpe 7.6、與 W1 相關 +0.07）** | 「方向必須被預測」→ 收別人付的錢（對手方＝槓桿多頭） | yield 非 alpha：報酬天花板＝費率水位、資本 ×2、regime 相依（2022–23 ≈ 0）；frozen 未讀、未進 live |
+| **收入載體（well_carry1 R-CR1-01 候選：現貨對沖 funding carry，dev +12.2%/yr、Sharpe 7.6、與 W1 相關 +0.07）** | 「方向必須被預測」→ 收別人付的錢（對手方＝槓桿多頭） | yield 非 alpha：報酬天花板＝費率水位、資本 ×2、regime 相依（2022–23 ≈ 0）；frozen 未讀；用戶 2026-09-15 裁決標記、暫不進 live |
 
 **可自主展開的動作空間**（agent 可自主跑前 4 步、不必請示；第 5 步回報待人裁決）：
 
