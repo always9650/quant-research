@@ -343,4 +343,4 @@ S(t, sym) = p1300 ≥ sessionVWAP@13:00            # 站穩均價線（8.6）
 
 ## 9. 執行後補記（不得改 §3–§5；執行輪填）
 
-（空）
+- **2026-09-15 D001（D1 落地）**：`flags.{disposal,attention,daytrade_suspend,daytrade_list}` 已入庫（2018-11 起、cron 每日）。§2.2 D1 的 `needs_verification` 端點全部 `verified`。§3.1「非處置／警示／禁現沖」的實作定義補記為 `非處置(t) ∧ in daytrade_list(t) ∧ 非注意(t−1)`：**禁現沖的權威旗標是當沖清單缺席**（處置期 2019–2025 100% 缺席；2026-08-10 起處置第 6–8 個交易日重回清單、有實際當沖量，`needs_regulatory_check`，故不以處置視窗而以清單缺席為準）；注意交易資訊盤後公布，決策時點只能用 t−1。§8「D1 旗標未落地」註記自本輪起撤除；aprime 池受影響格子 2.6–6.1%／年。前向 F 的清單應改用盤前 `dayTrading/TWTBAU1` 預告表。詳見 [reports/d001_flags.md](reports/d001_flags.md)。
