@@ -205,7 +205,7 @@ for s in W.U9:
     def make_surr(n_rep, block):
         out = []
         for r_ in range(n_rep):
-            parts = [lc[:start_idx]]
+            parts = [lc[:max(start_idx, 1)]]
             for yr in YEARS:
                 m = np.where(years == yr)[0]
                 if len(m) < 50: continue
