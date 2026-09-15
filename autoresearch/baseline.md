@@ -382,6 +382,7 @@ uv run python main.py \
 | 46 | `tw_stock_strong_move` | 09-08~09-09 | 結案 Converge（有條件）：L-TSM01~16 台股日線 H=20 動能尾部——G0 證 H=1 成本牆可靠拉長持有期攤掉、G1 雙載體 PASS（mom20 +34.4/Q1 +30.4、4/4 過雙 null、相對 0050 3/4）；G2 ML（precision 過 econ 不過）/ G2.5 棄權（24/24 反向）/ 盤中當沖普查（0/12、日內腿 −24.3 bps 且指標單調反向）三軸全關；**frozen 已花**（+117.2%/yr 過 null 但輸自己的 roll null、同期 0050 +51.8）→ 載體存活但 alpha 歸因未重現；交付 = 零參數 mom20 k=10 H=20 sticky |
 | 47 | `tw_stock_board_pool` | 09-09~09-10 | 結案 NoGo：L-BP01~06 榜單當池 + 籌碼維度——recon 八個交易所實榜池無一贏 aprime（+34.4/對 null +24.2），最好的聯集 +28.8/+9.6，漲幅榜可執行率僅 0.399；新建 `chips.daily`（TWSE T86 + TPEx，3.48M 列/1,865 天/對帳 0 不符/池覆蓋 0.9950）G0 全過，但 G1 四臂預註冊 P-BP-01/04 失敗、02/03 成立——外資 +10.0 ≈ 隨機 null +10.2、投信 +1.3、籌碼×動能 +16.6 反而砍掉載體一半；死因=訊號 100% 落在 close→open 跳空（IC +0.105）而起點買不到；**未消耗任何乾淨面** |
 | 48 | `tw_stock_daytrading_operator` | 09-10~09-11 | **量測完成、待前向**（L-OP01~07）：第一輪情報化——pilot 3 部 + y0000 10 部、字幕優先管線、y0000 四門檻 3/4（chunk 不變性 0.156 敗，T1 閘門）→ 不放量；帳本 35 條（未測 9 → H-OP-01/02/03、P-OP-01）。第二輪空方執行層量測（design 凍結 kill）——現沖鎖死費率有公開歷史（BFIF8U/TPEx，132k 筆、298 bps/日）；P-OP-01 鎖死率 **18.3%**（逐年 7–34%）、尾部 +600 bps、break-even 7.1% → 路線 A DEV −67 / 2025–26 −80、八年全負 **KILL**；路線 B 58.5 零滑價 +27.9/帶滑價 0/12；H-OP-02 breakdown 兩路線皆負且比隨機分鐘差 49 bps；H-OP-03 五箱全負 R29 死。順帶發現 `tw_daily.bars` 是還原價（L-OP07，`locked_at_1300` 跨軌 → aprime 池早年多剔 4–6%）。**空方兩條路線皆不可宣稱**；停放 T1 修法、43 部 ASR、chips.daily cron |
+| 49 | `tw_stock_tristate` | 09-15 | **設計輪（未執行）**：handbook 205 部 → `reports/handbook_ledger.md` 94 條（未測 43、已否證 6、不可測 19）→ `design.md` 凍結「當沖 / 隔日沖 / 不動」三態決策：熱門題材強勢股**兩定義並列比較**（P-A 資金流 vs P-B 使用者版，各自 null）、四個預註冊臂（A1 隔日沖 S 狀態 × 四池臂、58.5/38.0 雙欄；A2 當沖 2×2 出場紀律 × 進場時點；A3 不動三層、資本中性 + 順序置換 null；A4 A 轉只量 p_lock）+ M0 時段剖面、11 條幅度預測 P-TS-01~11、Phase 0 資料層 D1–D4（處置旗標／當沖比重／融資融券／題材面，股期不實施）、前向紀錄 F（D1 後啟動）。定位 = 回測；全部歷史面 exploratory；工具與實驗留下一輪 |
 
 > 未列入時間線的同 config 子專案（皆有 closure）：`gbdt_wf`（saga 第一輪，L-GW01）、
 > `crypto_1min_gbdt_wf_pool`（pooled 軸，L-GP01）、`gbdt_3class`（3-class 基輪，L-3C01/02）、
@@ -489,6 +490,8 @@ live-forward 監測 2-sleeve+tilt book；第三 sleeve（商品/FX/債）/ point
 
 # ═══════════ tw_stock / tw_stock_swing / tw_stock_daytrading ═══════════
 
-> 尚無 autoresearch campaign。首次對該 config 啟動 campaign 時，於此新增對應區段
-> （§A 冠軍參數 / §B 飽和軸 / §C Lesson / §D 時間線），格式同上。
+> RL config 層（`configs/tw_stock*.yaml`）尚無 autoresearch campaign。台股**離線**研究（非 RL）已有五個 campaign
+> （`tw_stock_xsec_daily` / `tw_stock_strong_move` / `tw_stock_board_pool` / `tw_stock_daytrading_operator` / `tw_stock_tristate`），
+> 其飽和軸、Lesson 與時間線暫掛在上方 `btcusdt_1min` 區段的 §B（TW 各列）、§C-5（L-TWX / L-TSM / L-BP / L-OP）、§D（#45–#49）。
+> 首次對 RL config 啟動 campaign 時，於此新增對應區段（§A 冠軍參數 / §B 飽和軸 / §C Lesson / §D 時間線）並把 TW 條目搬入，格式同上。
 > 不同 config 資料特性不同，Lesson **不互通**。
