@@ -24,9 +24,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--track", default="main"); ap.add_argument("--variants", default="base,N0,S,P,SP"); ap.add_argument("--n_surr", type=int, default=300)
 ap.add_argument("--n_shuffle", type=int, default=20); ap.add_argument("--skip_P", action="store_true"); ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--no_paired", action="store_true"); ap.add_argument("--no_loso", action="store_true")
+ap.add_argument("--daily_only", action="store_true", help="base variant only, light nulls; writes per-symbol daily MTM into p2_<track>/dailyonly/ (selections are deterministic = identical to the full run)")
 A = ap.parse_args(); rng = np.random.default_rng(A.seed)
+if A.daily_only:
+    A.variants, A.n_shuffle, A.no_paired, A.no_loso, A.n_surr = "base", 0, True, True, 10
 MULT = 1 if A.track == "main" else int(A.track[1:]); c = W.C_RT * MULT
-OUT = W.REP / f"p2_{A.track}"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = W.REP / f"p2_{A.track}" / ("dailyonly" if A.daily_only else ""); OUT.mkdir(parents=True, exist_ok=True)
 VARIANTS = [v for v in A.variants.split(",") if not (A.skip_P and v in ("P", "SP"))]
 TRADE_N = [3, 5, 8]; LOG = []
 def log(s=""):
@@ -324,14 +327,14 @@ log(f"## 7. 判定\n\n- 臂 F 過 gate {n_gate}/15、臂 H {'過' if h_gate else
 log(f"\n耗時 {time.time() - t0:.0f} s。")
 (OUT / "report.md").write_text("\n".join(LOG) + "\n")
 # daily MTM series for P3 (base arm F 15 cells + arm H), valid folds concatenated
-daily = {}
+daily = {}; bysym = {}
 for (t_h, n) in [(t, n) for t in W.HORIZONS_H for n in TRADE_N]:
     ser = []
     for s in W.U9:
         d = SYM[s]; C = d["bars"].c.to_numpy(float); sel_all = np.concatenate([SEL[("base", f)][(t_h, n)] for f in range(3)])
         rows = DF.row.to_numpy()[sel_all][DF.sym.to_numpy()[sel_all] == s]; mask = np.zeros(len(C), bool); mask[rows] = True
         pb, _ = W.per_bar_pnl(d["scan"], C, W.T_BARS[t_h], n, W.COST_LEG[s], mask, c=c)
-        ser.append(pd.Series(pb, index=d["bars"].close_time.dt.floor("D").to_numpy()).groupby(level=0).sum())
+        ser.append(pd.Series(pb, index=d["bars"].close_time.dt.floor("D").to_numpy()).groupby(level=0).sum()); bysym[(f"F_{t_h}_{n}", s)] = ser[-1]
     daily[f"F_{t_h}_{n}"] = pd.concat(ser, axis=1).fillna(0.0).mean(1)
 ser = []
 for s in W.U9:
@@ -342,7 +345,8 @@ for s in W.U9:
             if DF.sym.iloc[r] != s: continue
             _, t_h, n = hcols[int(r)].split("_"); mask = np.zeros(len(C), bool); mask[DF.row.iloc[r]] = True
             pb, _ = W.per_bar_pnl(d["scan"], C, W.T_BARS[int(t_h)], int(n), W.COST_LEG[s], mask, c=c); tot += pb
-    ser.append(pd.Series(tot, index=d["bars"].close_time.dt.floor("D").to_numpy()).groupby(level=0).sum())
+    ser.append(pd.Series(tot, index=d["bars"].close_time.dt.floor("D").to_numpy()).groupby(level=0).sum()); bysym[("H", s)] = ser[-1]
 daily["H"] = pd.concat(ser, axis=1).fillna(0.0).mean(1)
 pd.DataFrame(daily).to_csv(OUT / "daily_mtm.tsv", sep="\t")
+B = pd.DataFrame(bysym).fillna(0.0); B.columns = [f"{k}|{s}" for k, s in B.columns]; B.to_csv(OUT / "daily_mtm_bysym.tsv", sep="\t")
 print("written", OUT / "report.md")
