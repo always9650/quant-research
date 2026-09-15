@@ -1,0 +1,19 @@
+{
+ "args": {
+  "mods": [
+   "C6",
+   "N0"
+  ],
+  "labels": [
+   "y_net",
+   "cs24",
+   "vs5"
+  ],
+  "null": 20,
+  "shift": 20,
+  "folds": null,
+  "posctrl": true,
+  "tag": "main"
+ },
+ "minutes": 2.9622685352961224
+}
