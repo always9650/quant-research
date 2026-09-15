@@ -1,0 +1,44 @@
+# Design — rulelib_htf1（規則庫高 TF replay：趨勢 / 突破 / 反轉 / 區間 × 4h / 1D / 1W × U9；零訓練）
+
+> **預登記凍結（2026-09-15；用戶裁決「其餘同意」，方案表第 3 項）**。零 RL、零訓練、零 frozen 讀取（dev < 2024-12-11）。
+> 背景：Stage 6 的五張 TA 卡只在 15min（與 1min 文件化）測過（L-S6-01：8/8 可執行臂 costed replay 負）；同一條規則在 4h（TSMOM L=168h）是 live 配方。本井把規則庫拉到 4h / 1D / 1W，並加上 W1 獨立性 gate 與家族層多重檢定，回答「趨勢 / 區間 / 突破」的可行性是不是 timeframe 問題。
+> 打破的共同假設：「規則臂只在短 TF 測」。
+
+## 資料與座標
+- U9 4h OHLCV（`Datas/universal/{SYM}_4hour.npy`，Binance 現貨），dev < 2024-12-11；1D / 1W 為 4h 的曆法重採樣（UTC 日；週一起算週）。掃描器 warmup 60 根 TF bar（1W 為 60 週）。
+- 執行：bar t 收盤確認 → 倉位作用於 t→t+1 的收盤對收盤報酬（與 wg1 / W1 同會計）；成本 |Δpos| × maker 2 / taker 7 bps。
+- Basket：逐日（4h 加總六根、1D 原樣、1W 以週為單位）跨幣等權；Sharpe 年化（日 √365、週 √52）。年份 2020–2024（2017–19 只有部分幣，報告層）。
+
+## 規則庫（家族 × 參數；掃描器沿 `tools/mcts_oracle/s6_ta_scanner.card_scan` 逐字）
+| 家族 | 臂 | 參數格 |
+|---|---|---|
+| TREND | zz（always-in） | kz ∈ {2.4, 3.0, 3.6} |
+| TREND | TSMOM sign(r_L)（always-in 多空） | L ∈ {5, 10, 20, 40} bar |
+| TREND | TSMOM 多頭 only | 同上 |
+| BREAKOUT | Donchian N 進 N/2 出 | N ∈ {20, 55} |
+| BREAKOUT | sr breakout（band 0.25 ATR） | — |
+| BREAKOUT | 雙頂底 dtb（tol 0.25） | — |
+| REVERSAL | sr bounce（band 0.25） | — |
+| REVERSAL | K 線 hammer / invham / engulf / star（前置趨勢 1 ATR，時間出場 20 bar） | 4 |
+| REVERSAL | 1-bar reversal pos = −sign(r_1) | — |
+| REVERSAL | Bollinger MR：\|z20\| > 2 進反向、\|z20\| < 0.5 出 | — |
+
+3 TF × 20 臂 = **60 cells**。
+
+## Null 與判準
+- **Null**：倉位序列逐幣 circular shift（k ∈ [30, N−30] bar），400 抽 → net maker Sharpe 分佈；p = 抽樣 ≥ 實際 的比例。規則為固定 backward 函數、曝險非未來路徑函數，shift null 有效（L-WSAT1-01 (c) 例外條件）；它檢驗的是細尺度時點對齊，粗尺度 regime 曝險由逐年一致性把關。
+- **家族層多重檢定**：α_family = 0.05 / (該 TF 該家族臂數)。
+- **W1 獨立性**：與 W1（wg1 maker 口徑、dev）日 basket 相關；最差 5% 日共現比。
+- **經濟 gate（cell）**：net maker Sharpe > 0.5 ∧ p < α_family ∧ 逐年 ≥ 4/5（2020–24）∧ 逐幣 ≥ 6/9。
+- **獨立 gate**：經濟 gate ∧ corr(W1) < 0.5 ∧ 尾部共現 < 2×。經濟過而獨立不過 = **冗餘**（記錄，不立案）。
+- 孤立峰不立案：同家族鄰參數或鄰 TF 至少一格同過。
+
+## 預測（凍結）
+- **P-1** TREND 於 4h / 1D 有臂過經濟 gate（Sharpe 0.6–1.0）但 corr(W1) ≥ 0.5 → 全部冗餘。
+- **P-2** BREAKOUT 於 1D 淨正但 ≤ TREND，corr(W1) ≥ 0.5。
+- **P-3** REVERSAL 於 4h / 1D 淨值 ≤ 0 或落 null；1-bar reversal 因每 bar 換手淨負。
+- **P-4** 1W 全部落 null（樣本少），無 gate。
+- **P-5** 獨立井 0 口；規則庫的淨產出 = 確認 W1 是趨勢族代表、日線反轉不成立。
+
+## STOP
+P1（60 cells + null + 獨立性）→ report → STOP。工具 `tools/well_gen/rl1_common.py` / `rl1_p1_replay.py`。
