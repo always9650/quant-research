@@ -4,3 +4,11 @@ P0-survival	well_swing1	main	blockP_gate	theta2/3/5	-	-	0/6 nonflat	flat	-	-	0/5
 P1-bracket	well_swing1	main	uncond	25 cells	-4.34 (n3) ~ -3.77 (n8)	94k/cell	-	-	<0 all	-	0/5	0/9	GateFail	reports/wsw1_p1_bracket.md
 P1-oneway	well_swing1	main	uncond_sig168	25 cells	median Δ -0.48 vs bracket	-	-	-	<0 all	-	0/5	0/9	GateFail	reports/wsw1_p1_bracket.md
 P1-bracket	well_swing1	u8	uncond	25 cells	-0.48 (n3) ~ -0.27 (n8)	63k-94k/cell	-	-	2/25 >0 (168/336×n8, +0.01u)	-	0/5	≤1/9	GateFail	reports/wsw1_p1_bracket.md
+P2-armF	well_swing1	main	F_base	15 cells	-31k~-54k	8.5k-13.4k/cell	13/15 cells 3/3 vs surr	beaten but net<0	BTC/ETH all <0	0.54-0.63	-	-	GateFail	reports/wsw1_p2_probe.md
+P2-armH	well_swing1	main	H_base	argmax_t	-64	25	0/3	-	-9/0	-	-	-	GateFail	reports/wsw1_p2_probe.md
+P2-ablation	well_swing1	main	+S/+P/+SP	15 cells	+2.1k/+1.9k/+8.2k vs anchor 0.55k	-	-	-	all <0	dAUC ±0.004	-	-	Noise	reports/wsw1_p2_probe.md
+P2-armF	well_swing1	u8	F_base	(168,5)/(168,8)/(336,5)	-1935/+550/-2171 pooled	11.5k-14.2k	3/3	beaten	+392/+240, +492/+842, +308/+352	0.52	fold0 <0	LOSO 2/3	Refine	reports/wsw1_p2_probe.md
+P2-armH	well_swing1	u8	H_base	argmax_t (168/336h)	+830	13712	2/3	-	+525/+854	-	2/4 yrs U9	-	Refine	reports/wsw1_p2_probe.md
+P3-indep	well_swing1	u8	F/H btc_eth	(168,5)/(168,8)/(336,5)/H	sharpe 0.68/0.83/0.55/0.63	-	-	-	corr 0.04-0.09, cooc 0.2-1.1x	-	3/4 (2023 85-100%)	-	Noise	reports/wsw1_p3_indep.md
+P3-stack	well_swing1	u8	W1+cell	same	dSharpe +0.00~+0.18	-	CI95 incl 0	-	-	-	-	-	GateFail	reports/wsw1_p3_indep.md
+P4	well_swing1	all	verdict	-	-	-	-	-	-	-	-	-	GateFail	closure.md

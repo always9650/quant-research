@@ -2,8 +2,8 @@
 
 ROOT：2026-09-15 用戶九點裁決開井（spec 凍結 3168ebb，design.md）。打破「標籤 = 買賣時點」與「幅度必須經由方向變現」：每根 4h 決策 bar 對五個視界 t 問「t 內以成本 c = 14 bps 為單位的有號強度是幾倍」（S_t ∈ {0,1,2,3,5,8}，ordinal，事件嵌套），以**對稱 bracket**（不帶方向觀點）直接變現幅度；提案 1 波段狀態（S）/ 位置（P）以特徵區塊消融同框；gate 一律經濟讀數。P0 存活分析為區塊 P 的母體前置 gate。
 
-├─⌛ P0 | 對齊 / 逐 bit 重建 / PIT 截斷斷言 / 基率 / KM–NA hazard × 替身 / per-bar / 成本表 | （執行中） → [p0](reports/wsw1_p0_audit.md)
-├─⌛ P1 | 無條件 bracket 25 格 + 單向對照（零模型） | （執行中） → [p1](reports/wsw1_p1_bracket.md)
-├─⌛ P2 | 25 頭 HGB × 臂 F / 臂 H × 配對 × 消融 × LOSO × 替身 300 × shuffle 20 × 1-min 複核 | （執行中） → [p2 main](reports/p2_main/report.md) · [p2 u8](reports/p2_u8/report.md)
-├─○ P3 | 對 W1 獨立性 + 疊加 | 待 P2 → [p3](reports/p2_main/p3_report.md)
-└─○ P4 | 裁決表 | 待 P3 → [closure](closure.md)
+├─✓ P0 | 對齊 / 逐 bit 重建 / PIT 截斷斷言 / 基率 / KM–NA hazard × 替身 / per-bar / 成本表 | 對齊 1.0000、1W 20/20；標籤 200/200、bracket 結局 200/200、PIT 截斷 50/50；**主軌標籤退化**（c=14 bps ≪ 4h range 158–205 bps → i+1 bar 100% 觸發、P(S_t≥n) 對 t 逐位不變）→ 宣告補充軌 u8（112 bps，非預登記）；**存活：BTC/ETH × θ 六格全平坦（p_cal 0.68–0.92、出帶 0/13、年 0/5、U9 27/27 平坦）→ 區塊 P kill 觸發**；iid 對照示 leg 比無記憶短（Z +3～+8，9/9 幣）= 4h 負自相關全在 7 日 block 內（儀器教訓：block 必須短於 leg 尺度）；P-4 前半不成立 | GateFail(區塊 P) → [p0](reports/wsw1_p0_audit.md)
+├─✓ P1 | 無條件 bracket 25 格 + 單向對照（零模型） | 主軌 25/25 淨負（n3 −4.34c pooled、BTC −2.13c；n1/n2 90/90 幣格全負；年 0/5 幣 0/9）；單向（sig168 側）比 bracket 再差 −0.48c 中位、0/25 淨正；u8 補充軌 25 格 U9 pooled 全負、BTC/ETH 僅 168h/336h × n8 +0.01u（年 0/5）→ 無「無條件即淨正」格；**P-1 成立** | GateFail → [p1](reports/wsw1_p1_bracket.md)
+├─✗ P2 | 25 頭 HGB × 臂 F / 臂 H × 配對 × 消融 × LOSO × 替身 300 × shuffle 20 × 1-min 複核 | **main：臂 F 0/15、臂 H 不過 → GateFail@P2（整口井 kill）**——AUC 0.57–0.63 超 shuffle 但學的是單 bar range（五 t 逐位同）、13/15 格勝替身 p95 而 BTC/ETH 全負（賠得比隨機少）、+S ≈ 噪音錨、+P（P0 kill 不計）不大於 +S、LOSO 30/30 負；**u8（非預登記）**：t=4h AUC 0.73–0.79 = 短視界 vol 可學、t≥72h 0.52–0.55；臂 F 嚴格 3/15（(168,5)(168,8)(336,5)：BTC/ETH 三折合計正、LOSO 2/3、1-min 複核差 ≤1.2%；但 fold0 負、U9 pooled 負）、臂 H 寬鬆過（H > F train-選格 3/3，P-3 反預測）、配對 3/5（P-5 ✓）、P-6 ✓ | GateFail → [p2](reports/wsw1_p2_probe.md)
+├─◐ P3 | 對 W1 獨立性 + 疊加（main 記錄件；u8 記錄件） | u8 三格 BTC/ETH book Sharpe 0.55–0.83、corr(W1, ts+1) 0.04–0.08、尾部共現 0.2–1.1× → **形式獨立**；ΔSharpe 疊加 +0.00～+0.18、bootstrap CI95 全含 0 → **無疊加價值**；2023 占 85–100%、2021 全負；U9 宇宙 Sharpe 負；P-7 (168,5)/(336,5) 字面過但非預登記 → 不立案 | Noise → [p3](reports/wsw1_p3_indep.md)
+└─✓ P4 | 裁決表 | 主軌落「平坦 × 0/20」列 → **L-WSW1-01**；u8 → open thread（預登記複驗由用戶裁決） → [closure](closure.md)
