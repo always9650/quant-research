@@ -66,3 +66,31 @@ P1（60 cells + null + 獨立性）→ report → STOP。工具 `tools/well_gen/
 - **P4-5**：本井不產生 W1 之外的獨立載體（corr / 共現同 P1–P3 量級）。
 
 工具 `tools/well_gen/rl1_p4_freqgrid.py`；STOP：40 cells → report → STOP。
+
+## P5 — 常規指標參數 = 篩選出的核形狀？RSI(14) / Bollinger(20,2)（預註冊 2026-09-16；用戶裁決開啟）
+
+假設（由 P4 L-RL1-02 延伸）：散戶指標的「常規參數」在日線上之所以存活，是因為 (a) 其等效回看 L* 落進 60–800h 高原，且 (b) 核對最新 bar 的權重小（時鐘不敏感）；預測力本身不是原因。本井用 MACD 之外的兩個常規指標檢驗 (a)(b)，並把核邊緣律分級：矩形（TSMOM，兩端滿權重）> SMA 距離（新端滿權重、舊端 1/N）> EMA 類（RSI Wilder / MACD，兩端平滑）。
+
+### 座標
+同 P4（U9 1min → {1min,15m,1h,4h,1D}；dev < 2024-12-11；統計窗 2020–24；會計同 P1；shift null 400；α = 0.05/8）。L* 以 P3 的一致率法在各週期就地估計（`eq_hours`）。
+
+### 臂（每週期 8 格，40 cells）
+| 臂 | 定義 | 檢驗 |
+|---|---|---|
+| rsi_trend(14) | pos = sign(RSI14 − 50)（= Wilder EMA 有號動量） | (a)(b) EMA 類 |
+| rsi_mr(14) | RSI < 30 做多 / > 70 做空，回 50 出場（常規反轉用法） | 散戶方向 |
+| boll_trend(20) | pos = sign(Close − SMA20)（中軌動量） | (a)(b) SMA 距離 |
+| boll_breakout(20,2) | 收盤破上軌做多 / 破下軌做空，穿中軌出場 | Bollinger 本人的趨勢用法 |
+| boll_mr(20,2) | \|z20\| > 2 反向進、\|z20\| < 0.5 出（P1 同臂） | 散戶方向 |
+| rsi_trend→168h | n 依 4h 就地估得的 L* 線性縮放使 L* = 168h | (b) 不變性 |
+| boll_trend→168h | 同上 | (b) 不變性 |
+| boll_breakout→168h | 同上（k = 2 不變） | (b) 不變性 |
+
+### 凍結預測
+- **P5-1（常規參數落高原）**：1D 上 rsi_trend(14)、boll_trend(20)、boll_breakout(20,2) 的 L* 落 60–800h 且過 econ gate；4h 上 boll_trend / rsi_trend 過；1h / 15m / 1min 三者 L* < 48h，gross ≤ null p95。
+- **P5-2（核邊緣律分級）**：縮放至 168h 後，1min legs/yr 排序 TSMOM(4992，P4) > boll_trend > rsi_trend ≈ MACD(≈100)；gross 極差（1min→4h）rsi_trend ≤ 0.3、boll_trend 介於 0.3 與 TSMOM 的 0.77 之間。
+- **P5-3（散戶反轉方向）**：rsi_mr、boll_mr 五週期全不過 econ（P1 REVERSAL 0/18 的延伸；gross ≤ 0 於 ≥ 4/5 週期）。
+- **P5-4**：無 W1 之外獨立載體；boll_breakout 1D 若過 econ 則 corr(W1) ≥ 0.5 或共現 ≥ 2×。
+- **P5-5（假設本體）**：若 P5-1 與 P5-2 同時成立 → 「常規參數 = 落高原的平滑核」獲支持；若 rsi_trend 在 1h/15m 亦過 gate → (a) 被推翻（高原不是必要條件）；若 rsi_trend 縮放後極差 > 0.3 → (b) 被推翻。
+
+工具 `tools/well_gen/rl1_p5_retail_kernel.py`；STOP：40 cells → report → STOP。
