@@ -185,35 +185,68 @@ def sec_share(P: dict, universe_mask: pd.DataFrame, pool: pd.DataFrame, close: p
     return "\n\n".join(out)
 
 
-def sec_market(P: dict, db: dict, universe_mask: pd.DataFrame, markets: pd.Series) -> str:
-    """Σ dt_shares (names on the list; absent names count 0) / Σ v_day×1000 over ALL universe
-    names of that market, vs the exchange's published share (whose denominator is every
-    listed security, so ours is the same quantity restricted to the 1min universe)."""
-    dt = P["dt_shares"].where(universe_mask).fillna(0.0).where(universe_mask)
-    v = P["v_day"].where(universe_mask)
-    mk = db["market"].set_index(["date", "market"])["dt_shares_pct"].unstack("market")
+def sec_market(P: dict, db: dict, universe_mask: pd.DataFrame, pool: pd.DataFrame,
+               markets: pd.Series, bars_vol: pd.DataFrame) -> str:
+    """Market-level reconciliation against the exchange's own totals.
+
+    The published share's denominator is the exchange's total market volume: dt_shares /
+    (pct/100) reproduces TWSE `afterTrading/FMTQIK` 成交股數 to 4 significant digits on
+    every date checked (2019-01-04, 2021-06-25, 2024-01-05, 2026-09-11), so the implied
+    total is used as the authoritative denominator (L-BP04). Universe sums are taken only
+    over names ON that day's list (absent names carry no dt volume). Names whose 1min
+    volume is in shares rather than lots (pre-listing 興櫃 bars, ratio ≈ 1000 vs
+    `tw_daily.bars.volume`) are listed separately -- they are never on a day-trade list,
+    so dt_share is unaffected, but they would corrupt any Σ v_day over the whole universe."""
+    dt = P["dt_shares"].where(universe_mask)
+    on_list = dt.notna()
+    v = P["v_day"].where(on_list)
+    mk = db["market"].copy()
+    mk["implied_total"] = mk["dt_shares"] / (mk["dt_shares_pct"] / 100)
+    mk = mk.set_index(["date", "market"])
     rows = []
     for m in ("TW", "TWO"):
         cols = markets[markets == m].index.intersection(dt.columns)
         num = dt[cols].sum(axis=1)
         den = (v[cols] * 1000).sum(axis=1)
         ours = (100 * num / den).replace([np.inf, -np.inf], np.nan)
-        ours = ours[ours.index.isin(P["list_days"])]
-        pub = mk[m].reindex(ours.index) if m in mk else pd.Series(np.nan, index=ours.index)
+        pub_dt = mk.xs(m, level="market")["dt_shares"].reindex(ours.index)
+        pub_tot = mk.xs(m, level="market")["implied_total"].reindex(ours.index)
+        pub = mk.xs(m, level="market")["dt_shares_pct"].reindex(ours.index)
         for yv in YEARS:
             s = ours.index.year == yv
             if not s.any() or pub[s].notna().sum() < 5:
                 continue
             rows.append({"market": m, "year": yv, "days": int(pub[s].notna().sum()),
-                         "names": int(v[cols][s].notna().sum(axis=1).mean()),
-                         "universe dt_share %": round(float(ours[s].mean()), 2),
+                         "names_on_list": int(on_list[cols][s].sum(axis=1).mean()),
+                         "num_cov": round(float((num[s] / pub_dt[s]).median()), 3),
+                         "den_cov": round(float((den[s] / pub_tot[s]).median()), 3),
+                         "list-names dt_share %": round(float(ours[s].mean()), 2),
                          "published %": round(float(pub[s].mean()), 2),
-                         "ratio": round(float(ours[s].mean() / pub[s].mean()), 3),
                          "corr(daily)": round(float(ours[s].corr(pub[s])), 3)})
-    return (md(pd.DataFrame(rows))
-            + "\n\n(universe = 1min names of that market; numerator = their day-trade shares (0 when not on the list), "
-            "denominator = Σ v_day×1000 over the same names; the published figure divides by ALL listed securities "
-            "(ETFs, warrants, TDRs …), so the level differs -- the checks are the order of magnitude and the daily correlation)")
+    out = [md(pd.DataFrame(rows))
+           + "\n\n(num_cov = Σ dt_shares over universe names on the list / published total; den_cov = Σ v_day×1000 over the "
+           "same names / implied market total; both must be < 1. list-names dt_share is volume-weighted over liquid names "
+           "only, so it sits above the published all-securities figure once ETF volume dominates the market.)"]
+    # names whose 1min volume is in shares (pre-listing 興櫃 bars)
+    r = (P["v_day"] * 1000 / bars_vol).where(bars_vol > 0)
+    rows = []
+    for yv in YEARS:
+        ry = r[r.index.year == yv]
+        if not len(ry):
+            continue
+        med = ry.median(axis=0)
+        bad = med[med > 50].index
+        cells = ry[bad].notna()
+        py = pool[pool.index.year == yv]
+        in_pool = (py[bad] & cells).values.sum()
+        on = on_list[on_list.index.year == yv][bad].values.sum()
+        rows.append({"year": yv, "names(v_day in shares)": len(bad), "cells": int(cells.values.sum()),
+                     "on a dt list": int(on), "in aprime": int(in_pool),
+                     "% of aprime cells": round(100 * in_pool / max(py.values.sum(), 1), 3),
+                     "examples": ", ".join(map(str, bad[:6]))})
+    out.append("**Universe names whose 1min volume is in shares, not lots (median v_day×1000 / bars.volume > 50; pre-listing 興櫃 bars)**\n\n"
+               + md(pd.DataFrame(rows)))
+    return "\n\n".join(out)
 
 
 def sec_attention13(P: dict, db: dict, universe_mask: pd.DataFrame) -> str:
@@ -321,7 +354,7 @@ def main() -> int:
         "## 1. Inventory\n\n" + sec_inventory(db),
         "## 2. Coverage of (t, sym) cells\n\n" + sec_coverage(P, universe_mask, pool, markets),
         "## 3. Per-stock day-trade share\n\n" + sec_share(P, universe_mask, pool, close),
-        "## 4. Market-level check vs published share\n\n" + sec_market(P, db, universe_mask, markets),
+        "## 4. Market-level check vs published share\n\n" + sec_market(P, db, universe_mask, pool, markets, p.volume.reindex(index=idx, columns=universe)),
         "## 5. Cross-check: attention clause 13 (當日沖銷比率)\n\n" + sec_attention13(P, db, universe_mask),
         "## 6. Cross-check: day-trade borrow fee (BFIF8U / TPEx, L-OP06)\n\n" + sec_fee(P, universe_mask),
     ]
