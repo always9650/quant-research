@@ -1,0 +1,5 @@
+clock	t	gate_a	gate_a_sign	gate_b	gate_b_win	gate_c	kill	sub1m_le_anchor	subivrv_le_anchor	mean_d_L2_HAR_btc	mean_d_L2_HAR_eth	mean_anchor	mean_d_HAR_L0_btc	mean_d_HAR_L0_eth
+4h	4	False	False	{'L0': False, 'HAR-full': True, 'L2': True}	{'L0': '不分', 'HAR-full': '贏', 'L2': '贏'}	True	False	False	True	0.005556888569391276	0.019415379528960153	0.0010358232157462687	0.13687045688258598	0.10040677240444547
+4h	24	True	True	{'L0': False, 'HAR-full': False, 'L2': True}	{'L0': '不分', 'HAR-full': '不分', 'L2': '贏'}	True	False	False	False	0.02653869757133572	0.02366709826410011	8.425838950050502e-05	0.12247918647372529	0.06375192277055995
+1h	1	False	False	{'L0': True, 'HAR-full': True, 'L2': True}	{'L0': '贏', 'HAR-full': '贏', 'L2': '贏'}	True	False	False	True	-0.045931126635229726	-0.024481721590742505	2.287862570694854e-05	0.09809252987951224	0.08322368889932989
+1h	4	False	False	{'L0': False, 'HAR-full': True, 'L2': True}	{'L0': '不分', 'HAR-full': '贏', 'L2': '贏'}	True	False	False	True	-0.008633551924735769	0.00708325620093873	4.607091463877666e-05	0.12911202669808927	0.09655859096474735
