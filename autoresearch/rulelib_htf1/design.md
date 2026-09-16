@@ -42,3 +42,27 @@
 
 ## STOP
 P1（60 cells + null + 獨立性）→ report → STOP。工具 `tools/well_gen/rl1_common.py` / `rl1_p1_replay.py`。
+
+## P4 — kline_freq × lookback 二維網格（預註冊 2026-09-16；用戶裁決「研究者的問題」）
+
+問題：Sharpe 的 60–800h 高原（P3）是「回看小時數」的性質，還是「4h bar」的性質？換 K 線週期時把回看小時數固定，決策時鐘是否有甜蜜點？
+
+### 座標
+- 資料：U9 `Datas/{SYM}_1min_OHLCV.npy` → Close 重採樣至 {1min, 15m, 1h, 4h, 1D}（UTC 左閉左標，與 `resample_ohlcv.py` 同）；dev < 2024-12-11、統計窗 2020–24；會計同 P1（pos_t 作用於 t→t+1 收盤報酬、|Δpos| × maker 2 / taker 7 bps）；basket 逐日等權；shift null 400（1min / 15m 亦 400）。
+- 臂（每週期 8 格，共 40 cells）：
+  | 臂 | 定義 | 回答 |
+  |---|---|---|
+  | TSMOM L=42h / 168h / 672h | L_bars = round(L_h / bar_h)，H = 1 bar | 時鐘不變性（同列跨週期） |
+  | TSMOM L=168 bars | 用戶設計（對角線；1h 與 168h 列、4h 與 672h 列重合） | 配方跨圖 |
+  | MACD fixed (12,26,9) bars：zero / cross | 用戶設計 | 配方跨圖 |
+  | MACD scaled→168h：zero k = 168/(28.6·bar_h)、cross k = 168/(9·bar_h) | 以 P3 換算律把 L* 釘在 168h | L* 是否為作用變數 |
+- 判準：**不變性** = 同一 L_h 列於 {1h, 4h, 1D} 的 gross Sharpe 極差 ≤ 0.3（≈ P3 null p95 帶寬）；econ gate 同 P1（maker > 0.5 ∧ p < α_family ∧ 年 ≥ 4/5 ∧ 幣 ≥ 6/9，α = 0.05/8）。
+
+### 凍結預測
+- **P4-1（時鐘不變性）**：L=168h 列 gross Sharpe 五週期極差 ≤ 0.3；maker 於 1h / 4h / 1D 平坦，15m 與 1min 因零點附近抖動使 legs/yr 單調上升而下降（1min legs ≥ 3× 4h），1min taker < 0。
+- **P4-2（對角線）**：L=168 bars 峰值在 4h（=672h）；1min（2.8h）gross 即負；15m（42h）0–1；1D（4032h）< 0.75。
+- **P4-3（MACD fixed）**：cross 只在 1D 過 econ（L* 216h）；zero 於 4h、1D 過；兩臂在 1min / 15m gross 亦 ≤ 0（L* 落反轉區）。
+- **P4-4（MACD scaled）**：與 TSMOM 168h 列同形（gross 極差 ≤ 0.3）→ L* 是作用變數，bar 週期不是。
+- **P4-5**：本井不產生 W1 之外的獨立載體（corr / 共現同 P1–P3 量級）。
+
+工具 `tools/well_gen/rl1_p4_freqgrid.py`；STOP：40 cells → report → STOP。
