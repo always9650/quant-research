@@ -3,3 +3,4 @@ D001	tw_stock_tristate	-	-	-	-	-	-	Keep	reports/d001_flags.md	D1	-	universe/apri
 D002	tw_stock_tristate	-	-	-	-	-	-	Keep	reports/d002_daytrade_share.md	D2	-	universe/aprime	-	-	-	-	-	-	-
 D003	tw_stock_tristate	-	-	-	-	-	-	Keep	reports/d003_margin.md	D3	-	universe/aprime	-	-	-	-	-	-	-
 D004	tw_stock_tristate	-	-	-	-	-	-	Keep	reports/d004_theme.md	D4	-	universe/aprime	-	-	-	-	-	-	-
+M000	tw_stock_tristate	-	-	-	-	-	-	Keep	reports/m000_intraday_profile.md	M0	intraday c01>c10 (exploratory)	all/hygiene/daytrade	0	none	-20.5/-25.8/-36.9	-	-26 (daytrade vs hygiene random-k p95)	-25.7/-28.3/-41.2	P-TS-01 2/3; A2 gate FAIL
