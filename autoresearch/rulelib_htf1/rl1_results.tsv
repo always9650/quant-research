@@ -54,3 +54,9 @@ P2	rulelib_htf1	1W	MACD	MACD:macd_cross(12/26/9)	+0.884	+1.136	0.158	3/5	8/9	+0.
 P2	rulelib_htf1	1W	MACD	MACD:macd_cross(24/52/18)	+1.093	+1.238	0.070	4/5	9/9	+0.14	Noise	reports/rl1_p2_macd.md
 P2	rulelib_htf1	1W	MACD	MACD:macd_gated(12/26/9)	+1.122	+0.777	0.007	4/5	9/9	+0.17	IsolatedPeak	reports/rl1_p2_macd.md
 P2	rulelib_htf1	1W	MACD	MACD:macd_gated(24/52/18)	+0.929	+0.931	0.052	4/5	8/9	+0.16	Noise	reports/rl1_p2_macd.md
+P3	rulelib_htf1	4h	SWEEP	56 cells lookback-hours x Sharpe (TSMOM H4/H24 + MACD zero/cross/gated)	-	-	-	-	-	-	GateFail	reports/rl1_p3_sweetspot.md
+P3	rulelib_htf1	4h	TSMOM_H4	peak L=720h H=4h L*=720h	+1.750	+0.994	0.000	5/5	-	+0.39	Refine	reports/rl1_p3_sweetspot.md
+P3	rulelib_htf1	4h	TSMOM_H24	peak L=336h H=24h L*=336h	+1.642	+0.924	0.007	5/5	-	+0.62	Refine	reports/rl1_p3_sweetspot.md
+P3	rulelib_htf1	4h	MACD_zero	peak k=2 (24,52,18) L*=232h	+1.573	+0.701	0.003	5/5	-	+0.69	Refine	reports/rl1_p3_sweetspot.md
+P3	rulelib_htf1	4h	MACD_cross	peak k=2 (24,52,18) L*=80h	+1.559	+0.753	0.000	5/5	-	+0.44	Refine	reports/rl1_p3_sweetspot.md
+P3	rulelib_htf1	4h	MACD_gated	peak k=2 (24,52,18) L*=112h	+1.835	+0.689	0.000	5/5	-	+0.66	Refine	reports/rl1_p3_sweetspot.md

@@ -40,3 +40,10 @@
 - 預測修正：「金叉死叉為二階量、比零軸吵」只在標準參數成立（4h 12/26/9 換手 2.4×、Sharpe 0.57、p 0.048 不過 α）；慢參數 24/52/18 的 hist 退化為 18–52 bar 平滑動量，全過 econ、冗餘。
 - 1W gated(12/26/9) 形式過 indep（corr 0.17、週級零共現）但鄰參數 p 0.052 / 鄰 TF 冗餘 → 孤立峰，與 P1 1W tsmom(5)/(20) 同判例。
 - 結論不變：L-RL1-01 成立，MACD 家族亦在其內。工具 `tools/well_gen/rl1_p2_macd.py`。
+
+## P3 補格（2026-09-16）— 時間 × Sharpe 甜蜜點（TSMOM vs MACD，56 cells）
+用戶問「快慢 MACD 差別、以時間單位找 Sharpe 甜蜜點、與 W1 比較」。同框 4h replay：TSMOM L ∈ 24–2160h × 再平衡 {4h, 24h} + MACD (12k,26k,9k) k ∈ 0.5–12 × {zero, cross, gated}，MACD 以 L* = argmax 與 sign(r_L) 一致率對映到小時軸 → [p3](reports/rl1_p3_sweetspot.md)。
+- **甜蜜點是高原不是點**：< 48h 反轉/噪音、**60–800h 高原（1.1–1.8）**、> 1000h 衰減；高原內家族差 ≤ 0.4 ≈ null p95 量級。
+- **換算律**：零軸 L* ≈ 1.1 × 慢 EMA span；金叉 L* ≈ 訊號線 span（9k bar）；gated 與 TSMOM(L*) 一致率 0.96。標準 (12,26,9)@4h 金叉 L* = 40h 落反轉區 → 這才是「快 MACD 差」的原因，P2 的「二階更吵」改寫為「訊號線 span 決定等效 lookback」。
+- **W1 比較**：同時鐘 TSMOM 168h = 1.19 ≈ W1 1.20（corr 0.87，儀器一致）；W1 位於高原快側，336h / 720h 為 1.64 / 1.63、最差年 0.93 / 0.77 > 0.69；與 L-UNI-03、closure 第 3 項「慢速第二載體」同向。**dev 讀數、frozen 已消費、不改 W1 的 L**；前進 = L=720h H=24h 慢載體 live shadow 並列。
+- corr(W1) 以 168h 為峰向兩側遞減（720h 0.39）但共現 7–13× → 全表冗餘，立案 0/56。工具 `tools/well_gen/rl1_p3_sweetspot.py`。
