@@ -2,12 +2,12 @@
 
 設計輪（2026-09-15，本分支）：handbook 205 部 → [reports/handbook_ledger.md](reports/handbook_ledger.md) 94 條（未測 43）→ [design.md](design.md) 凍結：三態決策、兩個熱門題材定義並列、四個預註冊臂 A1–A4 + M0、Phase 0 資料層 D1–D4、前向紀錄 F。使用者裁決 8 條見 design §0.1。
 
-執行輪（2026-09-15 起；D1 分支 `worktree/tw-tristate-phase0` + NetGetStocks `worktree/tw-flags-crawler`；D2 分支 `worktree/tw-tristate-phase0-d2` + NetGetStocks `worktree/tw-daytrade-crawler`）：
+執行輪（2026-09-15 起；D1 分支 `worktree/tw-tristate-phase0` + NetGetStocks `worktree/tw-flags-crawler`；D2 分支 `worktree/tw-tristate-phase0-d2` + NetGetStocks `worktree/tw-daytrade-crawler`；D3 分支 `worktree/tw-tristate-phase0-d3` + NetGetStocks `worktree/tw-margin-crawler`）：
 ```
 root: handbook 三態決策（當沖 / 隔日沖 / 不動）在「固定持有窗 × 無出場規則 × 二元擇日」之外是否有可前向量測的格子
 ├─✓ D001 | Phase 0 D1：處置／注意／禁現沖旗標（NetGetStocks `flags.*` 四表、七端點驗證、2018-11 起回補、cron） | 落地；「不得現沖」權威旗標 = 當沖清單缺席（處置期 2019–2025 100% 缺席；2026-08-10 起處置第 6 日重回清單，needs_regulatory_check）；aprime 池格子 2.6–6.1% 不在清單、處置中 0.4–1.4%（2026 3.5%）；注意款 1 ↔ 漲幅榜 49.8% vs 9.5%；注意只能用 t−1 | Keep → [report](reports/d001_flags.md)
 ├─✓ D002 | Phase 0 D2：當沖標的及成交量值（`daytrade.market_daily` 兩市合計 + TPEx `intraday/stat` 逐檔補 `flags.daytrade_list`、2018-11 起回補、cron） | 落地；TPEx 逐檔端點 = `intraday/stat` 第二表（六欄 ≡ TWTB4U 第二表）；dt_share = dt_shares/(v_day×1000) 同軌；公布占比分母 ≡ FMTQIK 全市場量；aprime 格子覆蓋 94–97%；universe 中位 0.10（2019）→ 0.27（2026）、rank 自相關 lag1 0.72；注意第 13 款名字中位 0.65 / 67% ≥ 0.6 vs 基準 2.8%；借券費列 99.99% 有值；興櫃 1min 量以股計（不在清單、不影響，池 open thread） | Keep → [report](reports/d002_daytrade_share.md)
-├─⏸ D003 | Phase 0 D3：融資融券餘額 + 借券賣出（MI_MARGN / TWT93U） | 散戶指標、路線 B 券源代理 | — → reports/d003_margin.md
+├─✓ D003 | Phase 0 D3：融資融券餘額 + 借券賣出（`margin.daily` / `margin.market_daily`，四端點、2018-11 起回補、cron 23:00） | 落地；全部換算為股，TPEx 公布使用率 vs 自算 100% ≤ 0.05 pp、恆等式與兩來源融券餘額 1,909 天 1.000；aprime 覆蓋 95.7–99.7%；券資比 0.038→0.006 萎縮、借券賣出/日量 p90 0.08→0.14 上升；注意第 12 款名字 sbl_sell/v_day 中位 0.124 vs 0.005；資券互抵 / 現股當沖 p90 ≤ 0.014（當沖幾乎全走現股） | Keep → [report](reports/d003_margin.md)
 ├─⏸ D004 | Phase 0 D4a–d：重大訊息快照 + MOPS 回補、月營收、鉅亨新聞、美股前夜接線（股期 D5 不實施） | P-TS-11 題材熱度增量 ≈ 0 | — → reports/d004_theme.md
 ├─⏸ M000 | M0 時段剖面：30 分檢查點 × 三分層；P-TS-01 | handbook 8.1 / 7.7 的 null 參考；A2 前置 gate | — → reports/m000_intraday_profile.md
 ├─⏸ T001 | A1 隔日沖 handbook 載體：S 狀態 × 四池臂（振幅 / P-A / P-B / 領頭羊→落後股），58.5 與 38.0 雙欄；P-TS-02~05 | 池臂逐一 kill；手續費敏感度 | — → reports/t001_overnight_rules.md
