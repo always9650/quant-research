@@ -1,5 +1,7 @@
 # tw_stock_tristate — research tree
 
+> **歷史面已結案（2026-09-17，NoGo）** → [closure.md](closure.md)。四個預註冊臂 A1–A4 全部死在自己的凍結 kill 上；淨資產 = Phase 0 四組資料層、分鐘級儀器四件、L-TRI01~09。前向 F001 未啟動（唯一乾淨面）。
+
 設計輪（2026-09-15，本分支）：handbook 205 部 → [reports/handbook_ledger.md](reports/handbook_ledger.md) 94 條（未測 43）→ [design.md](design.md) 凍結：三態決策、兩個熱門題材定義並列、四個預註冊臂 A1–A4 + M0、Phase 0 資料層 D1–D4、前向紀錄 F。使用者裁決 8 條見 design §0.1。
 
 執行輪（2026-09-15 起；M000 分支 `worktree/tw-tristate-m0`；T001 分支 `worktree/tw-tristate-t001`；T002 分支 `worktree/tw-tristate-t002`；T003 分支 `worktree/tw-tristate-t003`；T004 分支 `worktree/tw-tristate-t004`；D1 分支 `worktree/tw-tristate-phase0` + NetGetStocks `worktree/tw-flags-crawler`；D2 分支 `worktree/tw-tristate-phase0-d2` + NetGetStocks `worktree/tw-daytrade-crawler`；D3 分支 `worktree/tw-tristate-phase0-d3` + NetGetStocks `worktree/tw-margin-crawler`；D4 分支 `worktree/tw-tristate-phase0-d4` + NetGetStocks `worktree/tw-theme-crawler`）：
