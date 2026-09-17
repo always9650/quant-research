@@ -1,0 +1,156 @@
+# tw_stock_microstructure — design（台股微結構：成本牆的替代載體、制度性自然實驗、Layer 1 特徵地圖、監督式上界；2026-09-17 立案）
+
+> 分支 `worktree/tw-futures-w1`（base = `tw-daily`）。全離線、無 RL、無 GPU。
+> 繼承 [tw_stock_tristate](../tw_stock_tristate/closure.md)（L-TRI01~09）、[tw_stock_daytrading_operator](../tw_stock_daytrading_operator/closure.md)（L-OP01~07）、[tw_stock_strong_move](../tw_stock_strong_move/closure.md)（L-TSM01~16）、[tw_stock_board_pool](../tw_stock_board_pool/closure.md)（L-BP01~06）、[tw_stock_xsec_daily](../tw_stock_xsec_daily/closure.md)（L-TWX01~09）的儀器、快取與 Lesson。
+> **§3–§5 逐項寫完即凍結**（W1 = §3；W3 = §4；W2 / W4 = §5）；跑出數字後不得改動定義與 kill criterion，只可補記 §9。
+
+## 0. 定位與紀律
+
+| 項 | 約束 | 來源 |
+|---|---|---|
+| 定位 | 四個彼此獨立的**量測 / 設計**項目 W1–W4，**不重開** tristate 的任何臂（A1–A4、日層擇日、gainer-1300 跨軌重讀、F001 前向）。每項一個 report、research_tree 一列、TSV 一列 | 使用者本輪範圍 |
+| 測試面 | DEV 2019-01-29..2024-12-31 與 2025-01-02..2026-08-06 **皆已花** → 所有讀數只能寫「exploratory / 值得前向量測」；2026-08-06 之後不觸碰；不事後加臂、不事後改判準、不在 test 面選點；探索性變體一律標「非預註冊」 | L-TWX09、L-FT01、tristate §0 |
+| 帶著走的結論（不重算，直接引用） | (1) 日內／隔夜鏡像：衛生池日內腿 −30.6 bps/日、隔夜腿 +38.0、24h +7.8；名字層 ρ(日內, 隔夜) = −0.73；0050 日內 +1.97 / 隔夜 +5.47。(2) 負漂移是整體位移不是尾部：均值 −27.5、中位 −28.8、勝率 41.7%、打平需 50.4%。(3) 名字排序可預測但不夠：split-half Spearman +0.57，最佳十分位樣本外仍 −6.8；驅動 = dt_share(t−1) ρ −0.59、實現振幅 ρ −0.65。(4) **成本牆**：隔日沖 58.5（稅 30 + 手續費 14.25×2）、當沖 43.5（稅 15 + 14.25×2）、隔夜多＋日內空雙邊 ≈ 102 bps/日；隔夜腿毛利 34.1 中證交稅 30 佔 88%；零成本時日內多方腿仍 −27.5。(5) 反向操作全死：只做隔夜多 −24.4（58.5）/ −3.9（38.0）；全池日內空 ≈ −20.8；雙邊 ≈ −45；鏡像最極端十分位 split-half 後 ≈ −13 且 p_lock 31.9%。 | tristate M000 / T001–T004、operator |
+| 方法紅線 | L-TRI04（null 必須配對曝險、design 要指定「置換什麼」）、L-TRI06（日層 null = 同棄權天數、隨機日）、L-TRI08（日層旗標不能用分鐘級 null）、L-S3-01（突正讀數先過洩漏審計） | baseline §C |
+| 價軌 | 前收與漲跌停一律 `Datas/tw_min_close_panel.pkl`（L-OP07）；同軌相除（L-TSM12）；1 分 K `ts::time` 過濾、禁 bar 序號、禁時區轉換；分鐘級規則只在 volume>0 bar 上定義；期貨價為期交所報價（未還原）→ 只與 1min 軌成交價相除 | tristate §0 |
+| 法規數字 | kill criterion 只引用交易所／主管機關資料；影片或非官方來源的費率與規章數字標 `needs_regulatory_check`，不得進 kill | operator §0 |
+| 工具 | `tools/tw_futures/`（W1）、`tools/feature_diagnostics/tw_*`（W2）、`tools/tw_microstructure/`（W4）；`tools/` gitignored → `git add -f`；報告表格用 `tools.tw_tristate.common.md`，不裝 tabulate | 硬性紀律 |
+| 文件治理 | 四層分離（[microstructure_results.tsv](microstructure_results.tsv) / [research_tree.md](research_tree.md) / reports / closure）；`decision` ∈ {Keep, Noise, GateFail} | `_common.md` §0 |
+
+### 0.1 使用者裁決表
+
+| # | 日期 | 裁決 |
+|---|---|---|
+| 1 | 2026-09-17 | 本輪四項 W1 → W3 → W2 → W4 順序執行；每項完成 STOP 回報並問是否合併 |
+| 2 | 2026-09-17 | W1 若判定個股期路徑關閉，W2 / W3 / W4 照跑 |
+| 3 | 2026-09-17 | 暫停：gainer-1300 跨軌重讀、F001 前向與前置爬蟲（TWTBAU1 / BFIF8U）、A1–A4、日層擇日軸；未明講不動 |
+| 4 | 2026-09-17 | W1 只產出覆蓋率與流動性事實，**不得產生任何報酬宣稱**；期貨價差未實測前不得宣稱成本優勢 |
+
+## 1. 這是哪四個新格子
+
+| 項 | 攻擊的隱藏假設 | 既有結論 | 本輪的差異 |
+|---|---|---|---|
+| **W1 個股期可行性清點** | 「載體 = 現股」→ 成本牆 102 bps 是現股的稅與手續費，個股期貨的期交稅為十萬分之二／邊（`needs_regulatory_check`，見 §3.5）且無證交稅 | tristate design 裁決 6 明確排除股期（D5 不實施）、從未量過覆蓋率 | 只做資料工作：契約存在性 × 流動性 × 高漂移名字交集；價差代理；契約事實整理 |
+| **W3 制度性自然實驗** | 「負漂移是無結構的市場常數」→ 制度變更（集合競價、漲跌幅、當沖稅、零股、處置分盤、結算日…）是外生衝擊，可做 diff-in-diff 型量測 | 各 campaign 只在固定池固定窗量均值 | 只寫設計與事件表（§4），不跑 |
+| **W2 Layer 1 特徵地圖** | 「特徵只在 RL 內被評價」→ 先做 (特徵 × horizon × regime) 的 IC / IR / MI 地圖 | BTC 線有 `tools/feature_diagnostics/`；TW 線只有 tw_1min_featfilter 等局部 | 移植到 30 分檢查點 + 分鐘網格 + 四組資料層 + 美股前夜；四條 horizon；決策時點標記 |
+| **W4 監督式上界** | 「零參數規則 = 上界」→ 用 LightGBM 尾部分類器 + junk 臂 + 經濟上界一次回答「有沒有可學的東西」 | strong_move G2（H=20 動能尾部）ML 輸零參數；tw_supervised_* 針對 1min | 兩條腿（日內 / 隔夜）各自對應成本檔；特徵集 = W2 strong_test 清單 |
+
+## 2. 資料
+
+### 2.1 既有（主 repo `Datas/`，皆 1min 軌或標明軌別）
+
+| 快取 | 內容 | 用於 |
+|---|---|---|
+| `tw_tristate_exec.pkl` / `tw_tristate_panels.pkl` | 每檔每日 10 個 30 分檢查點 c01..c10（vwap/v/amt/n/hi/lo/rs/px/cumv/cumamt）+ svwap1300 / p1300 / hi1300 / lo1300 / hi1130 / lo1130 / v5_0930 / v5_1300 / lo_1245 / hi_1245 + hi / lo / px_first / px_last / v_day / amt_day / fac；2,154,135 列、pivot 至 2026-09-15 | W1 (b)(c)、W2、W4 |
+| `tw_tristate_pools.pkl` | hygiene / hygiene_ex_att / amp / hsA / hsB / new_face / group_rally / daytrade / overnight / S / locked_* / LU / LD / prev / gain0930 / gain1300 / dt_share_t1 / attention13_t1（idx 2019-01-02..2026-09-03 × 1,189 檔） | W1 (b)、W2、W4 |
+| `tw_tristate_intraday_{dev,spent2025}.pkl` | cell × 265 分鐘網格（09:01–13:25 close/high/low/volume；無 open） | W2 分鐘 horizon、W4（如需） |
+| `tw_operator_short_exec_{dev,spent2025}.pkl` | 09:31–12:30 收盤路徑 + 日層 lock（含 open） | W2 鎖死旗標 |
+| `tw_min_close_panel.pkl` | 1min 軌前收（`last` / `first`），**唯一合法前收來源** | 全部 |
+| `tw_industry.pkl`、`tw_us_prevnight.pkl` | 產業別、美股前夜族群報酬 | W2 |
+| `tw_tristate_leader.pkl`、`tw_tristate_t001_masks.pkl` | 領頭羊、T001 十條選擇 mask | W2（池條件特徵） |
+| NetGetStocks `flags.*` / `daytrade.*` / `margin.*` / `theme.*` | Phase 0 四組資料層（2018-11 起、cron 22:40–23:10） | W2（一律 t−1） |
+
+exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、strong_move panels 止於 2026-09-03；本輪讀數一律截到 **2026-08-06**。
+
+### 2.2 W1 新資料層（NetGetStocks 端，分支 `worktree/tw-futures`）
+
+| 表 | 來源（2026-09-17 實測 **verified**） | 內容 | 時序 |
+|---|---|---|---|
+| `futures.daily` | TAIFEX `POST /cht/3/futDataDown`（down_type=1、commodity_id=all、區間 ≤ 1 個月；2018-11-01 可回） | **所有期貨商品**逐契約逐日：open/high/low/close/chg/chg_pct/volume/settle/oi/best_bid/best_ask/hist_high/hist_low/halted/spread_volume；session ∈ {regular, after_hours}；到期月份含價差列 `'202401/202402'` | 盤後（約 15:00 後）→ 只能進次日決策 |
+| `futures.stock_contracts` | TAIFEX `GET /cht/2/stockLists` | 兩碼商品代碼 + 'F' = 期貨代碼；標的代號、標準型股數（2,000 / 100 / 10,000 / 1,000）、上市/上櫃/ETF、交易時段；`first_seen` / `last_seen` 由 `futures.daily` 回填 | 現況快照（存續期以 daily 首末出現日補） |
+| `futures.margin_snapshot` | TAIFEX `GET /cht/5/stockMargining` | 個股期貨級距 × 結算／維持／原始保證金比例；ETF 期貨固定金額 | 現況快照（無歷史） |
+
+回補：`backfill_futures.py`（2018-11-01 起逐月）；cron 每日 23:20 台北（`--recent-days 10`，接在 `backfill_theme` 23:10 之後）。
+
+### 2.3 不使用 / 不存在
+
+- 期貨分 K 與委託簿（券商 API 期貨 kbars 未驗）：本輪不拉；價差只能用「最後最佳買賣價」與「(high−low)/settle」當代理，**不是實測價差**。
+- 歷史保證金級距、歷史部位限制：期交所只公布現況 → 報告只列現況並標 `snapshot`。
+- 契約調整（除權／增資）歷史表：本輪不拉；基差分佈中的除息季節性只描述、不校正。
+
+## 3. W1 — 個股期可行性清點（凍結 2026-09-17；純資料工作，無回測、無報酬宣稱）
+
+### 3.1 問題
+
+本研究量到的高漂移名字（多方日內腿最負的名字），有沒有個股期貨合約、合約有沒有足夠流動性？這是唯一能把 102 bps/日 的雙邊成本牆換成個位數 bps 的路徑（現股證交稅 30 bps／隔日沖、15 bps／當沖 vs 股期期交稅 0.2 bps／邊，`needs_regulatory_check`）。
+
+### 3.2 定義（全部凍結）
+
+| 名詞 | 定義 |
+|---|---|
+| 年 y | 日曆年 2019..2026；2026 截到 2026-08-06 |
+| 日內腿 | `L(t, s) = vwap_c10(t, s) / vwap_c01(t, s) − 1`（09:01–09:15 VWAP → 13:00–13:25 VWAP，`tw_tristate_panels.pkl`，同日同軌免 fac） |
+| 池 | `hygiene(t, s)`（`tw_tristate_pools.pkl`，§3.1 衛生池含 D1 三條件） |
+| 名字層年均漂移 | `D_y(s) = mean_t{ L(t,s) : t ∈ y, hygiene(t,s) }`，只算該年入池日 ≥ 60 的名字 |
+| **高漂移名字（主定義，in-sample）** | 年 y 內以 `D_y(s)` 橫斷面十分位（`qcut` 10 等分，最負 = D1），`W3_y = {s : decile ∈ {D1, D2, D3}}` |
+| 高漂移名字（決策可知版，副定義） | `W3_y^{lag} = W3_{y−1}`（用前一年的十分位；2019 無） |
+| 有合約 | `has_contract(t, u)`：`futures.daily` 於日 t、session = regular、`contract_month` 不含 `'/'`、任一契約 code 對回標的 u（`stock_contracts.underlying`；標準型與小型**合併**為同一標的） |
+| 契約日成交 | `fv(t, u) = Σ_{code→u, 單月契約, regular} volume(t, code, month)`（口） |
+| 日均成交 ≥ 100 口（年層） | `liq_y(u) = mean_{t∈y, has_contract} fv(t,u) ≥ 100` |
+| 日層流動 | `liq(t, u) = fv(t, u) ≥ 100` |
+| 近月契約 | 該日該 code 中 `contract_month` 最小且 volume > 0 的單月契約；若近月當日無成交則取次月 |
+| 價差代理 1 | `quoted(t,u) = (best_ask − best_bid) / settle`，近月契約、best_bid/best_ask 皆非 NaN 且 ask ≥ bid（**收盤最後一筆最佳買賣價，不是日內平均價差**） |
+| 價差代理 2 | `range(t,u) = (high − low) / settle`，近月契約、volume > 0 |
+| 基差 | `basis(t,u) = settle_near(t,u) / px_last(t,u) − 1`（期貨結算價 ÷ 1min 軌當日最後成交價；兩者皆未還原、同軌）；另報到期日 DTE 分箱 |
+
+### 3.3 必報表（reports/w001_futures_census.md）
+
+- (a) 逐年：有合約的標的數（該年 ≥ 1 日 has_contract）、`liq_y ≥ 100` 的標的數；附 ≥ 500 / ≥ 1,000 口兩檔；分 上市普通股 / 上櫃普通股 / ETF。
+- (b) 逐年：`|W3_y|`、`|W3_y ∩ has_contract_y|`、`|W3_y ∩ liq_y|`（名字數）；**逐日** `N(t) = |{s ∈ hygiene(t) ∩ W3_y ∩ has_contract(t) ∩ liq(t)}|` 的年均值 / p10 / p50；同表再報 `W3_y^{lag}` 版。同時報 D1–D10 每個十分位的覆蓋率（有合約 % / 有量 %），看流動性是否本身就跟漂移十分位相關。
+- (c) 逐年：`quoted`、`range` 的 p25 / p50 / p75（全體有合約標的 vs `W3_y ∩ liq_y` 子集）；`basis` 逐年 p10 / p50 / p90 與 DTE 分箱（≤ 5 / 6–15 / > 15 交易日）；期貨 volume 與現貨 v_day 的比值（口 × unit ÷ 股）。
+- (d) 契約事實：契約單位、到期／最後結算價規則、每日結算價、漲跌幅、最小升降單位、部位限制、保證金級距（snapshot）、期交稅（`needs_regulatory_check`）、轉倉（連續兩個月 + 三個季月；新月份於最後交易日次一營業日開始交易）。
+
+### 3.4 凍結判準（kill）
+
+**若任一年 y ∈ {2019..2026} 的 `mean_t N(t)`（主定義 `W3_y`，逐日交集）< 20 檔/日 → 個股期路徑關閉、記 Lesson、不做任何回測。**
+副定義 `W3_y^{lag}` 只作補充，不進 kill。2026 年以 2026-01-02..2026-08-06 計。
+判準通過（每年 ≥ 20）**不代表**路徑可用，只代表「可以進入下一步實測價差」；本項不得寫任何報酬數字。
+
+### 3.5 紅線
+
+1. 本項不得產生任何報酬宣稱、不得把「成本較低」寫成結論（價差未實測）。
+2. 期貨價只與 1min 軌成交價相除（同軌）；不得用 `tw_daily.bars`。
+3. 期交稅率、保證金成數、部位限制等法規數字：期交所官方頁面（`/cht/2/sTF`、`/cht/5/stockMargining`）可引用；其他一律 `needs_regulatory_check`。
+4. `W3_y` 是 in-sample 排序（year y 的資料排 year y 的名字）：只用於覆蓋率清點，**不得**當成可交易名單。
+
+### 3.6 預註冊預測（執行前寫）
+
+- P-W1-01：有合約標的數逐年 200–330 檔；`liq_y ≥ 100` 的標的數逐年 40–120 檔（多數股期成交量集中在前 30 檔）。
+- P-W1-02：`W3_y ∩ liq_y` 逐年 10–40 檔；逐日 `mean N(t)` 在 2019–2021 < 20，2024–2026 可能 ≥ 20（股期成交量隨當沖熱度上升）→ **預期 kill 觸發**（至少一年 < 20）。
+- P-W1-03：高漂移十分位（D1–D3）的「有合約 %」**高於** D8–D10（高振幅名字更常被掛牌），但「有量 %」相近或更低。
+- P-W1-04：`quoted` p50 在 2–6 tick、換算 10–40 bps；`range` p50 2–4%；`basis` p50 −10 ~ +10 bps、Q2–Q3 除息季偏負。
+
+## 4. W3 — 制度性自然實驗事件表（待寫；寫入時凍結）
+
+（W3 執行時填入 §4.1 事件表格式、§4.2 每條四項必填：(a) 制度內容與官方生效日附來源 (b) 可算的量測腿 (c) 機制假說 (d) null 設計；§4.3 判準。本項不產生任何讀數。）
+
+## 5. W2 / W4 判準（待寫；各自執行前寫入即凍結）
+
+（W2：horizon ≥ 4 條、regime = per-window MA × ATR 四象限、strong_test = |IC| ≥ 0.02 且四折同號、每特徵標決策時點；W4：precision 先過 junk 臂 p95 才看 econ、econ 上界 > 同面零參數規則否則 ML 軸關閉。）
+
+## 6. 工具鏈
+
+| 檔 | 用途 |
+|---|---|
+| NetGetStocks `stock_crawler/taifex_futures.py` + `backfill_futures.py` | §2.2 三端點、逐月回補、cron |
+| `tools/tw_futures/census.py` | §3.3 (a)–(c) 全部表格 + TSV；(d) 由報告手寫引官方頁 |
+
+## 7. 紅線（整 campaign；違反即報告作廢）
+
+1. 不重開 A1–A4 / 日層擇日 / gainer-1300 跨軌重讀 / F001。
+2. 全部讀數 exploratory；2026-08-06 之後不觸碰。
+3. 價格分母一律 1min 軌；同軌相除；`ts::time`。
+4. 盤後公布資料一律 t−1；每個特徵標決策時點。
+5. kill 只引用交易所／主管機關資料。
+6. 不事後加臂、不事後改判準；探索性變體標「非預註冊」。
+
+## 8. 已知的誠實邊界
+
+- 兩個歷史面皆已花；W1 的 `W3_y` 是 in-sample 排序。
+- 價差代理是收盤最後最佳買賣價與日內 range，不是逐筆量測；期貨分 K 未拉。
+- 保證金、部位限制只有現況快照。
+- 倖存者偏誤同 tristate（約 7 檔下市、4 檔無 券商 API 合約）。
+
+## 9. 執行後補記（不得改 §3–§5）
+
+- **2026-09-17 W001（W1 個股期清點）**：NetGetStocks `futures.daily`（TAIFEX futDataDown、94 個月份 0 失敗、3,537,392 列）、`futures.stock_contracts`（stockLists 320 + `getFutcontract.do` 每月抽樣補 31 張已下市，**唯一能回歷史的契約清單**，unit 依名稱推得）、`futures.margin_snapshot` 落地，cron 23:20。§2.2 三端點 + getFutcontract 全部 `verified`。**凍結 kill 觸發**：`mean N(t)` 6.3 / 10.4 / 9.0 / 6.7 / 6.6 / 8.8 / 8.8 / 17.5（2019→2026），8/8 年 < 20 → 個股期路徑關閉、記 L-MIC01、不做任何回測。補記事實：漂移十分位與掛牌覆蓋率**單調反向**（D1 有合約 2.5–20%、D10 48–84%）、股期市場本身在長大（有合約 201→272、≥100 口 110→205、2024 起成交量放大）、收盤最後報價價差 p50 40–55 bps（13:45 最後報價、非日內實測）、基差 p50 0 ~ +32 bps 分佈寬（p10/p90 ±45–130）。P-W1-01/02 命中、03 反向、04 部分。詳見 [reports/w001_futures_census.md](reports/w001_futures_census.md)。
