@@ -1,0 +1,5 @@
+tf	gate	d_sharpe_gross	d_sharpe_maker	null_p50	null_p95	p_gate_null	n_draws
+4h	volume_z	0.7410	0.9177	-0.0775	0.6453	0.0333	300
+4h	realised_vol_z	0.1945	0.2308	-0.0700	0.6873	0.2667	300
+1D	volume_z	0.7311	0.7497	-0.1223	0.6346	0.0300	300
+1D	realised_vol_z	-0.2512	-0.2567	-0.1515	0.5041	0.6300	300
