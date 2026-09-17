@@ -19,6 +19,8 @@ Demo.py
 *.csv
 *.txt
 *.png
+# report figures for the rulelib_htf1 well are embedded in its markdown reports
+!autoresearch/rulelib_htf1/reports/*.png
 *.npy
 *.npz
 *.parquet
