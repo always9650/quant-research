@@ -164,3 +164,16 @@ P6	rulelib_htf1	1D	A	A:Lreg168/Lcs336/k2	+1.369	+0.745	0.003	5/5	9/9	+0.65	Noise
 P6	rulelib_htf1	1D	B	B:Lreg0/Lcs336/k2	+1.357	+0.711	0.000	5/5	9/9	+0.29	Noise	reports/rl1_p6_csregime.md
 P6	rulelib_htf1	4h	B	B:Lreg0/Lcs336/k2	+1.337	+0.786	0.003	5/5	9/9	+0.28	Noise	reports/rl1_p6_csregime.md
 P6	rulelib_htf1	4h	A	A:Lreg168/Lcs168/k2	+1.290	+0.824	0.000	5/5	9/9	+0.63	Noise	reports/rl1_p6_csregime.md
+P7	rulelib_htf1	all	-	34 cells (volume-modulated trend)	-	-	-	-	-	-	GateFail	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	VOL_KERNEL	vw_mom(720h)	+1.933	+1.093	0.003	5/5	8/9	+0.40	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	VOL_KERNEL	vw_mom(720h)	+1.879	+1.074	0.000	5/5	9/9	+0.31	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	VOL_KERNEL	obv_slope(720h)	+1.866	+1.034	0.003	5/5	9/9	+0.34	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	VOL_KERNEL	cmf(20)	+1.694	+1.353	0.000	5/5	9/9	+0.28	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	VOL_KERNEL	vw_mom(336h)	+1.535	+0.868	0.003	5/5	8/9	+0.45	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	REF	tsmom(168h)	+1.297	+0.583	0.003	5/5	9/9	+0.74	Refine	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	VOL_MOD	tsmom_volsize	+1.238	+0.607	0.010	5/5	8/9	+0.55	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	VOL_KERNEL	mfi_50(14)	+1.206	+0.691	0.000	5/5	9/9	+0.43	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	VOL_KERNEL	vwap_dist(168h)	+1.047	+0.429	0.000	5/5	9/9	+0.57	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	VOL_KERNEL	vwap_dist(168h)	+0.985	+0.564	0.003	5/5	9/9	+0.73	Noise	reports/rl1_p7_volume.md
+P7	rulelib_htf1	1D	REF	tsmom(168h)	+0.887	+0.713	0.028	5/5	9/9	+0.88	Refine	reports/rl1_p7_volume.md
+P7	rulelib_htf1	4h	VOL_MOD	tsmom_volgate_lo	+0.558	+0.098	0.003	5/5	7/9	+0.58	Noise	reports/rl1_p7_volume.md
