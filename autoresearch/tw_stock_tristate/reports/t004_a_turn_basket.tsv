@@ -1,0 +1,7 @@
+face	basket	cells	triggers	trig_rate	p_lock_all	p_lock_trig
+dev	gap top-10	14307	3470	0.2425	0.1828	0.117
+dev	prev-day sealed LU	12710	3128	0.2461	0.1359	0.1263
+dev	random pool 20	28606	647	0.0226	0.0084	0.0665
+spent2025	gap top-10	3640	1007	0.2766	0.2684	0.1192
+spent2025	prev-day sealed LU	7253	1629	0.2246	0.1486	0.1191
+spent2025	random pool 20	7280	254	0.0349	0.019	0.0945
