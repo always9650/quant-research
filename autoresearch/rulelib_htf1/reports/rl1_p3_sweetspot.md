@@ -2,6 +2,8 @@
 
 ![sweet spot](rl1_p3_sweetspot.png)
 
+> 左：五個家族的 net maker Sharpe 對等效回看時數；高原 60–800h 內家族差 ≤ 0.4 ≈ 倉位 shift null p95 的帶寬。右：與 W1 的相關以 W1 自己的 168h 為峰，向兩側遞減到 0.1–0.4 —— 但最差 5% 日共現全程 7–13×，56 格全部冗餘。圖由 `tools/well_gen/rl1_p3_plot.py` 依本頁 tsv 產生。
+
 問題：快 MACD 與慢 MACD 差在哪？以時間單位量測 lookback 與 Sharpe 的甜蜜點，並與 W1（TSMOM 168h、24h 再平衡）比較。
 座標：4h U9、dev < 2024-12-11、統計窗 2020–24、maker 2 bps、basket 逐日等權；shift null 400；W1 獨立性 ts+1 日對齊。56 cells：TSMOM sign(r_L) L ∈ {24…2160h} × 再平衡 {4h, 24h（W1 時鐘）}；MACD (12k, 26k, 9k) k ∈ {0.5…12} × {zero, cross, gated}。
 **MACD 對映到小時軸**：每格取 L* = argmax_L 持倉符號與 sign(r_L) 的一致率（`eq_agree`），使兩家族共用橫軸。W1 live 配方（wg1 maker 日損益，同窗）Sharpe **+1.20**；同框 TSMOM L=168h H=24h 得 1.19、corr 0.87 = 儀器一致性檢查通過。
