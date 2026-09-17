@@ -75,7 +75,7 @@ def hit_and_mag(bars, pos, mask):
     hits = mags = w = 0.0
     for s in UNIVERSE9:
         C = bars[s].c.to_numpy(float); r = np.concatenate([C[1:] / C[:-1] - 1.0, [0.0]])     # r_{t+1} aligned on t
-        st = (bars[s].index >= STAT0).to_numpy()
+        st = np.asarray(bars[s].index >= STAT0)
         sel = st & (mask[s] > 0) & (np.abs(pos[s]) > 0)
         if sel.sum() == 0:
             continue
@@ -98,7 +98,8 @@ def main():
             warm = max(60, Lb, 2 * ZW)
             for s in UNIVERSE9:
                 base[s] = base[s].copy(); base[s][:warm] = 0.0
-            car_mk = gsh(bars, base, MAKER, tf); car_g = gsh(bars, base, 0.0, tf)
+            car_mk = gsh(bars, base, MAKER, tf); car_g = gsh(bars, base, 0.0, tf); car_tk = gsh(bars, base, TAKER, tf)
+            car_legs = float(np.mean([np.abs(np.diff(base[s][np.asarray(bars[s].index >= STAT0)])).sum() / max(1, np.asarray(bars[s].index >= STAT0).sum()) * (365 * 24 / BAR_H[tf]) for s in UNIVERSE9]))
             # ---- family S ----
             for cond in CONDS:
                 M = {s: mask_of(Z[s][cond]) for s in UNIVERSE9}
@@ -132,9 +133,9 @@ def main():
                 d = s_mk - car_mk
                 b = basket({s: pnl(bars[s], pw[s], MAKER) for s in UNIVERSE9}, tf); b = b[b.index >= STAT0]
                 al = b.reindex(w1a.index).dropna(); wa = w1a.reindex(al.index)
-                st = {s: (bars[s].index >= STAT0).to_numpy() for s in UNIVERSE9}
+                st = {s: np.asarray(bars[s].index >= STAT0) for s in UNIVERSE9}
                 rows.append(dict(tf=tf, family="H", carrier=car, cond=mp, arm=f"{car}|{mp}", sharpe_maker=s_mk,
-                                 sharpe_gross=s_g, sharpe_taker=s_tk, carrier_sharpe_maker=car_mk, carrier_sharpe_gross=car_g,
+                                 sharpe_gross=s_g, sharpe_taker=s_tk, carrier_sharpe_maker=car_mk, carrier_sharpe_gross=car_g, carrier_sharpe_taker=car_tk, carrier_legs_per_year=car_legs, d_sharpe_taker=s_tk - car_tk,
                                  d_sharpe_maker=d, null_p50=float(np.median(null)), null_p95=float(np.percentile(null, 95)),
                                  p_null=float((null >= d).mean()),
                                  exposure=float(np.mean([np.abs(pw[s][st[s]]).mean() for s in UNIVERSE9])),
