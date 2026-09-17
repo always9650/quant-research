@@ -28,7 +28,9 @@ Demo.py
 Result/
 /Report/TrainingReport/
 Doc/
-tools/
+tools/*
+# research replay tools are version-controlled (they back the autoresearch reports)
+!tools/well_gen/
 Datas/
 
 saved_models*/
