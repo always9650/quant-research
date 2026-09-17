@@ -169,7 +169,21 @@ exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、str
 | 輸出 | `autoresearch/feature_diag/tw_stock/feature_diag_report.md` + `ic_map.tsv`（feature × target × 面 × 象限）+ `strong_test.tsv`（W4 輸入） |
 | 預註冊 | P-W2-01：`dt_share_t1` 與 `amp30` 對 `intra_0915` 為 strong_test（負號；名字層 ρ −0.59 / −0.65 的逐日版預期 IC ∈ [−0.10, −0.03]）。P-W2-02：`over` 面 strong_test 數 ≥ `intra` 面（隔夜腿有訊號，L-TWX01）。P-W2-03：`h20` 面動能（ret20 / ret60）IC ∈ [+0.01, +0.04]、四折不全同號（regime 依賴，L-TSM）。P-W2-04：盤後公布資料在 `over` 面的 IC 大於在 `intra` 面（L-BP02：資訊在跳空）。P-W2-05：strong_test 總數 ≤ 15 個 (feature × target)。 |
 
-### 5.2 W4 — 監督式上界 probe（待寫；執行前寫入即凍結）
+### 5.2 W4 — 監督式上界 probe（凍結 2026-09-17；一次性回答「有沒有可學的東西」；全部 exploratory）
+
+| 項 | 定義（凍結） |
+|---|---|
+| 作法 | 沿用 `tools/tw_strong_move/g2_tail_clf.py`：LightGBM 二元尾部分類器 + junk 臂 + 正對照 + label-shuffle + 隨機 k null + 循環滾動 null；**所有讀數在 inner-val**（`tools/tw_xsec/folds.py` 四折，purge = 41 = 幾何允許的最大值，DEV 自 2019-01-02 起 1,452 日；H = 1 的 label 只需 purge ≥ 2，特徵視窗重疊不是 label 洩漏），四個 DEV test 面與已花面不觸碰、不選模型、不選 k |
+| 兩條腿 | **日內腿**：決策 10:00 前（τ ≤ 09:30 特徵），進 `vwap_c03`（09:30–10:00）、出 `vwap_c10`（13:00–13:25），成本 43.5（附 32.1 / 23.0）；池 = `hygiene ∧ ¬locked_am_up`。**隔夜腿**：決策 13:00（τ ≤ 13:00 特徵），進 `vwap_c10`（13:00–13:25）、出 `vwap_c01(t+1)`（09:01–09:15），成本 58.5 與 38.0 並列；池 = `hygiene ∧ ¬locked_1300_up`。皆為 1min 軌、同日或跨日同軌；滑價線 = 0.5·(rs_進場窗 + rs_出場窗) |
+| 特徵集 | **直接用 W2 `strong_test.tsv`**：日內腿 = `intra_1000` 面的 strong_test（23 個；overlap 格已排除）；隔夜腿 = `over` 面的 strong_test 剔除 `locked_1300_up` / `locked_am_up`（不可成交）→ 28 個。所有特徵日內橫斷面 rank-pct（池內）；不加任何新特徵 |
+| label | `y = 1` iff 該腿的池相對報酬（減當日池均值）≥ 當日池 98 百分位（q = 2%）；消融臂 q = 5% |
+| k | **固定 k = 10**（主）；k ∈ {5, 20} 只作形狀（非預註冊、不進判準） |
+| 對照臂 | junk（同維度均勻隨機特徵，20 draws → 逐折 p95 的 precision 與 net）；positive control（用兩個 X 欄合成的 label，管線 sanity）；label-shuffle（訓練日內置換 y，洩漏 tripwire）；隨機 k null（同池同日隨機 10 檔，200 draws → p50 / p95）；循環滾動 null（分數在 DEV 內滾動 20 個 offset，p95）；0050 同腿未遮罩 |
+| 零參數規則（econ 的 bar） | 日內腿 = **隨機進場續抱**（同池隨機 10 檔在 c03 進、c10 出）= 隨機 k null 的 p50；隔夜腿 = **同池隨機 k** = 隨機 k null 的 p50 |
+| 判準（凍結，先 precision 後 econ） | (1) **precision@10**（對 q = 2% 尾部）四折中位 > junk 臂 p95 四折中位，否則「無可學結構」、ML 軸關閉、記 Lesson，**不看 econ**。(2) 過 (1) 後：**econ 上界** = 主成本檔下四折 net 中位（bps/日）必須 > 同腿零參數規則（隨機 k p50 中位）**且** 四折 Q1 > 隨機 k p50 對應折；否則 ML 軸關閉、記 Lesson。(3) 過 (1)(2) 但 net 中位 ≤ 0 → 只能寫「可學但不可變現」，不得寫 edge。(4) 任一腿 precision 對 carrier 的 lift > +50% 或 label-shuffle 臂 precision 接近主臂 → 先過洩漏審計（L-S3-01）再寫 |
+| 紅線 | 兩個歷史面已花 → 全部 exploratory；不得在 test 面選模型或選 k；特徵集只從 W2 清單來；隔夜腿 58.5 與 38.0 並列；0050 未遮罩 |
+| 輸出 | `autoresearch/tw_stock_microstructure/reports/w004_supervised_bound.md` + `w004_supervised_bound.tsv` |
+| 預註冊 | P-W4-01：兩條腿 precision@10 皆過 junk p95（W2 的鏡像家族 IC 0.11–0.15 足以讓分類器有 lift；預期 lift 1.5–3×）。P-W4-02：日內腿 econ 上界 net@43.5 ∈ [−60, −20] bps/日、> 隨機 k p50（≈ −64）但 < 0 → 「可學但不可變現」（負漂移是整體位移，最好的十分位樣本外仍 −6.8）。P-W4-03：隔夜腿 net@58.5 ∈ [−20, +10]、net@38.0 ∈ [0, +30]，> 隨機 k p50（≈ −24 / −4）；Q1 在 58.5 下 < 0。P-W4-04：label-shuffle precision ≈ base rate（0.02），positive control precision ≥ 0.3。P-W4-05：兩腿 feature gain 前三名皆落在鏡像家族（amp30 / dt_share / vol20 / fin_util / rs）。 |
 
 ## 6. 工具鏈
 
@@ -197,5 +211,6 @@ exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、str
 ## 9. 執行後補記（不得改 §3–§5）
 
 - **2026-09-17 W003 資料補記（不改 §4）**：W2 檢查 exec cache `fac` 後發現它幾乎恆為 1（只有 0.04% 的格子跳變、每名字每年 0.1 次，2330 2024-06-13 除息日無跳變）——它來自 `tw_daily.bars` adj/raw 比值，而 `tw_daily.bars` 本身已是還原價（L-OP07），所以 **§4.2 E08 以「`fac` 跳變日」辨識除權息日不可行**；執行 E08 前須改以證交所／櫃買除權息預告表或 `theme.material_news` 重建除權息日（`needs_data`），此為 (b) 資料來源補記，腿與 null 不變。
+- **2026-09-17 W004（W4 監督式上界）**：`tools/tw_microstructure/w4_supervised_bound.py` 落地（§5.2 實作；purge 41 為幾何允許最大值、DEV 自 2019-01-02 起）；判準 (2) 的「四折 Q1 > 隨機 k p50 對應折」實作為 ≥ 3/4 折過。讀數（inner-val，exploratory）：**日內腿 GateFail**——precision 0.076 vs junk 0.029 過、但 net@43.5 中位 −91.5 vs 隨機 k p50 −59.8（4/4 折更差；gross 本身 −38 ~ −81 < 池 −20.7），分類器買最高波動名字，L-TSM02 於一日腿重現 → 日內腿 ML 軸關閉。**隔夜腿過門檻**——precision 0.093（4.2×）、gross +65.8 vs 池 +30.6、net@58.5 +31.3 / −14.8 / +3.3 / +9.4（中位 +6.3、Q1 +3.3）> 隨機 −28.6 且過滾動 p95（4/4）、net@38.0 中位 +26.9；但帶滑價 4/4 負（−35 ~ −71）、2022 / 2024 為負、對 0050 24h 2/4 → 與 L-TWX01 同格子、不開新臂、不寫 edge。P-W4-01 命中、02 未命中（更差而非介於）、03 部分（Q1 +3.3 > 0）、04 命中、05 部分。詳見 [reports/w004_supervised_bound.md](reports/w004_supervised_bound.md)。
 - **2026-09-17 W002（W2 Layer 1 特徵地圖）**：`tools/feature_diagnostics/tw_layer1.py` 落地（§5.1 實作）；實作補記兩項：(i) 新增 `entry_overlap` 旗標——特徵算在 target 進場 VWAP 同一視窗者（`pos_c01` / `rs_c01` / `v_c01_ratio` / `gap_0915` 對 c01 進場、`ret_0915_1000` / `cumv_c03_ratio` 對 c03 進場）其 IC 含機械項，過門檻者改標 `strong_test_overlap`、不進 W4；(ii) 池條件特徵（attention / in_list / disposal）在衛生池內為常數、無 IC。讀數：267 格、strong_test 107（P-W2-05 未命中）；鏡像結構（同一 t−1 波動／散戶家族在 intra −0.11~−0.14、over +0.12~+0.15、四折四象限全同號、h24 ≈ −0.03）；`has_fut` 反面；衛生池 20/60 日動能對 h5/h20 弱反轉（P-W2-03 反向）；純資訊類盤後資料全 no_power。W4 特徵集 = strong_test − overlap − locked_*。詳見 [reports/w002_tw_layer1.md](reports/w002_tw_layer1.md)。
 - **2026-09-17 W001（W1 個股期清點）**：NetGetStocks `futures.daily`（TAIFEX futDataDown、94 個月份 0 失敗、3,537,392 列）、`futures.stock_contracts`（stockLists 320 + `getFutcontract.do` 每月抽樣補 31 張已下市，**唯一能回歷史的契約清單**，unit 依名稱推得）、`futures.margin_snapshot` 落地，cron 23:20。§2.2 三端點 + getFutcontract 全部 `verified`。**凍結 kill 觸發**：`mean N(t)` 6.3 / 10.4 / 9.0 / 6.7 / 6.6 / 8.8 / 8.8 / 17.5（2019→2026），8/8 年 < 20 → 個股期路徑關閉、記 L-MIC01、不做任何回測。補記事實：漂移十分位與掛牌覆蓋率**單調反向**（D1 有合約 2.5–20%、D10 48–84%）、股期市場本身在長大（有合約 201→272、≥100 口 110→205、2024 起成交量放大）、收盤最後報價價差 p50 40–55 bps（13:45 最後報價、非日內實測）、基差 p50 0 ~ +32 bps 分佈寬（p10/p90 ±45–130）。P-W1-01/02 命中、03 反向、04 部分。詳見 [reports/w001_futures_census.md](reports/w001_futures_census.md)。
