@@ -94,3 +94,38 @@ P1（60 cells + null + 獨立性）→ report → STOP。工具 `tools/well_gen/
 - **P5-5（假設本體）**：若 P5-1 與 P5-2 同時成立 → 「常規參數 = 落高原的平滑核」獲支持；若 rsi_trend 在 1h/15m 亦過 gate → (a) 被推翻（高原不是必要條件）；若 rsi_trend 縮放後極差 > 0.3 → (b) 被推翻。
 
 工具 `tools/well_gen/rl1_p5_retail_kernel.py`；STOP：40 cells → report → STOP。
+
+## P6 — regime × 橫斷面排名（文章規則最後一條；預註冊 2026-09-17，用戶裁決開啟）
+
+問題：Binance Square 文章的「上漲行情做多最強幣、下跌行情做空最弱幣」是 W1 之外的獨立來源，還是 W1 多頭曝險的換寫法？這是文章四條規則中唯一未驗證的一條，也是本井唯一尚未測的機制類型（橫斷面排名 × 市場 regime 條件）。
+
+### 座標
+同 P1（U9 `Datas/universal/{SYM}_4hour.npy`；dev < 2024-12-11；統計窗 2020–24；bar t 收盤確認 → 作用於 t→t+1 收盤報酬；|Δpos| × maker 2 / taker 7 bps；basket 逐日等權、4h 六根加總；Sharpe 年化 √365；倉位逐幣 circular shift null 400 抽）。**零 RL、零訓練、零 frozen 讀取。**
+- 市場 regime：`R_t = sign(r_{L_reg})`，r 取 U9 等權 basket 的價格指數（逐幣 Close 正規化後平均），`L_reg ∈ {168h, 720h}`。
+- 橫斷面分數：每幣 `r_{L_cs}`，`L_cs ∈ {168h, 336h, 720h}`，跨九幣排名（rank 1 = 最強）。
+- TF：4h（決策每 24h，同 W1 時鐘；倉位在 24h 邊界更新、期間持有）與 1D。
+- 倉位正規化：每腿 1/k 權重，總曝險 ≤ 1（A/B 兩腿各 1/(2k) 時為市場中性；A 單腿時 1/k）。
+
+### 臂（每 TF × 每 (L_reg, L_cs, k) 組合）
+| 臂 | 定義 |
+|---|---|
+| A 文章規則 | R>0 → 等權做多 top-k、R<0 → 等權做空 bottom-k、R=0 空手；k ∈ {2, 3} |
+| B 純橫斷面（市場中性對照） | 永遠 long top-k / short bottom-k，不看 R |
+| C regime-only（W1 對照） | 以 R 的符號等權持有九幣（不做橫斷面選擇） |
+| D 文章規則的中性腿 | A 的日損益對 C 的日損益 OLS 迴歸取殘差（beta 以全窗估計，記錄件；殘差 = A 扣掉 regime 曝險後剩下的橫斷面成分） |
+
+臂數：A/B 隨 (L_reg, L_cs, k) 變化，C 只隨 L_reg 變化。每 TF：A = 2×3×2 = 12、B = 3×2 = 6（B 不看 R）、C = 2、D = 12 → 32 cells/TF，**兩 TF 共 64 cells**。α_family = 0.05 / 該 TF 該臂家族的臂數（A 12、B 6、C 2、D 12）。
+
+### 判準
+- econ gate：net maker Sharpe > 0.5 ∧ p_null < α_family ∧ 年 ≥ 4/5 ∧ 幣 ≥ 6/9。**幣層一致性對 A/B/D 以「拿掉該幣後 basket 仍為正」定義**（橫斷面臂的單幣損益不可分離）。
+- indep gate：econ ∧ **corr(W1) < 0.3**（P6 從嚴，預先宣告；P1–P5 用 0.5）∧ 最差 5% 日共現 < 2×。W1 日損益用 `rl1_common.w1_daily()` 並**對齊 ts+1 日**（L-RL1-01 儀器教訓）。
+- 孤立峰規則：同家族鄰參數（相鄰 L_cs / k）或鄰 TF 至少一格同過才立案。
+
+### 凍結預測（寫入後不得改）
+- **P6-1** A 於 4h / 1D 過 econ（maker Sharpe 0.8–1.5）但 corr(W1) ≥ 0.5、最差 5% 日共現 ≥ 3× → 冗餘（＝ W1 的多頭趨勢曝險換了個選股外衣）。
+- **P6-2** B（市場中性）corr(W1) < 0.3 成立，但 maker Sharpe < 0.5 或 p ≥ α_family → 不過 econ（cross_asset 結案 L-CA01：橫斷面 alpha 真但薄、breakeven ≈ 2.5 bps，成本殺）。
+- **P6-3** C ≈ W1：corr(W1) ≥ 0.8（L_reg=168h 時），確認 regime 腿就是 W1 載體。
+- **P6-4** D 的殘差 Sharpe ≤ null p95（即 A 扣掉 regime 後無剩餘）；若 D 過 indep gate 且鄰格同過 → 這才是唯一可立案的東西。
+- **P6-5** 立案 0/64；文章四條規則全部落入 W1 載體或已關閉的軸。
+
+工具 `tools/well_gen/rl1_p6_csregime.py`；STOP：64 cells → report → STOP（裁決合併後才開 P7）。
