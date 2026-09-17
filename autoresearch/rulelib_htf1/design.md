@@ -129,3 +129,41 @@ P1（60 cells + null + 獨立性）→ report → STOP。工具 `tools/well_gen/
 - **P6-5** 立案 0/64；文章四條規則全部落入 W1 載體或已關閉的軸。
 
 工具 `tools/well_gen/rl1_p6_csregime.py`；STOP：64 cells → report → STOP（裁決合併後才開 P7）。
+
+## P7 — 成交量調變趨勢臂：關閉指標軸最後一塊（預註冊 2026-09-17，用戶裁決開啟）
+
+問題：P1–P6 的規則庫只吃 OHLC。成交量是唯一還沒進過本井的價格內觀測。把它當輸入（成交量核）或當調變（gate / sizing），能不能讓趨勢載體變成 W1 之外的獨立來源，或至少提升 Sharpe？
+
+### 座標
+同 P1（U9 `Datas/universal/{SYM}_4hour.npy` 含 Volume；1D 為 4h 曆法重採樣、Volume 加總；dev < 2024-12-11、統計窗 2020–24；bar t 收盤確認 → 作用於 t→t+1 收盤報酬；|Δpos| × maker 2 / taker 7 bps；basket 逐日跨幣等權；Sharpe 年化 √365；倉位逐幣 circular shift null 400 抽）。**零 RL、零訓練、零 frozen 讀取。** TF ∈ {4h, 1D}，各臂以該 TF 原生時鐘逐 bar 再平衡（同 P1，不做 P6 的 24h gating）。
+
+### 臂（每 TF 17 格 → **34 cells**）
+| 家族 | 臂 | 定義 |
+|---|---|---|
+| VOL_KERNEL | `obv_slope(L)` × L ∈ {168, 336, 720}h | OBV = cumsum(sign(ΔC)·V)；pos = sign(OBV_t − OBV_{t−L}) |
+| VOL_KERNEL | `mfi_50(14)` | 常規 bar 參數；pos = sign(MFI₁₄ − 50) |
+| VOL_KERNEL | `mfi_50→168h` | n = 168/bar_h bars（P5 縮放律） |
+| VOL_KERNEL | `cmf(20)` | 常規 bar 參數；pos = sign(CMF₂₀) |
+| VOL_KERNEL | `cmf→168h` | n = 168/bar_h bars |
+| VOL_KERNEL | `vwap_dist(L)` × L ∈ {168, 336, 720}h | pos = sign(C − rolling VWAP_L) |
+| VOL_KERNEL | `vw_mom(L)` × L ∈ {168, 336, 720}h | pos = sign(Σ vᵢ·rᵢ / Σ vᵢ)，成交量加權動量 |
+| VOL_MOD | `tsmom_volgate_hi` | TSMOM 168h，僅在 volume z(240 bar) > 0 時持倉 |
+| VOL_MOD | `tsmom_volgate_lo` | 對照：僅在 z < 0 時持倉 |
+| VOL_MOD | `tsmom_volsize` | TSMOM 168h 倉位 × clip(z, 0.25, 1.5) |
+| REF | `tsmom(168h)` | P1/P3 baseline，報告用，不計入家族 α、不進 gate 計數 |
+
+α_family = 0.05 / 13（VOL_KERNEL）、0.05 / 3（VOL_MOD）。
+
+### 判準
+- econ gate 同 P1：net maker Sharpe > 0.5 ∧ p_null < α_family ∧ 年 ≥ 4/5 ∧ 幣 ≥ 6/9。
+- indep gate：econ ∧ **corr(W1) < 0.3**（沿用 P6 共用座標的從嚴門檻；同時記錄 0.5 口徑讀數，兩種讀法都可回答）∧ 最差 5% 日共現 < 2×。W1 對齊 ts+1 日（L-RL1-01）。**落在 [1.5, 2.5] 的共現讀數依 L-RL1-04 必須配起點掃描與最差 10% 日第二口徑才可採信。**
+- 孤立峰不立案：同家族鄰參數或鄰 TF 至少一格同過。
+- VOL_MOD 的增量以對 REF 的 ΔSharpe 判定，並配 null p95 帶寬。
+
+### 凍結預測（寫入後不得改）
+- **P7-1** 所有成交量核（obv / mfi / cmf / vwap / vw_mom）在 L* 落 60–800h 高原時過 econ，但 corr(W1) ≥ 0.5 或最差 5% 日共現 ≥ 3× → 全部冗餘（成交量只是價格核的重加權）。
+- **P7-2** `tsmom_volgate_hi` 降曝險但不升 Sharpe（ΔSharpe 對 REF ≤ null p95 帶寬）；`tsmom_volgate_lo` 對照**不比 hi 差**（|Sharpe_hi − Sharpe_lo| ≤ 0.3）→ 成交量對趨勢載體無條件性。
+- **P7-3** `tsmom_volsize` 對 REF 零增量（|ΔSharpe| ≤ 0.1）。
+- **P7-4** 立案 0/34；指標軸（核 × 方向 × 遲滯 × 成交量）於 4h–1D 完整收口，寫成 **L-RL1-05**（L-RL1-04 已由 P6 佔用）。
+
+工具 `tools/well_gen/rl1_p7_volume.py`；STOP：34 cells → report → STOP。
