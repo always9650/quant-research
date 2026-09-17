@@ -47,3 +47,33 @@ gate cells = 2 T × (2 src × 4 exit + 1 sess_open) × 2 sess = **36 cells**。�
 
 ## STOP
 P0 對齊審計（1-min ↔ 4h 收盤逐 bit、T 因果性、時段標籤因果性、mfe ≥ he 恆等）→ P1 36 cells + 對照 + N1 / N2 + W1 獨立性 → report → STOP。工具 `tools/well_gen/wts1_common.py` / `wts1_p0_audit.py` / `wts1_p1_run.py`。
+
+## P2 — 趨勢 gate 能否減少 6b 壞觸發（標籤層；預註冊 2026-09-17，用戶裁決開啟）
+
+P1 把 he / mfe 當出場規則量淨損益，沒有回答用戶原設計的問題：**以 Stage 6b 的標籤模型（① R ≥ B = n×c_rt、② MAE ≤ κ·R、③ 持單 ≥ L_min）判好 / 壞觸發，趨勢方向 gate（漲只多、跌只空）能否降低壞觸發比例？** 本補格逐字沿 6b §2 構造（`s6b_labels.eval_trigger` / `classify` / 貪婪 claim），把 6b 的 (n, κ, Δ, W) 參數格全部保留，加上趨勢 gate 與時段分層。零訓練、零 frozen。
+
+### 座標
+- 資料 / 進場 / 時段 / 趨勢因果同 P1；進場源加回 **engulf**（6b 三個可觀測源全納入：donch N20 / zz kz3 / kline engulf @15min，`card_scan` canonical entries，次 1-min bar 執行）。
+- **標籤參數（6b 凍結格逐字）**：c_rt = 14 bp；n ∈ {2, 3, 5} → B = n×c_rt ∈ {28, 42, 70} bp；κ ∈ {0.3, 0.4, 0.5}；(Δ,W) ∈ {d1W60（1-min 格、W = 60、L_min = 9 bar）、d15W300（15-min 格、exec bar snap 至下一 block 邊界、W = 20 block、L_min = 9 block）}；出場族 he / mfe。三條件依序 ① 成本 ② 潔淨度 ③ 持單下限，任一違反 = 壞觸發（vio ∈ {1, 2, 3}）。貪婪 claim 沿 6b（好觸發 claim 至 e、壞觸發 claim 至 s+W），**在未過濾的觸發流上做**；趨勢 gate = 對 claim 後的觸發流取子集（與 P1 N1 同理，趨勢 placebo 只重選子集）。
+- **arms** = 3 src × 2 exit × 2 ΔW × 3 n × 3 κ = **108**（= 6b 144 扣 demo 源 36）。
+- **趨勢集合（過去研究的 TF 調整）**：`T168`（W1 sig1）、`T336`、`T720`（P3 高原慢側）、`Tagree`（168∧720，W1v2）、`Tmacd168`（EMA 差核縮放至 168h：4h bar 上 (12k, 26k, 9k)、k = 168/(28.6·4)，sign(DIF)；L-RL1-02 時鐘不敏感核）。皆由已收盤 4h bar 計算。
+- **時段**：volume-defined hot / cold / mid（P1 主定義）+ UTC 四時段（報告層）。
+
+### 讀數
+- 主讀數 **Δbad = bad%_with − bad%_all**（順勢子集壞觸發比例 − 全部觸發壞觸發比例；pp），附 bad%_against；分解 ①/②/③ 各自的 Δ。
+- **N1 趨勢 placebo**：逐幣趨勢序列 circular shift（≥ 30 日）重選順勢子集，400 抽 → Δbad 的 null；p = P(null Δbad ≤ 實際 Δbad)（單側「有減少」）。α_family = 0.05 / 9（每 (src, exit, ΔW) 家族 9 個 (n, κ) 格）。
+- **減少宣稱成立** ⇔ Δbad < 0 ∧ p < α ∧ 逐年 Δbad < 0 ≥ 4/5 ∧ 逐幣 ≥ 6/9；並附 **好觸發絕對數保留率** = good_with / good_all（趨勢 gate 機械上丟掉約半數觸發；保留率 < 0.4 時「減少壞事件」= 篩光交易，標記 `thin`）。
+- 密度對照（6b K-6b-D 精神）：順勢流重跑貪婪後的好觸發 **每幣每年** 段數（6b 帶 [30, 1200] 段/fold 為 BTC 單幣 ~2 年折，不可直接套用，僅報告）。
+- 時段：Δbad 於 hot / cold 各算；hot − cold 差配 N2 時段旋轉 null（P1 同構）。
+- 模型層：單一「順勢旗標」作好 / 壞二分類的 AUC（= Δbad 的秩統計）；**不重跑 6b Part C GBDT**（其 obs = BTC 1-min v5 dev < 2022 cache，與本井 U9 2020–24 座標不同；若本補格成立再開）。
+
+### 凍結預測（寫入後不得改）
+- **P2-1（he 族）**：T168 gate 使 he 臂 bad% 下降 **1–4 pp**（絕對），減少幾乎全在 **①成本**（R < B：順勢子集多吃 168h 漂移 ≈ 0.7 bps/h × 持單時間）；②MAE 的 Δ 在 ±1 pp 內；③ 對 he 不 bind。d15W300 的 Δ（絕對值）> d1W60（漂移 × 5 h vs 1 h）。
+- **P2-2（mfe 族）**：Δbad 較 he 小（|Δ| < 2 pp）——mfe 的 R 取窗內極值，兩個方向都有極值，方向資訊被出場定義吃掉；mfe 壞觸發以 ③short 為主。
+- **P2-3（顯著性）**：he 家族 Δbad 過 α 的臂 ≤ 1/3（d15W300 多於 d1W60）；**T336 / T720 的 Δ 與 T168 差 ≤ 1 pp**（P3：168h 在高原快側，方向一致率高）；Tagree 減少幅度最大但保留率最低（≈ 0.3–0.35，`thin`）；Tmacd168 ≈ T168（P4 P4-4 同形）。
+- **P2-4（時段）**：cold 的 Δbad 減少 ≥ hot；hot − cold 的差落 N2 null 於 ≥ 80% 的臂。
+- **P2-5（engulf）**：engulf 全部觸發 bad% 最高（三源中；6b G2′ engulf obs 缺口 + 反轉語義）；順勢 gate 對 engulf 的 Δbad（pp）**≥ donch / zz**（逆勢 engulf = 逆 168h 趨勢做反轉，最壞子集）；但 engulf 順勢子集 bad% 仍 > donch / zz 順勢子集。
+- **P2-6（上限）**：任何臂 Δbad 絕對值 ≤ 10 pp；順勢子集 good% 最高的臂仍 < 60%（n=2, κ=0.5, he_d1W60）；**「減少壞事件」不翻轉 P1 的經濟讀數**（順勢 he 執行 net taker 仍 < 0，P1 已量；本補格不重測經濟面）。
+- **P2-7（立案）**：本補格不產生可立案載體（標籤為未來驗證、非可執行）；產出 = 趨勢 gate 對 6b 教材品質的量化 + L-WTS1-01 的 (e) 條。
+
+工具 `tools/well_gen/wts1_p2_labels.py`；STOP：108 arms × 5 trends × 3 sessions → report → STOP。
