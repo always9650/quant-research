@@ -151,9 +151,25 @@ exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、str
 3. 混淆事件（E01 ↔ E11a ↔ COVID）不得單獨宣稱。
 4. 0050 同腿並列；1min 軌前收；同軌 fac；`ts::time`；盤後公布資料 t−1。
 
-## 5. W2 / W4 判準（待寫；各自執行前寫入即凍結）
+## 5. W2 / W4 判準
 
-（W2：horizon ≥ 4 條、regime = per-window MA × ATR 四象限、strong_test = |IC| ≥ 0.02 且四折同號、每特徵標決策時點；W4：precision 先過 junk 臂 p95 才看 econ、econ 上界 > 同面零參數規則否則 ML 軸關閉。）
+### 5.1 W2 — 台股 Layer 1 特徵地圖（凍結 2026-09-17；輸出候選清單，不做報酬宣稱）
+
+| 項 | 定義（凍結） |
+|---|---|
+| 母體 / 池 | `tw_tristate_pools.pkl` 的 idx × cols（1,189 檔），IC 只在 `hygiene(t,s)` 格子上算；讀數截 2026-08-06 |
+| IC | **逐日橫斷面 Spearman**：`IC_t = ρ_s(feature(t,·), target(t,·))` over hygiene 名字（≥ 30 檔才算）；`IC = mean_t IC_t`、`IR = IC / std_t(IC_t)`、`t = IR·√N_days`；p 值由 t 統計量、BH-FDR 跨全部 (feature × target × 面) 格子 |
+| MI | 池化 (t,s) 格子上，feature 與 target 各自**日內 rank-pct** 後的直方圖 MI（20 bins；`_lib.mutual_information`） |
+| 四折 | DEV 2019-01-29..2024-12-31 切成 4 個**連續等長區塊**（不是 tw_xsec 的 rolling fold；此處只問符號穩定）；已花面 2025-01-02..2026-08-06 另列一欄，**不進判準** |
+| regime | 市場層：0050（1min 軌 px_last / hi / lo）套 `compute_regime_metadata`，window ∈ {20, 60} 日、ATR 百分位視窗 250 日、高波動門檻 0.66 → 每日一個象限（BullHigh / BullLow / BearHigh / BearLow）；象限 IC = 該象限日子的 IC_t 均值（≥ 60 日才報）；`regime_unstable` = 任一 window 下象限 IC 有 > +0.005 與 < −0.005 並存 |
+| horizon（target） | `intra_0915` = vwap_c10/vwap_c01 − 1（τ 09:15）；`intra_1000` = vwap_c10/vwap_c03 − 1（τ 10:00）；`over` = vwap_c01(t+1)/vwap_c10(t) − 1（τ 13:00）；`h24` = vwap_c01(t+1)/vwap_c01(t) − 1（τ 09:15）；`h5` / `h20` = adj_close(t+H)/adj_close(t) − 1（`tw_strong_move_panels` 日線還原軌、同軌比值；τ 13:30） |
+| 決策時點 | 每個特徵標 τ ∈ {t−1, 09:15, 09:30, 10:00, 13:00, 13:30}；盤後公布資料（注意、當沖比重、融資券、借券、月營收、期貨 OI）一律 t−1；cnyes 新聞截 09:00；美股前夜 = 開盤前已知。**只在 τ_feature ≤ τ_target 的格子計算**，其他格子不存在（不是 NaN，是不列） |
+| 標記 | `no_power`：DEV \|IC\| < 0.005；`regime_flipped`：四折中出現符號相反且兩側 \|IC\| > 0.005；**`strong_test`：DEV \|IC\| ≥ 0.02 且四折同號且 q < 0.05**；另標 `regime_unstable`（象限） |
+| 紅線 | 不讀已處理 cache（只讀 exec/pools/panels 原始面板與 DB 表，比照 `force_raw`）；同軌相除；跨日目標 `over` / `h24` 用 1min 軌（除權息日的機械跳空未剔除，report 標註）；不做任何報酬宣稱、不選 k、不算 net |
+| 輸出 | `autoresearch/feature_diag/tw_stock/feature_diag_report.md` + `ic_map.tsv`（feature × target × 面 × 象限）+ `strong_test.tsv`（W4 輸入） |
+| 預註冊 | P-W2-01：`dt_share_t1` 與 `amp30` 對 `intra_0915` 為 strong_test（負號；名字層 ρ −0.59 / −0.65 的逐日版預期 IC ∈ [−0.10, −0.03]）。P-W2-02：`over` 面 strong_test 數 ≥ `intra` 面（隔夜腿有訊號，L-TWX01）。P-W2-03：`h20` 面動能（ret20 / ret60）IC ∈ [+0.01, +0.04]、四折不全同號（regime 依賴，L-TSM）。P-W2-04：盤後公布資料在 `over` 面的 IC 大於在 `intra` 面（L-BP02：資訊在跳空）。P-W2-05：strong_test 總數 ≤ 15 個 (feature × target)。 |
+
+### 5.2 W4 — 監督式上界 probe（待寫；執行前寫入即凍結）
 
 ## 6. 工具鏈
 
@@ -180,4 +196,6 @@ exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、str
 
 ## 9. 執行後補記（不得改 §3–§5）
 
+- **2026-09-17 W003 資料補記（不改 §4）**：W2 檢查 exec cache `fac` 後發現它幾乎恆為 1（只有 0.04% 的格子跳變、每名字每年 0.1 次，2330 2024-06-13 除息日無跳變）——它來自 `tw_daily.bars` adj/raw 比值，而 `tw_daily.bars` 本身已是還原價（L-OP07），所以 **§4.2 E08 以「`fac` 跳變日」辨識除權息日不可行**；執行 E08 前須改以證交所／櫃買除權息預告表或 `theme.material_news` 重建除權息日（`needs_data`），此為 (b) 資料來源補記，腿與 null 不變。
+- **2026-09-17 W002（W2 Layer 1 特徵地圖）**：`tools/feature_diagnostics/tw_layer1.py` 落地（§5.1 實作）；實作補記兩項：(i) 新增 `entry_overlap` 旗標——特徵算在 target 進場 VWAP 同一視窗者（`pos_c01` / `rs_c01` / `v_c01_ratio` / `gap_0915` 對 c01 進場、`ret_0915_1000` / `cumv_c03_ratio` 對 c03 進場）其 IC 含機械項，過門檻者改標 `strong_test_overlap`、不進 W4；(ii) 池條件特徵（attention / in_list / disposal）在衛生池內為常數、無 IC。讀數：267 格、strong_test 107（P-W2-05 未命中）；鏡像結構（同一 t−1 波動／散戶家族在 intra −0.11~−0.14、over +0.12~+0.15、四折四象限全同號、h24 ≈ −0.03）；`has_fut` 反面；衛生池 20/60 日動能對 h5/h20 弱反轉（P-W2-03 反向）；純資訊類盤後資料全 no_power。W4 特徵集 = strong_test − overlap − locked_*。詳見 [reports/w002_tw_layer1.md](reports/w002_tw_layer1.md)。
 - **2026-09-17 W001（W1 個股期清點）**：NetGetStocks `futures.daily`（TAIFEX futDataDown、94 個月份 0 失敗、3,537,392 列）、`futures.stock_contracts`（stockLists 320 + `getFutcontract.do` 每月抽樣補 31 張已下市，**唯一能回歷史的契約清單**，unit 依名稱推得）、`futures.margin_snapshot` 落地，cron 23:20。§2.2 三端點 + getFutcontract 全部 `verified`。**凍結 kill 觸發**：`mean N(t)` 6.3 / 10.4 / 9.0 / 6.7 / 6.6 / 8.8 / 8.8 / 17.5（2019→2026），8/8 年 < 20 → 個股期路徑關閉、記 L-MIC01、不做任何回測。補記事實：漂移十分位與掛牌覆蓋率**單調反向**（D1 有合約 2.5–20%、D10 48–84%）、股期市場本身在長大（有合約 201→272、≥100 口 110→205、2024 起成交量放大）、收盤最後報價價差 p50 40–55 bps（13:45 最後報價、非日內實測）、基差 p50 0 ~ +32 bps 分佈寬（p10/p90 ±45–130）。P-W1-01/02 命中、03 反向、04 部分。詳見 [reports/w001_futures_census.md](reports/w001_futures_census.md)。
