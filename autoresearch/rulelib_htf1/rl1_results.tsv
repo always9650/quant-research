@@ -142,3 +142,25 @@ P5	rulelib_htf1	1D	fixed	boll_mr(n=20) L*=0h	-1.083	+0.580	0.975	0/5	0/9	-0.70	N
 P5	rulelib_htf1	1D	scaled168h	rsi_trend(n=5) L*=168h	+0.969	+0.532	0.003	5/5	9/9	+0.80	Refine	reports/rl1_p5_retail_kernel.md
 P5	rulelib_htf1	1D	scaled168h	boll_trend(n=10) L*=168h	+0.980	+0.637	0.013	5/5	9/9	+0.83	Noise	reports/rl1_p5_retail_kernel.md
 P5	rulelib_htf1	1D	scaled168h	boll_breakout(n=10) L*=216h	+1.115	+0.886	0.005	5/5	9/9	+0.79	Refine	reports/rl1_p5_retail_kernel.md
+P6	rulelib_htf1	all	-	64 cells (regime x cross-section)	-	-	-	-	-	-	GateFail	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs168/k3	+1.734	+0.771	0.000	5/5	9/9	+0.44	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs168/k2	+1.724	+0.727	0.000	5/5	9/9	+0.43	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs720/k2	+1.672	+0.755	0.003	5/5	9/9	+0.37	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs720/k3	+1.671	+0.735	0.000	5/5	9/9	+0.38	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	B	B:Lreg0/Lcs720/k2	+1.643	+0.852	0.000	5/5	9/9	+0.18	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg168/Lcs720/k3	+1.617	+0.830	0.000	5/5	9/9	+0.68	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs336/k3	+1.616	+0.820	0.000	5/5	9/9	+0.41	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	B	B:Lreg0/Lcs720/k3	+1.616	+0.655	0.000	5/5	9/9	+0.20	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg168/Lcs720/k2	+1.606	+0.760	0.003	5/5	9/9	+0.64	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	D	D:Lreg168/Lcs720/k3	+1.585	+0.849	0.000	5/5	9/9	+0.00	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg720/Lcs336/k2	+1.514	+0.782	0.000	5/5	9/9	+0.40	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	B	B:Lreg0/Lcs168/k2	+1.510	+0.546	0.005	5/5	9/9	+0.35	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	B	B:Lreg0/Lcs720/k2	+1.494	+0.684	0.000	5/5	9/9	+0.19	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	B	B:Lreg0/Lcs720/k3	+1.490	+0.787	0.005	5/5	9/9	+0.18	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	A	A:Lreg720/Lcs168/k2	+1.419	+0.832	0.000	5/5	9/9	+0.41	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	D	D:Lreg168/Lcs720/k2	+1.405	+0.841	0.003	5/5	9/9	+0.01	Refine	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	C	C:Lreg720/Lcs0/k0	+1.403	+0.873	0.000	5/5	9/9	+0.28	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	A	A:Lreg168/Lcs336/k2	+1.369	+0.745	0.003	5/5	9/9	+0.65	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	1D	B	B:Lreg0/Lcs336/k2	+1.357	+0.711	0.000	5/5	9/9	+0.29	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	B	B:Lreg0/Lcs336/k2	+1.337	+0.786	0.003	5/5	9/9	+0.28	Noise	reports/rl1_p6_csregime.md
+P6	rulelib_htf1	4h	A	A:Lreg168/Lcs168/k2	+1.290	+0.824	0.000	5/5	9/9	+0.63	Noise	reports/rl1_p6_csregime.md
