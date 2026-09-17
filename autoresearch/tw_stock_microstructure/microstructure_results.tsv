@@ -1,0 +1,2 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	decision	report_link	item	metric	value	kill
+W001	tw_stock_microstructure	-	-	-	-	-	-	GateFail	reports/w001_futures_census.md	W1 stock-futures census (data only, no return claim)	mean N(t)/day = |hygiene & W3_y & has_contract & fv>=100| per year 2019..2026	6.3/10.4/9.0/6.7/6.6/8.8/8.8/17.5 (lag def 7.1/10.6/6.7/6.5/6.8/7.7/10.1); D1 has_contract 2.5-20% vs D10 48-84%; quoted spread p50 40-55 bps	any year < 20 -> KILL (8/8 years)
