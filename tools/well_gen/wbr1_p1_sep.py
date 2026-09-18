@@ -50,6 +50,9 @@ SIGMA_WIN = 240
 VOL_WIN = 240
 INPUTS_ALL = ("FEAT", "VOL", "RAWSUM", "RAW60", "RAW240", "COMB60", "COMB240",
               "CNN60", "CNN240")
+# 補充臂（post-hoc 儀器補正，報告層標記 supp）：σ 標準化把絕對 vol 水位（唯一已知預測量）
+# 從 raw 視窗拿掉了；*V 變體把 log σ₂₄₀ 與 ATR15/C15 兩個標量加回輸入（raw 資訊集 ⊇ 價格）。
+INPUTS_SUPP = ("RAWSUMV", "RAWV60", "RAWV240", "CNNV60", "CNNV240")
 
 
 def parse_arm(arm: str) -> dict:
@@ -116,6 +119,12 @@ class RawBook:
         lo = np.clip(idx - L + 1, 0, None)
         return int(((cs[idx] - cs[lo]) > 0).sum())
 
+    def level(self, idx: np.ndarray) -> np.ndarray:
+        """(N,2) 絕對 vol 水位：log σ₂₄₀、ATR15/C15。"""
+        sg = np.log(np.where(np.isfinite(self.sigma[idx]) & (self.sigma[idx] > 0),
+                             self.sigma[idx], np.nan))
+        return np.nan_to_num(np.column_stack([sg, self.atr(idx)]), nan=0.0).astype(np.float32)
+
     def atr(self, idx: np.ndarray) -> np.ndarray:
         k = np.searchsorted(self.cidx15, idx, side="right") - 1
         k = np.clip(k, 0, len(self.atr15_rel) - 1)
@@ -141,7 +150,8 @@ class RawBook:
 
 # ── CNN ─────────────────────────────────────────────────────────────────────
 
-def fit_cnn(Xtr, vtr, ytr, Xva, vva, seed=0):
+def fit_cnn(Xtr, vtr, ytr, Xva, vva, seed=0, Etr=None, Eva=None):
+    """Etr/Eva：(N,k) 額外標量接到 head（supp 變體）。"""
     import torch
     import torch.nn as nn
     torch.manual_seed(seed)
@@ -155,11 +165,18 @@ def fit_cnn(Xtr, vtr, ytr, Xva, vva, seed=0):
                 nn.Conv1d(5, 16, 5, padding=2), nn.ReLU(), nn.MaxPool1d(2),
                 nn.Conv1d(16, 32, 5, padding=2), nn.ReLU(),
                 nn.AdaptiveAvgPool1d(1), nn.Flatten())
-            self.head = nn.Linear(32 + 1, 1)
+            self.head = nn.Linear(32 + 1 + k_extra, 1)
 
         def forward(self, x, v):
-            return self.head(torch.cat([self.conv(x), v[:, None]], 1)).squeeze(1)
+            return self.head(torch.cat([self.conv(x), v], 1)).squeeze(1)
 
+    k_extra = 0 if Etr is None else Etr.shape[1]
+    if Etr is not None:
+        mu, sd = Etr.mean(0), Etr.std(0) + 1e-6
+        vtr = np.column_stack([vtr, (Etr - mu) / sd]).astype(np.float32)
+        vva = np.column_stack([vva, (Eva - mu) / sd]).astype(np.float32)
+    else:
+        vtr, vva = vtr[:, None], vva[:, None]
     n = len(ytr)
     n_es = max(int(0.1 * n), 20)
     tr, es = slice(0, n - n_es), slice(n - n_es, n)   # 時間序尾 10% early-stop
@@ -220,8 +237,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true", help="只跑 F1 × 2 臂")
     ap.add_argument("--inputs", nargs="+", default=list(INPUTS_ALL))
+    ap.add_argument("--supp", action="store_true", help="改跑補充臂 INPUTS_SUPP")
     ap.add_argument("--out", default=str(OUT_DIR / "wbr1_p1_cells.tsv"))
     args = ap.parse_args()
+    if args.supp:
+        args.inputs = list(INPUTS_SUPP)
+        if args.out == str(OUT_DIR / "wbr1_p1_cells.tsv"):
+            args.out = str(OUT_DIR / "wbr1_p1_cells_supp.tsv")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     caches = {1: load_cache(1), 15: load_cache(15)}
@@ -268,19 +290,27 @@ def main():
                      book.window(va["ridx"], va["v"], L)) for L in WINDOWS}
             feats["RAWSUM"] = (np.column_stack([book.summary(W[240][0]), tr["v"]]),
                                np.column_stack([book.summary(W[240][1]), va["v"]]))
+            lev = (book.level(tr["ridx"]), book.level(va["ridx"]))
+            feats["RAWSUMV"] = (np.column_stack([feats["RAWSUM"][0], lev[0]]),
+                                np.column_stack([feats["RAWSUM"][1], lev[1]]))
             for L in WINDOWS:
                 flat = (np.column_stack([W[L][0].reshape(len(ytr), -1), tr["v"]]),
                         np.column_stack([W[L][1].reshape(len(yva), -1), va["v"]]))
                 feats[f"RAW{L}"] = flat
+                feats[f"RAWV{L}"] = (np.column_stack([flat[0], lev[0]]),
+                                     np.column_stack([flat[1], lev[1]]))
                 feats[f"COMB{L}"] = (np.column_stack([feats["FEAT"][0], flat[0][:, :-1]]),
                                      np.column_stack([feats["FEAT"][1], flat[1][:, :-1]]))
             for inp in args.inputs:
                 t1 = time.time()
                 extra = {}
                 if inp.startswith("CNN"):
-                    L = int(inp[3:])
+                    supp = inp.startswith("CNNV")
+                    L = int(inp[4:] if supp else inp[3:])
                     score, ep = fit_cnn(W[L][0], tr["v"].astype(np.float32), ytr,
-                                        W[L][1], va["v"].astype(np.float32))
+                                        W[L][1], va["v"].astype(np.float32),
+                                        Etr=lev[0] if supp else None,
+                                        Eva=lev[1] if supp else None)
                     extra["epochs"] = ep
                 else:
                     Xtr, Xva = feats[inp]
