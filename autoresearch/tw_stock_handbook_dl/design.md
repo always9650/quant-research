@@ -4,7 +4,7 @@
 > 繼承 [tw_stock_tristate](../tw_stock_tristate/closure.md)（L-TRI01~09）與 [tw_stock_microstructure](../tw_stock_microstructure/design.md)（L-MIC01~03；§0「帶著走的結論」直接引用不重算）的儀器、資料層與 Lesson；上游 [tw_stock_xsec_daily](../tw_stock_xsec_daily/closure.md)（L-TWX01~09）、[tw_stock_strong_move](../tw_stock_strong_move/closure.md)（L-TSM01~16）、[tw_stock_board_pool](../tw_stock_board_pool/closure.md)（L-BP01~06）、[tw_stock_daytrading_operator](../tw_stock_daytrading_operator/closure.md)（L-OP01~07）。
 > **不重開** tristate A1–A4 的規則臂；**允許**以學習模型重新使用 handbook 條件（條件 = 特徵與狀態定義，不是硬過濾）。
 > 角色：第一角色 = 資料科學／DL 科學家（發現），第二角色 = 策略開發者（變現與 live-forward 可行性）；審計員紀律（null、預註冊、四層文件）保留為**方法**，不再是**目標**。
-> **§3–§6 於 §9 使用者版先驗填入後凍結**；跑出數字後不得改動定義與判準，只可補記 §13。
+> **§3–§6 已於 2026-09-18 凍結**（§9 使用者版欄未填，P1 首個讀數前仍可補、之後不得填）；跑出數字後不得改動定義與判準，只可補記 §13。
 
 ## 0. 定位與紀律
 
@@ -75,7 +75,7 @@ label 不含滑價（滑價進 label 為 P3 變體）；名字層 hold-out = 固
 | NetGetStocks `flags.* / daytrade.* / margin.* / theme.*`（2018-11 起、cron 22:40–23:10） | 有 | A 層 t−1 特徵（一律 t−1，L-BP02）、D1 池合法性 |
 | `tw_industry.pkl`、`tw_us_prevnight.pkl` | 有 | C 層族群、美股前夜 |
 | W2 `autoresearch/feature_diag/tw_stock/{ic_map,strong_test}.tsv` | 有 | A 層 W2 家族清單、W4 錨特徵集 |
-| Study B +51 檔 | **P0-b 驗證**是否已在 exec cache 與 `tw_min.klines`；未含則 §2.3「Study B 退化」欄標 `needs_data` | 名字層 holdout |
+| Study B +51 檔（`Datas/tw_xsec_backfill_symbols_batch1.json`，29 檔帶 `O` 後綴須去除） | **已驗證**（2026-09-18）：51/51 在 `tw_tristate_exec.pkl` 與 `tw_tristate_pools.pkl`；DEV 期間 42 檔有衛生池日（平均在池率 0.346） | 名字層 holdout |
 | forward：券商 API 即時 K、盤前 `TWTBAU1` 當沖清單、`BFIF8U` | **待建**（NetGetStocks 端，P5 另立） | §8 |
 
 ### 2.2 分割（同一分割套用於所有變體）
@@ -215,7 +215,7 @@ label ∈ {尾部 q=2%（W4 錨）, 三分類 ±38.0, 迴歸 net, 多任務 μ/�
 - **預寫判準（開始記錄前凍結，P5 寫入 §13 後不得改）**：六個月、≥ N 筆（隔夜 ≥ 300、當沖 ≥ 150）、動作子集 per-trade net@實際成本 中位 > 0、資本中性 Sharpe > 同 f 隨機棄權 p95、Sharpe > 0050 24h；**達標 → 才寫「有收益」**。
 - 非自願隔夜倉（當沖沖不掉）只記錄不進判準。
 
-## 9. 預註冊先驗（凍結前由使用者與 Claude 各寫一版，事後逐條對照；讀數面 = TEST 面四折中位）
+## 9. 預註冊先驗（使用者與 Claude 各寫一版，事後逐條對照；讀數面 = TEST 面四折中位；使用者版 2026-09-18 未填，P1 首個讀數前可補）
 
 | # | 預測 | Claude 先驗（2026-09-18） | 使用者版 |
 |---|---|---|---|
@@ -268,4 +268,5 @@ label ∈ {尾部 q=2%（W4 錨）, 三分類 ±38.0, 迴歸 net, 多任務 μ/�
 
 ## 13. 執行後補記（不得改 §3–§6；執行輪填）
 
-- （P0-a 2026-09-18）設計由 `Doc/tw_handbook_dl_design_draft.md` 整理；裁決 4–6 與 §0.2 假設寫入；§9 使用者版待填後凍結。
+- （P0-a 2026-09-18）設計由 `Doc/tw_handbook_dl_design_draft.md` 整理；裁決 4–6 與 §0.2 假設寫入。**§3–§6 凍結**；§9 使用者版欄未填（使用者未於本輪提供），P1 首個讀數前仍可補入、之後不得填。
+- （P0-a 2026-09-18 先決條件檢查）Study B +51 檔 51/51 在 exec / pools（去 `O` 後綴），42 檔有 DEV 衛生池日；`tw_min.klines` 連線正常、全池 5 日 5 分 bin 聚合 3.8 s（全期估 ≈ 25 分鐘）；DEV 2019-01-02..2024-12-31 = 1,452 日、`folds(1452, purge=41)` TEST 面 f1 2022-02-18..2022-10-31 … f4 2024-04-18..2024-12-31（inner-val 與 W4 同幾何）；W2 `strong_test.tsv` 與 `tools.tw_microstructure.w4_supervised_bound` 可讀；GPU RTX 4060 Ti 16 GB、torch 2.6 cu124、lightgbm 4.7、磁碟餘 109 GB。P0-b 無阻擋項。
