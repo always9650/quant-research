@@ -1,0 +1,2 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	decision	report_link	note
+wbr1_p1	well_bcretest1	-	-	-	-	-	-	GateFail	reports/wbr1_p1_sep.md	P0 48/48; FEAT-VOL +0.003; RAW-FEAT -0.036/-0.043 (vol level removed by sigma-norm); raw+vol supp: RAWV/CNNV-FEAT -0.004..-0.021 = mixed by frozen rule, C-A after instrument fix
