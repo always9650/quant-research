@@ -1,0 +1,5 @@
+label	segment	demo_gross_bps_day	model_gross_bps_day	model_gross_inside_demo	model_gross_outside_demo	model_active_share	demo_active_share	model_cost_bps_day	demo_cost_bps_day
+best983k	train	1859.5	521.8	560.2	-38.4	0.793	0.719	283.4	129.6
+best983k	valid	2141.5	-46.1	-30.9	-15.2	0.799	0.716	314.5	113.0
+final	train	1859.5	242.6	297.7	-55.1	0.839	0.719	236.8	129.6
+final	valid	2251.2	-332.4	-53.8	-278.6	0.818	0.727	239.9	105.8
