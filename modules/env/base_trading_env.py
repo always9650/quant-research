@@ -223,7 +223,15 @@ class BaseTradingEnv(gym.Env):
         # 起點 t0 ~ U[slide_window, N − max(min_episode_len, 1)]，obs buffer 以
         # [t0 − slide_window, t0) 填充；修 L-S6B-03「固定起點 → 起點記憶」的儀器缺口。
         self._episode_start = self.slide_window
-        if self.mode == "train" and getattr(self.hp.run, "random_episode_start", False):
+        # 診斷用顯式起點：reset(options={"episode_start": t0})（任何 mode；不傳 = 既有行為）
+        if options and options.get("episode_start") is not None:
+            t0 = int(options["episode_start"])
+            if not (self.slide_window <= t0 < len(self._data_array)):
+                raise ValueError(f"episode_start {t0} 超出 [{self.slide_window}, {len(self._data_array)})")
+            self._fill_obs_buffer_from(t0)
+            self.current_step = t0
+            self._episode_start = t0
+        elif self.mode == "train" and getattr(self.hp.run, "random_episode_start", False):
             n = len(self._data_array)
             min_len = max(int(getattr(self.hp.run, "min_episode_len", 0) or 0), 1)
             hi = n - min_len
