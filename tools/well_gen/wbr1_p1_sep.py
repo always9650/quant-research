@@ -1,0 +1,308 @@
+#!/usr/bin/env python
+"""well_bcretest1 P1 — raw-vs-feature 可分性三臂（6b 好 / 壞觸發；BTC F1–F4）。
+
+spec：autoresearch/well_bcretest1/design.md §P1（預註冊 217d77a）。
+座標與儀器逐字沿 Stage 6b Part C（s6b_g2_mi_probe.part_c）：同一批觸發、同折、
+同 GBDT_KW seed 0、label-shuffled 20 抽 p95、可分 ⇔ AUC > p95 於 ≥ 3/4 折。
+
+輸入臂：
+  FEAT      v5 進場格特徵 + v（Part C 逐字；P0 = 與凍結 TSV 逐格對帳）
+  RAW{L}    進場 bar 往前 L ∈ {60,240} 根 1-min raw：5 通道 × L（方向對齊）+ v → GBDT
+  CNN{L}    同張量 → 小 1D-conv（seed 0、CPU）
+  COMB{L}   FEAT ⊕ RAW{L}
+  VOL       ATR15/C15（最後已收盤 15-min bar）+ v（vol 捷徑基線）；另報 ATR 單變數秩 AUC
+  RAWSUM    raw 視窗手工摘要（報告層）
+
+輸出：autoresearch/well_bcretest1/reports/wbr1_p1_cells.tsv（每 arm×fold×input 一列）
+
+執行（repo root）：
+  uv run python tools/well_gen/wbr1_p1_sep.py [--smoke] [--inputs FEAT RAW60 ...]
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
+from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: E402
+
+from tools.mcts_oracle.s5_g2_mi_probe import (  # noqa: E402
+    GBDT_KW, NULL_OFFSETS, load_cache, ovr_auc)
+from tools.mcts_oracle.s6b_g2_mi_probe import (  # noqa: E402
+    FOLDS, REPORTS as S6B_REPORTS, load_slices, trig_samples)
+from tools.mcts_oracle.s6_ta_scanner import tf_resample, wilder_atr  # noqa: E402
+
+OUT_DIR = REPO_ROOT / "autoresearch" / "well_bcretest1" / "reports"
+RAW_NPY = REPO_ROOT / "Datas" / "BTCUSDT_1min_OHLCV.npy"
+ARMS = [f"s6b_{src}_{ex}_{dw}_n3_c40"
+        for src in ("donch", "zz", "engulf")
+        for ex in ("he", "mfe")
+        for dw in ("d1W60", "d15W300")]
+WINDOWS = (60, 240)
+SIGMA_WIN = 240
+VOL_WIN = 240
+INPUTS_ALL = ("FEAT", "VOL", "RAWSUM", "RAW60", "RAW240", "COMB60", "COMB240",
+              "CNN60", "CNN240")
+
+
+def parse_arm(arm: str) -> dict:
+    _, src, ex, dw, n, c = arm.split("_")
+    return dict(arm=arm, src=src, exit=ex, dw=dw, delta=1 if dw == "d1W60" else 15,
+                col=f"{src}_{ex}_{n}_{c}")
+
+
+# ── raw 1-min 通道 ──────────────────────────────────────────────────────────
+
+class RawBook:
+    """1-min raw OHLCV 逐列通道 + 因果標準化量 + ATR15（15-min TF、Wilder 20）。"""
+
+    def __init__(self):
+        arr = np.load(RAW_NPY, allow_pickle=True)
+        self.ts = pd.DatetimeIndex(arr[:, 0]).values.astype("datetime64[ns]").astype(np.int64)
+        o, h, l, c = (arr[:, i].astype(np.float64) for i in range(1, 5))
+        v = arr[:, 5].astype(np.float64)
+        lc = np.log(c)
+        r = np.zeros(len(c))
+        r[1:] = np.diff(lc)
+        self.ret = r
+        self.up = np.log(h) - np.log(np.maximum(o, c))
+        self.lo = np.log(np.minimum(o, c)) - np.log(l)
+        self.body = lc - np.log(o)
+        self.logv = np.log1p(v)
+        s = pd.Series(r)
+        self.sigma = s.rolling(SIGMA_WIN, min_periods=SIGMA_WIN).std().to_numpy()
+        self.vbar = pd.Series(np.log1p(v)).rolling(VOL_WIN, min_periods=VOL_WIN).mean().to_numpy()
+        self.gap = np.zeros(len(c), dtype=bool)
+        self.gap[1:] = np.diff(self.ts) > 60 * 10 ** 9
+        # ATR15：calendar-floor 15-min bins；cidx = 每 15-min bar 最後 1-min 列
+        ts64 = self.ts.astype("datetime64[ns]")
+        O, H, L, C, cidx = tf_resample(ts64, o, h, l, c, 15)
+        self.atr15_rel = wilder_atr(H, L, C) / C
+        self.cidx15 = cidx
+
+    def locate(self, ts_ns: np.ndarray) -> np.ndarray:
+        idx = np.searchsorted(self.ts, ts_ns)
+        idx = np.clip(idx, 0, len(self.ts) - 1)
+        ok = self.ts[idx] == ts_ns
+        assert ok.mean() > 0.999, f"raw join {ok.mean():.4f}"
+        return idx, ok
+
+    def window(self, idx: np.ndarray, v: np.ndarray, L: int) -> np.ndarray:
+        """(N, 5, L) 方向對齊、σ 標準化通道；視窗 = [idx−L+1, idx]。"""
+        offs = np.arange(-L + 1, 1)
+        ii = idx[:, None] + offs[None, :]
+        ii = np.clip(ii, 0, len(self.ts) - 1)
+        sig = self.sigma[idx][:, None]
+        sig = np.where(np.isfinite(sig) & (sig > 0), sig, np.nan)
+        vv = v[:, None]
+        ret = self.ret[ii] / sig * vv
+        body = self.body[ii] / sig * vv
+        up, lo = self.up[ii] / sig, self.lo[ii] / sig
+        up_a = np.where(vv > 0, up, lo)          # v=−1 時上下影對調
+        lo_a = np.where(vv > 0, lo, up)
+        logv = self.logv[ii] - self.vbar[idx][:, None]
+        X = np.stack([ret, body, up_a, lo_a, logv], axis=1).astype(np.float32)
+        return np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
+
+    def n_gap(self, idx: np.ndarray, L: int) -> int:
+        cs = np.cumsum(self.gap)
+        lo = np.clip(idx - L + 1, 0, None)
+        return int(((cs[idx] - cs[lo]) > 0).sum())
+
+    def atr(self, idx: np.ndarray) -> np.ndarray:
+        k = np.searchsorted(self.cidx15, idx, side="right") - 1
+        k = np.clip(k, 0, len(self.atr15_rel) - 1)
+        return np.nan_to_num(self.atr15_rel[k], nan=0.0)
+
+    @staticmethod
+    def summary(W: np.ndarray) -> np.ndarray:
+        """(N,5,L) → 手工摘要（v 已對齊）。"""
+        ret, body, up, lo, logv = (W[:, i, :] for i in range(5))
+        L = ret.shape[1]
+        feats = []
+        for h in (5, 15, 30, 60, 240):
+            hh = min(h, L)
+            feats.append(ret[:, -hh:].sum(1))
+        for h in (15, 60, 240):
+            hh = min(h, L)
+            feats.append(np.sqrt((ret[:, -hh:] ** 2).mean(1)))
+        feats += [up.mean(1), lo.mean(1), body.mean(1), np.abs(body).mean(1),
+                  logv[:, -15:].mean(1), logv.mean(1), np.abs(ret).max(1),
+                  (ret > 0).mean(1)]
+        return np.column_stack(feats).astype(np.float32)
+
+
+# ── CNN ─────────────────────────────────────────────────────────────────────
+
+def fit_cnn(Xtr, vtr, ytr, Xva, vva, seed=0):
+    import torch
+    import torch.nn as nn
+    torch.manual_seed(seed)
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(4)
+
+    class Net(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv = nn.Sequential(
+                nn.Conv1d(5, 16, 5, padding=2), nn.ReLU(), nn.MaxPool1d(2),
+                nn.Conv1d(16, 32, 5, padding=2), nn.ReLU(),
+                nn.AdaptiveAvgPool1d(1), nn.Flatten())
+            self.head = nn.Linear(32 + 1, 1)
+
+        def forward(self, x, v):
+            return self.head(torch.cat([self.conv(x), v[:, None]], 1)).squeeze(1)
+
+    n = len(ytr)
+    n_es = max(int(0.1 * n), 20)
+    tr, es = slice(0, n - n_es), slice(n - n_es, n)   # 時間序尾 10% early-stop
+    Xt = torch.tensor(Xtr)
+    vt = torch.tensor(vtr, dtype=torch.float32)
+    yt = torch.tensor(ytr, dtype=torch.float32)
+    pos = float(ytr[tr].mean())
+    pw = torch.tensor((1 - pos) / max(pos, 1e-3))
+    net = Net()
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3, weight_decay=1e-4)
+    lossf = nn.BCEWithLogitsLoss(pos_weight=pw)
+    g = torch.Generator().manual_seed(seed)
+    best, best_state, bad = np.inf, None, 0
+    ntr = n - n_es
+    for ep in range(60):
+        net.train()
+        perm = torch.randperm(ntr, generator=g)
+        for b in range(0, ntr, 64):
+            j = perm[b:b + 64]
+            opt.zero_grad()
+            loss = lossf(net(Xt[j], vt[j]), yt[j])
+            loss.backward()
+            opt.step()
+        net.eval()
+        with torch.no_grad():
+            l_es = float(lossf(net(Xt[es], vt[es]), yt[es]))
+        if l_es < best - 1e-4:
+            best, bad = l_es, 0
+            best_state = {k: v.clone() for k, v in net.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= 8:
+                break
+    net.load_state_dict(best_state)
+    net.eval()
+    with torch.no_grad():
+        return net(torch.tensor(Xva), torch.tensor(vva, dtype=torch.float32)).numpy(), ep + 1
+
+
+# ── 主迴圈 ──────────────────────────────────────────────────────────────────
+
+def null_p95(yva, score, arm, inp):
+    key = (sum(ord(c) for c in arm) + sum(ord(c) for c in inp)) % 997
+    aucs = []
+    for dr in range(NULL_OFFSETS):
+        rng = np.random.default_rng([12, key, dr])
+        aucs.append(ovr_auc(rng.permutation(yva), score, 1))
+    return float(np.nanpercentile(aucs, 95))
+
+
+def gbdt_score(Xtr, ytr, Xva):
+    clf = HistGradientBoostingClassifier(**GBDT_KW)
+    clf.fit(Xtr, ytr)
+    return clf.predict_proba(Xva)[:, 1]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--smoke", action="store_true", help="只跑 F1 × 2 臂")
+    ap.add_argument("--inputs", nargs="+", default=list(INPUTS_ALL))
+    ap.add_argument("--out", default=str(OUT_DIR / "wbr1_p1_cells.tsv"))
+    args = ap.parse_args()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    caches = {1: load_cache(1), 15: load_cache(15)}
+    book = RawBook()
+    print(f"[load] caches d1 {len(caches[1][0])} d15 {len(caches[15][0])}; "
+          f"raw {len(book.ts)} ({time.time() - t0:.0f}s)", flush=True)
+    frozen = pd.read_csv(S6B_REPORTS / "stage6b_g2_pairdisc.tsv", sep="\t")
+    frozen = {(r.arm, r.fold): r.auc for r in frozen.itertuples()}
+    arms = [parse_arm(a) for a in ARMS]
+    folds = FOLDS[:1] if args.smoke else FOLDS
+    if args.smoke:
+        arms = arms[:2]
+    rows = []
+    for fold in folds:
+        sls = {d: load_slices(fold, d, caches[d]) for d in (1, 15)}
+        trigs = {(d, s): pd.read_parquet(
+            REPO_ROOT / "Datas" / f"s6b_trigs_{fold}_{s}_d{d}.parquet")
+            for d in (1, 15) for s in ("train", "valid")}
+        for a in arms:
+            d = a["delta"]
+            samp = {}
+            for s in ("train", "valid"):
+                itr, vv, yy = trig_samples(trigs[(d, s)], a["col"],
+                                           sls[d][s]["pos"], sls[d][s]["ok"])
+                # 觸發 grid ts → raw 1-min 列（進場價所在 bar）
+                g = trigs[(d, s)]
+                g = g[g["col"] == a["col"]]
+                s_arr = g["s"].to_numpy(int)
+                m = sls[d][s]["ok"][s_arr]
+                ts_ns = sls[d][s]["ts"][s_arr[m]].astype("datetime64[ns]").astype(np.int64)
+                ridx, rok = book.locate(ts_ns)
+                samp[s] = dict(pos=itr, v=vv, y=yy, ridx=ridx, rok=rok)
+            tr, va = samp["train"], samp["valid"]
+            ytr, yva = tr["y"], va["y"]
+            if len(ytr) < 40 or yva.sum() < 10 or (yva == 0).sum() < 10:
+                print(f"  [skip] {a['arm']} {fold} insufficient")
+                continue
+            feats = {}
+            feats["FEAT"] = (np.column_stack([caches[d][1][tr["pos"]], tr["v"]]),
+                             np.column_stack([caches[d][1][va["pos"]], va["v"]]))
+            feats["VOL"] = (np.column_stack([book.atr(tr["ridx"]), tr["v"]]),
+                            np.column_stack([book.atr(va["ridx"]), va["v"]]))
+            W = {L: (book.window(tr["ridx"], tr["v"], L),
+                     book.window(va["ridx"], va["v"], L)) for L in WINDOWS}
+            feats["RAWSUM"] = (np.column_stack([book.summary(W[240][0]), tr["v"]]),
+                               np.column_stack([book.summary(W[240][1]), va["v"]]))
+            for L in WINDOWS:
+                flat = (np.column_stack([W[L][0].reshape(len(ytr), -1), tr["v"]]),
+                        np.column_stack([W[L][1].reshape(len(yva), -1), va["v"]]))
+                feats[f"RAW{L}"] = flat
+                feats[f"COMB{L}"] = (np.column_stack([feats["FEAT"][0], flat[0][:, :-1]]),
+                                     np.column_stack([feats["FEAT"][1], flat[1][:, :-1]]))
+            for inp in args.inputs:
+                t1 = time.time()
+                extra = {}
+                if inp.startswith("CNN"):
+                    L = int(inp[3:])
+                    score, ep = fit_cnn(W[L][0], tr["v"].astype(np.float32), ytr,
+                                        W[L][1], va["v"].astype(np.float32))
+                    extra["epochs"] = ep
+                else:
+                    Xtr, Xva = feats[inp]
+                    score = gbdt_score(Xtr, ytr, Xva)
+                auc = ovr_auc(yva, score, 1)
+                p95 = null_p95(yva, score, a["arm"], inp)
+                row = dict(arm=a["arm"], fold=fold, input=inp, n_tr=len(ytr),
+                           n_va=len(yva), n_va_good=int(yva.sum()),
+                           n_va_bad=int((yva == 0).sum()),
+                           auc=round(auc, 4), auc_null_p95=round(p95, 4),
+                           sep=int(auc > p95),
+                           frozen_auc=frozen.get((a["arm"], fold), float("nan")),
+                           gap_win240=book.n_gap(va["ridx"], 240), **extra)
+                if inp == "VOL":
+                    row["atr_rank_auc"] = round(ovr_auc(yva, book.atr(va["ridx"]), 1), 4)
+                rows.append(row)
+                print(f"  {a['arm']} {fold} {inp:7s} AUC {auc:.4f} (p95 {p95:.4f})"
+                      f"{' frozen ' + str(row['frozen_auc']) if inp == 'FEAT' else ''}"
+                      f" [{time.time() - t1:.0f}s]", flush=True)
+                pd.DataFrame(rows).to_csv(args.out, sep="\t", index=False)
+    print(f"[done] {args.out} rows {len(rows)} total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
