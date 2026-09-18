@@ -238,8 +238,12 @@ def main():
     ap.add_argument("--smoke", action="store_true", help="只跑 F1 × 2 臂")
     ap.add_argument("--inputs", nargs="+", default=list(INPUTS_ALL))
     ap.add_argument("--supp", action="store_true", help="改跑補充臂 INPUTS_SUPP")
+    ap.add_argument("--planted", action="store_true", help="P1 supp-2：種植標籤量 φ 損失")
     ap.add_argument("--out", default=str(OUT_DIR / "wbr1_p1_cells.tsv"))
     args = ap.parse_args()
+    if args.planted:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        main_planted(OUT_DIR / "wbr1_p1_planted.tsv"); return
     if args.supp:
         args.inputs = list(INPUTS_SUPP)
         if args.out == str(OUT_DIR / "wbr1_p1_cells.tsv"):
@@ -333,6 +337,100 @@ def main():
                 pd.DataFrame(rows).to_csv(args.out, sep="\t", index=False)
     print(f"[done] {args.out} rows {len(rows)} total {time.time() - t0:.0f}s")
 
+
+
+# ── P1 supp-2：種植標籤（Y = raw 視窗的確定函數，不涉未來）量 φ 的損失 ─────────
+# 用戶 2026-09-18 裁決「把 φ 有損從 X 無 Y 的陰影裡拉出來單獨檢驗」。
+# 樣本 = 六個 d1W60 臂觸發點的聯集（同折、去重）；Y_k 由進場前 240 根 raw 定義
+# （未方向對齊，v=+1），門檻取 train 分位；讀出器 FEAT / RAWV240 / RAWSUMV / CNNV240。
+
+PLANTED = {
+    "mom60_top20":   "60 根累積 log 報酬 ≥ train p80（粗尺度動量；v5 有 MS_Return_30/240）",
+    "hi240_last10":  "240 根最高收盤落在最後 10 根（細時序位置）",
+    "three_body":    "最後 3 根實體同號且 |body| > 0.5σ（K 線微結構）",
+    "rv15_240_hi":   "RV_15 / RV_240 ≥ 1.5（相對 vol 結構；v5 有 Volatility_Ratio）",
+    "sigma_top20":   "σ₂₄₀ ≥ train p80（絕對 vol 水位；控制）",
+    "wick_up15":     "最後 15 根 (上影 − 下影) 均值 ≥ train p70（影線不對稱；v5 有 WickAsym）",
+}
+
+
+def planted_raw(W, lev):
+    """W (N,5,240) 未對齊通道；lev (N,2) = [log σ, ATR]。回傳 dict name → 連續統計量。"""
+    ret, body, up, lo, logv = (W[:, i, :] for i in range(5))
+    sig = np.exp(lev[:, 0])
+    cum = np.cumsum(ret, axis=1)
+    hi_idx = (cum).argmax(axis=1)
+    last3 = body[:, -3:]
+    return dict(
+        mom60_top20=ret[:, -60:].sum(1),
+        hi240_last10=(hi_idx >= 230).astype(float),
+        three_body=((np.sign(last3) == np.sign(last3[:, :1])).all(1)
+                    & (np.abs(last3) > 0.5).all(1)).astype(float),
+        rv15_240_hi=np.sqrt((ret[:, -15:] ** 2).mean(1)) / np.sqrt((ret ** 2).mean(1) + 1e-12),
+        sigma_top20=sig,
+        wick_up15=(up[:, -15:] - lo[:, -15:]).mean(1),
+    )
+
+
+def planted_labels(stat_tr, stat_va):
+    out = {}
+    for k in PLANTED:
+        a, b = stat_tr[k], stat_va[k]
+        if k in ("hi240_last10", "three_body"):
+            out[k] = (a > 0.5, b > 0.5)
+        elif k == "rv15_240_hi":
+            out[k] = (a >= 1.5, b >= 1.5)
+        else:
+            q = 0.7 if k == "wick_up15" else 0.8
+            thr = np.quantile(a, q); out[k] = (a >= thr, b >= thr)
+    return {k: (x.astype(int), y.astype(int)) for k, (x, y) in out.items()}
+
+
+def main_planted(out_path):
+    t0 = time.time()
+    cache = load_cache(1); book = RawBook()
+    rows = []
+    for fold in FOLDS:
+        sl = load_slices(fold, 1, cache)
+        trig = {s: pd.read_parquet(REPO_ROOT / "Datas" / f"s6b_trigs_{fold}_{s}_d1.parquet")
+                for s in ("train", "valid")}
+        samp = {}
+        for s in ("train", "valid"):
+            g = trig[s][trig[s]["col"].isin([f"{src}_{ex}_n3_c40" for src in ("donch", "zz", "engulf")
+                                             for ex in ("he", "mfe")])]
+            s_arr = np.unique(g["s"].to_numpy(int))
+            m = sl[s]["ok"][s_arr]; s_arr = s_arr[m]
+            ts_ns = sl[s]["ts"][s_arr].astype("datetime64[ns]").astype(np.int64)
+            ridx, _ = book.locate(ts_ns)
+            ones = np.ones(len(s_arr))
+            W = book.window(ridx, ones, 240); lev = book.level(ridx)
+            samp[s] = dict(pos=sl[s]["pos"][s_arr], ridx=ridx, W=W, lev=lev,
+                           stat=planted_raw(W, lev))
+        labs = planted_labels(samp["train"]["stat"], samp["valid"]["stat"])
+        tr, va = samp["train"], samp["valid"]
+        feats = {
+            "FEAT": (cache[1][tr["pos"]], cache[1][va["pos"]]),
+            "RAWV240": (np.column_stack([tr["W"].reshape(len(tr["ridx"]), -1), tr["lev"]]),
+                        np.column_stack([va["W"].reshape(len(va["ridx"]), -1), va["lev"]])),
+            "RAWSUMV": (np.column_stack([book.summary(tr["W"]), tr["lev"]]),
+                        np.column_stack([book.summary(va["W"]), va["lev"]])),
+        }
+        for k, (ytr, yva) in labs.items():
+            if min(ytr.sum(), (ytr == 0).sum(), yva.sum(), (yva == 0).sum()) < 20:
+                print(f"  [skip] {fold} {k} pos {ytr.sum()}/{yva.sum()}"); continue
+            for inp in ("FEAT", "RAWV240", "RAWSUMV", "CNNV240"):
+                t1 = time.time()
+                if inp == "CNNV240":
+                    score, _ = fit_cnn(tr["W"], np.ones(len(ytr), np.float32), ytr, va["W"],
+                                       np.ones(len(yva), np.float32), Etr=tr["lev"], Eva=va["lev"])
+                else:
+                    score = gbdt_score(feats[inp][0], ytr, feats[inp][1])
+                auc = ovr_auc(yva, score, 1)
+                rows.append(dict(label=k, fold=fold, input=inp, n_tr=len(ytr), n_va=len(yva),
+                                 pos_rate_va=round(float(yva.mean()), 3), auc=round(auc, 4)))
+                print(f"  {fold} {k:14s} {inp:8s} AUC {auc:.4f} (n_tr {len(ytr)}, pos {yva.mean():.2f}) [{time.time()-t1:.0f}s]", flush=True)
+                pd.DataFrame(rows).to_csv(out_path, sep="\t", index=False)
+    print(f"[planted done] {out_path} total {time.time() - t0:.0f}s")
 
 if __name__ == "__main__":
     main()
