@@ -157,8 +157,11 @@ def run_variant(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.D
         sh_ic.append(float(daily_spearman(ssh, (R - c_bps / 1e4).loc[iv], ok.loc[iv] & ssh.notna()).mean()))
         # positive control: synthetic label from two feature columns -> IC vs that label on inner-val
         c1, c2 = names[0], names[1]
-        z_it = 0.6 * D_it[c1].fillna(0) + 0.4 * D_it[c2].fillna(0) + 0.10 * rng.normal(size=len(D_it))
-        z_iv = 0.6 * D_iv_all[c1].fillna(0) + 0.4 * D_iv_all[c2].fillna(0) + 0.10 * rng.normal(size=len(D_iv_all))
+        # columns are put on a common scale (within-day rank-pct) so the 0.10 noise term is comparable
+        # whatever the raw units are (HD001 ran with raw units: poscontrol IC 0.39-0.48 instead of ~0.9)
+        rk = lambda z: z.groupby(level=0).rank(pct=True).fillna(0.5)  # noqa: E731
+        z_it = 0.6 * rk(D_it[c1]) + 0.4 * rk(D_it[c2]) + 0.10 * rng.normal(size=len(D_it))
+        z_iv = 0.6 * rk(D_iv_all[c1]) + 0.4 * rk(D_iv_all[c2]) + 0.10 * rng.normal(size=len(D_iv_all))
         if kind == "tail":
             y_pc_it, y_pc_iv = z_it.groupby(level=0).rank(pct=True).ge(0.98).astype(float), z_iv.groupby(level=0).rank(pct=True).ge(0.98).astype(float)
         elif kind == "cls":
