@@ -144,12 +144,17 @@ class Rows:
     aligned row-by-row.  Tensors live on the GPU once per process."""
 
     def __init__(self, tau: str, A: dict[str, pd.DataFrame], names: list[str], R: pd.DataFrame, ok: pd.DataFrame,
-                 c_bps: float, G: Grading, device: str = "cuda", verbose: bool = True):
+                 c_bps: float, G: Grading, device: str = "cuda", verbose: bool = True, cache_tau: str | None = None):
         import torch
         t0 = time.time()
-        z = np.load(cache_path(tau))
+        z = np.load(cache_path(cache_tau or tau))
         self.channels = list(z["channels"])
         X = z["X"]
+        nb = TAU_BINS[tau]
+        if X.shape[1] > nb:              # intraday legs (P4): the 13:00 cache truncated to the bins known at tau
+            X = np.ascontiguousarray(X[:, :nb, :])
+        elif X.shape[1] < nb:
+            raise ValueError(f"cache {cache_path(cache_tau or tau)} holds {X.shape[1]} bins < {nb} needed at tau {tau}")
         self.index = pd.MultiIndex.from_arrays([pd.to_datetime(z["date"]), pd.Index(z["sym"]).astype(str)], names=["date", "sym"])
         idx, cols = R.index, R.columns
         di = pd.Series(np.arange(len(idx)), index=idx)

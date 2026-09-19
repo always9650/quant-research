@@ -48,7 +48,11 @@ REPORTS = os.path.join(CAMP, "reports")
 TSV = os.path.join(CAMP, "handbook_dl_results.tsv")
 DATAS = os.path.join(PROJECT_ROOT, "Datas")
 W4_REF = {"over": {"58.5": [31.3, -14.8, 3.3, 9.4], "38.0": 26.9}, "intra": {"43.5": [-124.7, -101.5, -81.6, -80.9]}}
-LEG_MAP = {"over": "overnight", "intra": "intraday_0930"}   # W4 intra = decide <= 09:30, buy vwap_c03
+LEG_MAP = {"over": "overnight", "intra": "intraday_0930", "intra1000": "intraday_1000"}   # W4 intra = decide <= 09:30, buy vwap_c03
+# intra1000 (P4 HD013 anchor): the W4 intra recipe (same W2-only <= 09:30 feature list, tail q=2%, top-10) scored on the
+# 10:00 leg (buy vwap_c04); W4 itself never ran this leg, so it has no reconciliation reference -- anchor only.
+FEAT_KEY = {"over": "over", "intra": "intra", "intra1000": "intra"}
+TAU_OF = {"over": "13:00", "intra": "09:30", "intra1000": "10:00"}
 TOL = 1.0
 
 
@@ -116,12 +120,12 @@ def anchor(idx, cols, cp, pools, F, G: Grading, n_junk: int, seed: int, legs=("o
     lines, tsv_rows, results = ["## 2. W4 anchor as a unified-panel variant (campaign pool + buyability, TEST face, name hold-out)", ""], [], {}
     for leg in legs:
         t0 = time.time()
-        names = feats[leg]
+        names = feats[FEAT_KEY[leg]]
         L = build_leg(LEG_MAP[leg], idx, cols, cp, pools, w4_pool=False)
         Fr = {n: F[n][1].where(L.ok).rank(axis=1, pct=True) for n in names}
         print(f"\n[{leg}] pool cells (DEV) {int(L.ok.loc[G.dev].sum().sum()):,} | features {len(names)}", flush=True)
         out = run_variant("tail", Fr, names, L.R, L.ok, L.main, G, seed=seed, n_junk=n_junk)
-        v = P.Variant(trial=f"HD000-{leg}", leg=L.name, tau="13:00" if leg == "over" else "09:30", repr="W2", model="lgbm",
+        v = P.Variant(trial=f"HD000-{leg}", leg=L.name, tau=TAU_OF[leg], repr="W2", model="lgbm",
                       label="tail2", label_kind="tail", c_bps=L.main, selection="topk", k_target=10, prereg="Y",
                       scores=out["main"], controls={"fixed_epoch": out["fixed_epoch"], "junk": out["junk"], "scalars": out["scalars"]})
         res = P.evaluate(L, v, G, seed=seed)
@@ -143,7 +147,8 @@ def anchor(idx, cols, cp, pools, F, G: Grading, n_junk: int, seed: int, legs=("o
                   f"- feature gain top-8: " + ", ".join(f"{k} {v_:.1%}" for k, v_ in out["gain"].head(8).items()), "",
                   P.fold_table(res, L, "test"), "", P.fold_table(res, L, "inner_val"), "",
                   f"({time.time()-t0:.0f}s)", ""]
-        row = P.tsv_row(res, L, decision="Keep", report_link="reports/hd_000.md", ladder_stage=stage)
+        row = P.tsv_row(res, L, decision="Keep", report_link="reports/hd_000.md" if leg in ("over", "intra") else "reports/hd_013.md",
+                        ladder_stage=stage)
         tsv_rows.append(row)
         print("\n".join(lines[-14:-6]), flush=True)
     return lines, tsv_rows, results
@@ -155,7 +160,7 @@ def main() -> None:
     ap.add_argument("--anchor", action="store_true")
     ap.add_argument("--junk", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--legs", default="over,intra")
+    ap.add_argument("--legs", default="over,intra", help="subset of over,intra,intra1000 (intra1000 = P4 tau 10:00 anchor; --anchor only)")
     ap.add_argument("--out", default=os.path.join(REPORTS, "hd_000_tables.md"))
     ap.add_argument("--no-tsv", action="store_true")
     a = ap.parse_args()
@@ -174,9 +179,12 @@ def main() -> None:
         if not a.no_tsv:
             for r in rows:
                 P.append_tsv(r, TSV)
-        with open(os.path.join(DATAS, "tw_hd_000_scores.pkl"), "wb") as fh:
-            pickle.dump({leg: {"main": res[3]["main"], "fixed_epoch": res[3]["fixed_epoch"], "gain": res[3]["gain"],
-                               "scalars": res[3]["scalars"], "thetas": res[2]["thetas"]} for leg, res in results.items()}, fh)
+        pkl = os.path.join(DATAS, "tw_hd_000_scores.pkl")
+        store = pickle.load(open(pkl, "rb")) if os.path.exists(pkl) else {}      # merge: keep the legs already anchored
+        store.update({leg: {"main": res[3]["main"], "fixed_epoch": res[3]["fixed_epoch"], "gain": res[3]["gain"],
+                            "scalars": res[3]["scalars"], "thetas": res[2]["thetas"]} for leg, res in results.items()})
+        with open(pkl, "wb") as fh:
+            pickle.dump(store, fh)
     os.makedirs(REPORTS, exist_ok=True)
     with open(a.out, "w") as fh:
         fh.write("\n".join(lines))
