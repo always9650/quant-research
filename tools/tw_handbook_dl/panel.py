@@ -53,6 +53,7 @@ MIN_NAMES = 30
 LEG_SPECS = {
     # tax (bps) | cost ladder | main tier | K_max | hold minutes (approx, entry-window mid -> exit-window mid)
     "overnight": dict(tax=30.0, ladder=(58.5, 47.1, 38.0), main=38.0, k_max=10, hold_min=20 * 60 + 45 + 20),
+    "overnight_c02": dict(tax=30.0, ladder=(58.5, 47.1, 38.0), main=38.0, k_max=10, hold_min=20 * 60 + 45 + 20 + 15),   # P3 HD010: exit 09:15-09:30
     "intraday_0930": dict(tax=15.0, ladder=(43.5, 32.1, 23.0), main=43.5, k_max=5, hold_min=3 * 60 + 25),
     "intraday_1000": dict(tax=15.0, ladder=(43.5, 32.1, 23.0), main=43.5, k_max=5, hold_min=2 * 60 + 55),
 }
