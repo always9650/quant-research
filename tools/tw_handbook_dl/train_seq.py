@@ -54,7 +54,7 @@ MED_WINDOW, MED_MINP = 20, 10
 LR, WEIGHT_DECAY, BATCH, MAX_EPOCHS, PATIENCE, FIXED_EPOCHS = 1e-3, 1e-4, 1024, 30, 5, 10
 EMB, MLP_HIDDEN, DROPOUT = 64, 128, 0.1
 A_CLIP = 10.0
-MODELS = ("tcn", "transformer", "gru")
+MODELS = ("tcn", "transformer", "gru", "mlp")     # mlp = A-only readout (sequence ignored; non-preregistered disambiguation arm)
 
 
 def cache_path(tau: str) -> str:
@@ -257,10 +257,15 @@ def build_model(kind: str, c_in: int, n_a: int, T: int):
             _, h = self.gru(x)
             return h[-1]
 
+    class NoSeq(nn.Module):
+        """A-only readout: the sequence is ignored (embedding = 0), everything else identical."""
+        def forward(self, x):
+            return x.new_zeros(x.shape[0], EMB)
+
     class Net(nn.Module):
         def __init__(self):
             super().__init__()
-            self.enc = {"tcn": TCN, "transformer": Trans, "gru": GRUEnc}[kind]()
+            self.enc = {"tcn": TCN, "transformer": Trans, "gru": GRUEnc, "mlp": NoSeq}[kind]()
             self.head = nn.Sequential(nn.Linear(EMB + n_a, MLP_HIDDEN), nn.ReLU(), nn.Dropout(DROPOUT), nn.Linear(MLP_HIDDEN, 3))
 
         def forward(self, x, a, drop_b: bool = False, drop_a: bool = False):

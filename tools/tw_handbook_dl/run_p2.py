@@ -44,6 +44,7 @@ TRIALS = {
     "HD006": dict(model="tcn"),
     "HD007": dict(model="transformer"),
     "HD008": dict(model="gru"),
+    "HD007b": dict(model="mlp", prereg="N", repr="A"),      # non-preregistered: A-only NN readout (HD007 head, no sequence) -> readout vs path
 }
 LABEL, KIND, REPR = "cls38", "cls", "A+B"
 A_REF = "HD002"                      # stage-2 A-layer reference (hd_005.md §5)
@@ -52,6 +53,10 @@ A_REF = "HD002"                      # stage-2 A-layer reference (hd_005.md §5)
 def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = False, smoke: bool = False) -> None:
     t0 = time.time()
     model = TRIALS[trial]["model"]
+    prereg = TRIALS[trial].get("prereg", "Y")
+    repr_ = TRIALS[trial].get("repr", REPR)
+    if model == "mlp" and n_junk:
+        n_junk = 0                                # the sequence is unused: the junk arm would equal the main arm
     idx, cols, cp, pools, _ = load_base()
     G = Grading(idx)
     L = build_leg(LEG, idx, cols, cp, pools)
@@ -60,7 +65,7 @@ def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = Fal
     names = list(A)
     ytail = tail_label(L.R, L.ok)
     D = Rows(TAU, A, names, L.R, L.ok, L.main, G)
-    print(f"[{trial}] leg {LEG} tau {TAU} repr {REPR} model {model} label {LABEL} | A features {len(names)} | "
+    print(f"[{trial}] leg {LEG} tau {TAU} repr {repr_} model {model} label {LABEL} | A features {len(names)} | "
           f"seq {tuple(D.X.shape[1:])} | pool cells DEV {int(L.ok.loc[G.dev].sum().sum()):,}", flush=True)
 
     if smoke:                 # timing only: 1 fold, 1 seed, 2 epochs, 1 junk draw
@@ -69,7 +74,7 @@ def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = Fal
                               max_epochs=2, folds=G.folds[:1])
         el = time.time() - ts
         fs = out["main"][0]
-        v = P.Variant(trial=trial, leg=LEG, tau=TAU, repr=REPR, model=model, label=LABEL, label_kind=KIND, c_bps=L.main,
+        v = P.Variant(trial=trial, leg=LEG, tau=TAU, repr=repr_, model=model, label=LABEL, label_kind=KIND, c_bps=L.main,
                       selection="theta", k_target=L.k_max, scores=[fs], controls={})
         res = P.evaluate(L, v, G, seed=0)
         r = res["per_face"]["test"][0]
@@ -98,8 +103,8 @@ def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = Fal
         if not light:
             controls["junk"] = out["junk"]
             controls["scalars"] = out["scalars"]
-        v = P.Variant(trial=trial, leg=LEG, tau=TAU, repr=REPR, model=model, label=LABEL, label_kind=KIND,
-                      c_bps=L.main, selection="theta", k_target=L.k_max, prereg="Y", scores=out["main"], controls=controls)
+        v = P.Variant(trial=trial, leg=LEG, tau=TAU, repr=repr_, model=model, label=LABEL, label_kind=KIND,
+                      c_bps=L.main, selection="theta", k_target=L.k_max, prereg=prereg, scores=out["main"], controls=controls)
         results[s] = P.evaluate(L, v, G, seed=s)
         m = P.med([r[f"net@{L.main:g}"] for r in results[s]["per_face"]["test"]])
         print(f"[{trial}] seed {s}: TEST net@{L.main:g} med {m:+.1f} | rank-IC {P.med([r['rank_ic'] for r in results[s]['per_face']['test']]):+.4f} "
@@ -132,7 +137,7 @@ def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = Fal
                  "gain": outs[seeds[0]]["gain"], "contrib": {s: outs[s]["contrib"] for s in seeds},
                  "curves": {s: outs[s]["curves"] for s in seeds}, "best_iter": {s: outs[s]["best_iter"] for s in seeds},
                  "scalars": outs[seeds[0]].get("scalars", {}), "thetas": res["thetas"], "timing": {s: outs[s]["timing"] for s in seeds},
-                 "seed_nets": nets, "reported_seed": s_med, "label": LABEL, "kind": KIND, "repr": REPR, "model": model, "names": names,
+                 "seed_nets": nets, "reported_seed": s_med, "label": LABEL, "kind": KIND, "repr": repr_, "model": model, "names": names,
                  "pseudo": {k: pseudo[k] for k in pseudo if k not in ("M", "cn_daily", "daily_main", "reliability")} if pseudo else None},
                 open(scores_path(trial), "wb"))
 
@@ -151,7 +156,7 @@ def run_trial(trial: str, n_junk: int = 20, seeds=SEEDS, skip_pseudo: bool = Fal
     rel_tab = rel.groupby("bin").apply(lambda d: pd.Series({"n": int(d.n.sum()), "p_hat": float(np.average(d.p_hat, weights=d.n)),
                                                              "realised": float(np.average(d.realised, weights=d.n))})).reset_index()
     lines = [f"# {trial} tables (auto-generated {pd.Timestamp.now():%Y-%m-%d %H:%M})", "",
-             f"## {trial} — {LEG} τ={TAU} repr={REPR} model={model} label={LABEL} ({len(names)} A features + seq {tuple(D.X.shape[1:])}; reported seed {s_med}; seeds net@{L.main:g} {[round(nets[s], 1) for s in seeds]})", "",
+             f"## {trial} — {LEG} τ={TAU} repr={repr_} model={model} label={LABEL} ({len(names)} A features + seq {tuple(D.X.shape[1:])}; reported seed {s_med}; seeds net@{L.main:g} {[round(nets[s], 1) for s in seeds]})", "",
              f"- TEST face net@{L.main:g} folds {np.round(g(main), 1).tolist()} med **{test_med:+.1f}** Q1 {P.q1(g(main)):+.1f} | gross {P.med(g('gross')):+.1f} | @58.5 {P.med(g('net@58.5')):+.1f} | @47.1 {P.med(g('net@47.1')):+.1f} | slip {P.med(g('net_slip')):+.1f} | minfee {P.med(g('net_minfee')):+.1f} | top-10 (no abstention) {topk_net:+.1f}",
              f"- rank-IC med {P.med(g('rank_ic')):+.4f} Q1 {P.q1(g('rank_ic')):+.4f} (IR {P.med(g('ir')):+.3f}) | MI lb {P.med(g('mi_lb')):.4f} vs null95 {P.med([r['mi_null95'] - r['mi_null_mean'] for r in T]):.4f} | prec@10 {P.med(g('prec10')):.3f} | AUC {P.med(g('auc')):.3f} | ECE {P.med(g('ece')):.3f}",
              f"- abstention: θ {np.round(res['thetas'], 3).tolist()} | f {P.med(g('f_daily')):.2f}/day | actions {sum(g('n_actions'))} | win {P.med(g('win_rate')):.3f}",
