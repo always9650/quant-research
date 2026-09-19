@@ -115,7 +115,7 @@ def to_panel(vals: np.ndarray, rows: pd.DataFrame, days, columns) -> pd.DataFram
 def run_variant(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.DataFrame, ok: pd.DataFrame,
                 c_bps: float, G: Grading, seed: int = 0, n_junk: int = 20, use_holdout: bool = True,
                 faces=("inner_val", "test"), verbose: bool = True, tail_for_prec: pd.DataFrame | None = None,
-                progress=None) -> dict:
+                progress=None, light: bool = False) -> dict:
     """Returns {'main': [FoldScores], 'fixed_epoch': [FoldScores], 'junk': [[FoldScores]],
     'scalars': {'shuffle_ic', 'poscontrol_ic'}, 'best_iter': [...], 'gain': Series}."""
     rng = np.random.default_rng(seed)
@@ -144,6 +144,10 @@ def run_variant(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.D
         mf2, _ = fit(kind, D_tr[names], D_tr["y"], seed=seed, n_fixed=FIXED_TREES)
         out["fixed_epoch"].append(FoldScores(f.k, to_panel(predict(kind, mf, D_iv_all[names]), D_iv_all, iv, cols),
                                              to_panel(predict(kind, mf2, D_te_all[names]), D_te_all, te, cols), ytail))
+        if light:                                   # seeds 1..n: main + fixed_epoch only
+            if verbose:
+                print(f"    fold {f.k}: rows it {len(D_it):,} tr {len(D_tr):,} te {len(D_te_all):,} | best_iter {best} (light)", flush=True)
+            continue
         # label shuffle within day (leak tripwire) -> IC on inner-val vs the TRUE net
         perm = lambda z: pd.Series(rng.permutation(z.to_numpy()), index=z.index)  # noqa: E731
         ysh = D_it["y"].groupby(level=0, group_keys=False).apply(perm)
@@ -153,8 +157,11 @@ def run_variant(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.D
         sh_ic.append(float(daily_spearman(ssh, (R - c_bps / 1e4).loc[iv], ok.loc[iv] & ssh.notna()).mean()))
         # positive control: synthetic label from two feature columns -> IC vs that label on inner-val
         c1, c2 = names[0], names[1]
-        z_it = 0.6 * D_it[c1].fillna(0) + 0.4 * D_it[c2].fillna(0) + 0.10 * rng.normal(size=len(D_it))
-        z_iv = 0.6 * D_iv_all[c1].fillna(0) + 0.4 * D_iv_all[c2].fillna(0) + 0.10 * rng.normal(size=len(D_iv_all))
+        # columns are put on a common scale (within-day rank-pct) so the 0.10 noise term is comparable
+        # whatever the raw units are (HD001 ran with raw units: poscontrol IC 0.39-0.48 instead of ~0.9)
+        rk = lambda z: z.groupby(level=0).rank(pct=True).fillna(0.5)  # noqa: E731
+        z_it = 0.6 * rk(D_it[c1]) + 0.4 * rk(D_it[c2]) + 0.10 * rng.normal(size=len(D_it))
+        z_iv = 0.6 * rk(D_iv_all[c1]) + 0.4 * rk(D_iv_all[c2]) + 0.10 * rng.normal(size=len(D_iv_all))
         if kind == "tail":
             y_pc_it, y_pc_iv = z_it.groupby(level=0).rank(pct=True).ge(0.98).astype(float), z_iv.groupby(level=0).rank(pct=True).ge(0.98).astype(float)
         elif kind == "cls":
@@ -172,17 +179,39 @@ def run_variant(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.D
             Xjv = pd.DataFrame(rng.random((len(D_iv), len(names))), index=D_iv.index, columns=names)
             mj, bj = fit(kind, Xj, D_it["y"], Xjv, D_iv["y"], seed + j)
             Xjv_all = pd.DataFrame(rng.random((len(D_iv_all), len(names))), index=D_iv_all.index, columns=names)
-            Xjt = pd.DataFrame(rng.random((len(D_tr), len(names))), index=D_tr.index, columns=names)
             Xjte = pd.DataFrame(rng.random((len(D_te_all), len(names))), index=D_te_all.index, columns=names)
-            mj2, _ = fit(kind, Xjt, D_tr["y"], seed=seed + j, n_fixed=bj)
+            # junk is a no-information null: the TEST face is scored with the inner-train model (no refit)
             out["junk"][j].append(FoldScores(f.k, to_panel(predict(kind, mj, Xjv_all), D_iv_all, iv, cols),
-                                             to_panel(predict(kind, mj2, Xjte), D_te_all, te, cols), ytail))
+                                             to_panel(predict(kind, mj, Xjte), D_te_all, te, cols), ytail))
         if verbose:
             print(f"    fold {f.k}: rows it {len(D_it):,} tr {len(D_tr):,} te {len(D_te_all):,} | best_iter {best} | "
                   f"shuffle IC {sh_ic[-1]:+.4f} | poscontrol IC {pc_ic[-1]:+.3f}", flush=True)
         if progress:
             progress(f.k)
-    out["scalars"] = {"shuffle_ic": float(np.median(sh_ic)), "poscontrol_ic": float(np.median(pc_ic))}
+    out["scalars"] = ({"shuffle_ic": float(np.median(sh_ic)), "poscontrol_ic": float(np.median(pc_ic))} if sh_ic else {})
     tot = sum(out["gain"].values()) or 1.0
     out["gain"] = pd.Series({k: v / tot for k, v in out["gain"].items()}).sort_values(ascending=False)
     return out
+
+
+def run_pseudo(kind: str, F: dict[str, pd.DataFrame], names: list[str], R: pd.DataFrame, ok: pd.DataFrame,
+               c_bps: float, G: Grading, seed: int = 0, use_holdout: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, pd.DatetimeIndex]:
+    """Pseudo-test (design §2.2): train on the whole DEV minus its last 41 + 175 days, use those last 175
+    days as the inner-val for early stopping / isotonic / theta, refit on all of DEV with the same tree
+    count, and score 2025-01-02..2026-08-06 ONCE.  Returns (score_val, score_pseudo, val_days)."""
+    from tools.tw_handbook_dl.folds_hd import PURGE
+    from tools.tw_xsec.folds import INNER_VAL_LEN
+    y = make_label(kind, R, ok, c_bps)
+    ho = holdout_names(R.columns) if use_holdout else None
+    cols = R.columns
+    dev = G.dev
+    va = dev[-INNER_VAL_LEN:]
+    tr = dev[:-(INNER_VAL_LEN + PURGE)]
+    D_tr, D_va = stack(F, y, tr, names, ho), stack(F, y, va, names, ho)
+    D_va_all, D_ps = stack(F, y, va, names, None), stack(F, y, G.pseudo, names, None)
+    D_all = stack(F, y, dev, names, ho)
+    m, best = fit(kind, D_tr[names], D_tr["y"], D_va[names], D_va["y"], seed)
+    s_va = to_panel(predict(kind, m, D_va_all[names]), D_va_all, va, cols)
+    m2, _ = fit(kind, D_all[names], D_all["y"], seed=seed, n_fixed=best)
+    s_ps = to_panel(predict(kind, m2, D_ps[names]), D_ps, G.pseudo, cols)
+    return s_va, s_ps, va

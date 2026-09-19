@@ -325,13 +325,25 @@ def eval_face(leg: Leg, v: Variant, fs: FoldScores, face: str, G: Grading, iso, 
               rng, holdout: pd.Series, studyb: list[str], full_controls: bool = True) -> dict:
     f = G.folds[fs.k - 1]
     days = G.days(f, face)
-    score = getattr(fs, face).reindex(index=days, columns=leg.R.columns)
+    out = _eval_on(leg, v, getattr(fs, face), days, iso, theta, rng, holdout, studyb, fs.tail_y)
+    out.update({"face": face, "fold": fs.k})
+    return out
+
+
+def _eval_on(leg: Leg, v: Variant, score_panel: pd.DataFrame, days: pd.DatetimeIndex, iso, theta: float,
+             rng, holdout: pd.Series, studyb: list[str], tail_y: pd.DataFrame | None) -> dict:
+    score = score_panel.reindex(index=days, columns=leg.R.columns)
     ok = leg.ok.loc[days] & score.notna()
     days_ok = ok.sum(axis=1).ge(MIN_NAMES)
     days, ok, score = days[days_ok.to_numpy()], ok[days_ok], score[days_ok]
     net_main = leg.net(v.c_bps).loc[days]
     c_frac = v.c_bps / 1e4
-    out = {"face": face, "fold": fs.k, "n_days": len(days)}
+    out = {"n_days": len(days)}
+
+    class _FS:      # minimal shim so the body below can keep reading fs.tail_y
+        pass
+    fs = _FS()
+    fs.tail_y = tail_y
 
     # statistics
     ic = daily_spearman(score, net_main, ok)
@@ -476,6 +488,8 @@ def evaluate(leg: Leg, v: Variant, G: Grading, seed: int = 0, faces=("test", "in
             ctl.update(arm)
             continue
         if arm_name == "junk":                     # list of arms -> p95 across draws of the per-fold median
+            if not arm:
+                continue
             ics, nets = [], []
             for a_ in arm:
                 r_ = eval_control_scores(leg, v, a_, G, main_face, rng)
@@ -611,3 +625,22 @@ def ladder_stage(res: dict, leg: Leg) -> tuple[str, dict]:
     passed3 = passed2 and bool(s3)
     stage = "3" if passed3 else ("2" if (passed2 and s2 is not None) else ("1" if s1 else "0"))
     return stage, flags
+
+
+def eval_pseudo(leg: Leg, v: Variant, score_val: pd.DataFrame, score_pseudo: pd.DataFrame, val_days: pd.DatetimeIndex,
+                G: Grading, seed: int = 0) -> dict:
+    """One read of the pseudo-test face (2025-01-02..2026-08-06): iso / theta from the DEV-tail inner-val."""
+    rng = np.random.default_rng(seed)
+    sc_va = score_val.reindex(index=val_days, columns=leg.R.columns)
+    ok_va = leg.ok.loc[val_days] & sc_va.notna()
+    net_va = leg.net(v.c_bps).loc[val_days]
+    hit_va = (net_va > v.c_bps / 1e4).astype(float).where(ok_va & net_va.notna())
+    iso = isotonic_fit(sc_va, hit_va, ok_va)
+    theta = theta_for_frequency(apply_iso(iso, sc_va), ok_va, v.k_target or leg.k_max) if v.selection == "theta" else 0.0
+    ho = holdout_names(leg.R.columns)
+    tail_y = None
+    if v.label_kind == "tail":                   # W4 tail label on the pseudo days (prec@10 / AUC / MI block)
+        Rp = leg.R.where(leg.ok)
+        pct = Rp.sub(Rp.mean(axis=1), axis=0).rank(axis=1, pct=True)
+        tail_y = pct.ge(0.98).where(pct.notna())
+    return _eval_on(leg, v, score_pseudo, G.pseudo, iso, theta, rng, ho, study_b_names(), tail_y)
