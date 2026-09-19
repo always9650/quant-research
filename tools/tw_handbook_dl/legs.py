@@ -2,6 +2,7 @@
 0050 benchmarks and the diagnostic ranks, all on the 1min track of the checkpoint cache.
 
     overnight       decide 13:00, buy vwap_c10 (13:00-13:25), sell vwap_c01(t+1) (09:01-09:15)
+    overnight_c02   same entry, sell vwap_c02(t+1) (09:15-09:30)  -- P3 HD010 exit-window variant
     intraday_0930   decide 09:30, buy vwap_c03 (09:30-10:00), sell vwap_c10
     intraday_1000   decide 10:00, buy vwap_c04 (10:00-10:30), sell vwap_c10
 
@@ -27,6 +28,7 @@ from tools.tw_handbook_dl.panel import Leg  # noqa: E402
 
 LEG_WINDOWS = {
     "overnight": dict(entry="c10", exit="c01", shift_exit=1, lock="locked_1300_up"),
+    "overnight_c02": dict(entry="c10", exit="c02", shift_exit=1, lock="locked_1300_up"),    # P3 HD010: sell vwap_c02(t+1) (09:15-09:30)
     "intraday_0930": dict(entry="c03", exit="c10", shift_exit=0, lock="locked_am_up"),
     "intraday_1000": dict(entry="c04", exit="c10", shift_exit=0, lock="locked_am_up"),
 }
