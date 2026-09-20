@@ -1,4 +1,4 @@
-# P4 audits on the HD012 action subset — leg intraday_0930 (auto-generated 2026-09-20 05:04)
+# P4 audits on the HD012 action subset — leg intraday_0930 (auto-generated 2026-09-20 16:46)
 
 > TEST face, reported seed 1, theta abstention (K_max 5); 2048 actions over 4 folds.
 
@@ -39,4 +39,4 @@
 
 - pool mean gross R on DEV -20.7 bps; action-subset slip line in the TSV = -107.7 (net@43.5 -64.6)
 
-(35s)
+(44s)
