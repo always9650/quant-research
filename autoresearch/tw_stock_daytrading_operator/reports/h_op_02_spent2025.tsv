@@ -1,0 +1,10 @@
+section	tag	measure	n	mean_bps	median_bps	pos	day_mean_bps	fold_med_bps	fold_min_bps	with_slip_fold_med_bps	slip_med_bps	ann_zero_slip_pct	ann_with_slip_pct	year	gross_bps	net_A_bps	net_B_bps	draws	null_mean_bps	null_p95_bps	real_bps	passes	n_trig	n_univ	trig_rate	per_sym_month_mean	per_sym_month_p90	pool_sym_month_share	trades_per_day	lock_after_trigger
+h_op_02	spent2025	gross	4718.0000	18.5127	33.3717	0.5598	8.4334	12.1202	-23.3998	-55.1463	67.2665	29.6944	-135.1085																	
+h_op_02	spent2025	gross_touch	4718.0000	49.3694	59.7202	0.6132	37.1513	41.2883	7.4531	-25.9782	67.2665	101.1562	-63.6466																	
+h_op_02	spent2025	net_A	4718.0000	-35.0660	-9.7193	0.4828	-45.4698	-43.5364	-80.8487	-110.8029	67.2665	-106.6642	-271.4671																	
+h_op_02	spent2025	net_B	4718.0000	-39.9873	-25.1283	0.4534	-50.0666	-46.3798	-81.8998	-113.6463	67.2665	-113.6306	-278.4335																	
+h_op_02_year	spent2025		2043.0000											2025.0000	32.2502	-18.7839	-26.2498													
+h_op_02_year	spent2025		2675.0000											2026.0000	8.0208	-47.5013	-50.4792													
+h_op_02_null	spent2025	null1_same_names_random_minute																200.0000	52.5793	56.1664	8.4334	False								
+h_op_02_null	spent2025	null2_random_names_random_minute																200.0000	7.9612	11.1727	8.4334	False								
+h_op_02_freq	spent2025																						4718.0000	10241.0000	0.4607	1.3597	2.0000	0.2138	12.3832	0.0244

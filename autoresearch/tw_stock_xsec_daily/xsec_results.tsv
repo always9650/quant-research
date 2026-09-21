@@ -1,0 +1,14 @@
+trial	project_name	sharpe	sortino	cagr	max_dd	win_rate	total_trades	board	convention	k	cost_bps	rank_ic	net_bps	bench_ann	decision	report_link
+G0	tw_xsec_g0_census	-	-	-	-	-	-	turnoverK+chg	U/V/W/X	-	58.5/47.1/38.0	-	34.21(pool base)	-	Keep	reports/g0_census.md
+G1	tw_xsec_g1_baselines	-2.33	-	-72.1%	-	0.402	1812	turnoverK	V	1	58.5/47.1/38.0	0.0597	-29.43	+27.4%(0050)	Keep	reports/g1_baselines.md
+G2.5	tw_xsec_g2_5_gate	-	-	+12.3%(median 4folds)	-	-	7-29	turnoverK	V	pool	58.5	0.1966	Q1=-7.0%	+35.9%(0050 4folds)	GateFail	reports/data_grading_audit.md
+G2-P0	tw_xsec_g2_arm3_phase0	-	-	+9.3%(inner-val best)	-	-	-	turnoverK	V	5	58.5	AUC 0.691	+9.3%ann	+13.9%(0050 o/n DEV)	Keep	reports/g2_arm3_phase0.md
+G2-P2	tw_xsec_g2_arm3_phase2	-	-	+27.7%(test median, 4 faces spent)	-	-	410-514/fold	turnoverK	V+hold(24h on 47% slot-days)	5	58.5/47.1/38.0	AUC 0.691	Q1=-11.5%	+29.6%(0050 24h test)	GateFail	reports/g2_arm3_phase2.md
+G1'	tw_xsec_studyA_prime_g1	-2.48	-	-75.2%	-	0.406	1816	turnoverK(1189 names, §5.8 pool)	V	1	58.5/47.1/38.0	0.0441	-30.70(rank#1); pool EW -17.40 (gross +41.10)	+27.7%(0050)	Keep	reports/study_a_prime.md
+G2.5'	tw_xsec_studyA_prime_g2_5	-	-	-4.7%(inner-val best median, hold/int+us f=0.3)	-	-	-	turnoverK(§5.8 pool)	V	pool	58.5	-	Q1=-28.8%; all 20 cells median<0; A(408) same cell +17.1 (IQR 23.3)	+13.9%(0050 o/n inner-val)	GateFail	reports/study_a_prime.md
+G2-P0'	tw_xsec_studyA_prime_phase0	-	-	+21.0%(inner-val best N=40 k=5)	-	-	-	turnoverK(§5.8 pool)	V	5	58.5	AUC 0.679(window K10 N100; A 0.733)	hit@1 buyable 0.257 (2.6x)	+13.9%(0050 o/n)	Keep	reports/study_a_prime.md
+A'-hold	tw_xsec_studyA_prime_holding	-	-	+30.0%(N60k5 inner-val median; A +38.7)	-	-	rot 0.67	turnoverK(§5.8 pool)	V+hold(24h)	5	58.5	AUC 0.651(N60)	Q1=-10.6% (A +21.9); N100k5 +44.1/Q1 +30.6	+18.1%(0050 24h inner-val)	Noise	reports/study_a_prime.md
+A'-hedge	tw_xsec_studyA_prime_hedge	-	-	+8.1%(hedge-24h b=1 N60k5)	-	-	-	turnoverK(§5.8 pool)	V+hold+0050 hedge	5	58.5+0.5/side	-	dQ1 -3.5, dmed -21.9; P-TWX-29 3/4 FAIL	+18.1%(0050 24h)	GateFail	reports/study_a_prime.md
+A'-axes	tw_xsec_studyA_prime_axes	-	-	+6.6%(gainer pool k=5) / -260%(U conv)	-	-	-	turnover/vol20/gainer/mixed	V/U	1-5	58.5	AUC .65/.60/.64(pools)	xboard100 1.12x; U -287.6; vol20 -36.1	rand-sel p95 per pool	Noise	reports/study_a_prime.md
+A'-overfit	tw_xsec_studyA_prime_overfit	-	-	+47.8%(rank-ize hold f=0 N60k5; base +30.0)	-	-	-	turnoverK(§5.8 pool)	V+hold	5	58.5	val-train AUC gap -0.051/-0.044 (4 fixes dgap<=0.01)	rank-ize d hold +12.3/+16.9 (junk -9.2/-4.9), folds reshuffled	+14.8%(0050 o/n)	Refine	reports/study_a_prime.md
+A'-pool	tw_xsec_studyA_prime_pool_stability	-	-	+51.6%(regular W60 N100k5 inner-val median; a +44.1)	-	-	rot 0.47-0.58 (a 0.67)	turnover/regular W60/W120/top-360 (§5.8 mask)	V+hold(24h)	3/5	58.5	-	Q1 max +20.5 (<+30.6); cost leg +18~+29pp, W-leg -19~-47pp, V-leg +20~+43pp; top-360 V-leg 0, Q1 -23.3	+18.1%(0050 24h inner-val)	GateFail	reports/pool_stability.md

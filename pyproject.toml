@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "gymnasium==1.2.1",
+    "lightgbm>=4.7.0",
     "numpy==2.2.4",
     "optuna==4.2.0",
     "pandas==2.2.3",

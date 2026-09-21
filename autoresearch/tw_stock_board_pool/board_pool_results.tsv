@@ -1,0 +1,6 @@
+date	phase	arm	verdict	note
+2026-09-09	recon	pub_turnover/gain/pricediff/price/volume/loss/union4	Closed	八個實榜池無一贏 aprime (+34.4/對null+24.2)；縮池抬 null 大於抬載體；漲幅榜可執行率 0.399
+2026-09-09	data	chips.daily	InProgress	TWSE T86 + TPEx 回填 2019-01-02 起，1867 交易日；對帳 0 不符
+2026-09-10	G0	chips.daily 校準	Pass	3.48M 列 / 1865 天；對帳 0；池覆蓋 0.9950；量綱 vs 交易所量 2.3e-6；同日 IC +0.336 vs 次日 +0.053
+2026-09-10	G1	foreign/trust/mom20_x_foreign	Closed	外資 +10.0 (Q1 -5.5, roll 2/4) 幾乎等於隨機 null +10.2；投信 +1.3 (roll 0/4)；疊加 +16.6 低於 mom20 +34.4 17.8pp；P-BP-01/04 失敗、02/03 成立
+2026-09-10	G1-diag	外資訊號的可交易性分解	Finding	次日 IC 全在 close->open 跳空 (+0.105)；可交易腿皆負 (日內 -0.004, pmVWAP -0.005)；H=1..40 無正 IC
