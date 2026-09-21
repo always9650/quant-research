@@ -5,6 +5,7 @@
     overnight_c02   same entry, sell vwap_c02(t+1) (09:15-09:30)  -- P3 HD010 exit-window variant
     intraday_0930   decide 09:30, buy vwap_c03 (09:30-10:00), sell vwap_c10
     intraday_1000   decide 10:00, buy vwap_c04 (10:00-10:30), sell vwap_c10
+    intraday_*_c09  same entries, sell vwap_c09 (12:30-13:00)  -- P4 exit-window candidate (non-preregistered)
 
 pool = hygiene & ~locked_{1300,am}_up & buyable & R notna, where buyable means the entry-window
 VWAP printed below LU - 0.5 tick (design §4: removed from label AND evaluation).  `w4_pool=True`
@@ -31,6 +32,8 @@ LEG_WINDOWS = {
     "overnight_c02": dict(entry="c10", exit="c02", shift_exit=1, lock="locked_1300_up"),    # P3 HD010: sell vwap_c02(t+1) (09:15-09:30)
     "intraday_0930": dict(entry="c03", exit="c10", shift_exit=0, lock="locked_am_up"),
     "intraday_1000": dict(entry="c04", exit="c10", shift_exit=0, lock="locked_am_up"),
+    "intraday_0930_c09": dict(entry="c03", exit="c09", shift_exit=0, lock="locked_am_up"),   # P4 exit-window candidate: sell vwap_c09 (12:30-13:00)
+    "intraday_1000_c09": dict(entry="c04", exit="c09", shift_exit=0, lock="locked_am_up"),
 }
 
 
