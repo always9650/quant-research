@@ -1,0 +1,47 @@
+# 資料契約
+
+> 細節：`databackground.md`（各 config 的 kline 數、epoch 計算）、`_common.md` §7.1（walk-forward）。
+
+## 1. dev / frozen 邊界（零 frozen 讀取）
+
+| universe | dev | frozen（test） | 狀態 |
+|---|---|---|---|
+| BTCUSDT 1min / 15min | < 2022-01-01 | ≥ 2022-01-01 | 凍結不碰 |
+| 台股日／分 | 2019-01-29 .. 2024-12-10 | ≥ 2024-12-11 | **前四個 TW campaign 已讀過**（L-TWX09）；「有收益」只在 forward 面確認 |
+| crypto_universal 4h U9 | dev | OOS 已耗用 | 冠軍凍結 |
+| cross_asset_alloc | dev | test ≥ 2024-01 已耗用 | frozen-GO |
+
+任何讀到 frozen 面的程式路徑必須 flag-gated 預設關；report 明示「frozen 未讀」。
+
+## 2. Fold 定義
+
+- BTC walk-forward F1–F4：`autoresearch/btcusdt_1min_mcts_oracle/wf_folds.json`（F1 valid 2020-01..07 含 2020-03 崩盤 …）；
+  15min 版 `wf_folds_15min.json`。DataLoader 語義：`train_full = Date < train_end_date`、`train = train_full[:N×rate]`、`valid = 尾段`
+- 台股：四折 TEST 面為主讀數面；inner-val 只做 early-stop / 校準 / θ 反推；名字層 hold-out = 固定 20% 名字、四折同組
+- 跨 Δ（bar 尺度）比較必以 wall-clock 對齊（L-S5-01）
+
+## 3. 時間與價軌（台股）
+
+- `tw_min.klines.ts` 為台北 wall clock 貼 UTC 標籤：一律 `ts::time`，禁 bar 序號、禁時區轉換
+- 前收與漲跌停一律 `Datas/tw_min_close_panel.pkl`（L-OP07）；同軌相除（L-TSM12）
+- 分鐘級量只在 volume>0 bar 上定義（2025 前無成交分鐘未回補）
+
+## 4. 快取正本與 MANIFEST（2026-09-21 起）
+
+```
+research-datas 分享（NAS PCIeSSD/ResearchDatas）= Datas/ 的唯一真相
+  Datas/<artifact>            processor 輸出（.npy / .pkl / .parquet / .npz）
+  Datas/MANIFEST.yaml         每個 artifact：producer、config_hash、processor_version、sha256、rows、cols、built_at、built_on
+本機 $HOME/.cache/rlhf/       job 開始前 rsync --checksum 的鏡像；熱迴圈只讀本機
+research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的落點（每機一個子目錄）
+```
+
+規則：
+- `campaign.yaml` 記期望的 `data_manifest_hash`；執行前比對，不符**拒跑並留言**（同 device_bench `merge.py` 拒絕不可比量測）
+- **單一寫入者**：只有資料處理 job 寫 `Datas/`（先寫暫名再 rename）；其餘一律唯讀
+- 小檔多的快取（每檔一 pickle）打包成 parquet / npz 再放 share
+- `Datas/` 之外的資料路徑（`configs/`、design 引用）必須存在於 MANIFEST，否則視為未登記
+
+## 5. 1MIN 的開發規範
+
+開發、單元測試、smoke 一律 `kline_freq ≥ 1HOUR`；`1MIN` 只在正式訓練且明確需要時用（SQL 載入極慢）。

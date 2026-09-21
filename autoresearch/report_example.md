@@ -16,7 +16,8 @@
 | Git Hash | `{git rev-parse --short HEAD 訓練啟動前}` |
 | 時間戳 | {YYYY-MM-DD HH:MM} |
 | Config 檔案 | `configs/{CONFIG}.yaml` |
-| Branch | `exp/<config>-<theme>` |
+| Branch | `research/<UNIVERSE>-<FAMILY>-<seq>` |
+| Platform | `PLATFORM_VERSION`；`data_manifest_hash` |
 
 ### 訓練命令
 

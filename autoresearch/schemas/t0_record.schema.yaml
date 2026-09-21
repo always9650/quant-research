@@ -1,0 +1,23 @@
+# T0 紀錄 schema — 每個 trial 一筆，存於 campaign 的 t0/<trial>.yaml（或 TSV 的對應欄位）
+# 由報告產生器填 hash 三欄，執行者填其餘；ResearchReviewer 檢查缺欄（HIGH）。
+
+trial: HD002
+campaign: TWD-LBL-001
+stage: confirmatory
+parent_trial: HD001
+change: "只換 label：三分類 {net>+38, |net|≤38, net<−38}，分數 = P(net>+38)、θ 棄權"   # 相對 parent 只換一軸
+code_hash: dafb817
+data_manifest_hash: null
+platform_version: "<1.0.0 (dafb817)"
+cost_assumptions: {universe: tw_daily, tier_bps: 38.0, alt_tiers: [58.5, 47.1], slippage: "0.5*sd/mean per leg", tax_bps: 30}
+nulls: [same_f_random, junk_seq_permute, label_roll]
+predictions:                       # 凍結預測逐條對照
+  - {id: P-HD-03, claim: "ECE ≤ 0.03", observed: 0.020, hit: true}
+  - {id: P-HD-06, claim: "vol20 rank < 0.8", observed: 0.862, hit: false}
+metrics: {net_at_38: 28.5, q1: 24.8, rank_ic: 0.127, sharpe: 3.44, f_per_day: 6.7, ece: 0.020, vol20_rank: 0.862, slip_line: -24.6}
+verdict: Keep
+figures: [reports/fig/hd_002_cum_vs_null.png, reports/fig/hd_002_folds.png, reports/fig/hd_002_diag.png]
+report: reports/hd_002.md
+started: 2026-09-18T10:00
+runtime_min: 42
+host: host-cuda

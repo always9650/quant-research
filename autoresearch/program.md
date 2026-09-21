@@ -28,8 +28,8 @@ RL 研究探索代理。目標：在固定 timesteps 預算內，最大化 valid
 從 prompt 的 `--run.project_name {project_name}` 解析 `{CONFIG}` 與 campaign theme：
 
 1. 確認 `configs/{CONFIG}.yaml` 存在；不存在則中止
-2. 依 [_common.md §12.3](./_common.md)：`git checkout autoresearch && git checkout -b exp/<config>-<theme>`
-3. 建立 `autoresearch/<config>_<theme>/` 與其下 `reports/`（若不存在）
+2. 依 [_common.md §12.3](./_common.md)：`git switch -c research/<UNIVERSE>-<FAMILY>-<seq> main`（id 依 `schemas/campaign.schema.yaml`；目錄名沿用 `<config>_<theme>`）
+3. 建立 `autoresearch/<config>_<theme>/` 與其下 `reports/`（若不存在），並依 `schemas/campaign.schema.yaml` 建 `campaign.yaml`
 4. 建立 `research_tree.md`（依 [research_tree_example.md](./research_tree_example.md) 壓縮範本，含 root placeholder）
 5. 依研究類型確認對應結果 TSV 存在（schema 見 [_common.md §0.2](./_common.md)）
 6. 建 `closure.md` 骨架（work-in-progress 狀態，campaign 結案時補完）
@@ -176,7 +176,6 @@ Git Hash 使用訓練啟動前 `git rev-parse --short HEAD`。
 
 依 [_common.md §12.3](./_common.md)：
 ```bash
-git checkout autoresearch && git merge --no-ff exp/<config>-<theme>
-git checkout main && git cherry-pick <feat_commit> <docs_baseline_commit>
-git branch -d exp/<config>-<theme>
+# 結案：填 campaign.yaml verdict/lessons → issue in_review → [ResearchReviewer] Approve 後開 PR research/<id> → main
+# merge 由 CodeReviewer 執行後刪除 research/<id>；Librarian 更新 lessons.yaml 與 index.md
 ```

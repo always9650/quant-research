@@ -1,0 +1,21 @@
+id: TWD-LBL-001
+legacy_dir: tw_stock_handbook_dl
+title: 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後
+universe: tw_daily
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-18
+closed: 2026-09-21
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (54fdfc6)"
+data_manifest_hash: null
+verdict: Noise
+verdict_one_liner: 隔夜腿 handbook 條件有效但不需要 DL（HD002 3-class 為參照）；日內腿兩 τ 皆反向；live-forward F001 標記待執行
+lessons: []
+trials: 16
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: null, t0: handbook_dl_results.tsv, t1: null}

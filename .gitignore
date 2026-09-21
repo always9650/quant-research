@@ -33,6 +33,8 @@ Doc/
 tools/*
 # research replay tools are version-controlled (they back the autoresearch reports)
 !tools/well_gen/
+# research index tools (Librarian instruments) are version-controlled
+!tools/research_index/
 Datas/
 
 saved_models*/
@@ -41,6 +43,9 @@ runs*/
 tests/
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
+!autoresearch/btcusdt_1min*/campaign.yaml
+!autoresearch/btcusdt_1min*/t0/
+!autoresearch/btcusdt_1min*/t0/*.yaml
 !autoresearch/btcusdt_1min*/design.md
 !autoresearch/btcusdt_1min*/PAPER.md
 !autoresearch/btcusdt_1min*/gate.md

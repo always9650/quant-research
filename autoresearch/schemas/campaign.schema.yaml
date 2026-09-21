@@ -1,0 +1,35 @@
+# campaign.yaml schema — 每個 campaign 資料夾根目錄一份；索引由 tools/research_index/build_index.py 生成
+#
+# id 規則：<UNIVERSE>-<FAMILY>-<seq3>
+#   UNIVERSE：BTC1M | BTC15M | BTC4H | XASSET | TWD（台股日）| TWI（台股日內）| TWM（台股分）
+#   FAMILY  ：REP（表徵）| LBL（label）| HOR（horizon）| REG（regime）| MIC（微觀結構）| EVT（事件）| MAC（總經）
+#             | EXE（執行）| PTF（組合）| INS（儀器）| DAT（資料）| RWD（reward）| NET（網路）| PPO
+#   seq3    ：該 (UNIVERSE, FAMILY) 下的流水號
+# 舊資料夾名保留在 legacy_dir；id 由 Librarian Pass 1 指派。
+
+id: TWD-LBL-001                     # 必填
+legacy_dir: tw_stock_handbook_dl    # 現行資料夾名（不改名，避免斷連結）
+title: 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後
+universe: tw_daily                  # btc_1m | btc_15m | btc_4h_u9 | xasset_34 | tw_daily | tw_intraday | tw_min
+family: label                       # representation | label | horizon | regime | microstructure | event | macro | execution | portfolio | instrument | data | reward | network | ppo
+stage: confirmatory                 # exploratory | confirmatory | forward | live
+status: closed                      # planned | active | paused | closed
+owner: RLHF_Quant                   # 編排平台 agent
+role: null                          # research_engineer | microstructure | regime | portfolio | null（預設執行流程）
+opened: 2026-09-18
+closed: 2026-09-21
+parent: [TWD-LBL-000]               # 繼承的 campaign id（可多個）；根 campaign 為 []
+hypothesis_issue: null              # 編排平台 issue id（HypothesisLead 卡片）
+platform_version: "<1.0.0 (54fdfc6)"
+data_manifest_hash: null            # 期望的 Datas/MANIFEST.yaml 條目 sha256；執行前比對
+verdict: Noise                      # Keep | Noise | Refine | Saturate | Converge | Crash | GateFail | NoGo | Go | null（未結）
+verdict_one_liner: 隔夜腿 handbook 條件有效但不需要 DL（HD002 3-class 為參照）；日內腿兩 τ 皆反向；live-forward F001 待執行
+lessons: [L-TWX09]                  # 本 campaign 產出的 lesson id
+trials: 16                          # T0 紀錄數
+review_issue: null                  # 最後一張 [ResearchReviewer] issue id
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: handbook_dl_results.tsv
+  t1: null                          # reports/brief.md（≤ 800 字）

@@ -3,6 +3,10 @@
 被 `program.md` / `data_program.md` / `debug_program.md` 共同引用。
 **變動本檔等同變動所有協調器行為。**
 
+> **2026-09-21 組織改版**：本檔是**研究執行者**的操作規範。角色無關的事實層在 [principles/](principles/00_index.md)
+> （證據規則、成本模型、資料契約、平台版本），人格切換在 [roles/](roles/README.md)，代號在 [GLOSSARY.md](GLOSSARY.md)，
+> 座標系在 [schemas/](schemas/)。HypothesisLead 與 Librarian **不讀本檔**。兩者衝突以 `principles/` 為準。
+
 ---
 
 ## ★ 研究北極星（Step 1 最先讀，設定 WHY）
@@ -432,71 +436,48 @@ PPO 的 `lr / batch / gamma` 是針對當時的 reward 數值分布調出來的�
 
 ---
 
-## 12. Git 治理（實驗如何與 git 搭配）
+## 12. Git 治理（2026-09-21 改版：單 trunk、campaign 分支、PR 制）
 
-### 12.1 分支結構（三層）
+> 舊的三層（`main ← autoresearch ← exp/*`）已於 2026-09-21 整併並封存為 `archive/*-20260921` tag。
+> **不再有長期標的分支。** 研究產物與程式碼同一條 trunk，靠目錄與 `campaign.yaml` 區分，不靠分支。
+
+### 12.1 分支結構
 
 ```
-main                         ← 主幹；只接受已驗證、要長期保留的程式碼
-  └─ autoresearch            ← 長期分支；reports / TSV / research_tree / closure / baseline 的家
-       └─ exp/<campaign>     ← 短命；對應 autoresearch/<config>_<theme>/ 一個目錄
+main                                  ← 唯一 trunk：平台 code + 研究文件；只收 PR
+├── feat|fix/<簡述>                   ← 平台變更（modules/ configs/ tests/ 可重用 tools/），數天內合併
+├── research/<campaign-id>            ← 一個 campaign 一條；結案（closure + campaign.yaml verdict）即合併、刪除
+└── worktree/<phase>                  ← campaign 內的 phase 隔離（/worktree skill），合回 research/*
 ```
 
-**目錄名 ↔ 分支名後綴一一對應**：
-- `autoresearch/btcusdt_1min_combined_v2/` ↔ `exp/btc1m-combined_v2`
-- 目錄與分支同名（去除 config prefix 後綴），方便人/工具雙向定位
+- campaign 目錄名沿用（`legacy_dir`），分支名用座標 id：`research/TWD-LBL-014`
+- `main` 的平台版本由 `PLATFORM_VERSION` + `CHANGELOG.md` 追蹤（`principles/platform_version.md`）
 
-**規則**：
-- Per-trial 報告 / TSV / tree 變動 commit 在 `exp/*`，merge 回 `autoresearch`
-- **不直接進 main**（除非走 cherry-pick 規則，見 12.2）
-- 程式碼變更必須 **flag-gated 預設關**，campaign 結案後 cherry-pick 進 main
+### 12.2 Commit 分層（不變：實驗 / 程式碼 / 文件分開）
 
-### 12.2 Commit 分層（每 trial 結束）
+| 類型 | 訊息格式 | 內容 |
+|---|---|---|
+| 規格凍結 | `spec(<campaign>): ...` | design.md 凍結段；**必早於**第一筆 exp |
+| 實驗記錄 | `exp(<campaign>): trial NNN <hypothesis> -- <decision> (<一句讀數>)` | reports/、TSV 一行、tree 更新、T0 |
+| 儀器 / 平台 | `feat(<module>)` / `fix(<instrument>)` | 程式碼，flag-gated 預設關；`fix` 必附 CHANGELOG PATCH |
+| 文件 | `docs(<scope>)` | baseline / closure / campaign.yaml / lessons.yaml |
+| campaign 一次性腳本 | 隨 `exp` 或 `tools(<campaign>)` | `autoresearch/<campaign>/tools/`（**不再 gitignore**） |
 
-| 類型 | 訊息格式 | 內容 | 升 main? |
-|---|---|---|---|
-| 實驗記錄 | `exp(<campaign>): trial NNN <hypothesis>` | reports/、TSV 一行、tree 更新 | ❌ |
-| 程式碼變更 | `feat(<module>): ...` 或 `fix(<bug-id>): ...` | 程式碼，flag-gated | ✅ cherry-pick |
-| Baseline 更新 | `docs(baseline): <campaign> <axis> update` | 只動 baseline.md | ✅ cherry-pick |
-| Campaign 結案 | `docs(closure): <campaign> closed — <verdict>` | closure.md + 最後一次 tree 整理 | ❌（留 autoresearch） |
-
-**禁止**：把 per-trial 雜訊與 code change 混在同一 commit——cherry-pick 必出 conflict 或誤帶噪音。
+**禁止**：儀器修正與判準回改同一 commit；per-trial 雜訊與平台 code 同一 commit。
 
 ### 12.3 Campaign 生命週期
 
-1. **開 campaign**
-   ```bash
-   git checkout autoresearch
-   git checkout -b exp/<config>-<theme>
-   ```
-   - 建 `autoresearch/<config>_<theme>/` 目錄
-   - 建空 `<type>_results.tsv`（依本檔 §0.2 schema）
-   - 建 `research_tree.md`（root 從 `baseline.md` §A 繼承）
-   - 建 `closure.md` 骨架（campaign 進行中為 work-in-progress 狀態）
-
-2. **跑 trials**：每 trial 三類 commit 拆開（見 §12.2）
-
-3. **結案**：寫 `closure.md`（**禁止**再產生 `summary.md`），更新 `baseline.md`
-
-4. **merge**：
-   ```bash
-   # exp/* → autoresearch（含 reports/、TSV、tree、closure.md）
-   git checkout autoresearch && git merge --no-ff exp/<config>-<theme>
-
-   # code + baseline → main（cherry-pick 對應 commit）
-   git checkout main && git cherry-pick <feat_commit> <docs_baseline_commit>
-
-   # 清理
-   git branch -d exp/<config>-<theme>
-   ```
+1. **開**：HypothesisLead 卡片批准（issue `todo`）→ `git switch -c research/<campaign-id> main` → 建目錄、`campaign.yaml`（`schemas/campaign.schema.yaml`）、TSV、`research_tree.md`、`closure.md` 骨架
+2. **跑**：每 phase 一個 `/worktree`；長任務 detached + job card（內部營運文件，未公開）
+3. **結案**：`closure.md`、`campaign.yaml` 的 `verdict` / `lessons`、T1 簡報 → issue `in_review` → `[ResearchReviewer]`
+4. **合併**：Approve 後開 PR `research/<id>` → `main`；CodeReviewer 審其中的平台 code（campaign 腳本低門檻）；merge 後刪分支；Librarian 更新 `lessons.yaml` 與索引
 
 ### 12.4 Branch 命名
 
 | 用途 | 命名 |
 |---|---|
-| Campaign 探索（含 PPO/Network/Feedback/Data） | `exp/<config>-<theme>` |
-| Bug 調查 | `debug/<config>-bug-NNN`（沿用 `debug_program.md` Step 5 規則） |
-| 純文件治理 | `docs/<scope>` |
-| Hotfix（緊急修 main） | `hotfix/<short-desc>` |
-
-舊有非規範分支（`feat/*` / `bugfix/*` 未對應 campaign 者）→ merge 完即刪。
+| Campaign | `research/<UNIVERSE>-<FAMILY>-<seq>` |
+| 平台功能 / 修正 | `feat/<簡述>`、`fix/<簡述>` |
+| Bug 調查 | `debug/<config>-bug-NNN` |
+| Phase 隔離 | `worktree/<campaign>-<phase>` |
+| 封存 | `archive/<name>-<YYYYMMDD>` tag（不是分支） |

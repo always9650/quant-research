@@ -1,0 +1,21 @@
+id: BTC1M-LBL-001
+legacy_dir: btcusdt_1min_mcts_oracle
+title: BTC 1min oracle / demo 標籤漏斗（Stage 1–6c：成本倍數 demo、TA demo、BC/DQfD 注入）
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-05
+closed: 2026-09-18
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (2bbcc83)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 「找得到但不值錢 vs 值錢但找不到」雙面終局；BC 克隆 0.99 為起點記憶（L-S6B-03）；注入軸關閉
+lessons: [L-S4-01, L-S4-02, L-S4-03, L-S4-04, L-S5-01, L-S5-02, L-S5-03, L-S6-01, L-S6-02, L-S6B-01, L-S6B-02, L-S6B-03]
+trials: 27
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: htf_results.tsv, t1: null}

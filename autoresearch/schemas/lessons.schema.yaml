@@ -1,0 +1,20 @@
+# lessons.yaml schema — 由 Librarian 維護的結構化 lesson 地圖（取代 baseline.md §C 的一行 prose 作為機器讀取入口）
+# Pass 1：機械抽取（class 暫填 unclassified）；Pass 2：研究工程師標儀器；Pass 3：HypothesisLead 找縫。
+
+- id: L-S5-03
+  campaign: BTC1M-LBL-041             # campaign.yaml id（Pass 1 指派）
+  legacy_dir: btcusdt_1min_mcts_oracle
+  universe: btc_1m
+  family: label
+  claim: "教得會、付得起、找不到：BC 克隆 99% 但定位 hit ≤ null；經濟排序跟隨 demo 段密度（換手），非 retention"
+  verdict: NoGo
+  class: grid_bounded                 # instrument_dependent | grid_bounded | cost_conditional | unclassified
+  attacked_assumption: "單標的 × 報酬正負號 × 固定 horizon × 平均 IC"   # 它證偽或支持了哪個共同假設
+  instruments: [s5_g3_adjudicator, base_trading_env.reset, weighted_bc_pipeline]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp, maker_effective: "≈taker (L-S6M-01)"}
+  platform_version: "<1.0.0 (5406d98)"
+  code_hash: 5406d98
+  invalidated_by: null                # 儀器修正 commit；非 null = 需重看（Pass 2 回填）
+  flips_if: null                      # cost_conditional 才填："maker 有效成本 < 7bp 或 h 可對沖"
+  date: 2026-08-22
+  links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage5_g3.md, closure: autoresearch/btcusdt_1min_mcts_oracle/closure.md, baseline_row: "baseline.md#L310"}
