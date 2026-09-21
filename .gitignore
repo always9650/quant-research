@@ -59,3 +59,6 @@ tests/
 .diag_cache/
 # cross_asset_alloc derived sample cache (rebuildable)
 autoresearch/cross_asset_alloc/_*_samples_*.pkl
+
+# device_bench 產物（合成資料集 345MB + 訓練 log；不入版控）
+bench_out/
