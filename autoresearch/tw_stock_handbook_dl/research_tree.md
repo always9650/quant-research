@@ -24,5 +24,5 @@ root: 校準 + 棄權的條件模型能否在同一格子、同一折、同一�
 ├─◐ HD014 | 相對 HD012 只加 B 層：6 bin (09:00,09:30] × 9 通道 → Transformer（2 層 d=64）⊕ A 66 欄 → MLP → cls43.5（使用者 2026-09-21 裁決 gate FAIL 後仍跑 HD014/015、跳過 HD016/017） | rank-IC **−0.140**（IR −0.68）vs HD012 −0.121：反向更深；net@43.5 −78.8（Q1 −84.1；seeds −80.3/−77.7/−78.8）vs −64.6、top-5 −82.0 vs −72.5、Sharpe −5.91 vs −4.91 → 階 2 四項全劣；junk（A + 同日置換序列）p95 IC −0.133 / net −75.7 ≈ 主臂、去 B 只動 +0.006、逐通道 ±0.003 → 路徑增量 ≤ 0.007 且往更負（= P2 同型：增量屬 NN readout on A）；drop_A 後仍 −0.093（路徑 = 早盤振幅的序列版，與 A 同源）；P-HD-05 命中；pseudo 同號 −85.6；20 min | Noise → [report](reports/hd_014.md)
 ├─◐ HD015 | 相對 HD013 只加 B 層（12 bin (09:00,10:00]）；相對 HD014 只換 τ | rank-IC **−0.131** vs HD013 −0.109（更深 0.022）；net −69.5（seeds −81.8/−69.5/−65.9 離散 15.9、f 2.49）vs −71.8 持平但 **top-5 −86.2 vs −71.7** 更差；junk p95 IC −0.120 ≈ 主臂、去 B +0.010、去 A 不變（−0.115）→ B 與 A 在日內腿完全冗餘；vol20 rank 0.856；P-HD-05 命中；pseudo 同號 −69.4；22 min | Noise → [report](reports/hd_015.md)
 ├─⏸ HD016–HD017 | P4 變現一輪 —— **未跑**（使用者 2026-09-21 裁決：反向排序上帶滑價線離零 > 100 bps，變現格子無意義；反向→放空腿為非預註冊新格子，記 open thread、L-MIC03 同型） | — | 跳過
-└─⏸ F001 | P5 forward 儀器與判準預寫（design §8） | — | — → reports/f_001.md
+└─⏸ F001 | P5 live-forward（paper → 實單）儀器與判準預寫（design §8）—— **2026-09-21 使用者裁決：標記待執行、暫不執行**（前置：NetGetStocks TWTBAU1 / BFIF8U / D1 cron、券商 API；候選快照 = HD002 + HD011 並列；當沖腿無候選） | — | 待執行 → reports/f_001.md
 ```
