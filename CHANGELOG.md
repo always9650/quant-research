@@ -8,6 +8,21 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.2.0 — 2026-09-23
+
+`data_manifest_hash` 改為**在合併實際執行前就算得出來**：打包檔條目改用「成員身分」
+（`sha256("<成員路徑>|<成員 sha256>" 逐行)`）參與 hash，不再用打包檔自己的 sha256。
+打包檔自身的 sha 移到 `file_sha256`（apply 後才有值），`size_bytes` 未實體化時為 `null`
+（改由 `members_bytes` 記成員總和）。
+
+起因：HH-16 正式合併時發現 dry-run 與 apply 的 hash 不同——dry-run 階段 `.npz` 還不存在，
+4 個 pack 條目的 sha 是空字串。這違反 `data_manifest_hash` 的用途（`campaign.yaml` 要在**開跑前**比對），
+而且 `.npz` 的壓縮位元組會隨 numpy／zlib 版本漂移，換台機器重打包就對不上。
+
+版號取 MINOR 而非 MAJOR：`principles/data_contracts.md` §4 的欄位與用途不變，只是把「算不出來的定義」
+換成「算得出來的定義」；目前沒有任何 lesson 引用過舊的 hash 值（正本 2026-09-23 才首次產生）。
+既有正本不需重產，重跑一次冪等 `--apply` 即可刷新 `MANIFEST.yaml`。
+
 ## 1.1.0 — 2026-09-23
 
 新增儀器 `tools/data_manifest/`（向後相容，無既有 lesson 受影響）：跨機 `Datas` 合併器。

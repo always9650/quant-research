@@ -37,6 +37,10 @@ research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的
 ```
 
 規則：
+- `data_manifest_hash` = `sha256("<path>|<內容身分>" 逐行排序)`。單檔的內容身分就是 sha256；
+  **打包檔取「成員身分」**（`sha256("<成員路徑>|<成員 sha256>" 逐行)`），不取打包檔自己的 sha256——
+  後者在合併實際執行前不存在，且壓縮位元組會隨函式庫版本漂移，會讓這顆 hash **開跑前算不出來、跨機不可比**。
+  打包檔自身的 sha256 記在 `file_sha256`，供取用前做完整性檢查
 - `campaign.yaml` 記期望的 `data_manifest_hash`；執行前比對，不符**拒跑並留言**（同 device_bench `merge.py` 拒絕不可比量測）
 - **單一寫入者**：只有資料處理 job 寫 `Datas/`（先寫暫名再 rename）；其餘一律唯讀
 - 小檔多的快取（每檔一 pickle）打包成 parquet / npz 再放 share
