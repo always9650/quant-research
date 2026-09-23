@@ -13,7 +13,8 @@
 新增儀器 `tools/data_manifest/`（向後相容，無既有 lesson 受影響）：跨機 `Datas` 合併器。
 把 research-datas 分享的 `_incoming/<host>/Datas/` 併成正本 `Datas/` + `MANIFEST.yaml`，
 實作 `principles/data_contracts.md` §4：sha256 去重、同路徑異內容加 `.<host>` 後綴並標 conflict、
-同目錄小檔（< 1 MB 且 ≥ 100 個）打包成 `.npz`、寫入冪等（暫名 rename）。
+同**子目錄**小檔（< 1 MB 且 ≥ 100 個）打包成 `.npz`（根目錄預設不打包，避免既有程式碼直接引用的
+`Datas/<symbol>…` 消失；`--pack-root` 可明示打開）、寫入冪等（暫名 rename）。
 `data_manifest_hash` 只由「路徑 + sha256」決定，供 `campaign.yaml` 開跑前比對。
 
 ## 1.0.0 — 2026-09-21
