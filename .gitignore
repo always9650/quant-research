@@ -35,6 +35,8 @@ tools/*
 !tools/well_gen/
 # research index tools (Librarian instruments) are version-controlled
 !tools/research_index/
+# cross-host Datas reconciler (data contract instrument) is version-controlled
+!tools/data_manifest/
 Datas/
 
 saved_models*/
