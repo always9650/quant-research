@@ -29,6 +29,8 @@ HH-37 審查後補上的兩道 fail-fast（旗標開啟才會到達的路徑，�
 - `MultiTargetEnv.reset()` 不走 base reset，旗標在 `multi_*` env_mode 下無實作；開啟時
   `raise NotImplementedError` 而非靜默無效。`run.random_episode_start` 僅 `single_*` env_mode 生效
 - `test_wbr1_random_start_smoke.py` 新增 `--expect-train / --expect-valid`：摘要比對由腳本判定並以非 0 退出，不靠人眼比 hex
+- 新增 `tests/test_random_episode_start.py`（HH-44 HIGH）：合成資料、不讀 `Datas/`、不連 DB，涵蓋兩道 raise、
+  旗標關閉時的固定起點（single / multi 皆測）、起點區間與 seed 可重現性、obs buffer 對齊 `[t0 − sw, t0)`
 
 受影響 lesson：無（新儀器）。L-WBR1-01 的讀數產生於上述 commit（`9ed6411` / `170e331`），
 `platform_version` 記 `"<1.0.0 (9ed6411)"`。`feat/random-episode-start` 為同一組程式碼的 rebase 版，本版 merge 後即被取代。
