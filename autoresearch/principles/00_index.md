@@ -18,7 +18,7 @@
 | 檔案 | 內容 |
 |---|---|
 | [evidence_rules.md](evidence_rules.md) | 什麼算證據：預註冊、null 類型、noise floor、探索／確認兩道、**GateFail 修理必要性硬規則** |
-| [cost_model.md](cost_model.md) | 成本模型與 break-even 篩子 W* = 2c/(μ−h)；BTC 與台股的成本檔 |
+| [cost_model.md](cost_model.md) | 成本模型與 break-even 篩子 W* = 2c/(μ−h)；BTC 與台股的成本檔；**P-ECON-01** 預註冊條款（新提案先報 (μ, c, h, W) 過不等式） |
 | [data_contracts.md](data_contracts.md) | dev / frozen 邊界、fold 定義、快取正本與 MANIFEST、單一寫入者 |
 | [platform_version.md](platform_version.md) | `PLATFORM_VERSION` / CHANGELOG / `instrument_fixes.yaml`；lesson 與儀器的對應 |
 | [../schemas/](../schemas/) | `campaign.yaml`、T0 紀錄、`lessons.yaml` 的欄位定義 |

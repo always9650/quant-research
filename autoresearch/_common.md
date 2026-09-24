@@ -218,7 +218,7 @@ uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml -
 > [well_bcretest1/closure.md](./well_bcretest1/closure.md#p-econ-01-事後對照五井)。
 > 治理歸位於 **HH-43**（`[Librarian]`，2026-09-24）。
 
-**摘要**：一筆交易淨正 ⇔ **W > W\* = 2c / (μ − h)**（μ ≤ h ⇒ W\* = ∞，任何 W 皆不可行）；短單（< W\*）在結構上必死，與模型無關。任何新提案（井 / 臂 / cell）在 `design.md` 預註冊時先報 (μ, c, h, W) 並過此不等式，條款細節見 principles 側。
+**摘要**：一筆交易淨正 ⇔ **W > W\* = 2c / (μ − h)**。細節（退化分支、μ 的條件性、W\* 表、三條預註冊條款）一律見 principles 側，本節不重複。
 
 ---
 
