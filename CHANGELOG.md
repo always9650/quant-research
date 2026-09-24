@@ -8,6 +8,33 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.3.0 — 2026-09-24
+
+補回 2026-09-21 整併漏掉的 `autoresearch` 尾端 15 個 commit（`archive/autoresearch-20260921` 停在 `48b9042`，
+well_bcretest1 同日結案的 commit 沒進 main）。平台面的變更（向後相容，預設行為逐 bit 不變）：
+
+- `modules/env/base_trading_env.py`、`modules/params.py`：flag-gated `run.random_episode_start` /
+  `run.min_episode_len`——train env 的 episode 起點於 `[slide_window, N − min_episode_len]` 均勻抽樣
+  （env `np_random`），obs buffer 以 `[t0 − slide_window, t0)` 填充；另支援診斷用
+  `reset(options={"episode_start": t0})`。預設 False，eval / valid env 不受影響（smoke sha256 old == new）。
+  起因：L-S6B-03「固定起點 → 起點記憶」的儀器缺口
+- `tools/mcts_oracle/s6b_transition_timing.py`：`--train-windows / --window-len / --exclude-front / --shift-null`
+  （K 個隨機 train 窗、Poisson chance 基準、circular-shift recall null）；預設參數重現原模式
+- 新增 `tools/well_gen/wbr1_p1_sep.py`（raw-vs-feature 可分性 probe）與 `tools/mcts_oracle/test_wbr1_random_start_smoke.py`
+
+HH-37 審查後補上的兩道 fail-fast（旗標開啟才會到達的路徑，預設關時逐 bit 不變）：
+
+- `min_episode_len` 大到抽樣區間為空（`n − min_episode_len <= slide_window`）時 `raise ValueError`，
+  不再靜默退回固定起點——靜默降級正是 L-S6B-03 要修掉的狀態，訓練會照跑而報告照寫「已開隨機起點」
+- `MultiTargetEnv.reset()` 不走 base reset，旗標在 `multi_*` env_mode 下無實作；開啟時
+  `raise NotImplementedError` 而非靜默無效。`run.random_episode_start` 僅 `single_*` env_mode 生效
+- `test_wbr1_random_start_smoke.py` 新增 `--expect-train / --expect-valid`：摘要比對由腳本判定並以非 0 退出，不靠人眼比 hex
+- 新增 `tests/test_random_episode_start.py`（HH-44 HIGH）：合成資料、不讀 `Datas/`、不連 DB，涵蓋兩道 raise、
+  旗標關閉時的固定起點（single / multi 皆測）、起點區間與 seed 可重現性、obs buffer 對齊 `[t0 − sw, t0)`
+
+受影響 lesson：無（新儀器）。L-WBR1-01 的讀數產生於上述 commit（`9ed6411` / `170e331`），
+`platform_version` 記 `"<1.0.0 (9ed6411)"`。`feat/random-episode-start` 為同一組程式碼的 rebase 版，本版 merge 後即被取代。
+
 ## 1.2.0 — 2026-09-23
 
 `data_manifest_hash` 改為**在合併實際執行前就算得出來**：打包檔條目改用「成員身分」

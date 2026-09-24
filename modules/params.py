@@ -915,6 +915,18 @@ class RunConfig:
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})
+    random_episode_start: bool = field(
+        default=False,
+        metadata={"說明": "well_bcretest1 P2：train env 的 episode 起點於 [slide_window, N − min_episode_len] "
+                  "均勻抽樣（env np_random，seed 沿 run.seed）。預設 False = reset() 固定從 slide_window 起步"
+                  "（既有行為逐 bit 不變）；eval / valid env 不受影響。"
+                  "**僅 single_* env_mode（SingleTargetEnv）生效**；multi_* 走 MultiTargetEnv.reset()，"
+                  "未實作隨機起點，開啟時會 raise NotImplementedError 而非靜默忽略。"})
+    min_episode_len: int = field(
+        default=0,
+        metadata={"說明": "[單位:bar] random_episode_start=True 時起點距資料尾端的最小長度（0 = 不限，至少 1）。"
+                  "必須 < N − slide_window，否則抽樣區間為空、reset() 會 raise ValueError"
+                  "（不靜默退回固定起點）。"})
     n_eval_episodes: int = field(
         default=1,
         metadata={"說明": "每次 eval 跑的 episode 數。deterministic + valid_segment_ratio=1.0 時"

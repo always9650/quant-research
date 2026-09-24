@@ -188,6 +188,7 @@ trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trade
 | 一個 campaign 含 **≥3** 候選假說 / 參數軸 | **P-METHO-02**（先 pairwise 排序，只投 Top-K） |
 | 引入**外部資料模態** | **P-METHO-03**（外部真實序列前置落地，禁 proxy 先跑） |
 | 任何 **`Keep` 突破 / 結構性結論** | **P-METHO-03**（報告附對抗驗證段） |
+| 任何**新提案（井 / 臂 / cell）**，尤其持有 W < 24h 的段內 / 短單載體 | **P-ECON-01**（預註冊先報 (μ, c, h, W) 過 W > 2c/(μ−h)，見 §3.2） |
 
 不對齊**不阻止訓練**；但偏離原則的 trial 若為 Noise/Crash，`reports/` 完整診斷段必須明確引用偏離的原則 ID。
 同一原則被連續 3 個 trial 偏離且皆失敗 → baseline.md §C 新增 Lesson，標 `principle: P-RL-NN`。
@@ -208,6 +209,50 @@ uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml -
 **判定**：離線 MI 未過門檻（btcusdt 1MIN ~0.1）→ 該前置 trial `decision=GateFail`，
 **禁止**在同一資料模態上開 reward / network / sizing campaign（先換資料模態或補外部序列）。
 通過則在 [baseline.md](./baseline.md) §B 標註「上游 edge gate 通過日期 + MI 值」，後續干預 campaign 引用為立項前置。
+
+### 3.2 P-ECON-01 持有長度 break-even 篩子（預註冊必報；零訓練）
+
+> **W\* 表的權威版本在 [principles/cost_model.md](./principles/cost_model.md) §1**（本節的表為同一份數字，逐格一致）。
+> 依 [principles/00_index.md](./principles/00_index.md)「兩者衝突時以 `principles/` 為準」，兩邊不一致時一律以 principles 側為準。
+> 待辦：ID `P-ECON-01` 與下方三條條款目前只存在於本檔，而 HypothesisLead（＝條款的執行對象）**不讀 `_common.md`**；
+> 搬進 `principles/cost_model.md` 並把本節收斂成引用，由 **HH-43**（`[Librarian]` 治理歸位）處理。
+>
+> 出處：well_bcretest1 P3（2026-09-21；[closure](./well_bcretest1/closure.md)）。把 S6 / wsat1 / wts1 / wv1 / s6_maker1 五口短單井的死因寫成同一條事前不等式。
+> 符號：μ = 持倉期間的**條件**漂移（bps/h，對提案的進場條件取條件均值）、c = 單邊執行成本（bps）、h = 持倉成本（bps/h：funding / 保證金利息）、W = 持有小時。
+
+**不等式**：一筆交易淨正 ⇔ μ·W > 2c + h·W ⇔ **W > W\* = 2c / (μ − h)**（μ ≤ h ⇒ W\* = ∞，任何 W 皆不可行）。
+
+**W\* 表（小時）**：
+
+| μ (bps/h) | c = maker 2：h = 0 / 0.02 / 0.1 | c = taker 7：h = 0 / 0.02 / 0.1 |
+|---|---|---|
+| 0.3（弱年） | 13.3 / 14.3 / 20.0 | 46.7 / 50.0 / 70.0 |
+| 0.7（dev 均值） | 5.7 / 5.9 / 6.7 | 20.0 / 20.6 / 23.3 |
+| 1.5（順勢好年） | 2.7 / 2.7 / 2.9 | 9.3 / 9.5 / 10.0 |
+
+**來源註記**：
+- μ：W1 家族的 bps/day ÷ 24——W1v2 dev 85.8 %/yr ≈ 0.98 bps/h（日曆時；cov 0.78 ⇒ 在倉 ≈ 1.25）、frozen 20.9 %/yr ≈ 0.24 bps/h（`well_frozen1/reports/wf1_funding.tsv`）；rulelib P3 60–800h 高原 Sharpe 1.1–1.8 同量級。三檔 0.3 / 0.7 / 1.5 = 弱年 / dev 中值 / 順勢好年。
+- h：0.02 ≈ wf1 funding 拖累 1.66 %/yr ÷ 8760；0.1 ≈ 基準費率 0.01 %/8h 全程付方（0.125）或保證金利息量級。**高費率 regime（0.1 %/8h ≈ 1.25 bps/h）> 任一 μ ⇒ W\* = ∞**——h 不是小修正項，是可以單獨判死的軸。
+- c：L-S6M-01 maker 被動成交的逆選擇 4–8 bps 使有效成本 ≈ taker ⇒ **gate 一律以 taker 7 報、maker 2 併報**；短 TF 執行宣稱須用 1-min 穿越成交模擬，禁以費率常數替換。
+
+**條款**：
+1. 任何新提案（井 / 臂 / cell）在 `design.md` 預註冊時**先報 (μ, c, h, W) 並過不等式**；未報者不得進 P1。
+2. μ 以 **placebo 配對的條件均值**報（對進場條件取均值、減去 placebo 同構臂），**不得以全樣本均值頂替**（L-WTS1-01：順勢子集 μ 未增大，Δ 全來自逆勢子集虧損）；μ 須報在**提案的 W 上**——μ(W) 不是常數（wts1：he_W60 +3～+4.5 bps/筆 → he_W300 −5～+2，μ 隨 W 衰減），短視窗高 μ 不可外推到長 W。
+3. **先在 h > 0 之下探討可行性**（h = 0 只作對照）；避開 h 的方法（現貨對沖收 funding 腿 R-CR1-01、保證金最小化、只在費率為負時持倉）列為**獨立的「持倉成本結構」提案類別**，不與方向提案混列、不用來把方向提案的 h 歸零。
+
+**事後對照（一行一井；皆 W < W\*，死因分兩型）**：
+
+| 井 | W (h) | μ_cond (bps/h) ≈ gross/筆 ÷ W | c | h | W\* | 死因型 |
+|---|---|---|---|---|---|---|
+| S6 15min 反轉族（hammer，L-S6-01） | 1–5 | +6.5 bps/筆 ⇒ 1.3–6.5 | 7 | 0 | 2.2–11 | (i) μ > 0、W 太短：gross 4.7k < 腿 10.3k |
+| S6 15min 趨勢 / 突破族（donch_N20） | 1–5 | < 0（whipsaw −30k） | 7 | 0 | ∞ | (ii) μ ≤ h |
+| s6_maker1（L-S6M-01） | 1–5 | 同 S6 | 2 → 有效 7–10 | 0 | 同 S6 | (i)/(ii) 不變：maker 不改 c_eff |
+| wsat1 PB+ / BO+（L-WSAT1-01） | 0.02–4 | PB+ excess −6～−10 bps/段 @≤30min；BO+ 2–4h +1.3～+3.2 純漂移 | 2 / 7 | 0.02 | ∞ / > W | (ii)：條件 μ 為負或 = 無條件漂移 |
+| wts1 順勢 he_W60 cold（L-WTS1-01） | 1 | +3～+4.5 bps/筆 ⇒ 3–4.5 | 7（maker 2） | 0.02 | 3.1–4.7（0.9–1.3） | (i) taker：W = 1 < W\*；maker 兩平 = 逆選擇後死 |
+| wts1 順勢 he_W300 | 5 | −5～+2 bps/筆 ⇒ ≤ 0.4 | 7 | 0.02 | ≥ 37 | (ii) μ 隨 W 衰減至 ≈ h |
+| wv1 短 vol 反向 bracket（L-WV1-01） | 1–24 | gross ≈ 0（−3～−18 bps/筆全是成本） | 7 | 0.02 | ∞ | (ii) |
+
+讀法：型 (i) 是「有 μ、W 不夠長」——拉長 W 才有機會，但 μ(W) 衰減會把它變成型 (ii)；型 (ii) 是「條件 μ 不存在」——任何 W 都不行。W1 家族（W ≈ 168h ≫ W\* 20–50）是目前唯一穩定落在不等式右側的載體；本篩子的用途是**在花算力之前排除型 (ii)、並要求型 (i) 提案證明 μ(W) 在目標 W 上仍 > h + 2c/W**。
 
 ---
 

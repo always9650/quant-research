@@ -74,6 +74,15 @@ class MultiTargetEnv(BaseTradingEnv):
     def reset(self, seed=None, options=None):
         gym.Env.reset(self, seed=seed)
 
+        # 本類別不走 BaseTradingEnv.reset()，random_episode_start 在此無實作；
+        # 靜默無效會讓「已開隨機起點」的宣稱不成立，故明確擋下。
+        if getattr(self.hp.run, "random_episode_start", False):
+            raise NotImplementedError(
+                "random_episode_start 目前只支援 single_* env_mode（SingleTargetEnv）；"
+                f"當前 env_mode={self.hp.network.env_mode} 走 MultiTargetEnv.reset()，"
+                "不會套用隨機起點。請關閉該旗標或改用 single_* env_mode。"
+            )
+
         self.episode_symbols = random.sample(self.all_symbols, self.m_target)
         self.episode_indices = [self.symbol_to_idx[s] for s in self.episode_symbols]
         self.current_order = []

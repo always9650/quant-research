@@ -164,6 +164,12 @@ class BaseTradingEnv(gym.Env):
             self._obs_buffer[i, :feature_dim] = self._data_array[i]
         # position 維度（最後 _POSITION_STATE_DIMS 欄）保持 0（warmup 期無持倉）
 
+    def _fill_obs_buffer_from(self, t0: int):
+        """obs buffer 改填 [t0 − slide_window, t0)（random_episode_start 用）。"""
+        feature_dim = self._data_array.shape[1]
+        self._obs_buffer[:] = 0.0
+        self._obs_buffer[:, :feature_dim] = self._data_array[t0 - self.slide_window:t0]
+
     def _build_position_state(self) -> np.ndarray:
         """產生當前 [position_flag, unrealized_pnl_pct] 兩維 portfolio state。"""
         pos = self.account.position
@@ -213,6 +219,35 @@ class BaseTradingEnv(gym.Env):
         self._data_array = self._build_feature_array(self.current_data)
         self._initialize_obs_buffer()
         self.current_step = self.slide_window
+        # well_bcretest1 P2（flag-gated，預設 False = 逐 bit 不變）：train 模式下 episode
+        # 起點 t0 ~ U[slide_window, N − max(min_episode_len, 1)]，obs buffer 以
+        # [t0 − slide_window, t0) 填充；修 L-S6B-03「固定起點 → 起點記憶」的儀器缺口。
+        self._episode_start = self.slide_window
+        # 診斷用顯式起點：reset(options={"episode_start": t0})（任何 mode；不傳 = 既有行為）
+        if options and options.get("episode_start") is not None:
+            t0 = int(options["episode_start"])
+            if not (self.slide_window <= t0 < len(self._data_array)):
+                raise ValueError(f"episode_start {t0} 超出 [{self.slide_window}, {len(self._data_array)})")
+            self._fill_obs_buffer_from(t0)
+            self.current_step = t0
+            self._episode_start = t0
+        elif self.mode == "train" and getattr(self.hp.run, "random_episode_start", False):
+            n = len(self._data_array)
+            min_len = max(int(getattr(self.hp.run, "min_episode_len", 0) or 0), 1)
+            hi = n - min_len
+            # 靜默退回固定起點正是 L-S6B-03 要修掉的那個狀態：訓練照跑、報告照寫
+            # 「已開隨機起點」，整輪讀數失效而無人察覺，故 fail-fast 而非降級。
+            if hi <= self.slide_window:
+                raise ValueError(
+                    f"random_episode_start=True 但起點區間為空：資料長度 n={n}、"
+                    f"slide_window={self.slide_window}、min_episode_len={min_len} → "
+                    f"上界 hi={hi} <= slide_window。請把 min_episode_len 調到 "
+                    f"< n − slide_window（={n - self.slide_window}），或加長 train 段。"
+                )
+            t0 = int(self.np_random.integers(self.slide_window, hi + 1))
+            self._fill_obs_buffer_from(t0)
+            self.current_step = t0
+            self._episode_start = t0
 
         self.account.reset()
         self.expert_feedback_module.reset()
@@ -327,7 +362,7 @@ class BaseTradingEnv(gym.Env):
         extra_cols = [c for c in trade_df.columns if c not in _LOG_KEYS]
         if extra_cols:
             trade_df[extra_cols] = trade_df[extra_cols].fillna(0.0)
-        start = self.slide_window
+        start = getattr(self, "_episode_start", self.slide_window)
         end = start + len(self.portfolio_value_history)
         portfolio_df = pd.DataFrame({
             'Date': self.datetime[start:end],
