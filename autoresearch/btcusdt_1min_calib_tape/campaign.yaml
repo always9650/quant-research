@@ -1,0 +1,21 @@
+id: BTC1M-EXE-005
+legacy_dir: btcusdt_1min_calib_tape
+title: BTC 1min calib_pi0.5107 maker-chain 部署會計全量 tape 單讀
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-27
+closed: 2026-07-27
+parent: [BTC1M-EXE-004]
+hypothesis_issue: null
+platform_version: "<1.0.0 (191472b)"
+data_manifest_hash: null
+verdict: Go
+verdict_one_liner: R-CT01 立案——calib_pi0.5107 全量 9,398 事件 tape 單讀在 maker-chain 會計下 G1+G2 全過，部署首選換位（chain_med₄ +8.324>R-DC01 +7.481）；R-DC01 保留為唯一 med+mean 雙正備援
+lessons: [R-CT01]
+trials: null
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_e3.tsv, t1: null}

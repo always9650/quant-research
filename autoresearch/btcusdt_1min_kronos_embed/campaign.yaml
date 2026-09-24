@@ -1,0 +1,21 @@
+id: BTC1M-REP-003
+legacy_dir: btcusdt_1min_kronos_embed
+title: BTC 1min Kronos hidden-state-as-embedding 增量 MI gate（路徑 B）
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-10
+closed: 2026-06-11
+parent: [BTC1M-REP-004]
+hypothesis_issue: null
+platform_version: "<1.0.0 (97d19ae)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 兩臂全 NoGo，campaign 結案（停在 Phase 2 離線 gate，未投 RL）；Kronos-base hidden embedding 零真實增量 MI（單標的+橫斷面皆然，shuffle-null 裁決+positive control），「embedding 保留純量 forecast 丟掉的非線性增量」假設證偽
+lessons: [L-KEMB-01, L-KEMB-02, L-KEMB-03]
+trials: 6
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: embed_results.tsv, t1: null}

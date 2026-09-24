@@ -1,0 +1,21 @@
+id: BTC1M-REP-001
+legacy_dir: btcusdt_1min_obs_edge
+title: BTC 1min observation 方向 edge 追查（頻域再表徵 / 版本×TF / 免費外部模態）
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-02
+closed: 2026-06-03
+parent: [BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (807616f)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 無任何特徵表徵或免費外部模態能把 1MIN observation 方向訊號推過 gate；頻域視窗/版本×TF/Tier-1外部模態三線收斂到「訊號住取樣TF軸」（L-MO17/18/19）
+lessons: [L-MO17, L-MO18, L-MO19]
+trials: null
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: null, t1: null}

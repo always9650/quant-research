@@ -22,7 +22,7 @@ parent: [TWD-LBL-000]               # 繼承的 campaign id（可多個）；根
 hypothesis_issue: null              # 編排平台 issue id（HypothesisLead 卡片）
 platform_version: "<1.0.0 (54fdfc6)"
 data_manifest_hash: null            # 期望的 Datas/MANIFEST.yaml 條目 sha256；執行前比對
-verdict: Noise                      # Keep | Noise | Refine | Saturate | Converge | Crash | GateFail | NoGo | Go | null（未結）
+verdict: Noise                      # Keep | Noise | Refine | Saturate | Converge | Crash | GateFail | NoGo | Go | GREY（預註冊 verdict 樹的第三分支，統計活但經濟死之外的模糊帶）| null（未結）
 verdict_one_liner: 隔夜腿 handbook 條件有效但不需要 DL（HD002 3-class 為參照）；日內腿兩 τ 皆反向；live-forward F001 待執行
 lessons: [L-TWX09]                  # 本 campaign 產出的 lesson id
 trials: 16                          # T0 紀錄數

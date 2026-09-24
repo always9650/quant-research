@@ -1,0 +1,21 @@
+id: BTC1M-PPO-004
+legacy_dir: btcusdt_1min_PPO_Network3
+title: BTC 1min PPO/Network3：V1 線最新權威（PPO/Network 冠軍來源）
+universe: btc_1m
+family: ppo
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-04-27
+closed: 2026-05-04
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: PPO/Network 冠軍參數來源（T013 突破）；所有採納值已寫入 baseline.md §A-1/A-2，V1 線最新權威
+lessons: []
+trials: 23
+review_issue: null
+links: {closure: closure.md, t0: network_results.tsv, t1: null}

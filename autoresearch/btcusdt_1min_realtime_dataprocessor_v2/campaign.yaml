@@ -1,0 +1,21 @@
+id: BTC1M-DAT-002
+legacy_dir: btcusdt_1min_realtime_dataprocessor_v2
+title: BTC 1min RealTimeDataProcessor V2 特徵表徵版本研究
+universe: btc_1m
+family: data
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-05
+closed: 2026-05-07
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 已失效——所有 valid_sharpe 數字為 leak artifact（舊 valid 100% 是 train 子集），任何 commit < 59cc184 的 V2 baseline 須丟棄（L-D05）；真實 V2 結論由後續 fix_data campaign 重建
+lessons: []
+trials: 4
+review_issue: null
+links: {closure: closure.md, tree: Research_Tree.md, t0: data_results.tsv, t1: null}

@@ -1,0 +1,21 @@
+id: BTC1M-RWD-005
+legacy_dir: btcusdt_1min_longShort
+title: BTC 1min long-short reward shaping 全軸掃描（L01-L18）
+universe: btc_1m
+family: reward
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-14
+closed: 2026-05-20
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 結案：reward shaping 全軸窮盡（L01~L18）——bankruptcy_penalty 量級對齊（L01）、tanh 雙向張力（L09）、risk_return_scale 偏離即訓練停滯（L14）、drop_column 剪枝無效益（L16）、Combined kline shaping 噪音注入（L17/L18）；h30 為 BTC 1MIN horizon 甜蜜點（A1）
+lessons: [L14, L09, L17, L18, L01, L16, A1]
+trials: 12
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: feedback_results.tsv, t1: null}

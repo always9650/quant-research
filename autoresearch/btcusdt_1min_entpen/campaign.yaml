@@ -1,0 +1,21 @@
+id: BTC1M-PPO-006
+legacy_dir: btcusdt_1min_entpen
+title: BTC 1min bankruptcy_penalty / ent_coef 軸清帳（entropy 崩潰時鐘診斷）
+universe: btc_1m
+family: ppo
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-09
+closed: 2026-07-09
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (773a8bc)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 兩軸皆關閉、零存活訊號——entropy 崩潰是時鐘不是門（驅動項=advantage 幅度）；bankruptcy_penalty −2.5 系統性延後崩潰 1.6-1.8× 但交易期經濟全負不變，延後崩潰≠edge（L-EP01）
+lessons: [L-EP01]
+trials: null
+review_issue: null
+links: {design: design.md, closure: null, t0: null, t1: null}

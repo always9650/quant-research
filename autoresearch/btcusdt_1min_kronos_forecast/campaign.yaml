@@ -1,0 +1,21 @@
+id: BTC1M-REP-004
+legacy_dir: btcusdt_1min_kronos_forecast
+title: BTC 1min Kronos forecast-as-feature（路徑 A）IC/MI gate + Phase B RL probe
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-02
+closed: 2026-06-03
+parent: [BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (d68d441)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: Phase B 500k probe 完成 → GateFail-PhaseB，campaign 結案；base@1min T001 Keep 被 n=5000 複驗推翻，唯一存活 mini@1hour h=240；Phase B 特徵正確整合但無法改善 direction-prediction collapse，軌跡與 baseline 無異（L-KR01）
+lessons: [L-KR01]
+trials: 15
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: data_kronos_results.tsv, t1: null}

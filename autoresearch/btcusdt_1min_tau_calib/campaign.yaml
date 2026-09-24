@@ -1,0 +1,21 @@
+id: BTC1M-EXE-004
+legacy_dir: btcusdt_1min_tau_calib
+title: BTC 1min 選點層零自由度校準門檻（isotonic calib_pi0.5107）
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-27
+closed: 2026-07-27
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (896a190)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: L-TC01 選點層關閉——校準門檻 test 面全維度優於 per-fold τ* 但 clu tk10 med₄ −1.48 敗壓力臂；監督鏈五面圍死，R-DC01 唯一存活
+lessons: [L-TC01]
+trials: null
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_test.tsv, t1: null}

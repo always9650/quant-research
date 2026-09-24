@@ -1,0 +1,21 @@
+id: BTC1M-PPO-005
+legacy_dir: btcusdt_1min_ppo_actionadv
+title: BTC 1min PPO action-advantage readiness Phase 0（H-D/H-S 雙敗）
+universe: btc_1m
+family: ppo
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-30
+closed: 2026-07-30
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (a8d09e8)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: L-AA01 PPO action-advantage readiness Phase 0 NoGo：H-D/H-S 雙敗，語義換裝不改根因 A，不開 PPO env campaign
+lessons: [L-AA01]
+trials: 168
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_actionadv.tsv, t1: null}
