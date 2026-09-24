@@ -3,7 +3,7 @@
 
 用法：
   uv run python tools/research_index/build_index.py            # 寫 autoresearch/index.md
-  uv run python tools/research_index/build_index.py --check    # 只驗證 schema，不寫；有錯誤 exit 1
+  uv run python tools/research_index/build_index.py --check    # 只驗證 campaign.yaml、lessons.yaml、instrument_fixes.yaml，不寫；有錯誤 exit 1
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from research_index.common import Campaign, load_campaigns  # noqa: E402
+from research_index.lessons import check_all as check_lessons  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "autoresearch"
 COLUMNS = ("id", "stage", "status", "verdict", "title", "lessons", "closed", "legacy_dir")
@@ -66,12 +67,17 @@ def main() -> int:
     for c in bad:
         print(f"✗ {c.path.relative_to(args.root)}: " + "; ".join(c.errors), file=sys.stderr)
     print(f"campaign.yaml：{len(campaigns)} 份，{len(bad)} 份有錯", file=sys.stderr)
+    lesson_errors, notes = check_lessons(args.root)
+    for line in (*(f"✗ {e}" for e in lesson_errors), *(f"· {n}" for n in notes)):
+        print(line, file=sys.stderr)
+    print(f"lessons / instrument_fixes：{len(lesson_errors)} 項錯誤", file=sys.stderr)
+    failed = bool(bad or lesson_errors)
     if args.check:
-        return 1 if bad else 0
+        return 1 if failed else 0
     out = args.root / "index.md"
     out.write_text(render(campaigns), encoding="utf-8")
     print(f"寫入 {out}", file=sys.stderr)
-    return 1 if bad else 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
