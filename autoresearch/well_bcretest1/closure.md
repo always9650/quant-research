@@ -17,6 +17,22 @@ P1-0 ✓、P1-1 ✗ 字面（raw 更差而非更好；補回 vol 後 ✓ post-ho
 3. **經濟三口徑不動**：ladder-argmax −60.6 vs −63.8、median 總損益 −15.0k vs −15.6k（L-AU1-01 破產下限）、破產 17/18；Best-artifact 6.7× = 選擇假象。eval `initial_balance` 10,000 ⇒ Best 2955 = −70 %。
 4. **短單死因 = 一條不等式**：W > W\* = 2c/(μ−h)；型 (i) μ > 0 但 W 太短、型 (ii) μ ≤ h；μ(W) 隨 W 衰減、h 於高費率 regime 可單獨判死。
 
+## P-ECON-01 事後對照（五井）
+
+> 不等式與條款見 [principles/cost_model.md §1](../principles/cost_model.md#1-break-even-持有長度)（權威版本）。本表把 S6 / wsat1 / wts1 / wv1 / s6_maker1 五口短單井的死因寫成同一條事前不等式的事後對照，是 P3 的產出證據，留在本 campaign closure。
+
+| 井 | W (h) | μ_cond (bps/h) ≈ gross/筆 ÷ W | c | h | W\* | 死因型 |
+|---|---|---|---|---|---|---|
+| S6 15min 反轉族（hammer，L-S6-01） | 1–5 | +6.5 bps/筆 ⇒ 1.3–6.5 | 7 | 0 | 2.2–11 | (i) μ > 0、W 太短：gross 4.7k < 腿 10.3k |
+| S6 15min 趨勢 / 突破族（donch_N20） | 1–5 | < 0（whipsaw −30k） | 7 | 0 | ∞ | (ii) μ ≤ h |
+| s6_maker1（L-S6M-01） | 1–5 | 同 S6 | 2 → 有效 7–10 | 0 | 同 S6 | (i)/(ii) 不變：maker 不改 c_eff |
+| wsat1 PB+ / BO+（L-WSAT1-01） | 0.02–4 | PB+ excess −6～−10 bps/段 @≤30min；BO+ 2–4h +1.3～+3.2 純漂移 | 2 / 7 | 0.02 | ∞ / > W | (ii)：條件 μ 為負或 = 無條件漂移 |
+| wts1 順勢 he_W60 cold（L-WTS1-01） | 1 | +3～+4.5 bps/筆 ⇒ 3–4.5 | 7（maker 2） | 0.02 | 3.1–4.7（0.9–1.3） | (i) taker：W = 1 < W\*；maker 兩平 = 逆選擇後死 |
+| wts1 順勢 he_W300 | 5 | −5～+2 bps/筆 ⇒ ≤ 0.4 | 7 | 0.02 | ≥ 37 | (ii) μ 隨 W 衰減至 ≈ h |
+| wv1 短 vol 反向 bracket（L-WV1-01） | 1–24 | gross ≈ 0（−3～−18 bps/筆全是成本） | 7 | 0.02 | ∞ | (ii) |
+
+讀法：型 (i) 是「有 μ、W 不夠長」——拉長 W 才有機會，但 μ(W) 衰減會把它變成型 (ii)；型 (ii) 是「條件 μ 不存在」——任何 W 都不行。W1 家族（W ≈ 168h ≫ W\* 20–50）是目前唯一穩定落在不等式右側的載體；本篩子的用途是**在花算力之前排除型 (ii)、並要求型 (i) 提案證明 μ(W) 在目標 W 上仍 > h + 2c/W**。
+
 ## 儀器產出
 - `run.random_episode_start` / `min_episode_len`（flag-gated 預設關，smoke 逐 bit）：**6b / S5 家族後續 BC / DQfD 建議開 `true / 50000`**（記錄、未改 yaml）；開後與舊 G3 臂不逐 bit 可比，eval 不受影響。
 - `s6b_transition_timing --train-windows --shift-null`：克隆率標準儀（六類轉換 recall@n + chance + circular-shift null + 多窗）。
