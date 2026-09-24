@@ -1,0 +1,26 @@
+id: BTC4H-REP-001
+legacy_dir: well_gen3
+title: 北極星新井生成真獨立輪：美股軸移植／sizing-forecast／path-signature 全滅
+universe: btc_4h_u9
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-08-31
+parent: [BTC4H-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (8f1d5c3)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 0/4 全滅（3/4 預測命中）——E1/E2 美股軸移植死（120/250d 符號一致率 79% 濾網不 binding，wg1/wg2 兩機制屬 crypto-4H-特定非 universal）；C4 sizing-forecast 軸關（HGB 預測 24h RV 換 sizing 分母 pooled 1.129 < nowcast 1.182）；C5 path-signature 關（Lévy area 方向深在 null；vol 面被 QV 支配）；L-WG3-01 機制移植不跨資產類別免費、L-WG3-02 24h sizing 分母 nowcast 充分、L-WG3-03 順序編碼不破方向天花板
+lessons: [L-WG3-01, L-WG3-02, L-WG3-03]
+trials: 24
+review_issue: null
+links:
+  design: null
+  tree: research_tree.md
+  closure: null
+  t0: reports/wg3_read.md
+  t1: null

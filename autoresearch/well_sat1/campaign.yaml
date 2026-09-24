@@ -1,0 +1,26 @@
+id: BTC4H-EXE-002
+legacy_dir: well_sat1
+title: W1 之上段內固定規則衛星（PB／BO 加減碼）× kline_freq
+universe: btc_4h_u9
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-14
+closed: 2026-09-14
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c585ad)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: W1 核心 + 段內固定規則衛星 84 cells（PB 回檔加/減碼、BO 突破加/減碼 × 1min–4h × k×ATR{0.5,1,2}）經濟 gate 0/84——1/5min 24 格 net 全負；加碼臂 timing excess 21/21 負（回檔→續跌，W1 方向條件性）、BO+ 2–4h 淨正純漂移；減碼臂統計活/經濟死；儀器教訓：circular-shift null 對路徑相依規則有偏，改替身重跑 null；衛星軸關閉
+lessons: [L-WSAT1-01]
+trials: 10
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wsat1_results.tsv
+  t1: null

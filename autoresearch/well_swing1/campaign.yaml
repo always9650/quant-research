@@ -1,0 +1,26 @@
+id: BTC4H-LBL-008
+legacy_dir: well_swing1
+title: 波段物件標籤 × 對稱 bracket 載體 × 波段狀態消融
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-15
+closed: 2026-09-15
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (6f5f3d2)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 波段物件標籤 × 對稱 bracket 載體 × 波段狀態/位置消融（4h，c=14 bps，t∈{4…336}h × n∈{1,2,3,5,8}）——主軌標籤退化（14 bps ≪ 4h range）、區塊 P hazard 全平坦、臂 F 0/15/臂 H 不過 → 整口井 GateFail；補充軌 u8=112 bps 三格 BTC/ETH 形式獨立但疊加 CI 含 0、2023 集中 → open thread 不立案
+lessons: [L-WSW1-01]
+trials: 13
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wsw1_results.tsv
+  t1: null

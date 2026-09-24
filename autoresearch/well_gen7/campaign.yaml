@@ -1,0 +1,26 @@
+id: BTC4H-LBL-005
+legacy_dir: well_gen7
+title: vol 狀態 label × W1 sizing／棄權：FOMC 日曆棄權為唯一過 gate
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-07
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (b2aa069)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 二階 vol 狀態 label（vs5/rev24/rev72）統計過 Go 但 W1 sizing / 模型棄權皆 ≤ shuffled null、旗標與 S1 嵌入零邊際；唯一過 gate＝零模型 FOMC D−1..D0 日曆棄權（+0.431，記錄件複現、升息循環掛鉤，live-forward 候選）；用戶裁決 09-07 收口不再開探針
+lessons: [L-WG7-01]
+trials: 22
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg7_results.tsv
+  t1: null

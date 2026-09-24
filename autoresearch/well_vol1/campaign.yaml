@@ -1,0 +1,26 @@
+id: BTC4H-LBL-009
+legacy_dir: well_vol1
+title: 短視界 vol 前線 × 短 vol 反向 bracket 載體
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-16
+closed: 2026-09-16
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (85296d2)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 短視界 vol 前線 × 短 vol 反向 bracket 載體——P0 vol 可預測且增量在 1-min 子小時 RV（L2+1m > HAR > L0 > DVOL，HAR w=20 最佳）、P1 短 vol 反向 bracket 21/21 格無條件淨負（虧損＝成本幾何：TP 11–35%、到期 taker 50–84%）、P2 三 gate 0/45（預測 gate≈N0≈隨機、狀態 gate 劣於隨機＝低 vol 反選擇）→ 短 vol 反向 bracket 載體收口
+lessons: [L-WV1-01]
+trials: 18
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wv1_results.tsv
+  t1: null

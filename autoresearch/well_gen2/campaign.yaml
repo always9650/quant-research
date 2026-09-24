@@ -1,0 +1,26 @@
+id: BTC4H-LBL-002
+legacy_dir: well_gen2
+title: 北極星新井生成升格輪：W1v2 dev 配方 ＋ R2 conviction lead-lag 記錄件
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-08-31
+parent: [BTC4H-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (dd69060)"
+data_manifest_hash: null
+verdict: Go
+verdict_one_liner: 四 gate 全 PASS——W1v2 dev 配方（sig168×agree(sign r_720h)×meta-keep×clip(σ*/σ)）2021–24 Sharpe 1.530 vs W1 現行 overlay 1.199（Δ+0.33）；R2 conviction lead-lag 記錄件（alt 反向 BTC+ETH 大動量日）maker Sharpe 0.460、taker 仍正 0.370，2024≈0 衰減註記；已裁決（wf1 frozen 讀數）：W1→W1v2 換裝、R2 入觀察清單
+lessons: []
+trials: 30
+review_issue: null
+links:
+  design: null
+  tree: research_tree.md
+  closure: null
+  t0: reports/wg2_read.md
+  t1: null

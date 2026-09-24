@@ -1,0 +1,26 @@
+id: BTC4H-DAT-002
+legacy_dir: well_gen12
+title: 免費價格外 observation 模態（DVOL／COT／穩定幣／鏈上／簿深）× W1 段級 label
+universe: btc_4h_u9
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-08
+closed: 2026-09-08
+parent: [BTC4H-MIC-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (39ea2e8)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 五個免費價格外 observation 模態（C1 Deribit DVOL／C2 CFTC COT／C3 DefiLlama 穩定幣／C4 鏈上／C5 Binance Vision bookDepth）於 W1 段級 y_net/cs24 主 label 12 格 0 格過報讀、C2/C3/C4 深負＝慢頻 regime 代理 OOS 錯配、DVOL vs5 單折 +0.017 不穩、liquidationSnapshot 不可得；免費模態域兩尺度關閉，待裁決：付費事件級模態採購／live-forward
+lessons: [L-WG12-01]
+trials: 28
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg12_results.tsv
+  t1: null

@@ -1,0 +1,26 @@
+id: BTC4H-LBL-007
+legacy_dir: well_gen9
+title: first-passage／MAE 路徑 label × W1 段級棄權與 sizing
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-07
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (a714ea1)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 止損柵欄 first-passage meta-label（sl_hit=24h 內首觸 −1.5σ_d、4h High/Low；A 日線 vs A-path 4h 路徑）——P1 路徑臂統計過 Go（AUC 0.64、weekend+hl_ratio）但 P 頂十分位＝損益最高段，棄權／sizing 21/21 ≤ null、機械止損零增量；W1 段級第二模型三目標（vol 狀態／損益符號／不利偏移）全收口；下一井 path-signature
+lessons: [L-WG9-01]
+trials: 28
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg9_results.tsv
+  t1: null

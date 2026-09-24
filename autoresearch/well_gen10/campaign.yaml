@@ -1,0 +1,26 @@
+id: BTC4H-REP-002
+legacy_dir: well_gen10
+title: path/log-signature 編碼 × 4h 橫斷面／lead-lag 關係型標籤
+universe: btc_4h_u9
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-07
+parent: [BTC4H-LBL-007]
+hypothesis_issue: null
+platform_version: "<1.0.0 (a731c8f)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: path/log-signature 編碼（S0 summary vs SIG level-3 vs SIG+S0；cs24/ll24/csrank24/dir24）——主 label cs24 三臂全 ≤ null（0/3）、ll24/dir24 全負、csrank24 僅 +0.003 橫斷面動量延續且 SIG 零邊際；植入 Lévy-area 結構 SIG +0.225 ≫ S0 +0.060＝編碼有力、觀測無訊號；價格內編碼軸對關係型標籤亦收口；下一井 (d) 多尺度一致
+lessons: [L-WG10-01]
+trials: 13
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg10_results.tsv
+  t1: null

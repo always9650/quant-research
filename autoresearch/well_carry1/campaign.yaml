@@ -1,0 +1,26 @@
+id: BTC4H-MAC-001
+legacy_dir: well_carry1
+title: Funding carry／基差井：方向不可行、現貨對沖收益候選
+universe: btc_4h_u9
+family: macro
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-14
+closed: 2026-09-14
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (0152bf1)"
+data_manifest_hash: null
+verdict: Refine
+verdict_one_liner: funding 不能當方向（A 臂 0/16，做空正費率＝逆勢，k≥9 價格腿 −36～−38%/yr 吃光 funding）；能當收入（B1 現貨對沖 τ=1.5 年化 +12.2%、Sharpe 7.6、MDD −0.8%、與 W1 相關 +0.07）＝saga 首個非方向獨立正載體，候選記錄件 R-CR1-01；用戶裁決標記、暫不進 live
+lessons: [L-CR1-01]
+trials: 27
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wcr1_results.tsv
+  t1: null

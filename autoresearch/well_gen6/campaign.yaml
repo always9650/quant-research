@@ -1,0 +1,26 @@
+id: BTC4H-DAT-001
+legacy_dir: well_gen6
+title: 真 PIT universe 軸：倖存者成分下修、廣度＝容量非 Sharpe
+universe: btc_4h_u9
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-04
+closed: 2026-09-04
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (1ee03b5)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: PIT universe 軸＝W1 家族的容量與誠實度延伸非新井——U9 帳面含 ~0.35 Sharpe 倖存者成分（全在 2021）、N 20→134 廣度平坦＝容量延伸非 Sharpe 提升、PIT_tail/young 未脫 null 不成新井、封存窗全 ≤ null；PIT_top40×overlay 由觀察清單降為記錄件，W1 live 期望改以 PIT 池為準
+lessons: [L-WG6-01]
+trials: 8
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg6_results.tsv
+  t1: null
