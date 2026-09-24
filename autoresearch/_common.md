@@ -212,6 +212,11 @@ uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml -
 
 ### 3.2 P-ECON-01 持有長度 break-even 篩子（預註冊必報；零訓練）
 
+> **W\* 表的權威版本在 [principles/cost_model.md](./principles/cost_model.md) §1**（本節的表為同一份數字，逐格一致）。
+> 依 [principles/00_index.md](./principles/00_index.md)「兩者衝突時以 `principles/` 為準」，兩邊不一致時一律以 principles 側為準。
+> 待辦：ID `P-ECON-01` 與下方三條條款目前只存在於本檔，而 HypothesisLead（＝條款的執行對象）**不讀 `_common.md`**；
+> 搬進 `principles/cost_model.md` 並把本節收斂成引用，由 **HH-43**（`[Librarian]` 治理歸位）處理。
+>
 > 出處：well_bcretest1 P3（2026-09-21；[closure](./well_bcretest1/closure.md)）。把 S6 / wsat1 / wts1 / wv1 / s6_maker1 五口短單井的死因寫成同一條事前不等式。
 > 符號：μ = 持倉期間的**條件**漂移（bps/h，對提案的進場條件取條件均值）、c = 單邊執行成本（bps）、h = 持倉成本（bps/h：funding / 保證金利息）、W = 持有小時。
 

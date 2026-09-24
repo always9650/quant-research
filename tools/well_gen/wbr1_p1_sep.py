@@ -90,7 +90,7 @@ class RawBook:
         self.atr15_rel = wilder_atr(H, L, C) / C
         self.cidx15 = cidx
 
-    def locate(self, ts_ns: np.ndarray) -> np.ndarray:
+    def locate(self, ts_ns: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         idx = np.searchsorted(self.ts, ts_ns)
         idx = np.clip(idx, 0, len(self.ts) - 1)
         ok = self.ts[idx] == ts_ns
@@ -278,8 +278,9 @@ def main():
                 s_arr = g["s"].to_numpy(int)
                 m = sls[d][s]["ok"][s_arr]
                 ts_ns = sls[d][s]["ts"][s_arr[m]].astype("datetime64[ns]").astype(np.int64)
-                ridx, rok = book.locate(ts_ns)
-                samp[s] = dict(pos=itr, v=vv, y=yy, ridx=ridx, rok=rok)
+                # 對齊保證來自 locate() 內的 assert ok.mean() > 0.999，故 ok 不另存
+                ridx, _ = book.locate(ts_ns)
+                samp[s] = dict(pos=itr, v=vv, y=yy, ridx=ridx)
             tr, va = samp["train"], samp["valid"]
             ytr, yva = tr["y"], va["y"]
             if len(ytr) < 40 or yva.sum() < 10 or (yva == 0).sum() < 10:

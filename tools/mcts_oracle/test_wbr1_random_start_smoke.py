@@ -11,6 +11,21 @@
 執行（任一 checkout root）：
   uv run python tools/mcts_oracle/test_wbr1_random_start_smoke.py --part a
   uv run python tools/mcts_oracle/test_wbr1_random_start_smoke.py --part b
+
+part a 的舊碼那一次要在 base branch 的 checkout 裡跑，但**本檔在舊 commit 不存在**，
+必須先把它帶過去（兩種皆可）：
+
+  git worktree add ../old-base <base-sha>
+  cp tools/mcts_oracle/test_wbr1_random_start_smoke.py ../old-base/tools/mcts_oracle/
+  # 或：git show <new-sha>:tools/mcts_oracle/test_wbr1_random_start_smoke.py > <old-root>/tools/...
+
+新舊兩邊的摘要要用 `--expect` 讓腳本自己判，不要靠人眼比對 hex：
+
+  # 舊碼：先取得基準摘要
+  uv run python tools/mcts_oracle/test_wbr1_random_start_smoke.py --part a
+  # 新碼：帶入舊碼印出的兩個摘要，不符即 exit 1
+  uv run python tools/mcts_oracle/test_wbr1_random_start_smoke.py --part a \
+      --expect-train <sha256> --expect-valid <sha256>
 """
 from __future__ import annotations
 
@@ -76,11 +91,20 @@ def rollout(env, seed):
     return h.hexdigest(), env.current_step, float(np.sum(rewards))
 
 
-def part_a():
+def part_a(expect: dict[str, str | None]):
     _, envs = build([])
+    mismatch = []
     for mode in ("train", "valid"):
         dig, step, rs = rollout(envs[mode], 42)
-        print(f"[a] {mode}: sha256 {dig}  end_step {step}  sum_reward {rs:+.6e}")
+        exp = expect.get(mode)
+        verdict = "" if exp is None else ("  ✓ == expect" if dig == exp else f"  ✗ != expect {exp}")
+        print(f"[a] {mode}: sha256 {dig}  end_step {step}  sum_reward {rs:+.6e}{verdict}")
+        if exp is not None and dig != exp:
+            mismatch.append(mode)
+    if mismatch:
+        raise SystemExit(f"[a] FAIL：{', '.join(mismatch)} 摘要與 --expect 不符（預設關應逐 bit 不變）")
+    if any(v is not None for v in expect.values()):
+        print("[a] 所有帶 --expect 的摘要皆相符 ✓")
 
 
 def part_b():
@@ -114,7 +138,10 @@ def part_b():
     print(f"[b] valid start fixed at {v.current_step} == slide_window ✓")
     # 同 seed 可重現
     env.reset(seed=42)
-    s2 = [env.reset()[1] and env.current_step for _ in range(10)]
+    s2 = []
+    for _ in range(10):
+        env.reset()
+        s2.append(env.current_step)
     assert s2 == starts, "seed 不可重現"
     print("[b] seed reproducible ✓")
 
@@ -122,5 +149,10 @@ def part_b():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="a")
+    ap.add_argument("--expect-train", default=None, help="part a：train rollout 的基準 sha256（不符即 exit 1）")
+    ap.add_argument("--expect-valid", default=None, help="part a：valid rollout 的基準 sha256（不符即 exit 1）")
     args = ap.parse_args()
-    part_a() if args.part == "a" else part_b()
+    if args.part == "a":
+        part_a({"train": args.expect_train, "valid": args.expect_valid})
+    else:
+        part_b()

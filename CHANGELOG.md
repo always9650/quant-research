@@ -22,6 +22,14 @@ well_bcretest1 同日結案的 commit 沒進 main）。平台面的變更（向�
   （K 個隨機 train 窗、Poisson chance 基準、circular-shift recall null）；預設參數重現原模式
 - 新增 `tools/well_gen/wbr1_p1_sep.py`（raw-vs-feature 可分性 probe）與 `tools/mcts_oracle/test_wbr1_random_start_smoke.py`
 
+HH-37 審查後補上的兩道 fail-fast（旗標開啟才會到達的路徑，預設關時逐 bit 不變）：
+
+- `min_episode_len` 大到抽樣區間為空（`n − min_episode_len <= slide_window`）時 `raise ValueError`，
+  不再靜默退回固定起點——靜默降級正是 L-S6B-03 要修掉的狀態，訓練會照跑而報告照寫「已開隨機起點」
+- `MultiTargetEnv.reset()` 不走 base reset，旗標在 `multi_*` env_mode 下無實作；開啟時
+  `raise NotImplementedError` 而非靜默無效。`run.random_episode_start` 僅 `single_*` env_mode 生效
+- `test_wbr1_random_start_smoke.py` 新增 `--expect-train / --expect-valid`：摘要比對由腳本判定並以非 0 退出，不靠人眼比 hex
+
 受影響 lesson：無（新儀器）。L-WBR1-01 的讀數產生於上述 commit（`9ed6411` / `170e331`），
 `platform_version` 記 `"<1.0.0 (9ed6411)"`。`feat/random-episode-start` 為同一組程式碼的 rebase 版，本版 merge 後即被取代。
 

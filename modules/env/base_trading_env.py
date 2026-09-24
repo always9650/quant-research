@@ -235,11 +235,19 @@ class BaseTradingEnv(gym.Env):
             n = len(self._data_array)
             min_len = max(int(getattr(self.hp.run, "min_episode_len", 0) or 0), 1)
             hi = n - min_len
-            if hi > self.slide_window:
-                t0 = int(self.np_random.integers(self.slide_window, hi + 1))
-                self._fill_obs_buffer_from(t0)
-                self.current_step = t0
-                self._episode_start = t0
+            # 靜默退回固定起點正是 L-S6B-03 要修掉的那個狀態：訓練照跑、報告照寫
+            # 「已開隨機起點」，整輪讀數失效而無人察覺，故 fail-fast 而非降級。
+            if hi <= self.slide_window:
+                raise ValueError(
+                    f"random_episode_start=True 但起點區間為空：資料長度 n={n}、"
+                    f"slide_window={self.slide_window}、min_episode_len={min_len} → "
+                    f"上界 hi={hi} <= slide_window。請把 min_episode_len 調到 "
+                    f"< n − slide_window（={n - self.slide_window}），或加長 train 段。"
+                )
+            t0 = int(self.np_random.integers(self.slide_window, hi + 1))
+            self._fill_obs_buffer_from(t0)
+            self.current_step = t0
+            self._episode_start = t0
 
         self.account.reset()
         self.expert_feedback_module.reset()

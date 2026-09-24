@@ -15,7 +15,7 @@ well_bcretest1 P2 extension (2026-09-18, flag-gated; defaults reproduce the orig
       flat position via reset(options={"episode_start": t0}); plus one "train_front" window at the fixed start.
       Per-window rows carry segment=train_w{i}; the across-window median is emitted as segment=train_med.
   chance baselines per n (analytical, Poisson): recall_chance = sum_k nd_k*(1-exp(-lam_k*(2n+1)))/sum nd_k with lam_k = model
-      transitions of type k per bar; precision_chance likewise with the demo rate. Shift null: 20 circular shifts (>= 1 day) of the
+      transitions of type k per bar; precision_chance likewise with the demo rate. Shift null: 20 circular shifts (>= min(1 day, n/4)) of the
       model state -> recall@n p95 (recall_null_p95). excess_trans_per_day = unmatched model transitions per day at that n.
 """
 from __future__ import annotations
@@ -86,8 +86,17 @@ def _chance(dem, mod, n_bars, nn):
 
 
 def _shift_null(d, m, nn, n_draws=20, seed=0):
+    """位移量 lo = min(1 day, n/4)；n 太短時位移短於一天，null 會偏樂觀，故下界明確擋下。"""
     rng = np.random.default_rng(seed); dem = transitions(d); out = []
     n = len(m); lo = min(1440, n // 4)
+    if lo < 1 or n - lo <= lo:
+        raise ValueError(
+            f"_shift_null 序列過短：n={n}、lo=min(1440, n//4)={lo} → 位移區間 [lo, n−lo) 為空，"
+            f"無法產生 shift null。請加長 segment（--window-len）或關掉 shift null。"
+        )
+    if lo < 1440:
+        print(f"  [warn] shift null 位移下界 {lo} bars < 1 day（n={n} 偏短），null 可能偏樂觀",
+              file=sys.stderr)
     for _ in range(n_draws):
         k = int(rng.integers(lo, n - lo)); ms = np.roll(m, k)
         out.append(len(match(dem, transitions(ms), nn)) / max(len(dem), 1))
