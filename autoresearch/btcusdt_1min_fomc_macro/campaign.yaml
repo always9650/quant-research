@@ -7,13 +7,13 @@ stage: confirmatory
 status: closed
 owner: RLHF_Quant
 role: null
-opened: 2026-06-10
+opened: 2026-06-09
 closed: 2026-06-10
 parent: []
 hypothesis_issue: null
 platform_version: "<1.0.0 (7fc6915)"
 data_manifest_hash: null
-verdict: NoGo
+verdict: GateFail
 verdict_one_liner: GateFail——三 gate（Phase 0 方向 CAR / 0b 波動·順勢 / 1 blackout overlay）一致：FOMC 對 BTC 有穩健波動效應但無穩健可交易方向 edge，唯一可機械導出的風險 overlay 打不過自身成本（L-FOMC01/02/03）
 lessons: [L-FOMC01, L-FOMC02, L-FOMC03]
 trials: null

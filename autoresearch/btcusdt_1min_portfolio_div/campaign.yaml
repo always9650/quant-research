@@ -13,7 +13,7 @@ parent: []
 hypothesis_issue: null
 platform_version: "<1.0.0 (36204d5)"
 data_manifest_hash: null
-verdict: NoGo
+verdict: GREY
 verdict_one_liner: GREY+L-PD01 組合層分散軸關閉——三載體=方向單因子+timing殘差（未達拷貝線）；等預算組合尾部增益薄且多數折不及最佳單載體；左尾共現3/3 pairs超獨立null
 lessons: [L-PD01]
 trials: null

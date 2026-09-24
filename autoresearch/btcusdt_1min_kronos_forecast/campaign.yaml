@@ -13,7 +13,7 @@ parent: [BTC1M-LBL-001]
 hypothesis_issue: null
 platform_version: "<1.0.0 (d68d441)"
 data_manifest_hash: null
-verdict: NoGo
+verdict: GateFail
 verdict_one_liner: Phase B 500k probe 完成 → GateFail-PhaseB，campaign 結案；base@1min T001 Keep 被 n=5000 複驗推翻，唯一存活 mini@1hour h=240；Phase B 特徵正確整合但無法改善 direction-prediction collapse，軌跡與 baseline 無異（L-KR01）
 lessons: [L-KR01]
 trials: 15

@@ -15,6 +15,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-30
   links: {report: autoresearch/btcusdt_1min_ppo_actionadv/report.md, closure: autoresearch/btcusdt_1min_ppo_actionadv/closure.md}
 
 - id: L-MG01
@@ -31,6 +32,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-28
   links: {closure: autoresearch/btcusdt_1min_modality_gate/closure.md}
 
 - id: R-L201
@@ -38,7 +40,7 @@
   legacy_dir: btcusdt_1min_l2_exec
   universe: btc_1m
   family: execution
-  claim: "L2 執行面全解：maker 兩腿 definite-fill 0.89–0.99+Close 會計 tape 誠實；r2 全功率 maker-chain PASS，E2=R-DC01 chain_med 四折全正且 mean 四折全正=目前唯一 med+mean 雙正載體"
+  claim: "L2 執行面全解：maker 兩腿 definite-fill 0.89–0.99+Close 會計 tape 誠實；r2 全功率 maker-chain PASS，E2=R-DC01 chain_med 四折全正且 mean 四折全正=目前唯一 med+mean 雙正載體；肥尾仍在（chain_q1 −8~−47，L-TM01）"
   verdict: Go
   class: unclassified
   instruments: [l2_exec_pilot.py]
@@ -47,6 +49,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-23
   links: {closure: autoresearch/btcusdt_1min_l2_exec/closure.md}
 
 - id: L-XO01
@@ -63,6 +66,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-21
   links: {design: autoresearch/btcusdt_1min_exit_oracle/design.md, closure: autoresearch/btcusdt_1min_exit_oracle/closure.md}
 
 - id: L-TM01
@@ -70,7 +74,7 @@
   legacy_dir: btcusdt_1min_tailmgmt
   universe: btc_1m
   family: execution
-  claim: "肥左尾=方向錯誤固有分佈，非 vol 可分離：corr(RV,net) 微正+corr(RV,|net|) 正=vol 放大兩尾淨貢獻偏正；worst-5% 對 RV 頂端兩分位集中度僅 ~0.4；尾部管理宣稱必先過歸因集中度 ≥50% 線"
+  claim: "肥左尾=方向錯誤固有分佈，非 vol 可分離：corr(RV,net) 微正+corr(RV,|net|) 正=vol 放大兩尾淨貢獻偏正；worst-5% 對 RV 頂端兩分位集中度僅 ~0.4（f1 例外，該折 0.54–0.61）；尾部管理宣稱必先過歸因集中度 ≥50% 線"
   verdict: NoGo
   class: unclassified
   instruments: [gbdt_tailmgmt_probe.py]
@@ -79,6 +83,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-23
   links: {design: autoresearch/btcusdt_1min_tailmgmt/design.md, closure: autoresearch/btcusdt_1min_tailmgmt/closure.md}
 
 - id: L-TC01
@@ -95,6 +100,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-27
   links: {design: autoresearch/btcusdt_1min_tau_calib/design.md, closure: autoresearch/btcusdt_1min_tau_calib/closure.md}
 
 - id: L-PD01
@@ -103,7 +109,7 @@
   universe: btc_1m
   family: portfolio
   claim: "組合層分散軸關閉（GREY）：三載體=「方向單因子+timing 殘差」（ρ̄ +0.456/λ1 0.618 未達拷貝線；DC-TH 巢套 corr 0.73）；等預算組合 dCVaR05 vs 成員平均 4/4 折正但薄、vs 最佳單載體多數負；左尾共現 3–5× 獨立期望、3/3 pairs 超 circular-shift null p95=尾部系統性，分散不出去"
-  verdict: NoGo
+  verdict: GREY
   class: unclassified
   instruments: [gbdt_portfolio_div_probe.py]
   cost_assumptions: {}
@@ -111,6 +117,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-24
   links: {design: autoresearch/btcusdt_1min_portfolio_div/design.md, closure: autoresearch/btcusdt_1min_portfolio_div/closure.md}
 
 - id: L-MO17
@@ -127,6 +134,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-03
   links: {closure: autoresearch/btcusdt_1min_obs_edge/closure.md}
 
 - id: L-MO18
@@ -143,6 +151,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-03
   links: {closure: autoresearch/btcusdt_1min_obs_edge/closure.md}
 
 - id: L-MO19
@@ -150,7 +159,7 @@
   legacy_dir: btcusdt_1min_obs_edge
   universe: btc_1m
   family: representation
-  claim: "免費 Binance 外部模態（basis/taker order-flow）oracle gate 全 NoGo（oracle-MI 0.0004/0.0020，皆 < 0.0577 ceiling）；突破路徑=付費 L2/OI 歷史"
+  claim: "免費 Binance 外部模態（basis/taker order-flow）oracle gate 全 NoGo（oracle-MI 0.0004/0.0020、fwd-IC 皆 < 0.0577）；突破路徑=付費 L2/OI 歷史"
   verdict: NoGo
   class: unclassified
   instruments: [basis_oracle_gate.py, taker_flow_oracle_gate.py]
@@ -159,6 +168,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-03
   links: {closure: autoresearch/btcusdt_1min_obs_edge/closure.md}
 
 - id: L-D12
@@ -175,6 +185,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-14
   links: {closure: autoresearch/btcusdt_1min_p0v2/closure.md}
 
 - id: L-NC09
@@ -191,6 +202,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-28
   links: {closure: autoresearch/btcusdt_1min_nocost/closure.md}
 
 - id: R-CT01
@@ -198,7 +210,7 @@
   legacy_dir: btcusdt_1min_calib_tape
   universe: btc_1m
   family: execution
-  claim: "部署首選換位：calib_pi0.5107 全量 tape 單讀（9,398 events/264 全事件日，maker-chain 會計）G1+G2 全過——chain_med 4/4 正 med₄ +8.324 > R-DC01 +7.481、chain_mean med₄ +5.385 > +2.651，容量 2×；f1 mean 仍負，肥左尾原樣；仍不加冕、不可交易宣稱"
+  claim: "部署首選換位：calib_pi0.5107 全量 tape 單讀（9,398 events/264 全事件日，maker-chain 會計）G1+G2 全過——chain_med 4/4 正 med₄ +8.324 > R-DC01 +7.481、chain_mean med₄ +5.385 > +2.651，容量 2×；f1 mean 仍負，肥左尾原樣；仍不加冕、不可交易宣稱；未繼承 med+mean 雙正、§7 完整版 ③ 會敗（透明記錄）"
   verdict: Go
   class: unclassified
   instruments: [gbdt_calibtape_probe.py]
@@ -207,6 +219,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-27
   links: {design: autoresearch/btcusdt_1min_calib_tape/design.md, closure: autoresearch/btcusdt_1min_calib_tape/closure.md}
 
 - id: L14
@@ -223,6 +236,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L09
@@ -239,6 +253,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L17
@@ -246,7 +261,7 @@
   legacy_dir: btcusdt_1min_longShort
   universe: btc_1m
   family: reward
-  claim: "Combined kline shaping=噪音注入；kline 型態在 BTC 1MIN 無 edge"
+  claim: "Combined kline shaping＝噪音注入，非探索鷹架：Trial 018（combined_sortino, alpha=0.5）vs 015 災難性惡化（Sharpe_mean +1.1 → −33~−138）；kline 各分量（rsi/macd/candlestick）nonzero_mean 僅 ±0.02–0.09、極稀疏無結構；RSI/MACD/K線型態在 BTC 1MIN 無預測力，alpha=0.5 把唯一有效訊號 risk_return 砍半、再摻噪音 → 退化成近乎不交易；對無 edge 的 kline 訊號做 anneal 也無意義"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -255,6 +270,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L18
@@ -262,7 +278,7 @@
   legacy_dir: btcusdt_1min_longShort
   universe: btc_1m
   family: reward
-  claim: "Combined kline shaping=噪音注入；kline 型態在 BTC 1MIN 無 edge"
+  claim: "Combined alpha 掃描完成、軸結案：015(α=0)/019(α=0.1)/018(α=0.5) 三點顯示 kline 對表現的傷害非單調——α=0.1 的 Total Trades 比 α=0.5 還低，兩者 Sharpe 皆 ≤0；並非「劑量正比稀釋」，而是任何 kline>0 都觸發低活動度崩潰；只有 α=0（純 risk）能活躍交易並達正 Sharpe（+1.1/max 4.06）；Combined/kline shaping 軸正式結案，anneal 計畫取消"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -271,6 +287,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L01
@@ -287,6 +304,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L16
@@ -303,6 +321,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: A1
@@ -319,6 +338,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
 
 - id: L-V5G01
@@ -335,6 +355,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-09
   links: {closure: autoresearch/btcusdt_1min_mcts_v5_bigwindow/closure.md}
 
 - id: L-KEMB-01
@@ -351,6 +372,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-11
   links: {closure: autoresearch/btcusdt_1min_kronos_embed/closure.md}
 
 - id: L-KEMB-02
@@ -367,6 +389,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-11
   links: {closure: autoresearch/btcusdt_1min_kronos_embed/closure.md}
 
 - id: L-KEMB-03
@@ -383,6 +406,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-11
   links: {closure: autoresearch/btcusdt_1min_kronos_embed/closure.md}
 
 - id: L-KR01
@@ -399,6 +423,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-03
   links: {closure: autoresearch/btcusdt_1min_kronos_forecast/closure.md}
 
 - id: L-FOMC01
@@ -415,6 +440,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-10
   links: {closure: autoresearch/btcusdt_1min_fomc_macro/closure.md, design: autoresearch/btcusdt_1min_fomc_macro/design.md}
 
 - id: L-FOMC02
@@ -431,6 +457,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-10
   links: {closure: autoresearch/btcusdt_1min_fomc_macro/closure.md, design: autoresearch/btcusdt_1min_fomc_macro/design.md}
 
 - id: L-FOMC03
@@ -447,6 +474,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-10
   links: {closure: autoresearch/btcusdt_1min_fomc_macro/closure.md, design: autoresearch/btcusdt_1min_fomc_macro/design.md}
 
 - id: L-D05
@@ -463,6 +491,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-D06
@@ -479,6 +508,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-D07
@@ -495,6 +525,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-D08
@@ -511,6 +542,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-D09
@@ -527,6 +559,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-D10
@@ -543,6 +576,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md, report: autoresearch/btcusdt_1min_p0v2/closure.md}
 
 - id: L-D11
@@ -559,6 +593,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
 
 - id: L-FT01
@@ -575,6 +610,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-29
   links: {report: autoresearch/btcusdt_1min_frozen_test/report.md}
 
 - id: L-EP01
@@ -591,6 +627,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-07-09
   links: {design: autoresearch/btcusdt_1min_entpen/design.md}
 
 - id: L-SPOT01
@@ -607,6 +644,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-06-03
   links: {report: autoresearch/btcusdt_1min_spot_oq34/reports/spot_001.md}
 
 - id: L-S4-01
@@ -614,7 +652,7 @@
   legacy_dir: btcusdt_1min_mcts_oracle
   universe: btc_1m
   family: label
-  claim: "Stage 4 慢 cell DQfD+BC h-sweep：注入正解=loss 端 BC 錨恆值不歸零（一致率 69–88% vs forcing 40.4%≈基線；行為端退火=零保留）；「教對課」（demo 頻帶匹配成本結構：h60/h120/h240 劑量反應與兩平門檻排序一致）+「能記住」缺一不可；h240/F3 seed 複製（≥2/3、s0 帶 17/18 正）但 F4 帶負轉移失敗 → 行為先驗 alpha 為 regime 條件性（高 |trend| 月動量、Jan+May 84%）、三 seed best 全落 BC 高劑量段（final 全劣於 best=on-policy 侵蝕）；overfitting 與資料量無關（+15% gap 重合）；機制驗證（一致率 vs 獨立基線）必須前置於績效判讀"
+  claim: "Stage 4 慢 cell DQfD+BC h-sweep §Lessons（注入機制正解）：行為端 forcing 退火歸零=零保留，但 loss 端 BC 錨恆值不歸零=終態一致率 76–88%；「教對課」（demo 頻帶匹配成本結構：h-sweep 劑量反應與兩平門檻排序一致）與「能記住」（λ_BC 恆 0.1）缺一不可；RL 注入類實驗的機制驗證（一致率 vs 獨立基線）必須前置於績效判讀"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -623,6 +661,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md}
 
 - id: L-S4-02
@@ -630,7 +669,7 @@
   legacy_dir: btcusdt_1min_mcts_oracle
   universe: btc_1m
   family: label
-  claim: "Stage 4 慢 cell DQfD+BC h-sweep：注入正解=loss 端 BC 錨恆值不歸零（一致率 69–88% vs forcing 40.4%≈基線；行為端退火=零保留）；「教對課」（demo 頻帶匹配成本結構：h60/h120/h240 劑量反應與兩平門檻排序一致）+「能記住」缺一不可；h240/F3 seed 複製（≥2/3、s0 帶 17/18 正）但 F4 帶負轉移失敗 → 行為先驗 alpha 為 regime 條件性（高 |trend| 月動量、Jan+May 84%）、三 seed best 全落 BC 高劑量段（final 全劣於 best=on-policy 侵蝕）；overfitting 與資料量無關（+15% gap 重合）；機制驗證（一致率 vs 獨立基線）必須前置於績效判讀"
+  claim: "Stage 4 慢 cell DQfD+BC h-sweep §Lessons（行為先驗的 regime 條件性）：demo-taught 慢頻動量在高 |trend| 月變現（F3：Jan 50%+May 34%）、盤整段失效（F4 帶負、後半 +4.3）；三 seed best 全落 BC 高劑量段（0.4–1.1M）且 final 全劣於 best——on-policy 更新持續侵蝕 demo 行為，「繼續訓練」不是改善方向；注入的天花板=先驗本身的 alpha，不是學習演算法"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -639,6 +678,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md}
 
 - id: L-S4-03
@@ -646,7 +686,7 @@
   legacy_dir: btcusdt_1min_mcts_oracle
   universe: btc_1m
   family: label
-  claim: "Stage 4 慢 cell DQfD+BC h-sweep：注入正解=loss 端 BC 錨恆值不歸零（一致率 69–88% vs forcing 40.4%≈基線；行為端退火=零保留）；「教對課」（demo 頻帶匹配成本結構：h60/h120/h240 劑量反應與兩平門檻排序一致）+「能記住」缺一不可；h240/F3 seed 複製（≥2/3、s0 帶 17/18 正）但 F4 帶負轉移失敗 → 行為先驗 alpha 為 regime 條件性（高 |trend| 月動量、Jan+May 84%）、三 seed best 全落 BC 高劑量段（final 全劣於 best=on-policy 侵蝕）；overfitting 與資料量無關（+15% gap 重合）；機制驗證（一致率 vs 獨立基線）必須前置於績效判讀"
+  claim: "Stage 4 慢 cell DQfD+BC h-sweep §Lessons（overfitting 與資料量）：+15% 訓練資料下 train/gap 軌跡重合——15min env 3M steps 的 in-sample 記憶是結構性的，資料量不改善不延遲；best-on-valid 選模的 winner's curse 面常在，L-S2-04 三件套 + 帶結構（正值佔比/中位）+ 跨 fold 帶必須整套跑完才可談複製"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -655,6 +695,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md}
 
 - id: L-S4-04
@@ -671,6 +712,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4p3_d1_hsweep.md}
 
 - id: L-S5-01
@@ -679,7 +721,7 @@
   universe: btc_1m
   family: label
   claim: "Stage 5 成本倍數 demo G0/G1 離線裁決：36 標籤集（ft/mfe/he × d1W{60,300}/d15W{4,20} × n{2,3,5}，障礙 n×14bp RT、additive gap-zeroed 座標）全過預註冊 K1/K2——高毛利 oracle 系標籤「net(j=1) 轉負」型 kill 不 bind（pooled valid net0 550–3500 bps/day），G1 辨識力全在 retention 曲線；容錯排序 he>mfe>ft、主導軸=段長對延遲的重疊率非出場精度（P-S5-1 兩項反預測：G0 最漂亮與衰減最陡都是 ft 非 mfe）；ft 短段×每段邊際貼 B 最脆（d15W4 家族 j=5 全 fold 轉負、ft_d1W60_n2 j10 剩 4%）；容錯冠軍 he_d1W300（進出場各延遲 0–10bar 仍保留 97–98%）=300min 點對點慢頻趨勢先驗，與 h240/TSMOM 同構=「容錯本質是低換手」；同 wall-clock 延遲下粗決策格（15min）較穩（bar 座標結論反轉，跨 Δ 必 wall-clock 對齊）；漏段線性 1.000–1.006=無單段集中"
-  verdict: NoGo
+  verdict: Go
   class: unclassified
   instruments: []
   cost_assumptions: {}
@@ -687,6 +729,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-21
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage5_g0g1.md}
 
 - id: L-S5-02
@@ -703,6 +746,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-21
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage5_g2_mi.md}
 
 - id: L-S5-03
@@ -719,6 +763,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-22
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage5_g3.md}
 
 - id: L-S6-01
@@ -735,6 +780,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-25
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6_g0g1.md}
 
 - id: L-S6-02
@@ -743,7 +789,7 @@
   universe: btc_1m
   family: label
   claim: "Stage 6 G2' MI 期望反轉+配對鑑別（10+3 臂方法學讀數，無 kill）：MI 期望反轉族分裂——nowcast 狀態族成立（donch_N20 mi_nat +0.347 超 oracle gate、Δ vs S5 對照 +0.32 4/4；zz +0.14）、事件錨定族反預測（K 線全族 MI_LB 深負：15min 幾何=1min v5 結構性 obs 缺口；donch_N55 825min 超特徵記憶同死）→「obs 函數標籤」可預測的充分條件=可由既有特徵集重建；終局雙面圖：「找得到但不值錢（TA nowcast，MI 0.35 無 edge）vs 值錢但找不到（oracle demo MI≤0.065）」=根因 A 完整形狀；oracle-MI gate 裁決力限「標籤攜帶未來資訊」假說（標籤=obs 確定函數時高 MI 量重建難度非資訊優勢）；配對鑑別 kept vs masked 四配置全可分（AUC 0.69-0.80）→教 0 有統計基礎（caveat：或載於 vol-regime）；方法學：circular-roll null 對長 run 標籤失鑑別力（超 null 恆真，量級比較才有意義）、capture 負/負=正比值禁經濟解讀、配對 probe 方向欄必由 base 標籤回收防洩漏"
-  verdict: NoGo
+  verdict: Refine
   class: unclassified
   instruments: []
   cost_assumptions: {}
@@ -751,6 +797,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-25
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6_g2_mi.md}
 
 - id: L-S6B-01
@@ -759,7 +806,7 @@
   universe: btc_1m
   family: label
   claim: "Stage 6b 混合臂（可觀測進場×κ潔淨度教0×L_min=9 構造容錯；144 臂 spec 27c660b）G0–G2 收口：存活 123/144（kill 全在密度 gate：demo d1W60 18 臂 >1200「太密」=κ×R 寬容忍下 S6「太疏」死因側翻轉；G1 全深度 ±j 零 kill）；統計面四象限——進場可定位（donch/zz 8/8 hit 超 null 4/4、3–10×）但教材標籤不可重建（mi_nat≈0，base 0.347 被未來驗證分派稀釋歸零=「找得到觸發≠找得到標籤」）且好/壞觸發於進場點不可分（12/14 臂 AUC 0.50–0.59）——κ×R 尺度自由比率拿掉 vol-regime 捷徑後 G2' 可分性（0.69–0.80）消失=「教 0 統計基礎」載體確認為 vol-regime 非壞觸發預知，G3 通道 B 可學性前提不成立；經濟基準 ATR 閘可執行變體 18/18 負且閘不 binding；正資產=通道 A 離線量尺（donch/zz he 36/36 臂提前側 r_m4>1，1.06–1.38=觸發滯後於機會）；方法學：wall-clock 雙報必配決策格容錯（d1 wc60m 全轉負=L-S5-01 三度複現）、TSV verdict 欄 \"null\" 字串 pandas 須 keep_default_na=False；P-S6b-5 雙臂對照完全反向（預測假設「可分性=觸發可重建性」錯誤）"
-  verdict: NoGo
+  verdict: Keep
   class: unclassified
   instruments: []
   cost_assumptions: {}
@@ -767,6 +814,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-26
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g0g1.md}
 
 - id: L-S6B-02
@@ -783,6 +831,7 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-08-28
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md}
 
 - id: L-S6B-03
@@ -791,7 +840,7 @@
   universe: btc_1m
   family: label
   claim: "Stage 6b G3 post-hoc 轉換時點精度（2026-09-18，記錄件；demo 臂 final / best@983k，train 前 200k bars + valid 全段）：(a)「克隆率 0.99」是 episode 固定起點的記憶不是克隆——一致率按 2,700-bar 區塊：train 前 6–13 天 0.97–0.997、第 20 塊後中位 0.38–0.42 ≈ 獨立基線；reset() 固定從 slide_window 起步 + 高破產率 episode ⇒ 訓練分佈塌縮到段首，而 demo_agreement.py 只量前 2,700 bars ⇒ L-S5-03 / L-S6B-02 的「教得會」需重讀為「起點可背」，「付不起」不受影響；(b) 買賣點轉換精度（六類 F→L/F→S/L→S/S→L/L→F/S→F 無多空不對稱）：train 139 天 recall@0/1/2/3 = 3.7/7.0/8.8/10.5%（final）/ 6.7/14.2/18.6/21.4%（best）、precision@3 6–10%、配對延遲提前 23–32% / 準時 32–35% / 延後 36–42%；valid recall@3 3.3%、precision 1.2–1.5%、逐 bar 一致率 0.39–0.40 ≈ 隨機；(c) net < 0 的算術 = 轉換 2×、漲幅只抓 13–28%（demo 18.5 次/日賺 1,860 bps；模型 34–45 次/日 gross 243–522 train / −46～−332 valid，92–98% 轉換與 demo ±3 bar 對不上、段外 gross 負）；方法學：克隆率須在 train 隨機多窗量測並排除固定起點前 N 天、轉換層 recall/precision@n 取代逐 bar 一致率、重測 BC 須隨機起點 reset（flag-gated 新 spec）；儀器建議預設（記錄、未改 yaml）：6b/S5 家族任何後續 BC/DQfD 訓練開 --run.random_episode_start true --run.min_episode_len 50000"
-  verdict: NoGo
+  verdict: Refine
   class: unclassified
   instruments: []
   cost_assumptions: {}
@@ -799,4 +848,5 @@
   code_hash: null
   invalidated_by: null
   flips_if: null
+  date: 2026-09-18
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md}

@@ -13,7 +13,7 @@ parent: []
 hypothesis_issue: null
 platform_version: "<1.0.0 (3c18d26)"
 data_manifest_hash: null
-verdict: Keep
+verdict: null
 verdict_one_liner: PPO/Network 冠軍參數來源（T013 突破）；所有採納值已寫入 baseline.md §A-1/A-2，V1 線最新權威
 lessons: []
 trials: 23
