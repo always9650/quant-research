@@ -34,7 +34,6 @@ Datas/
 saved_models*/
 logs*/
 runs*/
-tests/
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
 !autoresearch/btcusdt_1min*/campaign.yaml
