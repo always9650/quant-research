@@ -1,0 +1,21 @@
+id: BTC1M-RWD-001
+legacy_dir: btcusdt_1min_p0v2
+title: BTC 1min P0 observation fix + V2 leverage 10 vs 50 對照診斷
+universe: btc_1m
+family: reward
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-14
+closed: 2026-05-14
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: Crash
+verdict_one_liner: 推翻 L-D10「42.5× 曝險=deterministic liquidation」；確認 $1995 終態為 direction-prediction collapse（WR 0.36<random），非 liquidation ceiling（L-D12）
+lessons: [L-D12]
+trials: null
+review_issue: null
+links: {closure: closure.md, t0: null, t1: null}

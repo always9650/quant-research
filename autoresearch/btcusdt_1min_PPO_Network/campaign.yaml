@@ -1,0 +1,21 @@
+id: BTC1M-PPO-002
+legacy_dir: btcusdt_1min_PPO_Network
+title: BTC 1min PPO Network 架構掃描（combined regime 已失效）
+universe: btc_1m
+family: ppo
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-04-23
+closed: 2026-04-23
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: hidden=256/ff=1024/dropout=0.1 結論在當前 reward regime（後續切到 risk_adjusted+cagr）已失效
+lessons: []
+trials: 15
+review_issue: null
+links: {closure: closure.md, t0: network_results.tsv, t1: null}

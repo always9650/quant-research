@@ -1,0 +1,21 @@
+id: BTC1M-PPO-003
+legacy_dir: btcusdt_1min_PPO_Network2
+title: BTC 1min PPO Network2（Aborted，未列入 baseline 時間線）
+universe: btc_1m
+family: ppo
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: null
+closed: null
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 未產生被採納的冠軍參數，亦未產生 Lesson；Network 線權威為 #3 Network3
+lessons: []
+trials: 19
+review_issue: null
+links: {closure: closure.md, t0: network_results.tsv, t1: null}

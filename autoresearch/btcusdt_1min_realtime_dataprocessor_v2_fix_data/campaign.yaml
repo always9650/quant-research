@@ -1,0 +1,21 @@
+id: BTC1M-DAT-003
+legacy_dir: btcusdt_1min_realtime_dataprocessor_v2_fix_data
+title: BTC 1min RealTimeDataProcessor V2 valid-leak 修復後 clean 重訓
+universe: btc_1m
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-07
+closed: 2026-05-10
+parent: [BTC1M-DAT-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: Crash
+verdict_one_liner: 結構性失敗（L-D05~D11）——clean valid 重訓確認 V2+50×+Sortino 在 trading-real 仍失敗（Win Rate < 0.5），但 Trial 002 配置已鎖入 configs/btcusdt_1min.yaml（commit 7c599d6）為新 standing baseline
+lessons: [L-D05, L-D06, L-D07, L-D08, L-D09, L-D10, L-D11]
+trials: 7
+review_issue: null
+links: {closure: closure.md, tree: Research_Tree.md, t0: data_results.tsv, t1: null}

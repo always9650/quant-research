@@ -1,0 +1,21 @@
+id: BTC1M-EXE-002
+legacy_dir: btcusdt_1min_exit_oracle
+title: BTC 1min gated executor 前置 oracle 預檢（出場軸紙上死）
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-21
+closed: 2026-07-21
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (49782db)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: L-XO01 出場軸紙上死——完美事後出場 premium 落在 vol-matched off-signal null 帶正中；rule 家族零增量；gated executor RL 角色第三度 NoGo，於零訓練算力達成
+lessons: [L-XO01]
+trials: null
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_oracle.tsv, t1: null}

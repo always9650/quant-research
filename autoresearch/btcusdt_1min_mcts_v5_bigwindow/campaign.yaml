@@ -1,0 +1,21 @@
+id: BTC1M-REP-002
+legacy_dir: btcusdt_1min_mcts_v5_bigwindow
+title: BTC 1min v5 全特徵 + 大窗口序列模型方向 edge 六道 gate（001-006c）
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-09
+closed: 2026-06-09
+parent: [BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (53278f7)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 結案：單一標的 OHLCV 衍生方向 edge 結構性 NoGo（~54% dir_hit、edge≪7bps、net leverage-invariant，L-V5G01~06）；cross-sectional 橫斷面首次帶來乾淨資訊增益，衍生 cross_asset 新 campaign（後續 P-METHO-03 對抗驗證校正為未過 gate）
+lessons: [L-V5G01]
+trials: null
+review_issue: null
+links: {closure: closure.md, t0: null, t1: null}

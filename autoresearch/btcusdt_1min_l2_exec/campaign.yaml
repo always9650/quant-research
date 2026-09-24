@@ -1,0 +1,21 @@
+id: BTC1M-EXE-001
+legacy_dir: btcusdt_1min_l2_exec
+title: BTC 1min L2 執行面裁決（maker fill 現實性 + Close 出場會計 tape 檢驗）
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-23
+closed: 2026-07-23
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (9d5ae19)"
+data_manifest_hash: null
+verdict: Go
+verdict_one_liner: R-L201 執行面全解；r2 全功率 maker-chain PASS，E2=R-DC01 chain_med/chain_mean 雙正，部署優先序 R-DC01 > R-TH01
+lessons: [R-L201]
+trials: null
+review_issue: null
+links: {design: design.md, closure: closure.md, t0: results_events.tsv, t1: null}

@@ -1,0 +1,21 @@
+id: BTC1M-INS-001
+legacy_dir: btcusdt_1min_spot_oq34
+title: BTC 1min spot（leverage=1，無清算）決定性實驗 OQ-34
+universe: btc_1m
+family: instrument
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-02
+closed: 2026-06-04
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (9a3ef4a)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: PASS gate（決定性）——移除 leverage 清算尾部（spot, leverage=1）後 BTC 1MIN 策略仍全損（CAGR=−1.0，DA h30≈0.50 隨機硬幣）；根因 B（清算尾部）非 binding constraint，根因 A（observation 缺方向 edge）才是；曝險/sizing/leverage 軸永久封死（L-SPOT01）
+lessons: [L-SPOT01]
+trials: null
+review_issue: null
+links: {report: reports/spot_001.md, closure: null, t0: null, t1: null}

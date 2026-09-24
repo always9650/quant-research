@@ -1,0 +1,21 @@
+id: BTC1M-RWD-004
+legacy_dir: btcusdt_1min_combined_v2_norsi
+title: BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證
+universe: btc_1m
+family: reward
+stage: exploratory
+status: active
+owner: RLHF_Quant
+role: null
+opened: 2026-06-08
+closed: null
+parent: [BTC1M-RWD-003]
+hypothesis_issue: null
+platform_version: "<1.0.0 (2f96474)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 進行中——T001 use_rsi=false baseline 500K smoke Noise（reward 機制驗證全 PASS，交易 CAGR −1.0 結構性符合根因 A 預期）；F1 v2 cache stale 於 T001 暴露，重生 cache 修復進行中
+lessons: []
+trials: 1
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: feedback_results.tsv, t1: null}

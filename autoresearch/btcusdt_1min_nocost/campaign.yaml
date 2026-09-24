@@ -1,0 +1,21 @@
+id: BTC1M-RWD-002
+legacy_dir: btcusdt_1min_nocost
+title: BTC 1min trading_cost=0 + 5 種 reward shaping 軸掃描
+universe: btc_1m
+family: reward
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-27
+closed: 2026-05-28
+parent: [BTC1M-RWD-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: L-NC09 CAGR≤0 ceiling 跨 9 trials/5 shaping 軸/2 cost/2 seed/2 訓練長度確診——reward shaping 窮盡；根因確認為 L-D12 direction-prediction collapse，非 cost/reward 形式
+lessons: [L-NC09]
+trials: 9
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: feedback_results.tsv, t1: null}

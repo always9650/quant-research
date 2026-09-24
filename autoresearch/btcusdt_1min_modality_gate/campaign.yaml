@@ -1,0 +1,21 @@
+id: BTC1M-DAT-001
+legacy_dir: btcusdt_1min_modality_gate
+title: BTC 1min 新資料模態離線 oracle-MI gate（OI/aggTrades/DXY）
+universe: btc_1m
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-28
+closed: 2026-07-28
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (35aca77)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: L-MG01 觀測模態軸（免費域）關閉：三模態 oracle-MI gate 全 NoGo（M1 OI+0.0045/M2 aggTrades+0.0049/M3 DXY+0.0004），報讀線 0.05 的 1/10
+lessons: [L-MG01]
+trials: 8
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_gate.tsv, t1: null}

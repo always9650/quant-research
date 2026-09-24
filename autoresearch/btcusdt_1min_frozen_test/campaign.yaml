@@ -1,0 +1,21 @@
+id: BTC1M-EXE-006
+legacy_dir: btcusdt_1min_frozen_test
+title: BTC 1min frozen test（2022-01→2025-05）真 OOS 終局讀取
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-29
+closed: 2026-07-29
+parent: [BTC1M-EXE-005]
+hypothesis_issue: null
+platform_version: "<1.0.0 (ca6d365)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 終局讀取——R-CT01/R-DC01 真 OOS：靜態 f3 部署 @mk2 R-CT01 Sharpe +0.05/CAGR +1.0%（≈打平）、R-DC01 −0.25/−5.7%，@tk10 兩者全滅；重訓 16×（80 天節奏，零自由度延伸）事件 med 恢復但 PF/Sharpe 負=edge 死亡假說勝出、重訓不可修；紀律：frozen test 已花費，2022+ 此後任何調參/選點=in-sample（L-FT01）
+lessons: [L-FT01]
+trials: null
+review_issue: null
+links: {report: report.md, closure: null, t0: results_ft.tsv, t1: null}

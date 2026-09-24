@@ -1,0 +1,21 @@
+id: BTC1M-RWD-003
+legacy_dir: btcusdt_1min_combined_v2
+title: BTC 1min combined_v2 CombinedFeedback reward 機制驗證
+universe: btc_1m
+family: reward
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-05-25
+closed: 2026-05-29
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (3c18d26)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: Archived（用戶決策 2026-05-29 治理重構）——未產生獨立 summary/final_report，未進 baseline.md §A/§B/§C 採納；如後續重啟需從 baseline.md §A 重新繼承
+lessons: []
+trials: 14
+review_issue: null
+links: {closure: closure.md, tree: research_tree.md, t0: feedback_results.tsv, t1: null}

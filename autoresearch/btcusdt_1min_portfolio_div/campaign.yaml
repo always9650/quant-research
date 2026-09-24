@@ -1,0 +1,21 @@
+id: BTC1M-PTF-001
+legacy_dir: btcusdt_1min_portfolio_div
+title: BTC 1min 組合層跨叢集分散量測（R-TH01/R-XT01/R-DC01 三載體）
+universe: btc_1m
+family: portfolio
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-24
+closed: 2026-07-24
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (36204d5)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: GREY+L-PD01 組合層分散軸關閉——三載體=方向單因子+timing殘差（未達拷貝線）；等預算組合尾部增益薄且多數折不及最佳單載體；左尾共現3/3 pairs超獨立null
+lessons: [L-PD01]
+trials: null
+review_issue: null
+links: {design: design.md, closure: closure.md, t0: results_iv_port.tsv, t1: null}
