@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -36,8 +37,12 @@ LESSON_OK = """\
 """
 
 
+TEMP_ROOTS: list[Path] = []
+
+
 def _root(files: dict[str, str]) -> Path:
-    root = Path(tempfile.mkdtemp())
+    root = Path(tempfile.mkdtemp(prefix="research_index_test_"))
+    TEMP_ROOTS.append(root)
     for rel, text in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,16 +100,53 @@ def test_instrument_fixes_fields_and_lesson_refs():
     assert any("L-Z-99" in e for e in errors), errors
 
 
+def test_fixes_required_fields_checked_without_lessons_file():
+    """instrument_fixes.yaml 先於 lessons.yaml 落地時，必填欄仍要驗（只跳過引用比對）。"""
+    fixes = "- fix_commit: 0b5aac7\n  date: 2026-08-18\n  affected_lessons: [L-Z-99]\n"
+    errors = _errors({"x/campaign.yaml": CAMPAIGN.replace("[L-A-01]", "[]"), "instrument_fixes.yaml": fixes})
+    assert any("instrument" in e for e in errors), errors
+    assert any("bug" in e for e in errors), errors
+    assert not any("L-Z-99" in e for e in errors), errors
+
+
+def test_campaign_with_schema_errors_still_counts_as_existing():
+    """campaign.yaml 有 schema 錯 ≠ 不存在：其 lesson 不該被誤判成孤兒，懸空引用也不該漏檢。"""
+    broken = CAMPAIGN.replace("stage: confirmatory", "stage: bogus").replace("[L-A-01]", "[L-A-01, L-A-02]")
+    errors = _errors({"x/campaign.yaml": broken, "lessons.yaml": LESSON_OK})
+    assert not any("沒有對應的 campaign.yaml" in e for e in errors), errors
+    assert any("L-A-02" in e for e in errors), errors
+
+
+def test_broken_lessons_file_does_not_forge_missing_refs():
+    """lessons.yaml 載入失敗時 lesson id 母體不可信，不該把每個 campaign 引用都報成不存在。"""
+    errors = _errors({"x/campaign.yaml": CAMPAIGN, "lessons.yaml": "id: L-A-01\n"})
+    assert any("list" in e for e in errors), errors
+    assert not any("lessons 列了" in e for e in errors), errors
+
+
+def test_null_ids_do_not_collide():
+    """多筆空 id 各自報缺欄，不該互相誤報 id 重複。"""
+    anon = LESSON_OK.replace("- id: L-A-01", "- id:")
+    errors = _errors({"x/campaign.yaml": CAMPAIGN.replace("[L-A-01]", "[]"), "lessons.yaml": anon + anon})
+    assert any("缺欄 id" in e for e in errors), errors
+    assert not any("重複" in e for e in errors), errors
+    assert not any("None" in e for e in errors), errors
+
+
 def main() -> int:
     tests = [(name, fn) for name, fn in globals().items() if name.startswith("test_") and callable(fn)]
     failed = 0
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"✓ {name}")
-        except AssertionError as exc:
-            failed += 1
-            print(f"✗ {name}: {exc}")
+    try:
+        for name, fn in tests:
+            try:
+                fn()
+                print(f"✓ {name}")
+            except AssertionError as exc:
+                failed += 1
+                print(f"✗ {name}: {exc}")
+    finally:
+        for root in TEMP_ROOTS:
+            shutil.rmtree(root, ignore_errors=True)
     print(f"{len(tests) - failed}/{len(tests)} passed")
     return 1 if failed else 0
 

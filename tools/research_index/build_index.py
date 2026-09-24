@@ -67,7 +67,7 @@ def main() -> int:
     for c in bad:
         print(f"✗ {c.path.relative_to(args.root)}: " + "; ".join(c.errors), file=sys.stderr)
     print(f"campaign.yaml：{len(campaigns)} 份，{len(bad)} 份有錯", file=sys.stderr)
-    lesson_errors, notes = check_lessons(args.root)
+    lesson_errors, notes = check_lessons(args.root, campaigns)
     for line in (*(f"✗ {e}" for e in lesson_errors), *(f"· {n}" for n in notes)):
         print(line, file=sys.stderr)
     print(f"lessons / instrument_fixes：{len(lesson_errors)} 項錯誤", file=sys.stderr)
