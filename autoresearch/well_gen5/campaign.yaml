@@ -15,7 +15,7 @@ platform_version: "<1.0.0 (b8ba2e4)"
 data_manifest_hash: null
 verdict: NoGo
 verdict_one_liner: G-O1 獨立性 FAIL（3/4 gate PASS）——O1 反預測：spread 與 W1 sign168 籃淨額 corr 0.557（≥0.5）、左尾共現 3.85×，共享 r_168h 訊號源＝spread 是 W1 的橫斷面集中版；W1-CS 附錄記錄件：增量 α Sharpe 0.915 逐年全正但遞減（2020 2.91→2024 0.64）；穩健三臂 PASS（dynamic-19 全窗 1.378>null、LOO min 1.318）；W5 不立，併入 W1 家族附錄；已裁決（wf1 frozen 讀數）：CS 腿 frozen −0.759 被否決不納入
-lessons: []
+lessons: []  # baseline.md §D 該節無 L-id，非漏抽
 trials: 37
 review_issue: null
 links:
