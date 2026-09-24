@@ -10,9 +10,8 @@
 .claude/*
 !.claude/settings.json
 memory/
-*/*/*/__pycache__/
-*/*/__pycache__/
-*/__pycache__/
+__pycache__/
+*.pyc
 
 # File
 Demo.py
@@ -30,19 +29,11 @@ Demo.py
 Result/
 /Report/TrainingReport/
 Doc/
-tools/*
-# research replay tools are version-controlled (they back the autoresearch reports)
-!tools/well_gen/
-# research index tools (Librarian instruments) are version-controlled
-!tools/research_index/
-# cross-host Datas reconciler (data contract instrument) is version-controlled
-!tools/data_manifest/
 Datas/
 
 saved_models*/
 logs*/
 runs*/
-tests/
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
 !autoresearch/btcusdt_1min*/campaign.yaml
