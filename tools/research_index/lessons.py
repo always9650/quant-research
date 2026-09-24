@@ -48,6 +48,11 @@ def _lesson_ids(entries: list) -> set:
     return {e["id"] for e in entries if isinstance(e, dict) and e.get("id")}
 
 
+def _label(entry: dict, i: int) -> str:
+    """訊息用的 lesson 標籤；id 為空值時退回索引，避免印出 `None`。"""
+    return str(entry["id"]) if entry.get("id") else f"#{i}"
+
+
 def validate_lessons(entries: list) -> tuple[str, ...]:
     errors: tuple[str, ...] = ()
     seen: set = set()
@@ -56,7 +61,7 @@ def validate_lessons(entries: list) -> tuple[str, ...]:
             errors = (*errors, f"{LESSONS_FILE} #{i}: 條目不是 mapping")
             continue
         lid = entry.get("id")
-        label = lid if lid else f"#{i}"
+        label = _label(entry, i)
         errors = (*errors, *(f"{LESSONS_FILE} {label}: {e}" for e in _validate_lesson(entry)))
         if lid and lid in seen:
             errors = (*errors, f"{LESSONS_FILE} {label}: id 重複")
@@ -89,8 +94,8 @@ def cross_check(campaigns: list[Campaign], lessons: list, lessons_trusted: bool)
     """
     campaign_ids = {c.get("id") for c in campaigns if c.get("id")}
     orphans = tuple(
-        f"{LESSONS_FILE} {e.get('id')}: campaign {e.get('campaign')} 沒有對應的 campaign.yaml"
-        for e in lessons
+        f"{LESSONS_FILE} {_label(e, i)}: campaign {e.get('campaign')} 沒有對應的 campaign.yaml"
+        for i, e in enumerate(lessons)
         if isinstance(e, dict) and e.get("campaign") and e["campaign"] not in campaign_ids
     )
     if not lessons_trusted:
