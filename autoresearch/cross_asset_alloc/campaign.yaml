@@ -1,0 +1,21 @@
+id: XASSET-PTF-002
+legacy_dir: cross_asset_alloc
+title: 跨資產配置層「模型能否打贏啟發式配置」— frozen-test 加冕 tilt edge
+universe: xasset_34
+family: portfolio
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-16
+closed: 2026-06-17
+parent: [BTC4H-LBL-010, XASSET-PTF-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (5442144)"
+data_manifest_hash: null
+verdict: Go
+verdict_one_liner: Path B softmax tilt（τ=1.5，W≥48 rebalance）為 saga 首個 frozen-test 加冕的配置 edge；固定等權/vol-parity 已近上界，模型型配置在 cae_alloc_012 frozen test 打贏啟發式
+lessons: [L-CAA01, L-CAA02, L-CAA03, L-CAA04, L-CAA05, L-CAA06, L-CAA07, L-CAA08, L-CAA09]
+trials: 17
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: alloc_results.tsv, t1: cae_alloc_012_frozen_test_v3.tsv}

@@ -1,0 +1,21 @@
+id: BTC4H-REP-003
+legacy_dir: w1_resid1
+title: W1 段級 meta-label × 1-min 殘差特徵 gate
+universe: btc_4h_u9
+family: representation
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-15
+closed: 2026-09-15
+parent: [BTC4H-LBL-010]
+hypothesis_issue: null
+platform_version: "<1.0.0 (3e14bb6)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 在 W1 段決策時刻加入 1-min 尺度殘差觀測（短視窗 vol 比、方向化短動量、範圍、有號量、量爆、跳躍數）對段級標籤沒有邊際資訊，且低於六欄高斯噪音錨
+lessons: [L-W1R1-01]
+trials: 1
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: w1r1_results.tsv, t1: null}

@@ -1,0 +1,21 @@
+id: XASSET-PTF-001
+legacy_dir: cross_asset_equity
+title: 美股 × crypto 跨資產 breadth sleeve（承接 crypto_universal_expand open thread #2）
+universe: xasset_34
+family: portfolio
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-11
+closed: 2026-06-16
+parent: [BTC4H-LBL-010]
+hypothesis_issue: null
+platform_version: "<1.0.0 (9d0234d)"
+data_manifest_hash: null
+verdict: Keep
+verdict_one_liner: 25 檔美股 + 9 幣跨資產 breadth sleeve 不加冕、不投 RL，但值得列入 live-forward 監測；OOS 顯著性受 saga 主硬牆（樣本長度）所限
+lessons: [L-CAE01, L-CAE02, L-CAE03]
+trials: 6
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: cae_003_corr_matrix.tsv, t1: null}

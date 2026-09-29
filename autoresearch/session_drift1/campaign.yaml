@@ -1,0 +1,21 @@
+id: BTC1M-REG-001
+legacy_dir: session_drift1
+title: 美國時段方向漂移 + Coinbase premium 檢定
+universe: btc_1m
+family: regime
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-14
+closed: 2026-09-14
+parent: [BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (0882084)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 外部評論兩說法皆檢定：(a) BTC 方向漂移集中在美國交易時段不成立；(b) Coinbase premium 有一致同號的次門檻訊號（+0.02 IC）但不可交易，低於 1/4 maker 成本
+lessons: [L-SD1-01]
+trials: 2
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: sd1_results.tsv, t1: null}

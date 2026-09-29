@@ -1653,3 +1653,1481 @@
   date: 2026-07-29
   links: {report: autoresearch/btcusdt_1min_imbalance_icmi/closure.md, closure: autoresearch/btcusdt_1min_imbalance_icmi/closure.md,
     baseline_row: baseline.md#L359}
+- id: L-TWX01
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX02
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX03
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX04
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "執行價 proxy 均值無偏不代表排序可用：逐日 rank corr 0.662 即讓 IC_need 惡化 50%"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX05
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX06
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "「明天誰上交易所漲幅榜」在可交易口徑下不可預測（1.12×）、且榜上名字買不到；label 必須是可執行窗口的相對報酬"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX07
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX08
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "池定義規則（20 日完備）會把 ETF 基準也遮掉：基準腿永遠用未遮罩資料；任何新工具先 sanity-check 0050 逐折數字與前一輪相同"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TWX09
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "四個 TEST 面被具名花掉後，同資料跨度上的任何新 label / 新 campaign 都是 in-sample（洩漏走研究者，不走模型）；乾淨 hold-out 只剩前向"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
+
+- id: L-TSM01
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM02
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "對「尾部隸屬」訓練的 GBDT 會退化成買最高波動：gain 44.9% 在 vol20、入選名字 vol20 池內 rank 0.936、逐筆 q1 比規則載體更深"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM03
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "ML 分數的增量是靜態傾斜不是時點：主臂只 1/4 折過自己的 roll null（規則載體 test 面 4/4）"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM04
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM05
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "市場層二元棄權對 H=20 動能尾部有害且方向相反：24/24 格 maxDD 比同比例隨機棄權更深、水下期 481 → 633~696 天"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM06
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）→ 載體本質 =「市場普遍走弱時買相對強勢股」"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM07
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "棄權類研究必須用資本中性會計（棄權日記 0）並配同比例隨機棄權 null 與純降曝險 scaled 線；否則 f=0.13 的格子會印出「品質提升」假象"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM08
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "（方法）路徑軸的判準不要寫成「中位不降」——正漂移策略上任何棄權都結構性壓中位；改用 Q1/maxDD 或 Sharpe"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM09
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "台股日內腿有系統性負漂移：池平均 −24.3 bps/場、勝率 0.417（日線軌 close/open 獨立佐證 −28.9）→ 買進持有整個交易時段是負期望，與成本無關"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM10
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "當沖三大選股指標（跳空 / 動能漲幅 / 量能暴增）在日內腿上是單調反向指標：六條規則的 Q5 全是各自最負分位、前 10 檔籃子比隨機選股更差"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM11
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "唯一有毛利的方向是空方，但整個落在滑價假設上（gap top-10：零滑價 +105%/yr、帶滑價 −47%/yr）；借券/平盤下放空/處置股限制在這批名字上最緊 → 開放問題非機會"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM12
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "（方法）exec cache 與日線 panel 是兩條還原價軌（錨點不同，per-symbol 常數比值中位 1.017、p90 1.044）；同軌相除正確、跨軌相除必錯"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM13
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "載體在 frozen 存活（+117.2%/yr、過 null、相對 0050 +65.4 pp）但同期 0050 +51.8（DEV +18.5）；載體 3.4× / 指數 2.8× 同向放大 → 幅度是 regime 不是 alpha 的證據"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM14
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "DEV 的「動態排序」歸因在 OOS 沒有重現：DEV 4/4 過 roll null（p95 +10~13）→ frozen 輸給 roll null（+315.9 vs +117.2）→ 單向多頭區間無法分離時點與高 beta 靜態傾斜"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM15
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "G2.5 反向閘門在唯一一次預註冊檢定中未過：net −44 pp、maxDD 未達半數門檻、最長水下期 108 → 235 天惡化、僅 1/4 子窗過 null"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-TSM16
+  campaign: TWD-LBL-003
+  legacy_dir: tw_stock_strong_move
+  universe: tw_daily
+  family: label
+  claim: "（方法）預註冊的幅度預測比方向預測有資訊量：P-FZ-01（方向）成立卻幾乎不含資訊，P-FZ-02/03/04（幅度與關係）三條全失敗才揭露 regime 主導與載體不可分辨"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5b05b33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {closure: autoresearch/tw_stock_strong_move/closure.md}
+
+- id: L-BP01
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-BP02
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-BP03
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "覆蓋率要問對方向。「新資料有多少在既有資料裡」= 0.579 是給錯的 universe 打分；「交易池有多少有新資料」= 0.9950 才是判準。缺的一半是池從不持有的興櫃／低流動性名字"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-BP04
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "量綱檢查要拿權威源當分母。以 tw_daily.bars 量評分，籌碼量綱違反率 4.1e-3；換成交易所公布量後 2.3e-06，而 bars 在那些列上只有交易所的 0.537 → 失敗的是分母不是被測物"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-BP05
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "tw_daily.bars 的成交量缺陷比 board_recon §4 記錄的廣：除了常態 −1.8%，另有 857 列 / 234 檔（含 1102、1216、1301、1303 等大型股）以張而非股記錄。排序不受影響，任何絕對成交量判準都要先處理"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-BP06
+  campaign: TWD-DAT-001
+  legacy_dir: tw_stock_board_pool
+  universe: tw_daily
+  family: data
+  claim: "零參數規則第五度勝過新資料源（L-CAA02／L-UNI-02／L-TSM04 家族）：同面同會計下 mom20 +34.4 vs 外資 +10.0 vs 籌碼×動能 +16.6"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9f5cccd)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/tw_stock_board_pool/closure.md}
+
+- id: L-OP02
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "現沖鎖死尾部每年致命：路線 A（gap top-10 空方現沖）DEV −67.0、2025-26 −79.7 bps/場，八個年度全負（−34~−117）；鎖死率每年 7–34%（DEV 18.3%）遠高於 break-even 7.1%；尾部代價 +600 bps（隔日回補 +310、券差費 +288/日），非 regime 問題（第一版趨勢為日線還原價 artefact）"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-OP03
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "路線 B（融券）不可宣稱：零滑價 +27.7 bps 僅 2/12 格過、帶滑價 −33.9（0/12）；多付 15 bps 稅，融券可得性／平盤下放空／標借皆未建模"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-OP04
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "H-OP-02 breakdown 確認成本 49 bps：比同名隨機分鐘差 49 bps（A −29.2、B −36.4；帶滑價 −89/−97），順勢確認等同反向"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-OP05
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "H-OP-03 價位分箱死：五箱 −14~−27 bps（多方日內腿、分 K 軌分箱）→ R29 死、H-OP-01 不開"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-OP06
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "空方成本模型需要 BFIF8U/intraday-fee 資料源與標借可得性兩條資料源；目前只有券差費率落地（Datas/tw_daytrade_borrow_fee.pkl），TWT93U/MI_MARGN 融券代理仍未接"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-OP07
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "tw_daily.bars 是除權息還原價；tw_xsec.common.locked_at_1300 與 hygiene_mask 的 raw_close ≥ 5 都拿還原價當 raw，跨軌污染 aprime 池（2019–2022 多剔 4–6% 名字）。tw_xsec / strong_move / board_pool 皆已結案 NoGo，方向性影響待評估後再決定是否重跑；修法 = 前收改 Datas/tw_min_close_panel.pkl"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-TRI01
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "M0 時段剖面：多方日內腿的負漂移在九個 30 分子窗於全池／衛生／當沖候選池全負（c01→c10 −20.5 / −25.8 / −36.9 bps，六年全負），最差子窗 12:00–12:30 而非早盤"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI02
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "A1 隔日沖四池臂全死於凍結 kill：最接近的池臂 1（振幅 × S）net@38.0 +9.8 vs 隨機 p95 +10.9（差 1.1）；S 本身不含選擇資訊（套全衛生池 +22.7 < 隨機 p50 +31）= L-TWX01 重述"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI03
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "跨 campaign open thread：T001 非預註冊參考臂 gainer-1300 以 1min 軌前收算漲幅榜 net@38.0 +26.4（Q1 +18.8），比 A′ 同臂高 30 bps，差異來源 = A′ 用 raw_close(t−1) 跨軌（L-OP07）；tw_xsec 已結案 NoGo 但其 gainer 結論建立在跨軌分母上，值得以 1min 軌重讀後再決定是否改寫 L-TWX 結論"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI04
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "A2 出場紀律 = 縮短曝險，不是新 alpha：「規則 − 續抱」+10.5 ~ +19.7 過出場分鐘置換 null，但同曝險 null 下 8/8 為負；null 要配對曝險不只配對頻率"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI05
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "分鐘級停損在 1 分 K 退化：停損臂 (a) 觸發率 100%、中位持有 2 分鐘、42.5% 毛利恰為 0"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI06
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "日層擇日第三次反向：A3 三層棄權條件皆未過自己的 null（日層 ΔSharpe −0.31 ~ −3.7、11 格全負）；日層 null 的正確形狀 = 隨機日而非任意排列"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI07
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "路徑層無日內自相關（每筆淨值 −44.1 vs 基準 −44.2，對順序置換 null −0.6 ~ −1.8）；名字層唯一過 null 的 4/40 格其資訊 = 既有振幅池條件（arm1），非新資訊"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI08
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "A4 空方 A 轉方向對但壓不過鎖死率門檻：p_lock｜觸發 10.7%（DEV）／11.1%（已花面），四折 4/4、逐年 5/6 皆 ≥ 7.1% → kill 觸發；日層旗標的 N1 退化"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-TRI09
+  campaign: TWD-LBL-004
+  legacy_dir: tw_stock_tristate
+  universe: tw_daily
+  family: label
+  claim: "Phase 0 四組資料層（flags / daytrade / margin / theme）2018-11 起回補 + 每日 cron 落地，可供任何後續 campaign 使用"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (24cda2c)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_tristate/closure.md}
+
+- id: L-MIC01
+  campaign: TWI-MIC-001
+  legacy_dir: tw_stock_microstructure
+  universe: tw_intraday
+  family: microstructure
+  claim: "個股期不是負漂移名字的載體：W001 GateFail，8 個年度平均 N(t) 6.3~17.5 檔/日全低於 20 檔門檻；掛牌跟市值走、漂移愈負愈沒期貨"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (895de4d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_microstructure/closure.md}
+
+- id: L-MIC02
+  campaign: TWI-MIC-001
+  legacy_dir: tw_stock_microstructure
+  universe: tw_intraday
+  family: microstructure
+  claim: "台股橫斷面 IC 的鏡像結構：W002 Layer1 地圖顯示日內 −0.11~−0.14、隔夜 +0.12~+0.15、合成 ≈ 0；方法：橫斷面 IC 門檻、進場視窗機械項、鎖停旗標不是資訊"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (895de4d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_microstructure/closure.md}
+
+- id: L-MIC03
+  campaign: TWI-MIC-001
+  legacy_dir: tw_stock_microstructure
+  universe: tw_intraday
+  family: microstructure
+  claim: "一日腿監督式上界：W004 日內腿 GateFail（precision 3.4× 過 junk 但 net −91.5 < 隨機 −59.8，退化成買最高波動）；隔夜腿過門檻（net@58.5 +6.3、Q1 +3.3 > 隨機 −28.6）但帶滑價 4/4 負、逐年 2/4 負 → 等於 L-TWX01 已量過的格子，無新井"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (895de4d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {closure: autoresearch/tw_stock_microstructure/closure.md}
+
+- id: L-HD01
+  campaign: TWD-LBL-001
+  legacy_dir: tw_stock_handbook_dl
+  universe: tw_daily
+  family: label
+  claim: "台股 handbook 序列表徵（HD002 3-class LightGBM 為參考臂，序列 B-layer 編碼器如 HD007b 拆解顯示加不出路徑資訊）：BC 克隆可訓練但經濟排序跟隨 demo 段密度；P3 滑價入 label 軸最佳 −18.2 仍未過零、P4 當沖腿在 τ=09:30/10:00 兩個時點皆反向 → 教得會、付得起、找不到，定位 hit ≤ null"
+  verdict: Noise
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (54fdfc6)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-21
+  links: {design: autoresearch/tw_stock_handbook_dl/design.md}
+
+- id: L-UNI-01
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "頻率/成本 regime 是 saga 第一個被證實的破牆軸——1min 資訊牆/成本牆結論不外推到慢頻跨標的設定；TSMOM family 過 null/beta/四檢查"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-UNI-02
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "zero-shot universality 的載體是零參數規則；GBDT 同特徵同 grid 僅 1/4 edge 且未脫 null——「組合/非線性打不破單因子」在 4H 跨標的複現（呼應 OHLCV composite ceiling）"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-UNI-03
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "momentum 衰減有 lookback 結構：快速（L=72h）2025-26 結構性失效、L≥168h 健在——「momentum 衰減」敘事必須按 lookback 分層檢驗"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-UNI-04
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "特化只有 vol-targeting sizing 有效（+10.3pp、8/9）；閾值 per-symbol 校準是過擬合彩票。與 L-SPOT01 不衝突（前提=有 edge 的載體）"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-UNI-05
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "（流程）Datas/ 一層子目錄是 npy-first 搜尋根——封存 npy 必須放 Datas/ 之外，資料重建後必驗 shape/末日 vs 來源 DB"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-CAE01
+  campaign: XASSET-PTF-001
+  legacy_dir: cross_asset_equity
+  universe: xasset_34
+  family: portfolio
+  claim: "跨資產類別（equity↔crypto）TSMOM 訊號交叉 ρ̄≈0.05（saga 最低）；breadth 在 2-basket sleeve 層級 vol-parity 可捕捉，per-symbol 等權層級不可（breadth≠edge 的層級依賴）"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9d0234d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-16
+  links: {closure: autoresearch/cross_asset_equity/closure.md}
+
+- id: L-CAE02
+  campaign: XASSET-PTF-001
+  legacy_dir: cross_asset_equity
+  universe: xasset_34
+  family: portfolio
+  claim: "日線股票慢速 TSMOM 成本不 binding（turnover 2.6/yr、breakeven 300bps、10bps 微損）→ 解除 1-min 逆選擇刀鋒（對比 L-CA03）"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9d0234d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-16
+  links: {closure: autoresearch/cross_asset_equity/closure.md}
+
+- id: L-CAE03
+  campaign: XASSET-PTF-001
+  legacy_dir: cross_asset_equity
+  universe: xasset_34
+  family: portfolio
+  claim: "跨資產類別 ML（XGB≡HGB）仍輸零參數規則（rule_be 6× cross ML）；E→X in-class 過擬合反輸 cross-class →「通用動量真實且簡單，ML 只過擬合」第三度確證"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9d0234d)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-16
+  links: {closure: autoresearch/cross_asset_equity/closure.md}
+
+- id: L-CAA01
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "跨資產（高波動 crypto + 低波動 equity）TSMOM 池中 inverse-vol 反輸 equal-weight（砍高風險調整報酬的 crypto 腿）；配置 benchmark 真實門檻 = equal-weight（≈ random-null p50），非 vol-parity"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA02
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "模型贏 equal-weight 唯一方式 = 分散保留下的軟權重 tilt（固定方向）。硬選股（Path A k=1）全押 regime-conditional 弱訊號→翻就崩；開放方向（B2）模型 sign 輸規則 + equity 空單腿結構虧 → Δ−0.6。模型只在 sizing 軸加值，選股/方向軸皆輸規則"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA03
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "完整 V3 109 特徵（= MultiTargetEnv 字面 obs）重測 selection，train IC 0.47→0.82 更過擬合但 valid IC 未升（regime 翻）→ 否證「特徵太薄」，確認 OHLCV 衍生表徵 valid IC 天花板 ~0.05"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA04
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "selection 天花板 model-and-paradigm agnostic——GBDT(train IC 0.82) 與 policy gradient(0.14) 過擬合差 6× 但 valid IC 都 ~0.05。牆是訊號性質非學習器缺陷；reward 調參榨不出不存在的訊號"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA05
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "（infra）MultiTargetEnv 訓練路徑從未端到端驗證（obs 含 Date/raw OHLCV、price=最後欄與 V3 衝突、datetime/dates 未串，需動 4 shared 檔）。輕量離線 RL proxy（policy gradient 直接在特徵上）= 不碰 env 補 sup∥RL 對照的高投報替代（env 路徑未驗證 + 先驗 NoGo 時）"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA06
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "（方法學）判別「valid IC 低 = 無訊號 vs 分布偏移 vs 關係漂移」三聯診斷——domain-classifier AUC（covariate shift）+ PSI + per-feature IC train-vs-valid 變號/相關（concept drift）。本案 AUC 中度但 IC 相關隨 regime 變 → 根因 concept drift 非 covariate shift；valid IC 追隨「關係穩定度」非「輸入相似度」"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA07
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "（方法學）① 時序連續區塊 covariate shift 內生（WF 相鄰 fold AUC≈0.94 比遠切割還高），換 WF 不消除分布差；但 IC 與 AUC 解耦 → 分布差非 IC 限制因子。② regime-conditional 訊號的 rolling window 與常規相反：短窗過擬合單 regime（IC 轉負）、長窗（≥3y 跨 regime）才穩且 Δ 隨窗單調強化；綁定約束 = regime cycle 數非樣本數"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA08
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "frozen GO = 「框架內贏 benchmark」，非「贏大盤」——2024-26 多頭下 buy-and-hold（恆多等權）Sharpe 0.83 勝冠軍 tilt 0.65；momentum 擇時在多頭純減損 risk-adjusted（絕對報酬大半是 beta）。任何配置 campaign 加冕都應附 buy-and-hold 大盤對照分 alpha/beta；擇時/tilt 避險價值須含熊市 regime 才可能浮現（未測）"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-CAA09
+  campaign: XASSET-PTF-002
+  legacy_dir: cross_asset_alloc
+  universe: xasset_34
+  family: portfolio
+  claim: "小資料 + V3 多尺度特徵已內建時序下，顯式堆疊時序窗只增過擬合不加 edge。雙路徑 + frozen 三證：① 過去 K 個 rebalance 快照（K=2 噪音內、K=3 330 特徵崩）；② 連續日線時序窗 time_freq∈{5,10,20}（Δ 從 snapshot +0.116 掉到 +0.03~0.06 全 < floor 0.10，最佳 tf=10 frozen Δ+0.094 NoGo 且 MaxDD 惡化）→ GBDT 2D snapshot 與真實序列輸入在此問題上表徵等價，表徵非天花板，序列 RL（LSTM/Transformer 吃 3D）先驗無增量"
+  verdict: Go
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (5442144)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-17
+  links: {closure: autoresearch/cross_asset_alloc/closure.md}
+
+- id: L-XDA01
+  campaign: XASSET-REP-001
+  legacy_dir: xasset_daily_attention
+  universe: xasset_daily9
+  family: representation
+  claim: "跨標的 token attention + 總經 conditioning 於日線 crypto 配置層 NoGo——三臂 24 格點全 null、A+ 串接 ≤ A、C 臂 T/macro/token 三消融零增量；P2 合成交互正控制 2/3 fold 通過證明架構有力 → 死因=觀測無訊號（與 L-CAA09、L-MG01 同構，推廣到「橫向 token 集合」）。方法學：(i) MI-LB 讀出器在 regime 翻轉下必做時序切片 temperature 校準；(ii) 凍結表徵探針的序列正控制必須讓編碼器直接訓練於合成標籤且 patience 需夠；(iii) 刪週末列會製造不可交易的 gross Sharpe 偽像"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (8dd852e)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-04
+  links: {closure: autoresearch/xasset_daily_attention/closure.md}
+
+- id: L-CA01
+  campaign: BTC1M-REP-006
+  legacy_dir: btcusdt_1min_cross_asset
+  universe: btc_1m
+  family: representation
+  claim: "cross-asset 橫斷面 = 真 idiosyncratic alpha（null+beta-adj 雙過）但特徵工程飽和於成本牆"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (fb727a3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-10
+  links: {closure: autoresearch/btcusdt_1min_cross_asset/closure.md}
+
+- id: L-CA02
+  campaign: BTC1M-REP-006
+  legacy_dir: btcusdt_1min_cross_asset
+  universe: btc_1m
+  family: representation
+  claim: "cost 敏感度必 decouple 標籤成本/執行成本（--exec-cost），coupled 是陷阱"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (fb727a3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-10
+  links: {closure: autoresearch/btcusdt_1min_cross_asset/closure.md}
+
+- id: L-CA03
+  campaign: BTC1M-REP-006
+  legacy_dir: btcusdt_1min_cross_asset
+  universe: btc_1m
+  family: representation
+  claim: "maker 刀鋒零逆選擇容忍（breakeven ~2.5bps、+1bp 即翻負）→ effectively NoGo、不投 Phase B"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (fb727a3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-10
+  links: {closure: autoresearch/btcusdt_1min_cross_asset/closure.md}
+
+- id: L-MX01
+  campaign: BTC1H-MAC-001
+  legacy_dir: btcusdt_1hour_macro_xasset
+  universe: btc_1h_macro
+  family: macro
+  claim: "macro lead-lag 3 臂 GateFail 但 binding=樣本；樣本<~5 萬 bar 須先確認 baseline MI_LB>0"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (0a69eb6)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/btcusdt_1hour_macro_xasset/closure.md}
+
+- id: L-LH1-01
+  campaign: BTC1M-LBL-021
+  legacy_dir: label_hygiene1
+  universe: btc_1m
+  family: label
+  claim: "κ 軸是路徑幾何的濾網，不是訊號、也調不動經濟；把 well_cap1 closure「κ 濾波 + active-0 把成本曲線上移一個量級」這句未量測的指名變成量測後證偽；修訂 L-S5-03、L-S6B-02"
+  verdict: Noise
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (87dc897)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/label_hygiene1/closure.md}
+
+- id: L-AU1-01
+  campaign: BTC1M-LBL-022
+  legacy_dir: audit1
+  universe: btc_1m
+  family: label
+  claim: "承接 label_hygiene1 的兩個 open thread；破產率/1/cover_days 解釋 95.7–99.8% 殘差，先前「離群」宣稱多為儀器 artifact；明文修訂 L-LH1-01、L-S5-03、L-S6B-02 三處"
+  verdict: Noise
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (0cc8f6a)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-10
+  links: {closure: autoresearch/audit1/closure.md}
+
+- id: L-RL1-01
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "同一規則 15min 死、4h–1D 活是 timeframe 問題（zz / TSMOM / Donchian 於 4h–1D maker Sharpe 0.9–2.2），但全是 W1 同一口井（19 格 econ 臂與 W1 對齊後 corr 0.29–0.76、最差 5% 日共現 3.5–11×）；反轉在價格內所有 TF 關閉；1W tsmom 孤立峰不立案；立案 0/60"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-RL1-02
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "時鐘不變性由核的邊緣權重決定，不由時鐘決定。矩形核對最新與最舊 bar 給滿權重，時鐘越細抖動越多；平滑核權重 ≈ 2/span，時鐘無關。TSMOM 的「4h 甜蜜點」是核的假象；短記憶（42h 列 −0.46 → 0.82）品質幾乎全由抖動決定"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-RL1-03
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "時鐘不變性的兩條路——零延遲權重 ≈ 0 的核（價格 EMA 差）或遲滯死區（帶狀進出）；報酬 EMA / SMA 距離 / 矩形核為「最新 bar 滿權重」同一家族。修正 L-RL1-02「核邊緣」用語為「零延遲權重」"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-RL1-04
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "最差 5% 日共現比在 2.0 門檻附近不可解析（五年 dev 的 5% 尾部只有 ~90 天，同序列同 β 換起點擺幅 ±1.0）；[1.5, 2.5] 區間的讀數必須配起點掃描 + 最差 10% 日第二口徑。P1 的 3.5–11× 遠在帶外，既有結論不受影響"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-RL1-05
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "指標軸（核 × 方向 × 遲滯 × 成交量）於 4h–1D 完整收口；成交量核 = 價格核的重加權（obv/vwap/vw_mom 隨 L 168→720h 單調變好）；儀器：ΔSharpe 對照的 baseline 必須與被比較臂共用 warmup（1D volsize 未對齊/對齊差 0.08，源於 volume z 的 240-bar 視窗在 1D=240 天把 SOL/AVAX 起算日推遲 8 個月）"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-RL1-06
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "成交量條件性複驗收口：條件性符號普遍但顯著性不足（10/10 為正、中位 +0.846，遮罩 shift null p95 0.54–0.78，僅 2/10 過 α=0.005）；機制=賠率不對稱非方向準確度；可變現性只活在 maker 成本域（4h 2/30 過 α_H 但 Δtaker 全負、1D 全 null）；立案 0/70。重開條件 = W1 成本確定落 maker 域且改 4h 決策時鐘（L-S6M-01/L-WC1-01 皆否定）"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1163c8f)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/rulelib_htf1/closure.md}
+
+- id: L-S6M-01
+  campaign: BTC15M-EXE-001
+  legacy_dir: s6_maker1
+  universe: btc_15m
+  family: execution
+  claim: "S6 15min 規則臂 × maker 執行模型 0/20：成交率 87–91% 但逆選擇 K 線 −4 bps、趨勢 −7～−8 bps → 有效成本 7–10 bps ≈ taker，十臂 Sharpe 在 ±0.2 內不動；L-S6-01 於 maker 座標維持、費率等級重開條件用盡"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (66dc544)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/s6_maker1/closure.md}
+
+- id: L-SD1-01
+  campaign: BTC1M-REG-001
+  legacy_dir: session_drift1
+  universe: btc_1m
+  family: regime
+  claim: "美國時段方向漂移四尺度全關：US 13:30–20 UTC 每小時漂移 U9 −0.09 / BTC +0.42 bps/h，30 日 block bootstrap CI 含 0，旋轉時鐘與 vol 時鐘 null 皆落在噪音內；LATE 20–24 UTC 最高、週末>週間；時段可交易性算術（E1/E2）每日兩腿成本 4bps/14.6%/yr 比任何時段漂移大一個量級；Coinbase premium→r1h IC +0.023 五年同號但 <0.03，未達可變現門檻，留作小時級執行層候選特徵"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (0882084)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-14
+  links: {closure: autoresearch/session_drift1/closure.md}
+
+- id: L-SSL01
+  campaign: XASSET-REP-002
+  legacy_dir: ssl_pretrain_probe
+  universe: xasset_daily9
+  family: representation
+  claim: "4h 大語料自監督預訓練不改變凍結表徵探針結論——S1/S2 ≈ null、C from-scratch 同級；預訓練可學性（P3）成立故死因=觀測無訊號非樣本量/初始化；S3 方向回歸預訓練轉移時「自信地錯」（r5/pool5 深負 −0.14/−0.20，cs5 不受影響）= 4h 方向不轉移到 5 日方向，方向型 aux 目標會把偽方向硬編進嵌入；方法學：凍結探針 campaign 必配植入結構的可學性控制（P3），否則 null 讀數無法區分「工具失效」與「資料無訊號」"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7028b9a)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-04
+  links: {closure: autoresearch/ssl_pretrain_probe/closure.md}
+
+- id: L-W1R1-01
+  campaign: BTC4H-REP-003
+  legacy_dir: w1_resid1
+  universe: btc_4h_u9
+  family: representation
+  claim: "W1 段級 meta-label × 1-min 殘差 gate（wg12 骨架逐字，C6 八欄）：Δ 中位 y_net −0.0057、cs24 −0.0025、vs5 −0.0104（folds_pass 0/9），三個 label 都低於六欄 iid 高斯噪音錨 N0；植入控制與 N0 同級 → 儀器有力；決策時刻的 1-min 觀測對 24h 段級決策（含 vol 狀態）零邊際，與 L-V5G01 / L-AA01 同構"
+  verdict: GateFail
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (3e14bb6)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {closure: autoresearch/w1_resid1/closure.md}
+
+- id: L-ES-01
+  campaign: XASSET-PTF-003
+  legacy_dir: edge_stack
+  universe: cross_well_meta
+  family: portfolio
+  claim: "（方法）疊加 gate 必先做載體資產去重+窗重疊審計；獨立井計數以載體資產與可量測共同窗為準，非 campaign 名稱（W4≈W2 美股 sleeve 重複計數、W3 零重疊皆為井數高估錯覺）"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1434a43)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/edge_stack/reports/es_d3_read.md}
+
+- id: L-ES-02
+  campaign: XASSET-PTF-003
+  legacy_dir: edge_stack
+  universe: cross_well_meta
+  family: portfolio
+  claim: "（實證）體相關近零≠分散：crypto-touching 載體對左尾共現 2.4–2.9× 一律超雙 null（策略形式無關）；跨資產類別對乾淨→分散預算按資產類別配置"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1434a43)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/edge_stack/reports/es_d3_read.md}
+
+- id: L-ES-03
+  campaign: XASSET-PTF-003
+  legacy_dir: edge_stack
+  universe: cross_well_meta
+  family: portfolio
+  claim: "（終局）equal-risk 等權疊加在井當期出水量異質下必輸最佳單井（三輪四組合同構）；N_eff≈3 完美去相關救不了 μ≈0 的井——疊加前提=每井在共同窗自帶正 premium"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (1434a43)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/edge_stack/reports/es_d3_read.md}

@@ -1,0 +1,21 @@
+id: TWD-DAT-001
+legacy_dir: tw_stock_board_pool
+title: 台股日頻「榜單池」資料源作為選股條件的邊際資訊量檢定
+universe: tw_daily
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-09
+closed: 2026-09-10
+parent: [TWD-LBL-002, TWD-LBL-003]
+hypothesis_issue: null
+platform_version: "<1.0.0 (9f5cccd)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 榜單本身就是選擇（selection on the dependent variable）；零參數規則第五度勝過新資料源，榜單池未提供獨立於既有池條件之外的邊際資訊量
+lessons: [L-BP01, L-BP02, L-BP03, L-BP04, L-BP05, L-BP06]
+trials: 6
+review_issue: null
+links: {design: design.md, tree: null, closure: closure.md, t0: board_pool_results.tsv, t1: null}

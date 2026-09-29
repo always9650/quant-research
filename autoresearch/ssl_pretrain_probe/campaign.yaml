@@ -1,0 +1,21 @@
+id: XASSET-REP-002
+legacy_dir: ssl_pretrain_probe
+title: 自監督預訓練再凍結探針（4h 語料 → 日線 crypto 池讀出）
+universe: xasset_daily9
+family: representation
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-04
+closed: 2026-09-04
+parent: [XASSET-REP-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (7028b9a)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 4h PIT 語料（333 標的，1.62M bars）自監督預訓練 S1/S2/S3 凍結探針於日線 crypto 池 r5/cs5/pool5 讀出同樣全 null，GateFail at Phase 1；合併 L-XDA01，確認唯一未測前提也是死結
+lessons: [L-SSL01]
+trials: 3
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: ssl_results.tsv, t1: null}

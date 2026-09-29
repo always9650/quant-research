@@ -1,0 +1,21 @@
+id: TWD-LBL-002
+legacy_dir: tw_stock_xsec_daily
+title: 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定
+universe: tw_daily
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-09-07
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (7191bf7)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 隔夜段訊號為真（AUC 0.68、hit@1 2.6× 隨機、4/4 折過 null）但每天全旋轉付成本 −96～−143%/yr、續抱轉 24h 曝險、regime 依賴三者疊加無一組態同時過門檻；universe 修正（408→1189）不改變結論
+lessons: [L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09]
+trials: 9
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: xsec_results.tsv, t1: null}
