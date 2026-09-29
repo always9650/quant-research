@@ -1,6 +1,5 @@
 .gitignore
 .DS_Store
-.python-version
 .env
 .clineignore
 .clinerules/
@@ -34,6 +33,16 @@ Datas/
 saved_models*/
 logs*/
 runs*/
+
+# ops_protocol links these four at the repo root (Datas -> local mirror, the rest
+# -> research-runs/<host>/). The trailing slash above only matches directories and
+# git treats a symlink as a file, so add slashless rules; keep them root-anchored
+# so tracked paths such as autoresearch/*/runs/ stay unaffected.
+/Datas
+/saved_models*
+/logs*
+/runs*
+
 */btcusdt_1min*/*
 !autoresearch/btcusdt_1min*/closure.md
 !autoresearch/btcusdt_1min*/campaign.yaml
