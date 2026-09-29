@@ -1,0 +1,21 @@
+id: BTC1M-LBL-010
+legacy_dir: btcusdt_1min_gbdt_actionlabel
+title: GBDT 動作型標籤軸：出場資訊為進場資訊重推導
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-16
+closed: 2026-07-16
+parent: [BTC1M-LBL-007, BTC1M-LBL-008, BTC1M-LBL-009]
+hypothesis_issue: null
+platform_version: "<1.0.0 (3189df8)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 動作型標籤軸（顯式平倉類/r_h 量化細分）監督端關閉；出場資訊=進場資訊重推導，binary MI 負 p95 為 null 陷阱
+lessons: [L-AL01, L-AL02]
+trials: 144
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results.tsv, t1: null}

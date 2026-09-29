@@ -1,0 +1,21 @@
+id: BTC1M-LBL-019
+legacy_dir: btcusdt_1min_label_redesign
+title: 標籤層進場母體重設計：v3-94/HGB 觀測下不可轉移
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-27
+closed: 2026-07-27
+parent: [BTC1M-LBL-017]
+hypothesis_issue: null
+platform_version: "<1.0.0 (bfa1b27)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 操作 R-TH01 進場母體之上重設計標籤層；held-out 冠軍在 test 面容量崩、f1 轉負，R1-a 敗即終局
+lessons: [L-LR01]
+trials: 46
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_test.tsv, t1: null}

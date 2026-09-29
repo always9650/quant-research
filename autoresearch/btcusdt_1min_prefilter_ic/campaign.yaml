@@ -1,0 +1,21 @@
+id: BTC1M-LBL-003
+legacy_dir: btcusdt_1min_prefilter_ic
+title: 因果 pre-filter 對 IC/oracle-MI 的增量：全 5 TF NoGo
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-03
+closed: 2026-06-05
+parent: [BTC1M-LBL-001, BTC1M-REP-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (ebfaf96)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 因果去噪對標準 V2 特徵集的 IC/oracle-MI 全 5 TF 無增量；去噪＝守恆訊號零和重分配（net ΔMI≈0）
+lessons: [L-MO20]
+trials: 75
+review_issue: null
+links: {design: null, tree: research_tree.md, closure: closure.md, t0: prefilter_results.tsv, t1: null}

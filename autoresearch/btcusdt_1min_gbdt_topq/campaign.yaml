@@ -1,0 +1,21 @@
+id: BTC1M-LBL-015
+legacy_dir: btcusdt_1min_gbdt_topq
+title: GBDT top-q 經濟選擇軸：選點成立、Phase 2 執行未過
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-20
+closed: 2026-07-20
+parent: [BTC1M-LBL-014]
+hypothesis_issue: null
+platform_version: "<1.0.0 (42b6b77)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: Phase 1 GT-E 選點 v3_C00 4/4 PASS、v5_C00 3/4；Phase 2 GT-T 執行域 0/4 FAIL；選擇軸關閉、執行域立案待議
+lessons: [L-TQ01, R-TQ01]
+trials: 312
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_topq.tsv, t1: null}

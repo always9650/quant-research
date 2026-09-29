@@ -1,0 +1,21 @@
+id: BTC1M-LBL-004
+legacy_dir: btcusdt_1min_residual_vol_ic
+title: prefilter 殘差的 IC 重新檢驗：強波動訊號、弱方向訊號
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-06
+closed: 2026-06-06
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (e0ce2af)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 殘差對 vol 強、對方向弱；但對 vol 不優於最樸素的 Trailing_RV_30（零增量），且方向 |IC|≤0.04 不解根因 A
+lessons: []
+trials: 156
+review_issue: null
+links: {design: null, tree: research_tree.md, closure: closure.md, t0: residual_vol_results.tsv, t1: null}

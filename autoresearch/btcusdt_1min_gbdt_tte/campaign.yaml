@@ -1,0 +1,21 @@
+id: BTC1M-LBL-011
+legacy_dir: btcusdt_1min_gbdt_tte
+title: GBDT 出場時機（TTE）標籤軸：統計活、經濟死
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-16
+closed: 2026-07-16
+parent: [BTC1M-LBL-007, BTC1M-LBL-008, BTC1M-LBL-009, BTC1M-LBL-010]
+hypothesis_issue: null
+platform_version: "<1.0.0 (ca85f29)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 出場時機標籤軸 saga 首次通過統計雙 gate，但經濟 gate 仍死；出場資訊=進場資訊重推導（r_h 類別工程窮盡）
+lessons: [L-TT01, L-TT02]
+trials: 72
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_stat.tsv, t1: null}

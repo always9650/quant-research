@@ -1,0 +1,21 @@
+id: BTC1M-LBL-020
+legacy_dir: btcusdt_1min_imbalance_icmi
+title: Class-imbalance IC/MI 方法學 probe：偏差機制真實但 v3-94 域內免疫
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-29
+closed: 2026-07-29
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (7e9df1f)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 三分類 label（No Action ~80%）使 IC/MI 低估 Long/Short 資訊量的偏差機制真實存在，但 v3-94 域內實質免疫；真正篩選偏誤在反方向
+lessons: [L-IMB01]
+trials: 924
+review_issue: null
+links: {design: null, tree: null, closure: closure.md, t0: results.tsv, t1: null}

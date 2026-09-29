@@ -1,0 +1,21 @@
+id: BTC1M-LBL-007
+legacy_dir: btcusdt_1min_gbdt_3class
+title: GBDT 3-class 標籤軸：統計層有真增益、經濟 gate 仍全滅
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-14
+closed: 2026-07-14
+parent: [BTC1M-LBL-005]
+hypothesis_issue: null
+platform_version: "<1.0.0 (516eb03)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: G1+G2 統計 gate 15/15 全 PASS，3-class 分支確有統計層真增益，但 G3 經濟 gate 15/15 全滅，先驗預測一半推翻一半確認
+lessons: []
+trials: 180
+review_issue: null
+links: {design: design.md, tree: null, closure: closure.md, t0: results.tsv, t1: null}

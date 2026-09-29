@@ -1179,3 +1179,456 @@
   flips_if: null
   date: 2026-08-31
   links: {report: autoresearch/well_gen3/reports/wg3_read.md}
+
+- id: L-V01
+  campaign: BTC1M-LBL-002
+  legacy_dir: btcusdt_1min_tagV2_5_1_baseline
+  universe: btc_1m
+  family: label
+  claim: sortino best-model 下 0-trade Hold 機械式擊敗 negative trading Sortino（Hold-bias）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3c18d26)"
+  code_hash: 3c18d26
+  invalidated_by: null
+  flips_if: null
+  date: 2026-05-13
+  links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
+    baseline_row: baseline.md#L266}
+- id: L-V03
+  campaign: BTC1M-LBL-002
+  legacy_dir: btcusdt_1min_tagV2_5_1_baseline
+  universe: btc_1m
+  family: label
+  claim: '`risk_hold_decay` 在 `only_on_close=true` 下為 dead code'
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3c18d26)"
+  code_hash: 3c18d26
+  invalidated_by: null
+  flips_if: null
+  date: 2026-05-13
+  links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
+    baseline_row: baseline.md#L267}
+- id: L-V04
+  campaign: BTC1M-LBL-002
+  legacy_dir: btcusdt_1min_tagV2_5_1_baseline
+  universe: btc_1m
+  family: label
+  claim: 短訓（warmup 0.1，~20 updates）不可作 baseline / 結構性結論
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3c18d26)"
+  code_hash: 3c18d26
+  invalidated_by: null
+  flips_if: null
+  date: 2026-05-13
+  links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
+    baseline_row: baseline.md#L273}
+- id: L-V02
+  campaign: BTC1M-LBL-002
+  legacy_dir: btcusdt_1min_tagV2_5_1_baseline
+  universe: btc_1m
+  family: label
+  claim: 「Lucky-early-breakthrough」在 clean split + full 3M 下部分推翻
+  verdict: Refine
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3c18d26)"
+  code_hash: 3c18d26
+  invalidated_by: null
+  flips_if: null
+  date: 2026-05-13
+  links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
+    baseline_row: baseline.md#L274}
+- id: L-MO20
+  campaign: BTC1M-LBL-003
+  legacy_dir: btcusdt_1min_prefilter_ic
+  universe: btc_1m
+  family: label
+  claim: 因果 pre-filter 全 5 TF NoGo；去噪=守恆訊號零和重分配（net ΔMI≈0）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: [modules/processors/core/prefilter.py, tools/mcts_oracle/prefilter_oracle_mi_tf.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (ebfaf96)"
+  code_hash: ebfaf96
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-05
+  links: {report: autoresearch/btcusdt_1min_prefilter_ic/closure.md, closure: autoresearch/btcusdt_1min_prefilter_ic/closure.md,
+    baseline_row: baseline.md#L303}
+- id: L-3C03
+  campaign: BTC1M-LBL-008
+  legacy_dir: btcusdt_1min_gbdt_3class_v5
+  universe: btc_1m
+  family: label
+  claim: v5-139 監督端不破 v3-94（K1 高維假象）；junk 對照臂=加特徵 probe 標配；E2 邊界格不複現（L-3C04）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (38d830b)"
+  code_hash: 38d830b
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-15
+  links: {report: autoresearch/btcusdt_1min_gbdt_3class_v5/closure.md, closure: autoresearch/btcusdt_1min_gbdt_3class_v5/closure.md,
+    baseline_row: baseline.md#L338}
+- id: L-3C04
+  campaign: BTC1M-LBL-008
+  legacy_dir: btcusdt_1min_gbdt_3class_v5
+  universe: btc_1m
+  family: label
+  claim: v5-139 監督端不破 v3-94（K1 高維假象）；junk 對照臂=加特徵 probe 標配；E2 邊界格不複現（L-3C04）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (38d830b)"
+  code_hash: 38d830b
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-15
+  links: {report: autoresearch/btcusdt_1min_gbdt_3class_v5/closure.md, closure: autoresearch/btcusdt_1min_gbdt_3class_v5/closure.md,
+    baseline_row: baseline.md#L338}
+- id: L-3C05
+  campaign: BTC1M-LBL-009
+  legacy_dir: btcusdt_1min_gbdt_3class_w1v5
+  universe: btc_1m
+  family: label
+  claim: class weighting=純校準、與特徵集無關（K1；L-3C02 第三次確認）；階層分解讀數（M/D 通道+per-class AUC）標配
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (4ad2bc9)"
+  code_hash: 4ad2bc9
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-16
+  links: {report: autoresearch/btcusdt_1min_gbdt_3class_w1v5/closure.md, closure: autoresearch/btcusdt_1min_gbdt_3class_w1v5/closure.md,
+    baseline_row: baseline.md#L339}
+- id: L-AL01
+  campaign: BTC1M-LBL-010
+  legacy_dir: btcusdt_1min_gbdt_actionlabel
+  universe: btc_1m
+  family: label
+  claim: 出場資訊=進場資訊重推導（r_h 類別工程窮盡）；binary MI 負 p95 null 陷阱→rank-AUC 交叉裁決（L-AL02）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3189df8)"
+  code_hash: 3189df8
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-16
+  links: {report: autoresearch/btcusdt_1min_gbdt_actionlabel/closure.md, closure: autoresearch/btcusdt_1min_gbdt_actionlabel/closure.md,
+    baseline_row: baseline.md#L340}
+- id: L-AL02
+  campaign: BTC1M-LBL-010
+  legacy_dir: btcusdt_1min_gbdt_actionlabel
+  universe: btc_1m
+  family: label
+  claim: 出場資訊=進場資訊重推導（r_h 類別工程窮盡）；binary MI 負 p95 null 陷阱→rank-AUC 交叉裁決（L-AL02）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3189df8)"
+  code_hash: 3189df8
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-16
+  links: {report: autoresearch/btcusdt_1min_gbdt_actionlabel/closure.md, closure: autoresearch/btcusdt_1min_gbdt_actionlabel/closure.md,
+    baseline_row: baseline.md#L340}
+- id: L-TT01
+  campaign: BTC1M-LBL-011
+  legacy_dir: btcusdt_1min_gbdt_tte
+  universe: btc_1m
+  family: label
+  claim: 出場時機軸（TTE）統計層雙 gate 首次通過（GT1 6/6、GT2 6/6），G0 oracle kill switch PASS；GT3 經濟 0/2，第九次經濟死
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (ca85f29)"
+  code_hash: ca85f29
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-16
+  links: {report: autoresearch/btcusdt_1min_gbdt_tte/closure.md, closure: autoresearch/btcusdt_1min_gbdt_tte/closure.md,
+    baseline_row: baseline.md#L341}
+- id: L-TT02
+  campaign: BTC1M-LBL-011
+  legacy_dir: btcusdt_1min_gbdt_tte
+  universe: btc_1m
+  family: label
+  claim: 出場時機軸（TTE）統計層雙 gate 首次通過（GT1 6/6、GT2 6/6），G0 oracle kill switch PASS；GT3 經濟 0/2，第九次經濟死
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (ca85f29)"
+  code_hash: ca85f29
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-16
+  links: {report: autoresearch/btcusdt_1min_gbdt_tte/closure.md, closure: autoresearch/btcusdt_1min_gbdt_tte/closure.md,
+    baseline_row: baseline.md#L341}
+- id: L-TT03
+  campaign: BTC1M-LBL-012
+  legacy_dir: btcusdt_1min_gbdt_tte_reg
+  universe: btc_1m
+  family: label
+  claim: TTE 回歸精修：GT1 18/18、GT2(雙分層)18/18、GT-D 1/18(貼線)、GT3 0/8；回歸只是把同一坨高熵質量的讀出點從均值換成中位數，軸關閉判定不推翻
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (c37e1db)"
+  code_hash: c37e1db
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-17
+  links: {report: autoresearch/btcusdt_1min_gbdt_tte_reg/closure.md, closure: autoresearch/btcusdt_1min_gbdt_tte_reg/closure.md,
+    baseline_row: baseline.md#L342}
+- id: L-HP01
+  campaign: BTC1M-LBL-013
+  legacy_dir: btcusdt_1min_gbdt_hgbparam
+  universe: btc_1m
+  family: label
+  claim: HGB 超參數（容量/正則/boosting）軸關閉：GT-H1 0/3、GT-H2 fail；前六輪統計層結論獲容量軸免疫背書，錨不換
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (63294fb)"
+  code_hash: 63294fb
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-18
+  links: {report: autoresearch/btcusdt_1min_gbdt_hgbparam/closure.md, closure: autoresearch/btcusdt_1min_gbdt_hgbparam/closure.md,
+    baseline_row: baseline.md#L343}
+- id: L-HP02
+  campaign: BTC1M-LBL-014
+  legacy_dir: btcusdt_1min_gbdt_hgbparam_v5
+  universe: btc_1m
+  family: label
+  claim: HGB 超參數 × v5 交互軸關閉：GT-V2 0/4、GT-V1 交互項≈0、GT-Q 未觸碰；L-3C03 獲超參數不變性背書（v5 表徵軸雙重終局）
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (89b4419)"
+  code_hash: 89b4419
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-18
+  links: {report: autoresearch/btcusdt_1min_gbdt_hgbparam_v5/closure.md, closure: autoresearch/btcusdt_1min_gbdt_hgbparam_v5/closure.md,
+    baseline_row: baseline.md#L344}
+- id: L-TQ01
+  campaign: BTC1M-LBL-015
+  legacy_dir: btcusdt_1min_gbdt_topq
+  universe: btc_1m
+  family: label
+  claim: top-q 經濟選擇軸：Phase 1 GT-E 選點 v3_C00 4/4 PASS、v5_C00 3/4；選擇軸本身成立
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: [gbdt_topq_probe.py, gbdt_topq_gate.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (42b6b77)"
+  code_hash: 42b6b77
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-20
+  links: {report: autoresearch/btcusdt_1min_gbdt_topq/closure.md, closure: autoresearch/btcusdt_1min_gbdt_topq/closure.md,
+    baseline_row: baseline.md#L345}
+- id: R-TQ01
+  campaign: BTC1M-LBL-015
+  legacy_dir: btcusdt_1min_gbdt_topq
+  universe: btc_1m
+  family: label
+  claim: top-q Phase 2 GT-T 執行域 0/4 FAIL；執行域（GT-E v3）另行立案待議
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: [gbdt_topq_probe.py, gbdt_topq_gate.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (42b6b77)"
+  code_hash: 42b6b77
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-20
+  links: {report: autoresearch/btcusdt_1min_gbdt_topq/closure.md, closure: autoresearch/btcusdt_1min_gbdt_topq/closure.md,
+    baseline_row: baseline.md#L345}
+- id: L-XD01
+  campaign: BTC1M-LBL-016
+  legacy_dir: btcusdt_1min_gbdt_execdom
+  universe: btc_1m
+  family: label
+  claim: 執行域選點軸：Phase 1 GT-F 1/4 FAIL，選點軸關閉為記錄件
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (0be5b75)"
+  code_hash: 0be5b75
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-21
+  links: {report: autoresearch/btcusdt_1min_gbdt_execdom/closure.md, closure: autoresearch/btcusdt_1min_gbdt_execdom/closure.md,
+    baseline_row: baseline.md#L346}
+- id: R-XD01
+  campaign: BTC1M-LBL-016
+  legacy_dir: btcusdt_1min_gbdt_execdom
+  universe: btc_1m
+  family: label
+  claim: 執行 bracket（Phase 2）未決（分支②）；aggTrades 佇列模擬/逆選擇 mid 漂移直測留 L2 規格書
+  verdict: Refine
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (0be5b75)"
+  code_hash: 0be5b75
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-21
+  links: {report: autoresearch/btcusdt_1min_gbdt_execdom/closure.md, closure: autoresearch/btcusdt_1min_gbdt_execdom/closure.md,
+    baseline_row: baseline.md#L346}
+- id: R-TH01
+  campaign: BTC1M-LBL-017
+  legacy_dir: btcusdt_1min_gbdt_tau_heldout
+  universe: btc_1m
+  family: label
+  claim: 持出段（held-out）選點在 GT-F′ 下 4/4 PASS，saga 首次通過的可部署誠實選點 gate；operating point 定義升級為 inner-val 選點、p_side
+    絕對座標
+  verdict: Keep
+  class: unclassified
+  attacked_assumption: null
+  instruments: [gbdt_tauheldout_probe.py, gbdt_tauheldout_gate.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (3e7594f)"
+  code_hash: 3e7594f
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-21
+  links: {report: autoresearch/btcusdt_1min_gbdt_tau_heldout/closure.md, closure: autoresearch/btcusdt_1min_gbdt_tau_heldout/closure.md,
+    baseline_row: baseline.md#L347}
+- id: L-XT01
+  campaign: BTC1M-LBL-018
+  legacy_dir: btcusdt_1min_gbdt_extremum
+  universe: btc_1m
+  family: label
+  claim: 極值事件進場（逃逸假說=事件編碼+幅度過濾θ=10bps+多尺度+進場語意）：逃逸部分成立，三個 cell 通過 A/B 硬化與一次性 test 驗證
+  verdict: Refine
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (955734c)"
+  code_hash: 955734c
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-23
+  links: {report: autoresearch/btcusdt_1min_gbdt_extremum/closure.md, closure: autoresearch/btcusdt_1min_gbdt_extremum/closure.md,
+    baseline_row: baseline.md#L349}
+- id: R-XT01
+  campaign: BTC1M-LBL-018
+  legacy_dir: btcusdt_1min_gbdt_extremum
+  universe: btc_1m
+  family: label
+  claim: nowcast 半（DEF3/DEF1×30）死於折廣度；記錄件不加冕，L-TT01 終局軸的定向重開未推翻既有判定
+  verdict: GREY
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (955734c)"
+  code_hash: 955734c
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-23
+  links: {report: autoresearch/btcusdt_1min_gbdt_extremum/closure.md, closure: autoresearch/btcusdt_1min_gbdt_extremum/closure.md,
+    baseline_row: baseline.md#L349}
+- id: R-DC01
+  campaign: BTC1M-LBL-018
+  legacy_dir: btcusdt_1min_gbdt_extremum
+  universe: btc_1m
+  family: label
+  claim: 極值事件軸 §4c：R-DC01 維持 tape 基線不動，立案但不改既有 tape 競爭檢定判準
+  verdict: Keep
+  class: unclassified
+  attacked_assumption: null
+  instruments: []
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (955734c)"
+  code_hash: 955734c
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-23
+  links: {report: autoresearch/btcusdt_1min_gbdt_extremum/closure.md, closure: autoresearch/btcusdt_1min_gbdt_extremum/closure.md,
+    baseline_row: baseline.md#L350}
+- id: L-LR01
+  campaign: BTC1M-LBL-019
+  legacy_dir: btcusdt_1min_label_redesign
+  universe: btc_1m
+  family: label
+  claim: 標籤層進場母體重設計在 v3-94/HGB 觀測下不可轉移：heldout med₄ +19.17 冠軍在 test 面容量崩（n_clu 38/36 < 50 於 2/4 折），f1
+    均值轉負（−1.21），R1-a 敗即終局
+  verdict: NoGo
+  class: unclassified
+  attacked_assumption: null
+  instruments: [tools/feature_diagnostics/gbdt_labelcalib_probe.py, tools/feature_diagnostics/gbdt_labelredesign_probe.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (bfa1b27)"
+  code_hash: bfa1b27
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-27
+  links: {report: autoresearch/btcusdt_1min_label_redesign/closure.md, closure: autoresearch/btcusdt_1min_label_redesign/closure.md,
+    baseline_row: baseline.md#L354}
+- id: L-IMB01
+  campaign: BTC1M-LBL-020
+  legacy_dir: btcusdt_1min_imbalance_icmi
+  universe: btc_1m
+  family: label
+  claim: class-imbalance 偏差機制真實、v3-94 域內實質免疫；真正的篩選偏誤在反方向（h=1 pooled IC）
+  verdict: Noise
+  class: unclassified
+  attacked_assumption: null
+  instruments: [tools/feature_diagnostics/imbalance_icmi_probe.py, oracle_mi_balanced_check.py]
+  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  platform_version: "<1.0.0 (7e9df1f)"
+  code_hash: 7e9df1f
+  invalidated_by: null
+  flips_if: null
+  date: 2026-07-29
+  links: {report: autoresearch/btcusdt_1min_imbalance_icmi/closure.md, closure: autoresearch/btcusdt_1min_imbalance_icmi/closure.md,
+    baseline_row: baseline.md#L359}

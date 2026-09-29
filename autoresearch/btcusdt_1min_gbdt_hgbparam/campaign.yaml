@@ -1,0 +1,21 @@
+id: BTC1M-LBL-013
+legacy_dir: btcusdt_1min_gbdt_hgbparam
+title: HGB 超參數軸（容量/正則/boosting）保險絲：不是 artifact 來源
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-18
+closed: 2026-07-18
+parent: [BTC1M-LBL-012]
+hypothesis_issue: null
+platform_version: "<1.0.0 (63294fb)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 方法學保險絲：檢驗六輪凍結超參數點是否為「統計活、天花板低」結果的 artifact 來源，答案是「不是」
+lessons: [L-HP01]
+trials: 97
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_inner.tsv, t1: null}

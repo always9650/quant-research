@@ -1,0 +1,21 @@
+id: BTC1M-LBL-009
+legacy_dir: btcusdt_1min_gbdt_3class_w1v5
+title: GBDT 3-class balanced weighting × v5：交互假說被否證
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-16
+closed: 2026-07-16
+parent: [BTC1M-LBL-007, BTC1M-LBL-008]
+hypothesis_issue: null
+platform_version: "<1.0.0 (4ad2bc9)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: class weighting 為純校準、與特徵集無關；balanced weighting 解鎖 v5 細節特徵的使用者假說被直接否證
+lessons: [L-3C05]
+trials: 80
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results.tsv, t1: null}
