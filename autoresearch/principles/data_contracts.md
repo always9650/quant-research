@@ -51,7 +51,8 @@ research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的
 share 直讀慢約 **30×**（SMB 約 40 MB/s vs 本機 1287 MB/s），只適合抽查，不適合熱迴圈。
 每台機器持有一份鏡像，規則：
 
-- **鏡像只由 `tools/data_manifest/sync_mirror.py` 寫入，jobs 唯讀，且不得是 symlink**。
+- **鏡像只由 `tools/data_manifest/sync_mirror.py` 寫入，jobs 唯讀，且任何一層都不得是 symlink**
+  （根目錄與樹內每一層皆然——只擋根目錄時，子目錄指向別處仍會無聲穿透）。
   HH-92／HH-96 實測兩台的 `$HOME/.cache/rlhf/Datas` 都是指向**使用者個人 clone** 的 symlink，
   後果是 MANIFEST 不在鏡像裡（照字面比對 hash 會找不到檔）、agent 讀寫人的工作區（違反單一寫入者），
   host-cuda 甚至拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…` 而非正本 `4e9d41e7…`）而全程無聲

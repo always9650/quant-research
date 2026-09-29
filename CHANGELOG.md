@@ -30,9 +30,24 @@ share 直讀慢約 30×（SMB 約 40 MB/s vs 本機 1287 MB/s），所以方向�
   **副檔名不足以判斷是不是打包檔**——`tw_hd_seq_1300.npz` 是 producer 自產的一般檔，只有 `packed: true` 才是
 - `autoresearch/principles/data_contracts.md` 新增 §4.1：鏡像只由 `sync_mirror.py` 寫入、jobs 唯讀、
   不得是 symlink；比對基準是**鏡像的** `MANIFEST.yaml`；job 開跑前跑 `--check` gate
-- 新增 `tools/data_manifest/test_sync_mirror.py`（50 項斷言）：合成 share（單檔／打包檔／同名衝突後綴檔），
+- 新增 `tools/data_manifest/test_sync_mirror.py`（71 項斷言）：合成 share（單檔／打包檔／同名衝突後綴檔），
   涵蓋按需同步、冪等、sha 不符拒收且不留半成品、dest 是 symlink 會拒且個人 clone 一字未寫、
   `--check` 三種分類與結束碼、`--all` 空間拒絕、MANIFEST 自我驗證、MANIFEST 內惡意路徑
+- 新增 `tools/data_manifest/paths.py`：`contained_path()` 把「寫入目標不得逸出根目錄」抽成單一事實，
+  `apply.py` 原本的私有 `_target_path` 改為委派——這是安全檢查，兩份副本只會各自漂移
+
+HH-107 審查後補上（**symlink 保護原本只做在鏡像根目錄**）：
+
+- `mirror.ensure_real_dir` → `ensure_real_tree`：掃**整棵樹**。根是真目錄、但子目錄是指向個人 clone 的
+  symlink 時，`--only 'sub/a.npy'` 原本回 exit 0 並把檔案寫進被指向的目錄——與 HH-92 同一個無聲穿透。
+  寫入與讀取層另經 `contained_path()` 再擋一次（pre-flight 掃過之後才被建出來的 symlink）
+- `manifest.read_manifest()` 把 `yaml.YAMLError` / `KeyError` / `TypeError` 收斂成 `ValueError`，
+  `sync_mirror.main()` 也把它們納入攔截：壞掉的 MANIFEST 原本是 traceback + **exit 1**，
+  不在宣告的 0／2／3 契約內，job gate 依 2／3 分流會落到未定義分支
+- `_write_verified()` 取代 `_stage()` + `_commit()`：**任何**一步失敗都清掉暫名檔（原本只在 sha 不符時清，
+  中途 OSError 會留下半成品佔空間）
+- `present_files()` 不再排除 dotfile：上一輪中斷留下的 `.<名>.tmp` 會出現在 `--check` 的 extra，
+  否則它佔著空間卻沒人知道該清
 
 受影響 lesson：無（新儀器、既有讀取路徑不變）。資料契約本身未改（§4 規則不動，§4.1 是把原本
 「rsync 鏡像」的語意寫成可執行的儀器），故為 MINOR 而非 MAJOR。
