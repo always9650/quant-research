@@ -1,0 +1,26 @@
+id: BTC4H-LBL-006
+legacy_dir: well_gen8
+title: 棄權 meta-label 一般化：y_net／y_mag × K0/K1/K2
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-07
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (a714ea1)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 棄權 meta-label（y_net 段 maker+funding 淨損益符號／y_mag 三分位；K0/K1/K2 特徵集）——y_net 三臂全 ≤ null（段損益符號不可學）；y_mag 棄 loss 類於 W1v2 過 gate 但於 W1v2_full 全 ≤ null＝重做 wg2 keep；MSP top 1% 為最好段（無 R-CT01 式過度自信）；副產物：wg2 keep dev 邊際對折界／正則化／seed 脆弱
+lessons: [L-WG8-01]
+trials: 22
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg8_results.tsv
+  t1: null

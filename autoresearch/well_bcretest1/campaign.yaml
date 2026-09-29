@@ -1,0 +1,26 @@
+id: BTC1M-REP-005
+legacy_dir: well_bcretest1
+title: 6b BC 教材重測：raw vs v5 表徵可分性 × 隨機起點克隆率
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-18
+closed: 2026-09-21
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (09b933e)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: raw-vs-feature 可分性 FEAT≈VOL、去 vol raw AUC≈0.50；隨機起點 BC 重測顯示轉換層 recall@3≈1×chance、起點記憶 ρ 25.8→1，經濟三口徑不動；P3 P-ECON-01 break-even 篩子併入 _common.md §3.2（唯一 Keep）
+lessons: [L-WBR1-01]
+trials: 3
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wbr1_results.tsv
+  t1: null

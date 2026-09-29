@@ -850,3 +850,332 @@
   flips_if: null
   date: 2026-09-18
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md}
+- id: L-WBR1-01
+  campaign: BTC1M-REP-005
+  legacy_dir: well_bcretest1
+  universe: btc_1m
+  family: representation
+  claim: "raw OHLCV 視窗對 6b 好/壞觸發標籤零互補（φ≈VOL≈ATR15）；隨機起點 BC 重測顯示克隆率＝起點記憶（固定起點前 50k ρ 25.8→1）；儀器建議：6b/S5 家族 BC/DQfD 訓練預設開 --run.random_episode_start true --run.min_episode_len 50000"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (09b933e)"
+  code_hash: 09b933e
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-21
+  links: {report: autoresearch/well_bcretest1/reports, closure: autoresearch/well_bcretest1/closure.md}
+
+- id: L-WC1X-01
+  campaign: BTC4H-PTF-001
+  legacy_dir: well_cap1
+  universe: btc_4h_u9
+  family: portfolio
+  claim: "容量座標於 W1×U9 收口：前緣外推 12× 但 CAPflat liquidity-blind 對照給同樣結果 ⇒ 流動性資訊邊際≈0；LW 輸等權（集中度機制）；密度單調律不可跨家族外推"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (28c2361)"
+  code_hash: 28c2361
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {report: autoresearch/well_cap1/reports, closure: autoresearch/well_cap1/closure.md}
+
+- id: L-CR1-01
+  campaign: BTC4H-MAC-001
+  legacy_dir: well_carry1
+  universe: btc_4h_u9
+  family: macro
+  claim: "funding 不能當方向（做空正費率＝逆勢，A 臂 0/16）、能當收入（現貨對沖 B1 τ=1.5 年化 +12.2%、Sharpe 7.6，與 W1 相關 +0.07）＝首個非方向獨立正載體但屬 yield 非 alpha"
+  verdict: Refine
+  class: unclassified
+  platform_version: "<1.0.0 (0152bf1)"
+  code_hash: 0152bf1
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-14
+  links: {report: autoresearch/well_carry1/reports, closure: autoresearch/well_carry1/closure.md}
+
+- id: L-WC1-01
+  campaign: BTC4H-MIC-001
+  legacy_dir: well_clock1
+  universe: btc_4h_u9
+  family: microstructure
+  claim: "決策時鐘於 1-min 方向層收口：相位曲線平坦、執行延遲 −0.006 bps/h、事件可辨識 Q_A 過 Go 實為 onset 選擇機械效應、事件驅動時鐘 epoch 單位反破壞 W1"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (5f4827d)"
+  code_hash: 5f4827d
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-08
+  links: {report: autoresearch/well_clock1/reports, closure: autoresearch/well_clock1/closure.md}
+
+- id: L-WG6-01
+  campaign: BTC4H-DAT-001
+  legacy_dir: well_gen6
+  universe: btc_4h_u9
+  family: data
+  claim: "U9 dev 帳面含 ~0.35 Sharpe 倖存者成分（全在 2021）；廣度＝容量非 Sharpe；PIT_top40×overlay 降為記錄件；W1 live 期望改以 PIT 池讀數為準"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (1ee03b5)"
+  code_hash: 1ee03b5
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-04
+  links: {report: autoresearch/well_gen6/reports, closure: autoresearch/well_gen6/closure.md}
+
+- id: L-WG7-01
+  campaign: BTC4H-LBL-005
+  legacy_dir: well_gen7
+  universe: btc_4h_u9
+  family: label
+  claim: "vol 狀態 label 於 W1 sizing/棄權皆 ≤ null；唯一過 gate＝零模型 FOMC D−1..D0 日曆棄權 +0.431（regime 掛鉤，live-forward 候選）"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (b2aa069)"
+  code_hash: b2aa069
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {report: autoresearch/well_gen7/reports, closure: autoresearch/well_gen7/closure.md}
+
+- id: L-WG8-01
+  campaign: BTC4H-LBL-006
+  legacy_dir: well_gen8
+  universe: btc_4h_u9
+  family: label
+  claim: "棄權 meta-label y_net 不可學；y_mag 棄 loss 類於 W1v2 過 gate 但 W1v2_full 全 ≤ null＝重做 wg2 keep；MSP top 1% 為最好段"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (a714ea1)"
+  code_hash: a714ea1
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {report: autoresearch/well_gen8/reports, closure: autoresearch/well_gen8/closure.md}
+
+- id: L-WG9-01
+  campaign: BTC4H-LBL-007
+  legacy_dir: well_gen9
+  universe: btc_4h_u9
+  family: label
+  claim: "first-passage meta-label 路徑臂統計過 Go（AUC 0.64）但 P 頂十分位＝損益最高段；棄權/sizing 21/21 ≤ null、機械止損零增量；W1 段級第二模型三目標全收口"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (a714ea1)"
+  code_hash: a714ea1
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {report: autoresearch/well_gen9/reports, closure: autoresearch/well_gen9/closure.md}
+
+- id: L-WG10-01
+  campaign: BTC4H-REP-002
+  legacy_dir: well_gen10
+  universe: btc_4h_u9
+  family: representation
+  claim: "path/log-signature 編碼主 label cs24 三臂全 ≤ null；植入 Lévy-area 結構 SIG +0.225 ≫ S0 +0.060＝編碼有力、觀測無訊號；價格內編碼軸對關係型標籤收口"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (a731c8f)"
+  code_hash: a731c8f
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {report: autoresearch/well_gen10/reports, closure: autoresearch/well_gen10/closure.md}
+
+- id: L-WG11-01
+  campaign: BTC4H-HOR-001
+  legacy_dir: well_gen11
+  universe: btc_4h_u9
+  family: horizon
+  claim: "多 horizon 符號投票取代 agree720——vote @full −0.003；唯一過 gate 的 band(336∧720)+0.267 在鄰域全敗＝孤立峰不立案；agree720 已吸收多尺度一致的可變現部分"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (a76f57d)"
+  code_hash: a76f57d
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-07
+  links: {report: autoresearch/well_gen11/reports, closure: autoresearch/well_gen11/closure.md}
+
+- id: L-WG12-01
+  campaign: BTC4H-DAT-002
+  legacy_dir: well_gen12
+  universe: btc_4h_u9
+  family: data
+  claim: "五個免費價格外模態（DVOL/COT/穩定幣/鏈上/簿深）於 W1 段級 y_net/cs24 主 label 12 格 0 格過報讀；C2/C3/C4 深負＝慢頻 regime 代理 OOS 錯配；免費模態域兩尺度關閉"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (39ea2e8)"
+  code_hash: 39ea2e8
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-08
+  links: {report: autoresearch/well_gen12/reports, closure: autoresearch/well_gen12/closure.md}
+
+- id: L-WS1-01
+  campaign: BTC4H-EXE-001
+  legacy_dir: well_session1
+  universe: btc_4h_u9
+  family: execution
+  claim: "時段軸三尺度全關：P1 六相位執行成本跨度 0.2552 bps 落 null 內、簿深振幅僅 1.06×；P3 極值時刻可定位但 71% 是 vol 時鐘；P2 唯一 Keep：n=8 密度落入 510–1200 帶＝密度洞是格點洞非結構洞"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (cc61fac)"
+  code_hash: cc61fac
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-09
+  links: {report: autoresearch/well_session1/reports, closure: autoresearch/well_session1/closure.md}
+
+- id: L-WSAT1-01
+  campaign: BTC4H-EXE-002
+  legacy_dir: well_sat1
+  universe: btc_4h_u9
+  family: execution
+  claim: "W1 之上段內固定規則衛星 84 cells 經濟 gate 0/84；加碼臂 timing excess 全負（回檔→續跌）、BO+ 淨正純漂移、減碼臂統計活/經濟死；circular-shift null 對路徑相依規則有偏，需改替身重跑 null"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (3c585ad)"
+  code_hash: 3c585ad
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-14
+  links: {report: autoresearch/well_sat1/reports, closure: autoresearch/well_sat1/closure.md}
+
+- id: L-WSW1-01
+  campaign: BTC4H-LBL-008
+  legacy_dir: well_swing1
+  universe: btc_4h_u9
+  family: label
+  claim: "波段物件標籤主軌 c=14 bps 於 4h 退化為單 bar range、區塊 P hazard 全平坦、臂 F 0/15；補充軌 u8=112 bps 三格形式獨立但疊加 CI 含 0、2023 集中，open thread 不立案"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (6f5f3d2)"
+  code_hash: 6f5f3d2
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-15
+  links: {report: autoresearch/well_swing1/reports, closure: autoresearch/well_swing1/closure.md}
+
+- id: L-WV1-01
+  campaign: BTC4H-LBL-009
+  legacy_dir: well_vol1
+  universe: btc_4h_u9
+  family: label
+  claim: "vol 可預測（HAR w=20 最佳）但短 vol 反向 bracket 21/21 格無條件淨負（虧損＝成本幾何）；P2 三 gate 0/45（狀態 gate 劣於隨機＝低 vol 反選擇）→ 載體收口"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (85296d2)"
+  code_hash: 85296d2
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-16
+  links: {report: autoresearch/well_vol1/reports, closure: autoresearch/well_vol1/closure.md}
+
+- id: L-WTS1-01
+  campaign: BTC4H-EXE-003
+  legacy_dir: well_trendsess1
+  universe: btc_4h_u9
+  family: execution
+  claim: "168h 趨勢方向已知下順勢規則 econ 0/36、indep 0/36；順勢優於逆勢的 Δ 全來自逆勢虧損、順勢 gross≈0；冷熱時段效應落 null；方向已知的段內時段軸關閉"
+  verdict: GateFail
+  class: unclassified
+  platform_version: "<1.0.0 (c11f799)"
+  code_hash: c11f799
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-17
+  links: {report: autoresearch/well_trendsess1/reports, closure: autoresearch/well_trendsess1/closure.md}
+
+- id: L-WF1-01
+  campaign: BTC4H-REG-001
+  legacy_dir: well_frozen1
+  universe: btc_4h_u9
+  family: regime
+  claim: "橫斷面 edge 的逐年遞減斜率比 pooled 水平更具預測力——CS 附錄腿 frozen −0.759（逐段惡化 −0.16→−0.28→−2.50）被 OOS 雙判準否決；wg5 殘差 2.91→0.64 早已示警"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (8df9a09)"
+  code_hash: 8df9a09
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_frozen1/reports/wf1_read.md}
+
+- id: L-WF1-02
+  campaign: BTC4H-REG-001
+  legacy_dir: well_frozen1
+  universe: btc_4h_u9
+  family: regime
+  claim: "W1v2 frozen +0.380（ann +20.9%）> W1 overlay +0.148；2025 震盪年 −0.08 vs +0.51＝濾網防禦機制 OOS 成立"
+  verdict: Go
+  class: unclassified
+  platform_version: "<1.0.0 (8df9a09)"
+  code_hash: 8df9a09
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_frozen1/reports/wf1_read.md}
+
+- id: L-WF1-03
+  campaign: BTC4H-REG-001
+  legacy_dir: well_frozen1
+  universe: btc_4h_u9
+  family: regime
+  claim: "R2 逆勢腿 frozen 反預測復活（2025 +0.42、2026H1 +1.51）；事件 edge 時變劇烈，監測用事件段 rolling 非年曆 Sharpe"
+  verdict: Refine
+  class: unclassified
+  platform_version: "<1.0.0 (8df9a09)"
+  code_hash: 8df9a09
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_frozen1/reports/wf1_read.md}
+
+- id: L-WG3-01
+  campaign: BTC4H-REP-001
+  legacy_dir: well_gen3
+  universe: btc_4h_u9
+  family: representation
+  claim: "機制移植不跨資產類別免費——E1/E2 美股 120/250d 濾網不 binding（agree 0.389≈base 0.394），wg1/wg2 兩機制屬 crypto-4H-特定非 universal，先量濾網 binding 率/尺度分離度"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (8f1d5c3)"
+  code_hash: 8f1d5c3
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_gen3/reports/wg3_read.md}
+
+- id: L-WG3-02
+  campaign: BTC4H-REP-001
+  legacy_dir: well_gen3
+  universe: btc_4h_u9
+  family: representation
+  claim: "24h sizing 分母 nowcast 充分——HGB 預測 24h RV 換 sizing 分母 pooled 1.129 < nowcast(EWMA) 1.182（wins 2/4）"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (8f1d5c3)"
+  code_hash: 8f1d5c3
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_gen3/reports/wg3_read.md}
+
+- id: L-WG3-03
+  campaign: BTC4H-REP-001
+  legacy_dir: well_gen3
+  universe: btc_4h_u9
+  family: representation
+  claim: "順序編碼不破方向天花板、vol 面必對照 QV——path-signature Lévy area 方向 +0.004 深在 null；vol 面被 QV +0.147 支配（residual_vol_ic 三度複現）"
+  verdict: NoGo
+  class: unclassified
+  platform_version: "<1.0.0 (8f1d5c3)"
+  code_hash: 8f1d5c3
+  invalidated_by: null
+  flips_if: null
+  date: 2026-08-31
+  links: {report: autoresearch/well_gen3/reports/wg3_read.md}

@@ -1,0 +1,26 @@
+id: BTC4H-HOR-001
+legacy_dir: well_gen11
+title: 多 horizon 符號投票取代 agree720
+universe: btc_4h_u9
+family: horizon
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-07
+parent: [BTC4H-REP-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (a76f57d)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 多 horizon 符號投票（H={72,168,336,720,1440}h；vote／≥4／unanimity／band／slow／ex-72／stacked 取代 agree720）——主臂 vote @W1v2_full Δ −0.003；unanimity +0.45 但曝險 0.27（容量換 Sharpe）；唯一過 gate 的 band(336∧720) +0.267 在鄰域 240/480/960h 全敗＝孤立峰（選擇效應）→ agree720 已吸收多尺度一致的可變現部分；北極星生成清單 (a)–(d) 全測畢，價格內模態窮盡 → 議新 observation 模態
+lessons: [L-WG11-01]
+trials: 13
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wg11_results.tsv
+  t1: null

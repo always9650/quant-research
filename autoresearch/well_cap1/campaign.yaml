@@ -1,0 +1,26 @@
+id: BTC4H-PTF-001
+legacy_dir: well_cap1
+title: W1×U9 容量座標收口 ＋ 密度洞補格（Track R/I/S）
+universe: btc_4h_u9
+family: portfolio
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-09
+closed: 2026-09-09
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (28c2361)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 三軌一次執行——R（R-WS1-01 標記不進 live）已結；I（注入軸關閉強化版，唯一落帶格點 EARLY_STOP 75/75、net −231.16、gate 0/75，密度單調律不可跨家族外推）；S（容量座標收口：前緣外推 12× 但 CAPflat liquidity-blind 對照同樣結果 ⇒ 流動性資訊邊際≈0，LW 輸等權、S2 疊加為負、S3 不開）
+lessons: [L-WC1X-01]
+trials: 24
+review_issue: null
+links:
+  design: null
+  tree: research_tree.md
+  closure: closure.md
+  t0: wc1x_results.tsv
+  t1: null

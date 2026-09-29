@@ -1,0 +1,26 @@
+id: BTC4H-EXE-003
+legacy_dir: well_trendsess1
+title: 168h 趨勢方向已知下的段內順勢規則 × 冷／熱時段
+universe: btc_4h_u9
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-17
+closed: 2026-09-17
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (c11f799)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 168h 趨勢給方向、只順勢進 15min donch／zz、6b he/tp 出場（mfe 天花板）、volume-defined 冷/熱時段——econ 0/36、indep 0/36；順勢顯著優於逆勢與 placebo（Δ gross +1.1～+1.5）但差額全在逆勢虧損、順勢 gross≈0；冷熱 Δ taker 18/18 落 null；tp 劣於 he 16/16；P2 標籤層補格 Δbad 過 α 165/540 但全在 −0.4～−1.9pp、只動成本 → 方向已知的段內時段軸關閉
+lessons: [L-WTS1-01]
+trials: 1
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wts1_results.tsv
+  t1: null

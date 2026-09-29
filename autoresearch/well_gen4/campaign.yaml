@@ -1,0 +1,26 @@
+id: BTC4H-LBL-003
+legacy_dir: well_gen4
+title: 新 label／新目標框架象限：meta-label→W2、crypto9 CS rank MOM、事件條件化 label
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-08-31
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (90eb7aa)"
+data_manifest_hash: null
+verdict: Refine
+verdict_one_liner: 2/3 格出讀數（預測 2/5 命中，3 個有利向反預測）——A meta-label→W2 FAIL（tilt-vs-equal 決策品質 label 學不動）；B crypto9 24h CS rank MOM 經濟面 PASS（top3-bottom3 dollar-neutral maker Sharpe 1.586、taker 仍 1.396，逐年全正含 2022 熊市）；C 事件條件化 label PASS 帶衰減（R2 事件母體上 24h 反轉監督鏈濃縮 2.8~4.1×，2024 事件 IC≈0 與 R2 衰減同步）；已裁決：B MOM 升格→wg5 執行、C 降位為 R2 記錄件之佐證附件、A 格關
+lessons: []  # baseline.md §D 該節無 L-id，非漏抽
+trials: 39
+review_issue: null
+links:
+  design: null
+  tree: research_tree.md
+  closure: null
+  t0: reports/wg4_read.md
+  t1: null

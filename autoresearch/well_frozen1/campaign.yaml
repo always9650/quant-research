@@ -1,0 +1,26 @@
+id: BTC4H-REG-001
+legacy_dir: well_frozen1
+title: well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決
+universe: btc_4h_u9
+family: regime
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-09-01
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (8df9a09)"
+data_manifest_hash: null
+verdict: Refine
+verdict_one_liner: frozen 窗 2024-12-11→2026-06-11 一次性監測讀取（用戶裁決授權）——D1 換裝 W1v2（frozen +0.380 > W1 overlay +0.148，2025 震盪年濾網防禦 OOS 成立）；D2 R2 入觀察清單（反預測復活，2025 +0.42、2026H1 +1.51）；D3 CS 附錄腿被 OOS 否決（dev 1.586 → frozen −0.759）；funding-adjusted 補充後拖累不翻盤；用戶裁決：W 家族 live 掛載至此告一段落，前進＝多模型研究
+lessons: [L-WF1-01, L-WF1-02, L-WF1-03]
+trials: 54
+review_issue: null
+links:
+  design: null
+  tree: null
+  closure: null
+  t0: reports/wf1_read.md
+  t1: null

@@ -1,0 +1,26 @@
+id: BTC4H-EXE-001
+legacy_dir: well_session1
+title: 時段執行 × 密度洞井：六相位成本、簿深振幅、極值時刻
+universe: btc_4h_u9
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-08
+closed: 2026-09-09
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (cc61fac)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 時段軸三尺度全關——P1 W1 六相位執行成本跨度 0.2552 bps 落 null 內、日內簿深振幅僅 1.06×、逐幣衝擊差 73×（升格記錄件 R-WS1-01 容量欄）；P3 極值時刻可定位（2.30×）但 71% 是 vol 時鐘、幅度不可分；P4 六相位極差 0.240 < shuffled-sign p95 0.711；P2 唯一 Keep：n=8 密度 868–980 落入 510–1200 帶＝密度洞是格點洞非結構洞（具名 open thread）
+lessons: [L-WS1-01]
+trials: 22
+review_issue: null
+links:
+  design: null
+  tree: research_tree.md
+  closure: closure.md
+  t0: ws1_results.tsv
+  t1: null

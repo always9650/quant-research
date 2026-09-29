@@ -1,0 +1,26 @@
+id: BTC4H-MIC-001
+legacy_dir: well_clock1
+title: 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘
+universe: btc_4h_u9
+family: microstructure
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-07
+closed: 2026-09-08
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (5f4827d)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 結案全 null——W1 決策時刻分鐘級相位 ±240min 平坦、執行延遲 −0.006 bps/h、事件可辨識 ≤ null（Q_A 過 Go 為 onset 選擇機械效應）、事件驅動時鐘 ≤ 更新過程 null（epoch 單位反破壞 W1）→ 1-min 於方向層收口；前進＝well_gen12 新模態 gate
+lessons: [L-WC1-01]
+trials: 17
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wc1_results.tsv
+  t1: null

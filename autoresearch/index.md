@@ -1,10 +1,10 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-09-24 從 29 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-09-29 從 51 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
-### btc_1m（28）
+### btc_1m（29）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -31,11 +31,38 @@
 | BTC1M-REP-002 | confirmatory | closed | NoGo | BTC 1min v5 全特徵 + 大窗口序列模型方向 edge 六道 gate（001-006c） | L-V5G01 | 2026-06-09 | [btcusdt_1min_mcts_v5_bigwindow](btcusdt_1min_mcts_v5_bigwindow/) |
 | BTC1M-REP-003 | confirmatory | closed | NoGo | BTC 1min Kronos hidden-state-as-embedding 增量 MI gate（路徑 B） | L-KEMB-01, L-KEMB-02, L-KEMB-03 | 2026-06-11 | [btcusdt_1min_kronos_embed](btcusdt_1min_kronos_embed/) |
 | BTC1M-REP-004 | confirmatory | closed | GateFail | BTC 1min Kronos forecast-as-feature（路徑 A）IC/MI gate + Phase B RL probe | L-KR01 | 2026-06-03 | [btcusdt_1min_kronos_forecast](btcusdt_1min_kronos_forecast/) |
+| BTC1M-REP-005 | confirmatory | closed | GateFail | 6b BC 教材重測：raw vs v5 表徵可分性 × 隨機起點克隆率 | L-WBR1-01 | 2026-09-21 | [well_bcretest1](well_bcretest1/) |
 | BTC1M-RWD-001 | exploratory | closed | Crash | BTC 1min P0 observation fix + V2 leverage 10 vs 50 對照診斷 | L-D12 | 2026-05-14 | [btcusdt_1min_p0v2](btcusdt_1min_p0v2/) |
 | BTC1M-RWD-002 | confirmatory | closed | NoGo | BTC 1min trading_cost=0 + 5 種 reward shaping 軸掃描 | L-NC09 | 2026-05-28 | [btcusdt_1min_nocost](btcusdt_1min_nocost/) |
 | BTC1M-RWD-003 | exploratory | closed | — | BTC 1min combined_v2 CombinedFeedback reward 機制驗證 | — | 2026-05-29 | [btcusdt_1min_combined_v2](btcusdt_1min_combined_v2/) |
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
 | BTC1M-RWD-005 | confirmatory | closed | NoGo | BTC 1min long-short reward shaping 全軸掃描（L01-L18） | L14, L09, L17, L18, L01, L16, A1 | 2026-05-20 | [btcusdt_1min_longShort](btcusdt_1min_longShort/) |
+
+### btc_4h_u9（21）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| BTC4H-DAT-001 | confirmatory | closed | NoGo | 真 PIT universe 軸：倖存者成分下修、廣度＝容量非 Sharpe | L-WG6-01 | 2026-09-04 | [well_gen6](well_gen6/) |
+| BTC4H-DAT-002 | confirmatory | closed | GateFail | 免費價格外 observation 模態（DVOL／COT／穩定幣／鏈上／簿深）× W1 段級 label | L-WG12-01 | 2026-09-08 | [well_gen12](well_gen12/) |
+| BTC4H-EXE-001 | confirmatory | closed | GateFail | 時段執行 × 密度洞井：六相位成本、簿深振幅、極值時刻 | L-WS1-01 | 2026-09-09 | [well_session1](well_session1/) |
+| BTC4H-EXE-002 | confirmatory | closed | GateFail | W1 之上段內固定規則衛星（PB／BO 加減碼）× kline_freq | L-WSAT1-01 | 2026-09-14 | [well_sat1](well_sat1/) |
+| BTC4H-EXE-003 | confirmatory | closed | GateFail | 168h 趨勢方向已知下的段內順勢規則 × 冷／熱時段 | L-WTS1-01 | 2026-09-17 | [well_trendsess1](well_trendsess1/) |
+| BTC4H-HOR-001 | confirmatory | closed | GateFail | 多 horizon 符號投票取代 agree720 | L-WG11-01 | 2026-09-07 | [well_gen11](well_gen11/) |
+| BTC4H-LBL-001 | confirmatory | closed | Refine | 北極星新井生成第一輪：ms-agree／meta-abstain／lead-lag 三格 3/3 過 gate | — | 2026-08-31 | [well_gen1](well_gen1/) |
+| BTC4H-LBL-002 | confirmatory | closed | Go | 北極星新井生成升格輪：W1v2 dev 配方 ＋ R2 conviction lead-lag 記錄件 | — | 2026-08-31 | [well_gen2](well_gen2/) |
+| BTC4H-LBL-003 | confirmatory | closed | Refine | 新 label／新目標框架象限：meta-label→W2、crypto9 CS rank MOM、事件條件化 label | — | 2026-08-31 | [well_gen4](well_gen4/) |
+| BTC4H-LBL-004 | confirmatory | closed | NoGo | B MOM 升格輪：獨立性 FAIL、併入 W1 家族附錄 | — | 2026-08-31 | [well_gen5](well_gen5/) |
+| BTC4H-LBL-005 | confirmatory | closed | GateFail | vol 狀態 label × W1 sizing／棄權：FOMC 日曆棄權為唯一過 gate | L-WG7-01 | 2026-09-07 | [well_gen7](well_gen7/) |
+| BTC4H-LBL-006 | confirmatory | closed | GateFail | 棄權 meta-label 一般化：y_net／y_mag × K0/K1/K2 | L-WG8-01 | 2026-09-07 | [well_gen8](well_gen8/) |
+| BTC4H-LBL-007 | confirmatory | closed | GateFail | first-passage／MAE 路徑 label × W1 段級棄權與 sizing | L-WG9-01 | 2026-09-07 | [well_gen9](well_gen9/) |
+| BTC4H-LBL-008 | confirmatory | closed | GateFail | 波段物件標籤 × 對稱 bracket 載體 × 波段狀態消融 | L-WSW1-01 | 2026-09-15 | [well_swing1](well_swing1/) |
+| BTC4H-LBL-009 | confirmatory | closed | GateFail | 短視界 vol 前線 × 短 vol 反向 bracket 載體 | L-WV1-01 | 2026-09-16 | [well_vol1](well_vol1/) |
+| BTC4H-MAC-001 | confirmatory | closed | Refine | Funding carry／基差井：方向不可行、現貨對沖收益候選 | L-CR1-01 | 2026-09-14 | [well_carry1](well_carry1/) |
+| BTC4H-MIC-001 | confirmatory | closed | NoGo | 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘 | L-WC1-01 | 2026-09-08 | [well_clock1](well_clock1/) |
+| BTC4H-PTF-001 | confirmatory | closed | GateFail | W1×U9 容量座標收口 ＋ 密度洞補格（Track R/I/S） | L-WC1X-01 | 2026-09-09 | [well_cap1](well_cap1/) |
+| BTC4H-REG-001 | confirmatory | closed | Refine | well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決 | L-WF1-01, L-WF1-02, L-WF1-03 | 2026-09-01 | [well_frozen1](well_frozen1/) |
+| BTC4H-REP-001 | confirmatory | closed | NoGo | 北極星新井生成真獨立輪：美股軸移植／sizing-forecast／path-signature 全滅 | L-WG3-01, L-WG3-02, L-WG3-03 | 2026-08-31 | [well_gen3](well_gen3/) |
+| BTC4H-REP-002 | confirmatory | closed | GateFail | path/log-signature 編碼 × 4h 橫斷面／lead-lag 關係型標籤 | L-WG10-01 | 2026-09-07 | [well_gen10](well_gen10/) |
 
 ### tw_daily（1）
 
