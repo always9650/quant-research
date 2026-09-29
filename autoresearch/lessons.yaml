@@ -851,7 +851,7 @@
   date: 2026-09-18
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md}
 - id: L-WBR1-01
-  campaign: BTC1M-REP-001
+  campaign: BTC1M-REP-005
   legacy_dir: well_bcretest1
   universe: btc_1m
   family: representation

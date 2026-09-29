@@ -28,10 +28,10 @@
 | BTC1M-PPO-006 | confirmatory | closed | NoGo | BTC 1min bankruptcy_penalty / ent_coef 軸清帳（entropy 崩潰時鐘診斷） | L-EP01 | 2026-07-09 | [btcusdt_1min_entpen](btcusdt_1min_entpen/) |
 | BTC1M-PTF-001 | confirmatory | closed | GREY | BTC 1min 組合層跨叢集分散量測（R-TH01/R-XT01/R-DC01 三載體） | L-PD01 | 2026-07-24 | [btcusdt_1min_portfolio_div](btcusdt_1min_portfolio_div/) |
 | BTC1M-REP-001 | confirmatory | closed | NoGo | BTC 1min observation 方向 edge 追查（頻域再表徵 / 版本×TF / 免費外部模態） | L-MO17, L-MO18, L-MO19 | 2026-06-03 | [btcusdt_1min_obs_edge](btcusdt_1min_obs_edge/) |
-| BTC1M-REP-001 | confirmatory | closed | GateFail | 6b BC 教材重測：raw vs v5 表徵可分性 × 隨機起點克隆率 | L-WBR1-01 | 2026-09-21 | [well_bcretest1](well_bcretest1/) |
 | BTC1M-REP-002 | confirmatory | closed | NoGo | BTC 1min v5 全特徵 + 大窗口序列模型方向 edge 六道 gate（001-006c） | L-V5G01 | 2026-06-09 | [btcusdt_1min_mcts_v5_bigwindow](btcusdt_1min_mcts_v5_bigwindow/) |
 | BTC1M-REP-003 | confirmatory | closed | NoGo | BTC 1min Kronos hidden-state-as-embedding 增量 MI gate（路徑 B） | L-KEMB-01, L-KEMB-02, L-KEMB-03 | 2026-06-11 | [btcusdt_1min_kronos_embed](btcusdt_1min_kronos_embed/) |
 | BTC1M-REP-004 | confirmatory | closed | GateFail | BTC 1min Kronos forecast-as-feature（路徑 A）IC/MI gate + Phase B RL probe | L-KR01 | 2026-06-03 | [btcusdt_1min_kronos_forecast](btcusdt_1min_kronos_forecast/) |
+| BTC1M-REP-005 | confirmatory | closed | GateFail | 6b BC 教材重測：raw vs v5 表徵可分性 × 隨機起點克隆率 | L-WBR1-01 | 2026-09-21 | [well_bcretest1](well_bcretest1/) |
 | BTC1M-RWD-001 | exploratory | closed | Crash | BTC 1min P0 observation fix + V2 leverage 10 vs 50 對照診斷 | L-D12 | 2026-05-14 | [btcusdt_1min_p0v2](btcusdt_1min_p0v2/) |
 | BTC1M-RWD-002 | confirmatory | closed | NoGo | BTC 1min trading_cost=0 + 5 種 reward shaping 軸掃描 | L-NC09 | 2026-05-28 | [btcusdt_1min_nocost](btcusdt_1min_nocost/) |
 | BTC1M-RWD-003 | exploratory | closed | — | BTC 1min combined_v2 CombinedFeedback reward 機制驗證 | — | 2026-05-29 | [btcusdt_1min_combined_v2](btcusdt_1min_combined_v2/) |
