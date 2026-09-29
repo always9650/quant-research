@@ -1,8 +1,11 @@
 """crypto_universal Phase A0 — universe9 1min OHLCV → 1H/4H/1D resample.
 
 資料來源（2026-06-11 私有雲 SQL 更新後由 process2npy 重建，迄 2026-06-11）：
-  universe9 全部：Datas/{SYM}_1min_OHLCV.npy
+  universe9：Datas/{SYM}_1min_OHLCV.npy
       cols = Date(pd.Timestamp), Open, High, Low, Close, Volume
+  例外 BTCUSDT：Datas/BTCUSDT_1min_OHLCV.to20260611.npy
+      HH-108 把 BTCUSDT 的正本截斷到 2025-05-02（與 raw／v5 家族對齊），延伸到
+      2026-06-11 的那份改名保留。本工具的最終 OOS 要跑到 2026-06-11，故讀延伸版。
 
 歷史備註：更新前 alts4 只有 V1 cache（cols 0-4 = raw OHLC、無 Volume；col5 為 hard-clip
 特徵非 Volume——tools/mcts_oracle/pooled_multisymbol_probe.py docstring 有誤，見 uni_001）。
@@ -32,10 +35,22 @@ UNIVERSE9 = CORE5 + ALTS4
 
 FREQS = {"1hour": "1h", "4hour": "4h", "1day": "1D"}
 
+# BTCUSDT 的正本自 HH-108 起止於 2025-05-02；延伸版另存此名。
+OHLCV_FILENAME = {"BTCUSDT": "BTCUSDT_1min_OHLCV.to20260611.npy"}
+
+EXPECTED_1MIN_END = pd.Timestamp("2026-06-11 00:00:00")
+
 
 def load_1min(symbol: str) -> pd.DataFrame:
-    """回傳 DataFrame[Date index(UTC-naive), Open, High, Low, Close, Volume]。"""
-    arr = np.load(DATA_DIR / f"{symbol}_1min_OHLCV.npy", allow_pickle=True)
+    """回傳 DataFrame[Date index(UTC-naive), Open, High, Low, Close, Volume]。
+
+    末根 bar 必須落在 EXPECTED_1MIN_END，否則 raise：讀到被截斷的快取時要立刻
+    停住，而不是安靜地少算最後一年多的 OOS。
+    """
+    arr = np.load(
+        DATA_DIR / OHLCV_FILENAME.get(symbol, f"{symbol}_1min_OHLCV.npy"),
+        allow_pickle=True,
+    )
     df = pd.DataFrame({
         "Date": pd.to_datetime(arr[:, 0]),
         "Open": arr[:, 1].astype(np.float64),
@@ -46,7 +61,14 @@ def load_1min(symbol: str) -> pd.DataFrame:
     })
     df = df.dropna(subset=["Close"]).sort_values("Date")
     df = df[~df["Date"].duplicated(keep="last")]
-    return df.set_index("Date")
+    df = df.set_index("Date")
+    end = df.index[-1]
+    if end != EXPECTED_1MIN_END:
+        raise ValueError(
+            f"{symbol} 1min 快取止於 {end}，期望 {EXPECTED_1MIN_END}。"
+            "快取可能被換成截斷版；請確認讀的是哪一個檔案再重跑。"
+        )
+    return df
 
 
 def resample(df: pd.DataFrame, pdfreq: str) -> pd.DataFrame:
