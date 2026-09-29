@@ -68,3 +68,8 @@ HH-37 審查後補上的兩道 fail-fast（旗標開啟才會到達的路徑，�
 - `0b5aac7` dh_ce_probe close_time 錯位（15 天特徵 lookahead）→ Stage 1/2/2b corrigendum
 - `176a88a` s6 sr_breakout level 以前收為參考（原 cur-close 使突破不可滿足）
 - Stage 6b post-hoc（`2bbcc83`）：BC 克隆率 0.99 為 episode 固定起點記憶 → 克隆率宣稱一律改轉換層 + chance baseline
+
+> Pass 2 已完成（2026-09-29，HH-84）：上面三條連同其餘 15 筆已梳理進
+> [`autoresearch/instrument_fixes.yaml`](autoresearch/instrument_fixes.yaml)（2026-05-07 ～ 2026-09-18，共 18 筆），
+> 18 條 lesson 的 `invalidated_by` 已回填。該檔是儀器 bug 時間線的正本，本節僅留歷史入口。
+> 註：`2bbcc83` 是**發現**件，對應的儀器修正記為 `9ed6411`（flag-gated 隨機 episode 起點）。
