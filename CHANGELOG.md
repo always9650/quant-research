@@ -8,6 +8,35 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.4.0 — 2026-09-29
+
+本機 `Datas/` 改為**真正的 share 鏡像**（HH-105；起因 HH-92／HH-96 實測）。原本兩台的
+`$HOME/.cache/rlhf/Datas` 都是指向**使用者個人 clone** 的 symlink，後果：`MANIFEST.yaml` 不在鏡像裡
+（照 `data_contracts.md` §4 字面比對 `data_manifest_hash` 會找不到檔）、agent 讀寫人的工作區
+（違反單一寫入者）、host-cuda 拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…`
+而非正本 `4e9d41e7…`）且全程無聲、正式訓練要的 `BTCUSDT_1min_v5.npy` 根本不在。
+share 直讀慢約 30×（SMB 約 40 MB/s vs 本機 1287 MB/s），所以方向是建真鏡像而不是改成直讀。
+
+- 新增 `tools/data_manifest/sync_mirror.py`（CLI）與 `mirror.py`（邏輯）：share 正本 → 本機鏡像。
+  按需為預設（`--only <路徑或 glob>`，鏡像跟著需求長大）、`--all` 前先檢查磁碟空間、
+  每檔先寫暫名並**驗過 MANIFEST 的 sha256 才 rename**、已相符則跳過（冪等）、
+  打包檔可整檔鏡像或按需攤開成員逐一驗 sha、**dest 是 symlink 一律拒絕執行**。
+  `--check [--only …]` 只比對不寫入、列 missing／mismatch／extra、印鏡像的 `data_manifest_hash`，
+  有 missing 或 mismatch 回 exit 3——**只讀鏡像，不需要掛載 share**
+- `manifest.py` 新增 `read_manifest()`：讀進來就重算 `data_manifest_hash` 與記載值比對，不符拋錯。
+  被手改過的 MANIFEST 比沒有 MANIFEST 更危險——照它比對會通過，但比對的不是正本的內容
+- `model.py` 新增 `MirrorFile` / `MirrorReport`。`MirrorFile.sha256` 一律是「檔案自己的位元組該有的值」：
+  打包檔取 `file_sha256`（條目的 `sha256` 是成員身分），成員取 `members[].sha256`。
+  **副檔名不足以判斷是不是打包檔**——`tw_hd_seq_1300.npz` 是 producer 自產的一般檔，只有 `packed: true` 才是
+- `autoresearch/principles/data_contracts.md` 新增 §4.1：鏡像只由 `sync_mirror.py` 寫入、jobs 唯讀、
+  不得是 symlink；比對基準是**鏡像的** `MANIFEST.yaml`；job 開跑前跑 `--check` gate
+- 新增 `tools/data_manifest/test_sync_mirror.py`（50 項斷言）：合成 share（單檔／打包檔／同名衝突後綴檔），
+  涵蓋按需同步、冪等、sha 不符拒收且不留半成品、dest 是 symlink 會拒且個人 clone 一字未寫、
+  `--check` 三種分類與結束碼、`--all` 空間拒絕、MANIFEST 自我驗證、MANIFEST 內惡意路徑
+
+受影響 lesson：無（新儀器、既有讀取路徑不變）。資料契約本身未改（§4 規則不動，§4.1 是把原本
+「rsync 鏡像」的語意寫成可執行的儀器），故為 MINOR 而非 MAJOR。
+
 ## 1.3.0 — 2026-09-24
 
 補回 2026-09-21 整併漏掉的 `autoresearch` 尾端 15 個 commit（`archive/autoresearch-20260921` 停在 `48b9042`，

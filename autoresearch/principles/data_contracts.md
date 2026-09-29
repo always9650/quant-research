@@ -32,7 +32,7 @@
 research-datas 分享（NAS PCIeSSD/ResearchDatas）= Datas/ 的唯一真相
   Datas/<artifact>            processor 輸出（.npy / .pkl / .parquet / .npz）
   Datas/MANIFEST.yaml         每個 artifact：producer、config_hash、processor_version、sha256、rows、cols、built_at、built_on
-本機 $HOME/.cache/rlhf/       job 開始前 rsync --checksum 的鏡像；熱迴圈只讀本機
+本機 $HOME/.cache/rlhf/Datas  真目錄鏡像（含 MANIFEST.yaml）；熱迴圈只讀本機
 research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的落點（每機一個子目錄）
 ```
 
@@ -42,9 +42,25 @@ research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的
   後者在合併實際執行前不存在，且壓縮位元組會隨函式庫版本漂移，會讓這顆 hash **開跑前算不出來、跨機不可比**。
   打包檔自身的 sha256 記在 `file_sha256`，供取用前做完整性檢查
 - `campaign.yaml` 記期望的 `data_manifest_hash`；執行前比對，不符**拒跑並留言**（同 device_bench `merge.py` 拒絕不可比量測）
-- **單一寫入者**：只有資料處理 job 寫 `Datas/`（先寫暫名再 rename）；其餘一律唯讀
+- **單一寫入者**：只有資料處理 job 寫 share 的 `Datas/`（先寫暫名再 rename）；其餘一律唯讀
 - 小檔多的快取（每檔一 pickle）打包成 parquet / npz 再放 share
 - `Datas/` 之外的資料路徑（`configs/`、design 引用）必須存在於 MANIFEST，否則視為未登記
+
+### 4.1 本機鏡像（2026-09-29 起）
+
+share 直讀慢約 **30×**（SMB 約 40 MB/s vs 本機 1287 MB/s），只適合抽查，不適合熱迴圈。
+每台機器持有一份鏡像，規則：
+
+- **鏡像只由 `tools/data_manifest/sync_mirror.py` 寫入，jobs 唯讀，且不得是 symlink**。
+  HH-92／HH-96 實測兩台的 `$HOME/.cache/rlhf/Datas` 都是指向**使用者個人 clone** 的 symlink，
+  後果是 MANIFEST 不在鏡像裡（照字面比對 hash 會找不到檔）、agent 讀寫人的工作區（違反單一寫入者），
+  host-cuda 甚至拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…` 而非正本 `4e9d41e7…`）而全程無聲
+- **鏡像的 `MANIFEST.yaml` 就是比對基準**：`sync_mirror.py` 每次同步一律把 share 的 MANIFEST 複製進鏡像，
+  所以 `campaign.yaml` 的 `data_manifest_hash` 比對讀的是 `$HOME/.cache/rlhf/Datas/MANIFEST.yaml`，
+  **不需要掛載 share**
+- **鏡像按需長大**：`--only <路徑或 glob>` 只拉該 job 要的 artifact，不預先同步 44 GB
+- **job 開跑前跑 gate**：`sync_mirror.py --check --only <該 job 讀的 artifact>`；
+  有 missing 或 mismatch 就是非 0 結束碼，**拒跑並留言**
 
 ## 5. 1MIN 的開發規範
 
