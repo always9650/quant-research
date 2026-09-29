@@ -39,8 +39,11 @@
   note: >-
     `modules/env/` 在 2026-05-04（f9a6d14）到本修正（2026-05-14 09:12）之間無其他 commit，故
     fix_data（2026-05-10）與 tagV2_5_1_baseline（2026-05-13）的全部讀數皆為 pre-fix。
-    偏差方向偏樂觀，而這批 verdict 全為 NoGo / Crash ⇒ 失敗結論不是這個 bug 製造的，但數字不可複現，
-    依「非 null = 需重看」語意回填。原 worktree commit（p0-bugfix-v2）已不可達，故記可達的 merge sha。
+    偏差方向偏樂觀，故 7 條 NoGo / Crash 的**失敗**結論不是這個 bug 製造的（樂觀偏差不會生出負結論），
+    但數字不可複現，依「非 null = 需重看」語意回填。
+    ⚠ 例外＝**L-V02 的 verdict 是 Refine**，不是 NoGo / Crash：偏樂觀的 obs 恰好可能製造它的「部分成立」
+    讀數，故這 8 條裡 L-V02 的風險最高、優先重看。
+    原 worktree commit（p0-bugfix-v2）已不可達，故記可達的 merge sha。
     L-D12（p0v2, 2026-05-14）的 worktree 已含本修正，屬 post-fix，不標。
 
 - fix_commit: 834a2a1
@@ -58,16 +61,18 @@
   date: 2026-06-05
   instrument: modules/processors/core/price_features.py, modules/processors/core/technical_indicators.py
   bug: >-
-    B6：`Return_{1,5,10,20}` 被 `.abs()` 洗掉方向（h=30 Test |IC| 由 ~0 升到 0.025，跨過 strong_test
-    門檻）；B8：`BB_Position_Momentum_{20,50,100}` 硬寫 `BB_Position_100`，三欄完全相同
+    B6：`Return_{1,5,10,20}` 被 `.abs()` 洗掉方向（其中 **Return_10 / Return_20** 的 h=30 Test |IC|
+    由 ~0 升到 0.025、跨過 strong_test 門檻）；B8：`BB_Position_Momentum_{20,50,100}` 硬寫
+    `BB_Position_100`，三欄完全相同
   affected_lessons: [A1, L16]
   corrigendum: null
   note: >-
     commit 自述「treated as bug fixes, applied directly without flag-gating, V1 baseline values change
     too」＝作者已判定為 bug 而非特徵調整，且 V1 / V2 / V3 共用此核心。
-    A1（「h30 是 IC 甜蜜點，mean|IC| 0.013」）的 mean 與 n≥0.02 計數直接被 4 個 Return_N 由 ~0 升到
-    0.025 改變；L16（drop_column 剪枝無效益）的剪枝清單來自同一張被污染的 IC 表，Return_1/5/10/20
-    在其中被誤判為 no_power。
+    A1（「h30 是 IC 甜蜜點，mean|IC| 0.013」）的 mean 與 n≥0.02 計數被 Return_10 / Return_20 跨過
+    0.02 門檻所改變；L16（drop_column 剪枝無效益）的剪枝清單來自同一張被污染的 IC 表，
+    Return_1/5/10/20 四欄在其中皆被誤判為 no_power
+    （feature_diag/btcusdt_1min_tagV2_5_1_baseline/baseline.md:66-69 的 no_power drop 候選清單）。
     L-MO20（prefilter_ic, code_hash ebfaf96 = 2026-06-04）不標：其宣稱是 net ΔMI≈0 的**差分**量，
     abs() 對濾波前後同等作用、差分大致抵消。
 
@@ -137,9 +142,12 @@
   affected_lessons: []
   corrigendum: autoresearch/btcusdt_1min_mcts_oracle/reports/oracle_tolerance_map.md
   note: >-
-    本 repo 最嚴重的儀器 bug（Stage 1 / 1.5 / 1.5b 讀數全數作廢、B2 參考值 +81.68 / +82.59 為幻影、
-    修正後 F3/F4 −55.3 / −23.2 且 econ gate 0/152），但 **Pass 1 沒有從 Stage 1 / 1.5 / 2 / 2b 抽出任何
-    lesson**——mcts_oracle 的 12 條全是 L-S4 / S5 / S6 / S6B，最早 2026-08-20，晚於本修正兩天。
+    本 repo 最嚴重的儀器 bug。作廢範圍**限於** Stage 1.5（CE 可學性）與 Stage 1.5b（監督執行器，含
+    B2 參考值 +81.7 / +82.6 的幻影）：修正管線全 grid 重掃 econ gate 0/152、B2 撤銷部署候選、Stage 2
+    開戰依據不成立。**Stage 1 的 §2 premium map（純 DP）不受影響、維持成立**，Stage 2 / 2b 的 RL 臂
+    讀數亦經逐列驗證乾淨（見下）——不可寫成「Stage 1/1.5/2/2b 全數作廢」。
+    但 **Pass 1 沒有從 Stage 1 / 1.5 / 2 / 2b 抽出任何 lesson**——mcts_oracle 的 12 條全是
+    L-S4 / S5 / S6 / S6B，最早 2026-08-20，晚於本修正兩天。
     受糾偏影響的 L-DH01 / L-S2-01~05 只出現在其他 claim 的引用文字裡，不在 186 條之中。
     另 stage2_dqfd_cell1515.md:6 明文 clear「RL 臂讀數經逐列驗證乾淨，L-S2-01~04 均獨立成立」、
     stage2b_anneal2x.md:5 同樣 clear L-S2-05。
@@ -171,17 +179,24 @@
   instrument: tools/tw_xsec/common.py（norm_symbol）
   bug: >-
     `.TW` 先於 `.TWO` 被剝除，`3081.two` → `3081O` → 172 檔有 1min 的上櫃名字靜默掉出 universe
-    （408 檔而非 1,189 檔），板位覆蓋率被低估（0.584 vs 0.712）
+    （408 檔而非 **580** 檔），板位覆蓋率被低估（0.584 vs 0.712，補檔前）；另 build_exec 的還原因子
+    merge 對這些名字產出 NaN，exec cache 一併丟棄
   affected_lessons: [L-TWX03, L-TWX04]
   corrigendum: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md
   note: >-
-    Study A′（修後逐字重跑）量出偏誤**非零**：Phase 0 AUC 0.7332 → 0.6793（Δ −0.054 ≈ 8×IQR）、
+    ⚠ 本修正只把 universe 由 408 修回 **580**（純 code fix）。Study A′ 所用的 **1,189** 檔是 Study B
+    batch 1（+32 真缺 → 612）與 batch 2（+581 → 覆蓋 1.000，2026-09-06 完成）**補檔**後的池，與本修正
+    是兩件事——本檔收錄判準明訂不收資料補檔，兩者不可混寫（design.md:47 / :727、
+    reports/symbol_norm_bug.md:1 皆以 408 → 580 表述）。
+    Study A′（修後＋補檔後逐字重跑）量出偏誤**非零**：Phase 0 AUC 0.7332 → 0.6793（Δ −0.054 ≈ 8×IQR）、
     G2.5 inner-val 由最佳格 +17.1 / +1.5 轉為二十格 median 全負、隨機選股 null −24.36 → −17.66。
     方向＝A(408) 高估 selector、低估池。
-    closure.md:13 稱總裁決不變（「修正 universe 不改變此結論，只把偏誤方向量出來」），故只標 G0（408 池）
-    產生、且 A′ 未重測的兩條：L-TWX03（k=1 死於抽樣分布形狀）與 L-TWX04（proxy 逐日 rank corr 0.662）。
-    不標：L-TWX05＝偏誤量測本身；L-TWX01 / L-TWX07 / L-TWX09 由 closure.md:13 與獨立佐證明文 clear；
-    L-TWX08＝fb1d83b 的產物。
+    closure.md:13 稱總裁決不變（原文「修正 universe（408 → 1,189）不改變此結論，只把偏誤方向量出來」
+    ——該行把 code fix 與補檔合併陳述），故只標 G0（408 池）產生、且 A′ 未重測的兩條：
+    L-TWX03（k=1 死於抽樣分布形狀）與 L-TWX04（proxy 逐日 rank corr 0.662）。
+    不標：L-TWX05＝偏誤量測本身；L-TWX01（closure.md:45，另有 microstructure W002 與 tristate M0 的
+    1min 軌獨立佐證）／L-TWX07（closure.md:51，讀數全出自 A′ §7/§8＝修後）／L-TWX09（closure.md:53，
+    洩漏會計的方法條，不依賴 universe）；L-TWX08＝fb1d83b 的產物。
     ⚠ 注意 Pass 1 把 9 條 xsec lesson 一律戳上結案日 2026-09-07，晚於本修正日期——不能用 date 欄判 pre/post，
     必須回溯讀數所屬輪次（G0 / G1 / A′）。
 
@@ -253,11 +268,14 @@
   corrigendum: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md
   note: >-
     範圍：只有「教得會」（克隆率／一致率）那半邊失效——一致率按 2,700-bar 區塊切，前 3–7 塊 0.97–0.997、
-    第 20 塊之後中位 0.38–0.42 ≈ 獨立基線。**經濟讀數（net / gate / 破產 / 密度單調）與 valid env 全部
-    不受影響**（stage6b_g3.md 與 CHANGELOG 1.3.0 皆明載）。
-    L-S5-03（克隆 99%+）與 L-S6B-02 由 stage6b_g3.md 明文點名「需重讀為『起點可背』」；
-    L-S4-01（終態一致率 76–88%）與 L-S4-04（BC 錨終態 98% 克隆）是同一儀器、同一 2,700-bar 窗的讀數，
-    依 L-S6B-03 方法學條 (i)「克隆率必須在 train 段隨機抽的多個窗量測並排除固定起點的前 N 天」納入，
-    信心 medium（報告未逐一點名）。
+    第 20 塊之後中位 0.38–0.42 ≈ 獨立基線。逐項出處（刻意不合併為「皆明載」）：
+    「付不起」半邊不受影響＝stage6b_g3.md:134 明文；valid / eval env 不受影響＝CHANGELOG 1.3.0 明文
+    （預設 False、smoke sha256 old == new）；net / gate / 破產 讀數＝報告 §9 以量測件定位、未改 gate；
+    **密度單調兩處皆無明文**，是我依「修正只動 train env 起點、不動成本與段密度」推論，信心 medium。
+    L-S5-03（克隆 99%+）與 L-S6B-02 由 stage6b_g3.md:134 明文點名「需重讀為『起點可背』」；
+    L-S4-01（終態一致率 76–88%）與 L-S4-04（BC 錨終態 98% 克隆）是同一儀器、同一 2,700-bar 窗的讀數
+    （stage4_agreement.tsv / stage4_d1_agreement.tsv 的 n_bars 每列皆 2700、schema 與 6b 儀器相同），
+    依 stage6b_g3.md:137 方法學條 (i)「克隆率必須在 train 段隨機抽的多個窗（或整段）量測，且排除
+    episode 固定起點的前 N 天」納入，信心 medium（報告未逐一點名；L-S6B-03 的 claim 欄本身不編號）。
     發現件＝2bbcc83（post-hoc，非修正）；配套量測儀器＝170e331；修後重測＝L-WBR1-01（well_bcretest1，
     固定起點前 50k ρ 25.8 → 1），本身不受影響。
