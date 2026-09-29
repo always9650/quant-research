@@ -8,6 +8,58 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.4.0 — 2026-09-29
+
+本機 `Datas/` 改為**真正的 share 鏡像**（HH-105；起因 HH-92／HH-96 實測）。原本兩台的
+`$HOME/.cache/rlhf/Datas` 都是指向**使用者個人 clone** 的 symlink，後果：`MANIFEST.yaml` 不在鏡像裡
+（照 `data_contracts.md` §4 字面比對 `data_manifest_hash` 會找不到檔）、agent 讀寫人的工作區
+（違反單一寫入者）、host-cuda 拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…`
+而非正本 `4e9d41e7…`）且全程無聲、正式訓練要的 `BTCUSDT_1min_v5.npy` 根本不在。
+share 直讀慢約 30×（SMB 約 40 MB/s vs 本機 1287 MB/s），所以方向是建真鏡像而不是改成直讀。
+
+- 新增 `tools/data_manifest/sync_mirror.py`（CLI）與 `mirror.py`（邏輯）：share 正本 → 本機鏡像。
+  按需為預設（`--only <路徑或 glob>`，鏡像跟著需求長大）、`--all` 前先檢查磁碟空間、
+  每檔先寫暫名並**驗過 MANIFEST 的 sha256 才 rename**、已相符則跳過（冪等）、
+  打包檔可整檔鏡像或按需攤開成員逐一驗 sha、**dest 是 symlink 一律拒絕執行**。
+  `--check [--only …]` 只比對不寫入、列 missing／mismatch／extra、印鏡像的 `data_manifest_hash`，
+  有 missing 或 mismatch 回 exit 3——**只讀鏡像，不需要掛載 share**
+- `manifest.py` 新增 `read_manifest()`：讀進來就重算 `data_manifest_hash` 與記載值比對，不符拋錯。
+  被手改過的 MANIFEST 比沒有 MANIFEST 更危險——照它比對會通過，但比對的不是正本的內容
+- `model.py` 新增 `MirrorFile` / `MirrorReport`。`MirrorFile.sha256` 一律是「檔案自己的位元組該有的值」：
+  打包檔取 `file_sha256`（條目的 `sha256` 是成員身分），成員取 `members[].sha256`。
+  **副檔名不足以判斷是不是打包檔**——`tw_hd_seq_1300.npz` 是 producer 自產的一般檔，只有 `packed: true` 才是
+- `autoresearch/principles/data_contracts.md` 新增 §4.1：鏡像只由 `sync_mirror.py` 寫入、jobs 唯讀、
+  不得是 symlink；比對基準是**鏡像的** `MANIFEST.yaml`；job 開跑前跑 `--check` gate
+- 新增 `tools/data_manifest/test_sync_mirror.py`（78 項斷言）：合成 share（單檔／打包檔／同名衝突後綴檔），
+  涵蓋按需同步、冪等、sha 不符拒收且不留半成品、dest 是 symlink 會拒且個人 clone 一字未寫、
+  `--check` 三種分類與結束碼、`--all` 空間拒絕、MANIFEST 自我驗證、MANIFEST 內惡意路徑
+- 新增 `tools/data_manifest/paths.py`：`contained_path()` 把「寫入目標不得逸出根目錄」抽成單一事實，
+  `apply.py` 原本的私有 `_target_path` 改為委派——這是安全檢查，兩份副本只會各自漂移
+
+HH-107 審查後補上（**symlink 保護原本只做在鏡像根目錄**）：
+
+- `mirror.ensure_real_dir` → `ensure_real_tree`：掃**整棵樹**。根是真目錄、但子目錄是指向個人 clone 的
+  symlink 時，`--only 'sub/a.npy'` 原本回 exit 0 並把檔案寫進被指向的目錄——與 HH-92 同一個無聲穿透。
+  寫入與讀取層另經 `contained_path()` 再擋一次（pre-flight 掃過之後才被建出來的 symlink）
+- `manifest.read_manifest()` 把 `yaml.YAMLError` / `KeyError` / `TypeError` 收斂成 `ValueError`，
+  `sync_mirror.main()` 也把它們納入攔截：壞掉的 MANIFEST 原本是 traceback + **exit 1**，
+  不在宣告的 0／2／3 契約內，job gate 依 2／3 分流會落到未定義分支
+- `_write_verified()` 取代 `_stage()` + `_commit()`：**任何**一步失敗都清掉暫名檔（原本只在 sha 不符時清，
+  中途 OSError 會留下半成品佔空間）
+- `present_files()` 不再排除 dotfile：上一輪中斷留下的 `.<名>.tmp` 會出現在 `--check` 的 extra，
+  否則它佔著空間卻沒人知道該清
+
+HH-109 審查後補上（結束碼契約仍有一個漏口）：
+
+- `model.validate_relpath()` 開頭加**非字串即拋 `ValueError`**。MANIFEST 的 `path` 寫成 `5`
+  這種 truthy 非字串時（且 `data_manifest_hash` 一致、過得了自我驗證），`startswith` 會拋
+  `AttributeError` → exit 1，仍在宣告的 0／2／3 之外。修在 `validate_relpath` 而不是各呼叫端的
+  except 元組：它是路徑合法性的單一關卡，型別不對就是不合法的相對路徑，一次修完 `planner` /
+  `apply` / `scan` / `mirror` 所有呼叫端。`sync_mirror.main()` 的元組也補上 `AttributeError` 作為後衛
+
+受影響 lesson：無（新儀器、既有讀取路徑不變）。資料契約本身未改（§4 規則不動，§4.1 是把原本
+「rsync 鏡像」的語意寫成可執行的儀器），故為 MINOR 而非 MAJOR。
+
 ## 1.3.0 — 2026-09-24
 
 補回 2026-09-21 整併漏掉的 `autoresearch` 尾端 15 個 commit（`archive/autoresearch-20260921` 停在 `48b9042`，
