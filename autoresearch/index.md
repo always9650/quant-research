@@ -32,7 +32,7 @@
 | BTC1M-LBL-012 | confirmatory | closed | NoGo | GBDT TTE 回歸精修：凍結判定樹字面判定不推翻 | L-TT03 | 2026-07-17 | [btcusdt_1min_gbdt_tte_reg](btcusdt_1min_gbdt_tte_reg/) |
 | BTC1M-LBL-013 | confirmatory | closed | NoGo | HGB 超參數軸（容量/正則/boosting）保險絲：不是 artifact 來源 | L-HP01 | 2026-07-18 | [btcusdt_1min_gbdt_hgbparam](btcusdt_1min_gbdt_hgbparam/) |
 | BTC1M-LBL-014 | confirmatory | closed | NoGo | HGB 超參數 × v5 表徵交互軸：第三例 null | L-HP02 | 2026-07-18 | [btcusdt_1min_gbdt_hgbparam_v5](btcusdt_1min_gbdt_hgbparam_v5/) |
-| BTC1M-LBL-015 | confirmatory | closed | NoGo | GBDT top-q 經濟選擇軸：選點成立、Phase 2 執行未過 | L-TQ01, R-TQ01 | 2026-07-20 | [btcusdt_1min_gbdt_topq](btcusdt_1min_gbdt_topq/) |
+| BTC1M-LBL-015 | confirmatory | closed | NoGo | GBDT top-q 經濟選擇軸：GT-T 選擇軸 null、GT-E 執行域立案待議 | L-TQ01, R-TQ01 | 2026-07-20 | [btcusdt_1min_gbdt_topq](btcusdt_1min_gbdt_topq/) |
 | BTC1M-LBL-016 | confirmatory | closed | — | GBDT 執行域（execution bracket）：選點軸關閉、執行未決 | L-XD01, R-XD01 | 2026-07-21 | [btcusdt_1min_gbdt_execdom](btcusdt_1min_gbdt_execdom/) |
 | BTC1M-LBL-017 | confirmatory | closed | — | GBDT τ 持出段選點：saga 首次部署誠實選點 gate 通過 | R-TH01 | 2026-07-21 | [btcusdt_1min_gbdt_tau_heldout](btcusdt_1min_gbdt_tau_heldout/) |
 | BTC1M-LBL-018 | confirmatory | closed | — | 極值事件進場軸：逃逸假說部分成立、nowcast 半死 | L-XT01, R-XT01, R-DC01 | 2026-07-23 | [btcusdt_1min_gbdt_extremum](btcusdt_1min_gbdt_extremum/) |

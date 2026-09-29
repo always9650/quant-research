@@ -1275,7 +1275,9 @@
   legacy_dir: btcusdt_1min_gbdt_3class_v5
   universe: btc_1m
   family: label
-  claim: v5-139 監督端不破 v3-94（K1 高維假象）；junk 對照臂=加特徵 probe 標配；E2 邊界格不複現（L-3C04）
+  claim: v5-139 全聯集特徵集監督端不破 v3-94 天花板（K1 高維假象）：per-fold 配對增量 h1/5/30/60
+    全負或劣於 45 維純噪音 junk 臂；h240 表面正位移 2/4 折為負且距 label-roll null p95 僅 0.004，不可宣稱訊號；V3core
+    承載 ~92% 訊號、MTF 唯一小真貢獻但跨折不穩；特徵表徵軸（v3→v5）監督 probe 排序基準維持 v3-94，關閉升級
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1293,7 +1295,8 @@
   legacy_dir: btcusdt_1min_gbdt_3class_v5
   universe: btc_1m
   family: label
-  claim: v5-139 監督端不破 v3-94（K1 高維假象）；junk 對照臂=加特徵 probe 標配；E2 邊界格不複現（L-3C04）
+  claim: 前輪 E2 邊界格觀察（W0/h1/c10 2/4 折正 +2325/+2701）換上 v5 特徵集後 0/4 折正（[−5645,
+    −188, −2446, −23972]）；特徵集換代即消失＝不具載體穩健性，降級為 fold-artifact 疑似，執行層 follow-up 立案價值進一步下降
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1329,7 +1332,10 @@
   legacy_dir: btcusdt_1min_gbdt_actionlabel
   universe: btc_1m
   family: label
-  claim: 出場資訊=進場資訊重推導（r_h 類別工程窮盡）；binary MI 負 p95 null 陷阱→rank-AUC 交叉裁決（L-AL02）
+  claim: 動作型標籤軸（顯式平倉類／r_h 量化細分）監督端關閉：4C/5C 對 3C baseline 主 score IC
+    16/16 cell Q1 < 0（細分只稀釋不增益）；argmax 在自然分佈下幾乎從不選出場類（close_pred_frac
+    15/16 < 0.5%）；決定性證據——5C 內切點與 3C 外切點 score_ic_full 四折 f1/f2 到小數第 4 位同值，證明「出場資訊」就是同一
+    r_h 更低門檻的門檻化，零新內容；r_h 單源標籤類別工程至此窮盡，真軸需 r_h 以外資訊源（撞根因 A）
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1347,7 +1353,9 @@
   legacy_dir: btcusdt_1min_gbdt_actionlabel
   universe: btc_1m
   family: label
-  claim: 出場資訊=進場資訊重推導（r_h 類別工程窮盡）；binary MI 負 p95 null 陷阱→rank-AUC 交叉裁決（L-AL02）
+  claim: binary 通道 MI 的 label-roll null 帶會給負 p95（GX 16/16 機械通過的解剖）：fast-HGB
+    null 模型 miscalibration 使 x_null_p95 全負，h≥5 觀測 mi_lb_X 同為負值仍「過門檻」＝校準比較不是資訊比較；「負值贏負值」不是訊號，未來
+    MI 類 gate 判準凍結前必須檢查 null 帶符號，遇負帶改以 rank-based AUC 交叉裁決或 null 改用同容量模型
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1365,7 +1373,11 @@
   legacy_dir: btcusdt_1min_gbdt_tte
   universe: btc_1m
   family: label
-  claim: 出場時機軸（TTE）統計層雙 gate 首次通過（GT1 6/6、GT2 6/6），G0 oracle kill switch PASS；GT3 經濟 0/2，第九次經濟死
+  claim: 出場時點軸關閉（K2：統計活、經濟死）：τ* 對 label-roll null rank IC 6/6 過（med 0.091–0.137
+    vs null 0.022–0.046）、有號 r_W 五分位分層 IC 6/6 過，partial 掉方向 score 與 r_W 後仍 +0.085（≈4×
+    null）獨立成分為真；但經濟不可執行——τ* 邊際近反正弦律（U 型，std 20.3）、τ̂_score std 僅 2.9，出場決策與固定
+    median 出場差 <0.5bps/RT，TAU 臂 E2 全 8 格負，GT3 0/2；r_h 端點（L-AL01）+ 路徑時點雙面窮盡，單源 OHLCV
+    標籤軸（監督端第九軸）整體關閉
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1383,8 +1395,11 @@
   legacy_dir: btcusdt_1min_gbdt_tte
   universe: btc_1m
   family: label
-  claim: 出場時機軸（TTE）統計層雙 gate 首次通過（GT1 6/6、GT2 6/6），G0 oracle kill switch PASS；GT3 經濟 0/2，第九次經濟死
-  verdict: NoGo
+  claim: 方法學（可複用）：oracle-exit E2 恆正是噪音 selection premium（ORACLE−MARG ≈ 全部 headroom，與可預測性無關），只能當
+    G0 kill switch、絕不可當 upside 證據；stage-0 label 端零 fit 同源基線（路徑泛函預設同源通道是方向非幅度）救了 gate，避免方向洩漏假
+    GO；未來任何時點／擇時 probe 統計 gate 必配 decision-dispersion 讀數，凍結前必跑 label-side 零 fit 同源
+    corr 表
+  verdict: Keep
   class: unclassified
   attacked_assumption: null
   instruments: []
@@ -1455,7 +1470,10 @@
   legacy_dir: btcusdt_1min_gbdt_topq
   universe: btc_1m
   family: label
-  claim: top-q 經濟選擇軸：Phase 1 GT-E 選點 v3_C00 4/4 PASS、v5_C00 3/4；選擇軸本身成立
+  claim: top-q 經濟判準選擇軸 null：Phase 2 GT-T 執行域 0/4 FAIL（v5 winner H02 inner net5
+    Δ+6.80 → test Δ−1.38，收縮 ≈120%）；tail-selection curse 帶（junk 對稱協定 inner +3.86
+    / test +1.36 bps）比 score_ic 帶（inner +0.0045 / test +0.0020）寬約一個量級；監督端第
+    13 軸（選擇判準軸）關閉
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1473,8 +1491,10 @@
   legacy_dir: btcusdt_1min_gbdt_topq
   universe: btc_1m
   family: label
-  claim: top-q Phase 2 GT-T 執行域 0/4 FAIL；執行域（GT-E v3）另行立案待議
-  verdict: NoGo
+  claim: maker 執行域可行性立案（記錄件，非加冕）：GT-E v3_C00（h60/c10/maker2 RT，部署誠實門檻）4/4
+    PASS，top1% per-fold net +24.10/+16.51/+5.64/+11.95、叢集去重 med +8.05；v5_C00 3/4（f1
+    深尾肥尾壓死）；立案≠可交易——滑價／maker 未成交／逆選擇三層未測，後續驗證須獨立立案
+  verdict: Keep
   class: unclassified
   attacked_assumption: null
   instruments: [gbdt_topq_probe.py, gbdt_topq_gate.py]
