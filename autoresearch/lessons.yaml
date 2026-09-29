@@ -1277,7 +1277,8 @@
   family: label
   claim: v5-139 全聯集特徵集監督端不破 v3-94 天花板（K1 高維假象）：per-fold 配對增量 h1/5/30/60
     全負或劣於 45 維純噪音 junk 臂；h240 表面正位移 2/4 折為負且距 label-roll null p95 僅 0.004，不可宣稱訊號；V3core
-    承載 ~92% 訊號、MTF 唯一小真貢獻但跨折不穩；特徵表徵軸（v3→v5）監督 probe 排序基準維持 v3-94，關閉升級
+    承載 ~92% 訊號、MTF 唯一小真貢獻但跨折不穩；特徵表徵軸（v3→v5）監督 probe 排序基準維持 v3-94，關閉升級。junk
+    對照臂（等維度 roll/shuffle 假欄）= 加特徵／加維度 probe 標配（成本僅 ~14min）
   verdict: NoGo
   class: unclassified
   attacked_assumption: null
@@ -1470,9 +1471,9 @@
   legacy_dir: btcusdt_1min_gbdt_topq
   universe: btc_1m
   family: label
-  claim: top-q 經濟判準選擇軸 null：Phase 2 GT-T 執行域 0/4 FAIL（v5 winner H02 inner net5
-    Δ+6.80 → test Δ−1.38，收縮 ≈120%）；tail-selection curse 帶（junk 對稱協定 inner +3.86
-    / test +1.36 bps）比 score_ic 帶（inner +0.0045 / test +0.0020）寬約一個量級；監督端第
+  claim: top-q 經濟判準選擇軸 null：Phase 2 GT-T（經濟判準選擇）0/4 FAIL（v5 winner H02 inner
+    net5 Δ+6.80 → test Δ−1.38，收縮 ≈120%）；tail-selection curse 帶（junk 對稱協定 inner
+    +3.86 / test +1.36 bps）比 score_ic 帶（inner +0.0045 / test +0.0020）寬約一個量級；監督端第
     13 軸（選擇判準軸）關閉
   verdict: NoGo
   class: unclassified
