@@ -1,0 +1,21 @@
+id: BTC1M-LBL-016
+legacy_dir: btcusdt_1min_gbdt_execdom
+title: GBDT 執行域（execution bracket）：選點軸關閉、執行未決
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-21
+closed: 2026-07-21
+parent: [BTC1M-LBL-015]
+hypothesis_issue: null
+platform_version: "<1.0.0 (0be5b75)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: Phase 1 GT-F 1/4 FAIL；Phase 2 bracket 執行域未決（分支②）；選點軸關閉為記錄件，執行 bracket 留 L2 規格書待議
+lessons: [L-XD01, R-XD01]
+trials: 2544
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_frontier.tsv, t1: null}

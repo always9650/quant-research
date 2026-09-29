@@ -1,0 +1,21 @@
+id: BTC1M-LBL-012
+legacy_dir: btcusdt_1min_gbdt_tte_reg
+title: GBDT TTE 回歸精修：凍結判定樹字面判定不推翻
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-17
+closed: 2026-07-17
+parent: [BTC1M-LBL-011]
+hypothesis_issue: null
+platform_version: "<1.0.0 (c37e1db)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 用戶指示對 L-TT01 已關閉軸的定向重開（否證性 probe）；回歸把同一坨高熵質量的讀出點從均值換成中位數，軸關閉判定不推翻
+lessons: [L-TT03]
+trials: 273
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_stat.tsv, t1: null}

@@ -1,0 +1,21 @@
+id: BTC1M-LBL-014
+legacy_dir: btcusdt_1min_gbdt_hgbparam_v5
+title: HGB 超參數 × v5 表徵交互軸：第三例 null
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-18
+closed: 2026-07-18
+parent: [BTC1M-LBL-013, BTC1M-LBL-008]
+hypothesis_issue: null
+platform_version: "<1.0.0 (89b4419)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 交互項保險絲：檢驗 L-3C03（v5-139 不破 v3-94）是否為單一凍結超參數點的偽陰性，結果交互軸家族第三例 null
+lessons: [L-HP02]
+trials: 178
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_inner.tsv, t1: null}

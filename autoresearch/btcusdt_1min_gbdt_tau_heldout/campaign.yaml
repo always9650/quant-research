@@ -1,0 +1,21 @@
+id: BTC1M-LBL-017
+legacy_dir: btcusdt_1min_gbdt_tau_heldout
+title: GBDT τ 持出段選點：saga 首次部署誠實選點 gate 通過
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-21
+closed: 2026-07-21
+parent: [BTC1M-LBL-016]
+hypothesis_issue: null
+platform_version: "<1.0.0 (3e7594f)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: 持出段（held-out）選點在 GT-F′ 下 4/4 PASS，為 saga 首次通過的可部署誠實選點 gate；operating point 定義升級
+lessons: [R-TH01]
+trials: 8
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_frontier.tsv, t1: null}

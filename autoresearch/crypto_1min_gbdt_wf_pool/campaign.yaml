@@ -1,0 +1,21 @@
+id: BTC1M-LBL-006
+legacy_dir: crypto_1min_gbdt_wf_pool
+title: GBDT walk-forward pooled 軸：跨幣種池化仍 NoGo
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-09
+closed: 2026-07-10
+parent: [BTC1M-LBL-005]
+hypothesis_issue: null
+platform_version: "<1.0.0 (eaab79e)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 沿用 gbdt_wf 凍結規格，改跨幣種 pool（420+1,305 列）；結果同 NoGo，pooled 軸未解方向性瓶頸
+lessons: []
+trials: 1725
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: pool_results.tsv, t1: null}

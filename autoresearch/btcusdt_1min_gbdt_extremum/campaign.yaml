@@ -1,0 +1,21 @@
+id: BTC1M-LBL-018
+legacy_dir: btcusdt_1min_gbdt_extremum
+title: 極值事件進場軸：逃逸假說部分成立、nowcast 半死
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-23
+closed: 2026-07-23
+parent: [BTC1M-LBL-011, BTC1M-LBL-017]
+hypothesis_issue: null
+platform_version: "<1.0.0 (955734c)"
+data_manifest_hash: null
+verdict: null
+verdict_one_liner: L-TT01 終局軸的用戶指示記名重開（逃逸假說=事件編碼+幅度過濾+多尺度+進場語意）；逃逸部分成立，nowcast 半死於折廣度
+lessons: [L-XT01, R-XT01, R-DC01]
+trials: 24
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results_s1_econ.tsv, t1: null}

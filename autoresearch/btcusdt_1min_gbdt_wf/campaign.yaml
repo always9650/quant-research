@@ -1,0 +1,21 @@
+id: BTC1M-LBL-005
+legacy_dir: btcusdt_1min_gbdt_wf
+title: GBDT walk-forward 監督式 probe 第一輪：OHLCV 衍生特徵方向性 NoGo
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-09
+closed: 2026-07-09
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (c5b6fd3)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: OHLCV 衍生特徵方向 rank-IC ~0.06 飽和負結論在 v3 特徵 + walk-forward + 成本感知下重現；saga 第一輪
+lessons: []
+trials: 180
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: gbdt_wf_results.tsv, t1: null}

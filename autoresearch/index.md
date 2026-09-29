@@ -1,10 +1,10 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-09-29 從 51 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-09-29 從 70 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
-### btc_1m（29）
+### btc_1m（48）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -19,6 +19,25 @@
 | BTC1M-EXE-006 | confirmatory | closed | NoGo | BTC 1min frozen test（2022-01→2025-05）真 OOS 終局讀取 | L-FT01 | 2026-07-29 | [btcusdt_1min_frozen_test](btcusdt_1min_frozen_test/) |
 | BTC1M-INS-001 | confirmatory | closed | NoGo | BTC 1min spot（leverage=1，無清算）決定性實驗 OQ-34 | L-SPOT01 | 2026-06-03 | [btcusdt_1min_spot_oq34](btcusdt_1min_spot_oq34/) |
 | BTC1M-LBL-001 | confirmatory | closed | NoGo | BTC 1min oracle / demo 標籤漏斗（Stage 1–6c：成本倍數 demo、TA demo、BC/DQfD 注入） | L-S4-01, L-S4-02, L-S4-03, L-S4-04, L-S5-01, L-S5-02, L-S5-03, L-S6-01, L-S6-02, L-S6B-01, L-S6B-02, L-S6B-03 | 2026-09-18 | [btcusdt_1min_mcts_oracle](btcusdt_1min_mcts_oracle/) |
+| BTC1M-LBL-002 | confirmatory | closed | — | tagV2_5_1 baseline 重建：best-model 選擇偏誤與 risk_hold_decay dead code | L-V01, L-V02, L-V03, L-V04 | 2026-05-13 | [btcusdt_1min_tagV2_5_1_baseline](btcusdt_1min_tagV2_5_1_baseline/) |
+| BTC1M-LBL-003 | confirmatory | closed | NoGo | 因果 pre-filter 對 IC/oracle-MI 的增量：全 5 TF NoGo | L-MO20 | 2026-06-05 | [btcusdt_1min_prefilter_ic](btcusdt_1min_prefilter_ic/) |
+| BTC1M-LBL-004 | confirmatory | closed | — | prefilter 殘差的 IC 重新檢驗：強波動訊號、弱方向訊號 | — | 2026-06-06 | [btcusdt_1min_residual_vol_ic](btcusdt_1min_residual_vol_ic/) |
+| BTC1M-LBL-005 | confirmatory | closed | NoGo | GBDT walk-forward 監督式 probe 第一輪：OHLCV 衍生特徵方向性 NoGo | — | 2026-07-09 | [btcusdt_1min_gbdt_wf](btcusdt_1min_gbdt_wf/) |
+| BTC1M-LBL-006 | confirmatory | closed | NoGo | GBDT walk-forward pooled 軸：跨幣種池化仍 NoGo | — | 2026-07-10 | [crypto_1min_gbdt_wf_pool](crypto_1min_gbdt_wf_pool/) |
+| BTC1M-LBL-007 | confirmatory | closed | NoGo | GBDT 3-class 標籤軸：統計層有真增益、經濟 gate 仍全滅 | — | 2026-07-14 | [btcusdt_1min_gbdt_3class](btcusdt_1min_gbdt_3class/) |
+| BTC1M-LBL-008 | confirmatory | closed | NoGo | GBDT 3-class × v5 表徵：K1 高維假象 kill criterion 觸發 | L-3C03, L-3C04 | 2026-07-15 | [btcusdt_1min_gbdt_3class_v5](btcusdt_1min_gbdt_3class_v5/) |
+| BTC1M-LBL-009 | confirmatory | closed | NoGo | GBDT 3-class balanced weighting × v5：交互假說被否證 | L-3C05 | 2026-07-16 | [btcusdt_1min_gbdt_3class_w1v5](btcusdt_1min_gbdt_3class_w1v5/) |
+| BTC1M-LBL-010 | confirmatory | closed | NoGo | GBDT 動作型標籤軸：出場資訊為進場資訊重推導 | L-AL01, L-AL02 | 2026-07-16 | [btcusdt_1min_gbdt_actionlabel](btcusdt_1min_gbdt_actionlabel/) |
+| BTC1M-LBL-011 | confirmatory | closed | NoGo | GBDT 出場時機（TTE）標籤軸：統計活、經濟死 | L-TT01, L-TT02 | 2026-07-16 | [btcusdt_1min_gbdt_tte](btcusdt_1min_gbdt_tte/) |
+| BTC1M-LBL-012 | confirmatory | closed | NoGo | GBDT TTE 回歸精修：凍結判定樹字面判定不推翻 | L-TT03 | 2026-07-17 | [btcusdt_1min_gbdt_tte_reg](btcusdt_1min_gbdt_tte_reg/) |
+| BTC1M-LBL-013 | confirmatory | closed | NoGo | HGB 超參數軸（容量/正則/boosting）保險絲：不是 artifact 來源 | L-HP01 | 2026-07-18 | [btcusdt_1min_gbdt_hgbparam](btcusdt_1min_gbdt_hgbparam/) |
+| BTC1M-LBL-014 | confirmatory | closed | NoGo | HGB 超參數 × v5 表徵交互軸：第三例 null | L-HP02 | 2026-07-18 | [btcusdt_1min_gbdt_hgbparam_v5](btcusdt_1min_gbdt_hgbparam_v5/) |
+| BTC1M-LBL-015 | confirmatory | closed | NoGo | GBDT top-q 經濟選擇軸：GT-T 選擇軸 null、GT-E 執行域立案待議 | L-TQ01, R-TQ01 | 2026-07-20 | [btcusdt_1min_gbdt_topq](btcusdt_1min_gbdt_topq/) |
+| BTC1M-LBL-016 | confirmatory | closed | — | GBDT 執行域（execution bracket）：選點軸關閉、執行未決 | L-XD01, R-XD01 | 2026-07-21 | [btcusdt_1min_gbdt_execdom](btcusdt_1min_gbdt_execdom/) |
+| BTC1M-LBL-017 | confirmatory | closed | — | GBDT τ 持出段選點：saga 首次部署誠實選點 gate 通過 | R-TH01 | 2026-07-21 | [btcusdt_1min_gbdt_tau_heldout](btcusdt_1min_gbdt_tau_heldout/) |
+| BTC1M-LBL-018 | confirmatory | closed | — | 極值事件進場軸：逃逸假說部分成立、nowcast 半死 | L-XT01, R-XT01, R-DC01 | 2026-07-23 | [btcusdt_1min_gbdt_extremum](btcusdt_1min_gbdt_extremum/) |
+| BTC1M-LBL-019 | confirmatory | closed | NoGo | 標籤層進場母體重設計：v3-94/HGB 觀測下不可轉移 | L-LR01 | 2026-07-27 | [btcusdt_1min_label_redesign](btcusdt_1min_label_redesign/) |
+| BTC1M-LBL-020 | confirmatory | closed | — | Class-imbalance IC/MI 方法學 probe：偏差機制真實但 v3-94 域內免疫 | L-IMB01 | 2026-07-29 | [btcusdt_1min_imbalance_icmi](btcusdt_1min_imbalance_icmi/) |
 | BTC1M-MAC-001 | confirmatory | closed | GateFail | BTC 1min FOMC × macro 方向/波動/blackout overlay 三 gate | L-FOMC01, L-FOMC02, L-FOMC03 | 2026-06-10 | [btcusdt_1min_fomc_macro](btcusdt_1min_fomc_macro/) |
 | BTC1M-PPO-001 | exploratory | closed | — | BTC 1min PPO 超參數掃描（已被 Network3 取代） | — | 2026-04-19 | [btcusdt_1min_PPO](btcusdt_1min_PPO/) |
 | BTC1M-PPO-002 | exploratory | closed | — | BTC 1min PPO Network 架構掃描（combined regime 已失效） | — | 2026-04-23 | [btcusdt_1min_PPO_Network](btcusdt_1min_PPO_Network/) |

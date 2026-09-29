@@ -1,0 +1,21 @@
+id: BTC1M-LBL-008
+legacy_dir: btcusdt_1min_gbdt_3class_v5
+title: GBDT 3-class × v5 表徵：K1 高維假象 kill criterion 觸發
+universe: btc_1m
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-07-15
+closed: 2026-07-15
+parent: [BTC1M-LBL-007, BTC1M-REP-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (38d830b)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: v5-139 監督端不破 v3-94（K1 高維假象）；先驗預測三條全數成立，saga 少見「先驗全對、零推翻」campaign
+lessons: [L-3C03, L-3C04]
+trials: 80
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results.tsv, t1: null}
