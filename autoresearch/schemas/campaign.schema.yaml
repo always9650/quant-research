@@ -1,7 +1,7 @@
 # campaign.yaml schema — 每個 campaign 資料夾根目錄一份；索引由 tools/research_index/build_index.py 生成
 #
 # id 規則：<UNIVERSE>-<FAMILY>-<seq3>
-#   UNIVERSE：BTC1M | BTC15M | BTC4H | XASSET | TWD（台股日）| TWI（台股日內）| TWM（台股分）
+#   UNIVERSE：BTC1M | BTC15M | BTC4H | BTC1H（BTC 1 小時）| XASSET | TWD（台股日）| TWI（台股日內）| TWM（台股分）
 #   FAMILY  ：REP（表徵）| LBL（label）| HOR（horizon）| REG（regime）| MIC（微觀結構）| EVT（事件）| MAC（總經）
 #             | EXE（執行）| PTF（組合）| INS（儀器）| DAT（資料）| RWD（reward）| NET（網路）| PPO
 #   seq3    ：該 (UNIVERSE, FAMILY) 下的流水號
@@ -10,7 +10,7 @@
 id: TWD-LBL-001                     # 必填
 legacy_dir: tw_stock_handbook_dl    # 現行資料夾名（不改名，避免斷連結）
 title: 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後
-universe: tw_daily                  # btc_1m | btc_15m | btc_4h_u9 | xasset_34 | tw_daily | tw_intraday | tw_min
+universe: tw_daily                  # btc_1m | btc_15m | btc_4h_u9 | btc_1h_macro | xasset_34 | xasset_daily9 | cross_well_meta（meta-campaign 專用，非真實資產域）| tw_daily | tw_intraday | tw_min
 family: label                       # representation | label | horizon | regime | microstructure | event | macro | execution | portfolio | instrument | data | reward | network | ppo
 stage: confirmatory                 # exploratory | confirmatory | forward | live
 status: closed                      # planned | active | paused | closed

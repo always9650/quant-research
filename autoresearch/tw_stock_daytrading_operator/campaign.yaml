@@ -1,0 +1,21 @@
+id: TWI-EXE-001
+legacy_dir: tw_stock_daytrading_operator
+title: 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定
+universe: tw_intraday
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-11
+closed: 2026-09-11
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (ac03aa3)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 鎖死尾部每年致命、路線 B 不可宣稱、breakdown 確認成本 49 bps、價位分箱死；BFIF8U/intraday-fee 與 tw_daily.bars 除權息還原價／locked_at_1300 皆為跨 campaign 儀器落差
+lessons: [L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07]
+trials: 6
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: operator_results.tsv, t1: null}

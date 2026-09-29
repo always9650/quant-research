@@ -1,0 +1,21 @@
+id: BTC1M-LBL-022
+legacy_dir: audit1
+title: 22 臂密度–經濟重估（Track L）＋ 時鐘檢定功效稽核（Track C）
+universe: btc_1m
+family: label
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-10
+closed: 2026-09-10
+parent: [BTC1M-LBL-001, BTC1M-LBL-021]
+hypothesis_issue: null
+platform_version: "<1.0.0 (0cc8f6a)"
+data_manifest_hash: null
+verdict: Noise
+verdict_one_liner: 承接 label_hygiene1 的兩個 open thread；破產率/1/cover_days 解釋 95.7–99.8% 殘差，先前「離群」宣稱多為儀器 artifact；明文修訂 L-LH1-01、L-S5-03、L-S6B-02 三處
+lessons: [L-AU1-01]
+trials: 1
+review_issue: null
+links: {design: PROMPT_audit1.md, tree: research_tree.md, closure: closure.md, t0: au1_results.tsv, t1: null}

@@ -1,0 +1,21 @@
+id: BTC1M-LBL-021
+legacy_dir: label_hygiene1
+title: 潔淨度（κ）標籤層診斷（Step 1）— 量測 well_cap1 未量測的指名
+universe: btc_1m
+family: label
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-10
+closed: 2026-09-10
+parent: [BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (87dc897)"
+data_manifest_hash: null
+verdict: Noise
+verdict_one_liner: κ 軸是路徑幾何的濾網，不是訊號、也調不動經濟；把 well_cap1 closure「κ 濾波 + active-0 把成本曲線上移一個量級」這句未量測的指名變成量測後證偽；修訂 L-S5-03、L-S6B-02
+lessons: [L-LH1-01]
+trials: 1
+review_issue: null
+links: {design: PROMPT_label_hygiene1.md, tree: research_tree.md, closure: closure.md, t0: lh1_results.tsv, t1: null}

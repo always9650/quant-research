@@ -1,0 +1,21 @@
+id: BTC1M-REP-006
+legacy_dir: btcusdt_1min_cross_asset
+title: BTC 1min 跨標的橫斷面特徵：真 idiosyncratic alpha 但經濟上 sub-economic
+universe: btc_1m
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-09
+closed: 2026-06-10
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (fb727a3)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 承接 mcts_v5_bigwindow 單標的 OHLCV 方向 NoGo；cross-sectional core5 特徵確證為真 idiosyncratic alpha（非巧合/beta/artifact），但 net>0 僅存在於 maker≤2.5bps 零逆選擇刀鋒，+1bp 即翻負，特徵工程軸已飽和
+lessons: [L-CA01, L-CA02, L-CA03]
+trials: 8
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: results.tsv, t1: null}

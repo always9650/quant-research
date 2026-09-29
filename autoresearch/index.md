@@ -1,10 +1,22 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-09-29 從 70 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-09-29 從 90 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
-### btc_1m（48）
+### btc_15m（1）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| BTC15M-EXE-001 | confirmatory | closed | GateFail | S6 規則臂於 maker 成交模型下重放 | L-S6M-01 | 2026-09-15 | [s6_maker1](s6_maker1/) |
+
+### btc_1h_macro（1）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| BTC1H-MAC-001 | exploratory | closed | GateFail | BTC 1hour × 非同質 macro 資產（股指/黃金/美元）lead-lag gross edge 早停 | L-MX01 | 2026-06-11 | [btcusdt_1hour_macro_xasset](btcusdt_1hour_macro_xasset/) |
+
+### btc_1m（52）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -38,6 +50,8 @@
 | BTC1M-LBL-018 | confirmatory | closed | — | 極值事件進場軸：逃逸假說部分成立、nowcast 半死 | L-XT01, R-XT01, R-DC01 | 2026-07-23 | [btcusdt_1min_gbdt_extremum](btcusdt_1min_gbdt_extremum/) |
 | BTC1M-LBL-019 | confirmatory | closed | NoGo | 標籤層進場母體重設計：v3-94/HGB 觀測下不可轉移 | L-LR01 | 2026-07-27 | [btcusdt_1min_label_redesign](btcusdt_1min_label_redesign/) |
 | BTC1M-LBL-020 | confirmatory | closed | — | Class-imbalance IC/MI 方法學 probe：偏差機制真實但 v3-94 域內免疫 | L-IMB01 | 2026-07-29 | [btcusdt_1min_imbalance_icmi](btcusdt_1min_imbalance_icmi/) |
+| BTC1M-LBL-021 | exploratory | closed | Noise | 潔淨度（κ）標籤層診斷（Step 1）— 量測 well_cap1 未量測的指名 | L-LH1-01 | 2026-09-10 | [label_hygiene1](label_hygiene1/) |
+| BTC1M-LBL-022 | exploratory | closed | Noise | 22 臂密度–經濟重估（Track L）＋ 時鐘檢定功效稽核（Track C） | L-AU1-01 | 2026-09-10 | [audit1](audit1/) |
 | BTC1M-MAC-001 | confirmatory | closed | GateFail | BTC 1min FOMC × macro 方向/波動/blackout overlay 三 gate | L-FOMC01, L-FOMC02, L-FOMC03 | 2026-06-10 | [btcusdt_1min_fomc_macro](btcusdt_1min_fomc_macro/) |
 | BTC1M-PPO-001 | exploratory | closed | — | BTC 1min PPO 超參數掃描（已被 Network3 取代） | — | 2026-04-19 | [btcusdt_1min_PPO](btcusdt_1min_PPO/) |
 | BTC1M-PPO-002 | exploratory | closed | — | BTC 1min PPO Network 架構掃描（combined regime 已失效） | — | 2026-04-23 | [btcusdt_1min_PPO_Network](btcusdt_1min_PPO_Network/) |
@@ -46,18 +60,20 @@
 | BTC1M-PPO-005 | confirmatory | closed | NoGo | BTC 1min PPO action-advantage readiness Phase 0（H-D/H-S 雙敗） | L-AA01 | 2026-07-30 | [btcusdt_1min_ppo_actionadv](btcusdt_1min_ppo_actionadv/) |
 | BTC1M-PPO-006 | confirmatory | closed | NoGo | BTC 1min bankruptcy_penalty / ent_coef 軸清帳（entropy 崩潰時鐘診斷） | L-EP01 | 2026-07-09 | [btcusdt_1min_entpen](btcusdt_1min_entpen/) |
 | BTC1M-PTF-001 | confirmatory | closed | GREY | BTC 1min 組合層跨叢集分散量測（R-TH01/R-XT01/R-DC01 三載體） | L-PD01 | 2026-07-24 | [btcusdt_1min_portfolio_div](btcusdt_1min_portfolio_div/) |
+| BTC1M-REG-001 | exploratory | closed | GateFail | 美國時段方向漂移 + Coinbase premium 檢定 | L-SD1-01 | 2026-09-14 | [session_drift1](session_drift1/) |
 | BTC1M-REP-001 | confirmatory | closed | NoGo | BTC 1min observation 方向 edge 追查（頻域再表徵 / 版本×TF / 免費外部模態） | L-MO17, L-MO18, L-MO19 | 2026-06-03 | [btcusdt_1min_obs_edge](btcusdt_1min_obs_edge/) |
 | BTC1M-REP-002 | confirmatory | closed | NoGo | BTC 1min v5 全特徵 + 大窗口序列模型方向 edge 六道 gate（001-006c） | L-V5G01 | 2026-06-09 | [btcusdt_1min_mcts_v5_bigwindow](btcusdt_1min_mcts_v5_bigwindow/) |
 | BTC1M-REP-003 | confirmatory | closed | NoGo | BTC 1min Kronos hidden-state-as-embedding 增量 MI gate（路徑 B） | L-KEMB-01, L-KEMB-02, L-KEMB-03 | 2026-06-11 | [btcusdt_1min_kronos_embed](btcusdt_1min_kronos_embed/) |
 | BTC1M-REP-004 | confirmatory | closed | GateFail | BTC 1min Kronos forecast-as-feature（路徑 A）IC/MI gate + Phase B RL probe | L-KR01 | 2026-06-03 | [btcusdt_1min_kronos_forecast](btcusdt_1min_kronos_forecast/) |
 | BTC1M-REP-005 | confirmatory | closed | GateFail | 6b BC 教材重測：raw vs v5 表徵可分性 × 隨機起點克隆率 | L-WBR1-01 | 2026-09-21 | [well_bcretest1](well_bcretest1/) |
+| BTC1M-REP-006 | confirmatory | closed | NoGo | BTC 1min 跨標的橫斷面特徵：真 idiosyncratic alpha 但經濟上 sub-economic | L-CA01, L-CA02, L-CA03 | 2026-06-10 | [btcusdt_1min_cross_asset](btcusdt_1min_cross_asset/) |
 | BTC1M-RWD-001 | exploratory | closed | Crash | BTC 1min P0 observation fix + V2 leverage 10 vs 50 對照診斷 | L-D12 | 2026-05-14 | [btcusdt_1min_p0v2](btcusdt_1min_p0v2/) |
 | BTC1M-RWD-002 | confirmatory | closed | NoGo | BTC 1min trading_cost=0 + 5 種 reward shaping 軸掃描 | L-NC09 | 2026-05-28 | [btcusdt_1min_nocost](btcusdt_1min_nocost/) |
 | BTC1M-RWD-003 | exploratory | closed | — | BTC 1min combined_v2 CombinedFeedback reward 機制驗證 | — | 2026-05-29 | [btcusdt_1min_combined_v2](btcusdt_1min_combined_v2/) |
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
 | BTC1M-RWD-005 | confirmatory | closed | NoGo | BTC 1min long-short reward shaping 全軸掃描（L01-L18） | L14, L09, L17, L18, L01, L16, A1 | 2026-05-20 | [btcusdt_1min_longShort](btcusdt_1min_longShort/) |
 
-### btc_4h_u9（21）
+### btc_4h_u9（24）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -76,18 +92,52 @@
 | BTC4H-LBL-007 | confirmatory | closed | GateFail | first-passage／MAE 路徑 label × W1 段級棄權與 sizing | L-WG9-01 | 2026-09-07 | [well_gen9](well_gen9/) |
 | BTC4H-LBL-008 | confirmatory | closed | GateFail | 波段物件標籤 × 對稱 bracket 載體 × 波段狀態消融 | L-WSW1-01 | 2026-09-15 | [well_swing1](well_swing1/) |
 | BTC4H-LBL-009 | confirmatory | closed | GateFail | 短視界 vol 前線 × 短 vol 反向 bracket 載體 | L-WV1-01 | 2026-09-16 | [well_vol1](well_vol1/) |
+| BTC4H-LBL-010 | confirmatory | closed | Keep | 跨幣種 TSMOM 4H 通用訊號（saga 首個 OOS 淨正載體，Phase A） | L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05, L-UNI-06 | 2026-06-11 | [crypto_universal](crypto_universal/) |
+| BTC4H-LBL-011 | confirmatory | closed | NoGo | 規則庫高 TF replay：趨勢/突破/反轉 × 4h/1D/1W × U9 | L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06 | 2026-09-15 | [rulelib_htf1](rulelib_htf1/) |
 | BTC4H-MAC-001 | confirmatory | closed | Refine | Funding carry／基差井：方向不可行、現貨對沖收益候選 | L-CR1-01 | 2026-09-14 | [well_carry1](well_carry1/) |
 | BTC4H-MIC-001 | confirmatory | closed | NoGo | 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘 | L-WC1-01 | 2026-09-08 | [well_clock1](well_clock1/) |
 | BTC4H-PTF-001 | confirmatory | closed | GateFail | W1×U9 容量座標收口 ＋ 密度洞補格（Track R/I/S） | L-WC1X-01 | 2026-09-09 | [well_cap1](well_cap1/) |
 | BTC4H-REG-001 | confirmatory | closed | Refine | well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決 | L-WF1-01, L-WF1-02, L-WF1-03 | 2026-09-01 | [well_frozen1](well_frozen1/) |
 | BTC4H-REP-001 | confirmatory | closed | NoGo | 北極星新井生成真獨立輪：美股軸移植／sizing-forecast／path-signature 全滅 | L-WG3-01, L-WG3-02, L-WG3-03 | 2026-08-31 | [well_gen3](well_gen3/) |
 | BTC4H-REP-002 | confirmatory | closed | GateFail | path/log-signature 編碼 × 4h 橫斷面／lead-lag 關係型標籤 | L-WG10-01 | 2026-09-07 | [well_gen10](well_gen10/) |
+| BTC4H-REP-003 | exploratory | closed | GateFail | W1 段級 meta-label × 1-min 殘差特徵 gate | L-W1R1-01 | 2026-09-15 | [w1_resid1](w1_resid1/) |
 
-### tw_daily（1）
+### cross_well_meta（1）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
-| TWD-LBL-001 | confirmatory | closed | Noise | 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後 | — | 2026-09-21 | [tw_stock_handbook_dl](tw_stock_handbook_dl/) |
+| XASSET-PTF-003 | confirmatory | closed | Converge | 三口井獨立性與疊加（meta-campaign，跨井 meta 層，無自身 RL config） | L-ES-01, L-ES-02, L-ES-03 | 2026-08-31 | [edge_stack](edge_stack/) |
+
+### tw_daily（5）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| TWD-DAT-001 | confirmatory | closed | NoGo | 台股日頻「榜單池」資料源作為選股條件的邊際資訊量檢定 | L-BP01, L-BP02, L-BP03, L-BP04, L-BP05, L-BP06 | 2026-09-10 | [tw_stock_board_pool](tw_stock_board_pool/) |
+| TWD-LBL-001 | confirmatory | closed | Noise | 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後 | L-HD01 | 2026-09-21 | [tw_stock_handbook_dl](tw_stock_handbook_dl/) |
+| TWD-LBL-002 | confirmatory | closed | NoGo | 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定 | L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09 | 2026-09-07 | [tw_stock_xsec_daily](tw_stock_xsec_daily/) |
+| TWD-LBL-003 | confirmatory | closed | Converge | 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定 | L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16 | 2026-09-09 | [tw_stock_strong_move](tw_stock_strong_move/) |
+| TWD-LBL-004 | confirmatory | closed | NoGo | 台股日頻三態（多／空／觀望）標籤：出場紀律與日層擇日再檢定 | L-TRI01, L-TRI02, L-TRI03, L-TRI04, L-TRI05, L-TRI06, L-TRI07, L-TRI08, L-TRI09 | 2026-09-17 | [tw_stock_tristate](tw_stock_tristate/) |
+
+### tw_intraday（2）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| TWI-EXE-001 | confirmatory | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
+| TWI-MIC-001 | confirmatory | closed | NoGo | 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界 | L-MIC01, L-MIC02, L-MIC03 | 2026-09-17 | [tw_stock_microstructure](tw_stock_microstructure/) |
+
+### xasset_34（2）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| XASSET-PTF-001 | confirmatory | closed | Keep | 美股 × crypto 跨資產 breadth sleeve（承接 crypto_universal_expand open thread | L-CAE01, L-CAE02, L-CAE03 | 2026-06-16 | [cross_asset_equity](cross_asset_equity/) |
+| XASSET-PTF-002 | confirmatory | closed | Go | 跨資產配置層「模型能否打贏啟發式配置」— frozen-test 加冕 tilt edge | L-CAA01, L-CAA02, L-CAA03, L-CAA04, L-CAA05, L-CAA06, L-CAA07, L-CAA08, L-CAA09 | 2026-06-17 | [cross_asset_alloc](cross_asset_alloc/) |
+
+### xasset_daily9（2）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| XASSET-REP-001 | confirmatory | closed | NoGo | 跨標的 attention × 總經 conditioning（日線配置層表徵） | L-XDA01 | 2026-09-04 | [xasset_daily_attention](xasset_daily_attention/) |
+| XASSET-REP-002 | exploratory | closed | NoGo | 自監督預訓練再凍結探針（4h 語料 → 日線 crypto 池讀出） | L-SSL01 | 2026-09-04 | [ssl_pretrain_probe](ssl_pretrain_probe/) |
 
 ## 進行中 / 暫停
 

@@ -1,0 +1,21 @@
+id: BTC4H-LBL-011
+legacy_dir: rulelib_htf1
+title: 規則庫高 TF replay：趨勢/突破/反轉 × 4h/1D/1W × U9
+universe: btc_4h_u9
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-15
+closed: 2026-09-15
+parent: [BTC4H-LBL-010]
+hypothesis_issue: null
+platform_version: "<1.0.0 (1163c8f)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: econ 21/60、立案 0/60；S6 在 15min 判死的 TA 規則在高 TF 活但全部是 W1 同一個載體（趨勢/突破於 4h/1D 活），反轉在任何 TF 都不活，1W 兩格形式上獨立但為孤立峰
+lessons: [L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06]
+trials: 60
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: rl1_results.tsv, t1: null}

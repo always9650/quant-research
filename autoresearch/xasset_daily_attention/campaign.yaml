@@ -1,0 +1,21 @@
+id: XASSET-REP-001
+legacy_dir: xasset_daily_attention
+title: 跨標的 attention × 總經 conditioning（日線配置層表徵）
+universe: xasset_daily9
+family: representation
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-04
+closed: 2026-09-04
+parent: [XASSET-PTF-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (8dd852e)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 跨標的 token attention + 總經 conditioning 於日線 crypto 配置層 GateFail at Phase 2；三臂 24 格點 median MI ≤ null p95、Go 條件 0 成立；P2 正控制證明架構可解跨資產×跨時間交互，故死因為觀測無訊號而非模型無力
+lessons: [L-XDA01]
+trials: 24
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: xasset_results.tsv, t1: null}

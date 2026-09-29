@@ -1,0 +1,21 @@
+id: TWD-LBL-003
+legacy_dir: tw_stock_strong_move
+title: 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定
+universe: tw_daily
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-08
+closed: 2026-09-09
+parent: [TWD-LBL-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (5b05b33)"
+data_manifest_hash: null
+verdict: Converge
+verdict_one_liner: 尾部隸屬機率最大化不等於報酬最大化；幅度預測比方向預測有資訊量，但預先註冊的三段成本/曝險/regime 檢定仍收斂於既有 TWD-LBL-002 結論——隔夜段訊號真、全旋轉成本吃掉收益
+lessons: [L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16]
+trials: 16
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: strong_move_results.tsv, t1: null}

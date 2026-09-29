@@ -1,0 +1,21 @@
+id: TWI-MIC-001
+legacy_dir: tw_stock_microstructure
+title: 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界
+universe: tw_intraday
+family: microstructure
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-17
+closed: 2026-09-17
+parent: [TWD-LBL-002, TWD-LBL-003, TWD-DAT-001, TWI-EXE-001, TWD-LBL-004]
+hypothesis_issue: null
+platform_version: "<1.0.0 (895de4d)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: 個股期不是負漂移名字的載體；台股橫斷面 IC 呈鏡像結構；一日腿監督式上界顯示日內比隨機更差、隔夜段訊號為 L-TWX01 第三次重現
+lessons: [L-MIC01, L-MIC02, L-MIC03]
+trials: 3
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: microstructure_results.tsv, t1: null}

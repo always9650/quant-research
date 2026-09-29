@@ -1,0 +1,21 @@
+id: BTC1H-MAC-001
+legacy_dir: btcusdt_1hour_macro_xasset
+title: BTC 1hour × 非同質 macro 資產（股指/黃金/美元）lead-lag gross edge 早停
+universe: btc_1h_macro
+family: macro
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-06-11
+closed: 2026-06-11
+parent: [BTC1M-REP-006, BTC1M-LBL-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (0a69eb6)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 三臂（股指/黃金/美元）連續 GateFail，§10 early-abort，effectively NoGo；根因結構性——yfinance 1h 資料上限 730 天，僅 11,281 根/15.5 個月單一 regime，樣本受限未否證假設本體
+lessons: [L-MX01]
+trials: 3
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: macro_results.tsv, t1: null}

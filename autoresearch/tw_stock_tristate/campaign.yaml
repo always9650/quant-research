@@ -1,0 +1,21 @@
+id: TWD-LBL-004
+legacy_dir: tw_stock_tristate
+title: 台股日頻三態（多／空／觀望）標籤：出場紀律與日層擇日再檢定
+universe: tw_daily
+family: label
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-15
+closed: 2026-09-17
+parent: [TWD-LBL-002, TWD-LBL-003, TWD-DAT-001, TWI-EXE-001]
+hypothesis_issue: null
+platform_version: "<1.0.0 (24cda2c)"
+data_manifest_hash: null
+verdict: NoGo
+verdict_one_liner: M0 負漂移分佈、S 不含選擇資訊（A1 = L-TWX01 重述）、出場紀律等於縮短曝險（null 需配對曝險非僅配對頻率）、分鐘級停損在 1 分 K 退化、日層擇日第三次反向確認 null 形狀
+lessons: [L-TRI01, L-TRI02, L-TRI03, L-TRI04, L-TRI05, L-TRI06, L-TRI07, L-TRI08, L-TRI09]
+trials: 9
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: tristate_results.tsv, t1: null}

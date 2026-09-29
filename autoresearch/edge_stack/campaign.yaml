@@ -1,0 +1,21 @@
+id: XASSET-PTF-003
+legacy_dir: edge_stack
+title: 三口井獨立性與疊加（meta-campaign，跨井 meta 層，無自身 RL config）
+universe: cross_well_meta
+family: portfolio
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-08-31
+closed: 2026-08-31
+parent: [BTC4H-LBL-010, XASSET-PTF-001, XASSET-PTF-002]
+hypothesis_issue: null
+platform_version: "<1.0.0 (1434a43)"
+data_manifest_hash: null
+verdict: Converge
+verdict_one_liner: 三井獨立性為真（ρ̄≈0、N_eff 3.08）但疊加無增益；equal-risk 等權疊加三輪四組合皆輸最佳單井，瓶頸為井的當期出水量異質非相關性；權重法前提三輪未成立不重開，前進為北極星新井生成
+lessons: [L-ES-01, L-ES-02, L-ES-03]
+trials: 3
+review_issue: null
+links: {design: PROMPT_edge_stack.md, tree: research_tree.md, closure: null, t0: null, t1: null}

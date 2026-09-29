@@ -1,0 +1,21 @@
+id: BTC15M-EXE-001
+legacy_dir: s6_maker1
+title: S6 規則臂於 maker 成交模型下重放
+universe: btc_15m
+family: execution
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-15
+closed: 2026-09-15
+parent: []
+hypothesis_issue: null
+platform_version: "<1.0.0 (66dc544)"
+data_manifest_hash: null
+verdict: GateFail
+verdict_one_liner: 一般用戶 maker 費率 2bps 救不回 L-S6-01 判死的 15min TA 規則臂；掛單成交伴隨的逆選擇把省下的費率吃光，十臂在五種執行模型下 Sharpe 幾乎不動
+lessons: [L-S6M-01]
+trials: 10
+review_issue: null
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: s6m_results.tsv, t1: null}
