@@ -319,7 +319,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 2af4c58
   flips_if: null
   date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
@@ -336,7 +336,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 2af4c58
   flips_if: null
   date: 2026-05-20
   links: {closure: autoresearch/btcusdt_1min_longShort/closure.md}
@@ -506,7 +506,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
@@ -523,7 +523,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
@@ -557,7 +557,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
@@ -574,7 +574,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md, report: autoresearch/btcusdt_1min_p0v2/closure.md}
@@ -591,7 +591,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-10
   links: {closure: autoresearch/btcusdt_1min_realtime_dataprocessor_v2_fix_data/closure.md}
@@ -659,7 +659,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (2bbcc83)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 9ed6411
   flips_if: null
   date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_hsweep_bc.md}
@@ -710,7 +710,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (2bbcc83)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 9ed6411
   flips_if: null
   date: 2026-08-20
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage4p3_d1_hsweep.md}
@@ -761,7 +761,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (2bbcc83)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 9ed6411
   flips_if: null
   date: 2026-08-22
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage5_g3.md}
@@ -829,7 +829,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (2bbcc83)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 9ed6411
   flips_if: null
   date: 2026-08-28
   links: {report: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md}
@@ -1193,7 +1193,7 @@
   cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: 3c18d26
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-13
   links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
@@ -1229,7 +1229,7 @@
   cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: 3c18d26
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-13
   links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
@@ -1247,7 +1247,7 @@
   cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
   platform_version: "<1.0.0 (3c18d26)"
   code_hash: 3c18d26
-  invalidated_by: null
+  invalidated_by: 50c3aaf
   flips_if: null
   date: 2026-05-13
   links: {report: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md, closure: autoresearch/btcusdt_1min_tagV2_5_1_baseline/closure.md,
@@ -1682,7 +1682,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (7191bf7)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 2b3e341
   flips_if: null
   date: 2026-09-07
   links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
@@ -1699,7 +1699,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (7191bf7)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: f33da26
   flips_if: null
   date: 2026-09-07
   links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
@@ -1716,7 +1716,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (7191bf7)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: f33da26
   flips_if: null
   date: 2026-09-07
   links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
@@ -1750,7 +1750,7 @@
   cost_assumptions: {}
   platform_version: "<1.0.0 (7191bf7)"
   code_hash: null
-  invalidated_by: null
+  invalidated_by: 2b3e341
   flips_if: null
   date: 2026-09-07
   links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}

@@ -24,10 +24,17 @@ SemVer。規則見 [CHANGELOG.md](../../CHANGELOG.md)：MAJOR = 資料契約／o
   bug: close_time 錯位 → 15 天特徵 lookahead
   affected_lessons: [L-S1-..., L-S2-...]      # 由 Librarian 查 lessons.yaml 的 instruments 欄回填
   corrigendum: autoresearch/btcusdt_1min_mcts_oracle/reports/...
+  note: >-                                    # 選填：判定範圍與精確性保留
+    affected_lessons 為空時**必填**理由（零污染／該階段未抽 lesson／淨效果為零）。
 ```
 
 流程：儀器修正 PR merge → CHANGELOG PATCH 條目 → 研究工程師開 `[Librarian] 儀器修正 <commit>` issue →
 Librarian 查所有 `instruments` 含該儀器的 lesson，標 `invalidated_by` → HypothesisLead 決定是否重測（不自動重跑）。
+
+`affected_lessons` 是 fix ↔ lesson 的**多對多**正本；lesson 的 `invalidated_by` 是單一「需重看」旗標，
+一條 lesson 被多筆 fix 命中時指向最早且最 material 的那筆（其餘仍留在各 fix 的 `affected_lessons` 裡）。
+`affected_lessons: []` 不等於「無後果」——多數儀器 bug 在讀數 commit 前就被守衛攔截（零污染），
+或其受害階段未被抽成 lesson；理由寫在 `note`，避免未來重新爭論。
 
 ## 4. 儀器的定義
 

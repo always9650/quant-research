@@ -1,3 +1,281 @@
 # instrument_fixes.yaml — 儀器 bug 修正時間線（Pass 2 由研究工程師回填）
 # 每筆記錄一次「後來發現的儀器 bug」與其修正 commit，供 lessons.yaml 的 invalidated_by 欄引用。
-[]
+#
+# 欄位見 principles/platform_version.md §3（fix_commit / date / instrument / bug / affected_lessons /
+# corrigendum），額外 note 欄記錄判定範圍與精確性保留。
+#
+# 收錄判準（Pass 2，2026-09-29）：
+#   收 = 量測器缺陷使「已發表的數字」變錯（lookahead、串流錯位、參考價錯、尺度錯、成本常數錯、
+#        universe 靜默流失、記憶假影、名目類別當序數）。
+#   不收 = 新儀器、研究發現驅動的特徵退役、重構、從未產生讀數的 crash fix、預設關的 flag-gated 新增。
+#
+# affected_lessons 為空**不代表**該筆不重要：多數儀器 bug 在讀數 commit 之前就被守衛／pre-flight 攔截
+# （零污染），或其受害階段 Pass 1 根本沒抽出 lesson。空值一律在 note 說明理由，避免未來重新爭論。
+#
+# 多對多關係以本檔為準；lesson 的 invalidated_by 是單一「需重看」旗標，指向最早且最 material 的那筆
+# （principles/platform_version.md §3 與 evidence_rules.md 皆以單一 commit 描述該欄）。
+
+- fix_commit: 59cc184
+  date: 2026-05-07
+  instrument: modules/load_data.py（train / valid / test 分割）
+  bug: train / valid / test 分割未互斥，valid 段與 train 重疊 → 該版所有 valid_sharpe 皆為洩漏數字
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    早於 lessons.yaml 最早一條（2026-05-10）三天，且反查無任何 lesson 的 platform_version / code_hash
+    早於它，故 affected 為空。L-D05 是「記錄此 bug」的 lesson（commit < 59cc184 的 valid_sharpe 不可用），
+    不是受害者；BTC1M-DAT-003 本身就是修後的 clean 重訓。
+    附帶資料品質缺陷：12 筆最早 lesson 的 platform_version 記 `<1.0.0 (3c18d26)`，但 3c18d26 是
+    2026-05-29 的 archive commit、不是 run 當時的 code 狀態，這批 lesson 只能靠 date 排序。
+
+- fix_commit: 50c3aaf
+  date: 2026-05-14
+  instrument: modules/env/single_target_env.py, modules/env/multi_target_env.py
+  bug: >-
+    step() 在 `current_step += 1` 之**後**才呼叫 `_get_observation()` → 回傳的 obs 是下一根 bar（含其
+    Close），而下一次 action 就以該 Close 成交＝決策→執行契約差一棒 look-ahead
+  affected_lessons: [L-D06, L-D07, L-D09, L-D10, L-D11, L-V01, L-V02, L-V04]
+  corrigendum: autoresearch/btcusdt_1min_p0v2/_archive/diagnostic_report.md
+  note: >-
+    `modules/env/` 在 2026-05-04（f9a6d14）到本修正（2026-05-14 09:12）之間無其他 commit，故
+    fix_data（2026-05-10）與 tagV2_5_1_baseline（2026-05-13）的全部讀數皆為 pre-fix。
+    偏差方向偏樂觀，故 7 條 NoGo / Crash 的**失敗**結論不是這個 bug 製造的（樂觀偏差不會生出負結論），
+    但數字不可複現，依「非 null = 需重看」語意回填。
+    ⚠ 例外＝**L-V02 的 verdict 是 Refine**，不是 NoGo / Crash：偏樂觀的 obs 恰好可能製造它的「部分成立」
+    讀數，故這 8 條裡 L-V02 的風險最高、優先重看。
+    原 worktree commit（p0-bugfix-v2）已不可達，故記可達的 merge sha。
+    L-D12（p0v2, 2026-05-14）的 worktree 已含本修正，屬 post-fix，不標。
+
+- fix_commit: 834a2a1
+  date: 2026-05-14
+  instrument: modules/env/single_target_env.py, modules/env/multi_target_env.py（trade_log）
+  bug: trade_log 的 `step` 欄用 post-increment 計數，與同列 `Date` 差一棒；MultiTargetEnv 的 `current_dt` 同步錯位
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    SingleTargetEnv 只錯 trade_log 的欄位標籤（truncated 語義可證等價），不動任何統計量；
+    MultiTargetEnv 的 current_dt 錯位為真，但最早的多標的 lesson 是 crypto_universal（2026-06-11），
+    晚於修正。列入時間線僅為「讀舊 trade_log 的 step 欄要減一」的追溯依據。
+
+- fix_commit: 2af4c58
+  date: 2026-06-05
+  instrument: modules/processors/core/price_features.py, modules/processors/core/technical_indicators.py
+  bug: >-
+    B6：`Return_{1,5,10,20}` 被 `.abs()` 洗掉方向（其中 **Return_10 / Return_20** 的 h=30 Test |IC|
+    由 ~0 升到 0.025、跨過 strong_test 門檻）；B8：`BB_Position_Momentum_{20,50,100}` 硬寫
+    `BB_Position_100`，三欄完全相同
+  affected_lessons: [A1, L16]
+  corrigendum: null
+  note: >-
+    commit 自述「treated as bug fixes, applied directly without flag-gating, V1 baseline values change
+    too」＝作者已判定為 bug 而非特徵調整，且 V1 / V2 / V3 共用此核心。
+    A1（「h30 是 IC 甜蜜點，mean|IC| 0.013」）的 mean 與 n≥0.02 計數被 Return_10 / Return_20 跨過
+    0.02 門檻所改變；L16（drop_column 剪枝無效益）的剪枝清單來自同一張被污染的 IC 表，
+    Return_1/5/10/20 四欄在其中皆被誤判為 no_power
+    （feature_diag/btcusdt_1min_tagV2_5_1_baseline/baseline.md:66-69 的 no_power drop 候選清單）。
+    L-MO20（prefilter_ic, code_hash ebfaf96 = 2026-06-04）不標：其宣稱是 net ΔMI≈0 的**差分**量，
+    abs() 對濾波前後同等作用、差分大致抵消。
+
+- fix_commit: 5ab765d
+  date: 2026-06-06
+  instrument: modules/processors/core/regime_features.py
+  bug: B3：四階名目類別 `Regime_Quadrant` 以 float 0..3 輸出，對 V2 / V3 / V4 隱含假序數性
+  affected_lessons: [A1]
+  corrigendum: null
+  note: >-
+    commit 同時驗證「apparent IC is NOT a pure artifact，signs fully coherent」⇒ 方向站得住，只有量級
+    依編碼而變，故信心 medium-low。A1 的 invalidated_by 記較早且較 material 的 2af4c58；本筆的
+    affected_lessons 保留 A1 以維持多對多對映。
+
+- fix_commit: 7467edc
+  date: 2026-06-06
+  instrument: modules/processors/core/statistical_features_hlc3.py
+  bug: >-
+    B1-HLC3：`_calc_autocorr_state` 以 `df["HLC3"]` 價格而非報酬計算（違背自身 docstring）→ 產出
+    lag-1 autocorr ≈ +1 的退化常數欄，污染所有 v3 / v3_mtf 觀測與 IC 表
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    唯一可能受影響的 L-MO18 其統計量是 max|IC| / ceiling，退化常數欄不改變 max，故 affected 為空。
+    列入時間線是因為它污染了 v3 / v3_mtf 的觀測向量本身，未來任何重讀 v3 觀測的宣稱都要跨過這條線。
+
+- fix_commit: 244b9e5
+  date: 2026-07-23
+  instrument: tools/gbdt_extremum（s1 τ-grid 掃描）
+  bug: >-
+    τ-grid 掃描在 `n_clu < 200` 提前 break，而 τ=0 時 inner-val 只有一個 cluster → 退化掃描產生假的
+    「選擇失敗 24/24」經濟裁決
+  affected_lessons: []
+  corrigendum: autoresearch/btcusdt_1min_gbdt_extremum/reports/extremum_report.md
+  note: >-
+    零污染：修正 14:03，一次性 TSV 首次 commit（369f367）14:48，讀數從未落地。campaign 自身的事故
+    紀錄（extremum_report.md:99「事故記錄(三起,全部被守衛攔截,零污染)」）與 research_tree.md:17 皆載明。
+    收錄理由＝它是本 cluster 真正的 bug class，留白會讓未來讀 commit log 的人重新爭論。
+
+- fix_commit: 66295a1
+  date: 2026-07-23
+  instrument: tools/gbdt_extremum（s1t npz test stream）
+  bug: npz test stream 未以 pos 對齊 → f3 尾端 58 列 label-clipped
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    零污染：pre-flight 在一次性 TSV 產生前攔截 shape mismatch（commit body 自述 "guard worked as
+    designed; zero test consumption"），且經濟面從未使用該 npz。修正 14:40 早於結果 commit 14:48。
+
+- fix_commit: ac9939c
+  date: 2026-07-30
+  instrument: tools/feature_diagnostics/actionadv_probe.py
+  bug: v5 cache 存 RSI/100 而凍結規則的中線仍用 50 → 規則退化為恆 +1（always-long），G0b 誤判 FAIL
+  affected_lessons: []
+  corrigendum: autoresearch/btcusdt_1min_ppo_actionadv/report.md
+  note: >-
+    commit 標題的「first audit read voided」指的是**未 commit**的那次讀數：修正 14:41 早於結果／報告
+    首次 commit 15:03，report.md:21 與 design.md:134 皆記「該次錯誤讀數作廢、修正後重讀」。
+    L-AA01（code_hash a8d09e8 = 15:03）就是修後重讀，不標。
+
+- fix_commit: 0b5aac7
+  date: 2026-08-18
+  instrument: tools/mcts_oracle/dh_ce_probe.py（build_features）
+  bug: >-
+    build_features 由**未裁剪**的 df_tf 取 close_time，經 RangeIndex 靜默對齊 → 每列特徵被標上早 1440
+    bar 的 close_time＝15 天特徵 lookahead；下游 classifier 在決策時點 t 消費 t+15d 的未來特徵
+  affected_lessons: []
+  corrigendum: autoresearch/btcusdt_1min_mcts_oracle/reports/oracle_tolerance_map.md
+  note: >-
+    本 repo 最嚴重的儀器 bug。作廢範圍**限於** Stage 1.5（CE 可學性）與 Stage 1.5b（監督執行器，含
+    B2 參考值 +81.7 / +82.6 的幻影）：修正管線全 grid 重掃 econ gate 0/152、B2 撤銷部署候選、Stage 2
+    開戰依據不成立。**Stage 1 的 §2 premium map（純 DP）不受影響、維持成立**，Stage 2 / 2b 的 RL 臂
+    讀數亦經逐列驗證乾淨（見下）——不可寫成「Stage 1/1.5/2/2b 全數作廢」。
+    但 **Pass 1 沒有從 Stage 1 / 1.5 / 2 / 2b 抽出任何 lesson**——mcts_oracle 的 12 條全是
+    L-S4 / S5 / S6 / S6B，最早 2026-08-20，晚於本修正兩天。
+    受糾偏影響的 L-DH01 / L-S2-01~05 只出現在其他 claim 的引用文字裡，不在 186 條之中。
+    另 stage2_dqfd_cell1515.md:6 明文 clear「RL 臂讀數經逐列驗證乾淨，L-S2-01~04 均獨立成立」、
+    stage2b_anneal2x.md:5 同樣 clear L-S2-05。
+    ⇒ affected 為空是 Pass 1 抽取範圍的結果，不是「這個 bug 沒有後果」。Pass 3 若要重開 Stage 1/2 軸，
+    必須先讀糾偏 banner。
+
+- fix_commit: 176a88a
+  date: 2026-08-25
+  instrument: tools/mcts_oracle/s6_ta_scanner.py
+  bug: sr_breakout 的 level 以**當根** close 為參考，使突破條件不可滿足 → 0 events
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    零污染：修正 19:04，首份普查 TSV（eae6bff）19:14，十分鐘後才發表。L-S6-01 反而把它記成「廉價儀器
+    bug 攔截點」＝普查當場攔截的正面案例。CHANGELOG 1.0.0 將它列為 Pass 2 起點，故保留在時間線。
+
+- fix_commit: b128955
+  date: 2026-09-02
+  instrument: autoresearch/tw_stock_xsec_daily/reports/g1_baselines.md §4（基準腿曝險口徑）
+  bug: binding 基準線用 0050 持有 24h，而策略只有隔夜曝險 → IC_need 0.093 而非 0.086，「贏不了 0050」過粗
+  affected_lessons: []
+  corrigendum: autoresearch/tw_stock_xsec_daily/reports/g1_baselines.md
+  note: >-
+    屬量測口徑糾偏（基準腿定義）而非程式缺陷，依 issue 描述把 cost model 一類的常數／口徑錯誤視同儀器
+    bug 而收錄。糾偏節已附在同一報告內，且沒有 lesson 引用被撤銷的那條 IC_need 數字。
+
+- fix_commit: f33da26
+  date: 2026-09-03
+  instrument: tools/tw_xsec/common.py（norm_symbol）
+  bug: >-
+    `.TW` 先於 `.TWO` 被剝除，`3081.two` → `3081O` → 172 檔有 1min 的上櫃名字靜默掉出 universe
+    （408 檔而非 **580** 檔），板位覆蓋率被低估（0.584 vs 0.712，補檔前）；另 build_exec 的還原因子
+    merge 對這些名字產出 NaN，exec cache 一併丟棄
+  affected_lessons: [L-TWX03, L-TWX04]
+  corrigendum: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md
+  note: >-
+    ⚠ 本修正只把 universe 由 408 修回 **580**（純 code fix）。Study A′ 所用的 **1,189** 檔是 Study B
+    batch 1（+32 真缺 → 612）與 batch 2（+581 → 覆蓋 1.000，2026-09-06 完成）**補檔**後的池，與本修正
+    是兩件事——本檔收錄判準明訂不收資料補檔，兩者不可混寫（design.md:47 / :727、
+    reports/symbol_norm_bug.md:1 皆以 408 → 580 表述）。
+    Study A′（修後＋補檔後逐字重跑）量出偏誤**非零**：Phase 0 AUC 0.7332 → 0.6793（Δ −0.054 ≈ 8×IQR）、
+    G2.5 inner-val 由最佳格 +17.1 / +1.5 轉為二十格 median 全負、隨機選股 null −24.36 → −17.66。
+    方向＝A(408) 高估 selector、低估池。
+    closure.md:13 稱總裁決不變（原文「修正 universe（408 → 1,189）不改變此結論，只把偏誤方向量出來」
+    ——該行把 code fix 與補檔合併陳述），故只標 G0（408 池）產生、且 A′ 未重測的兩條：
+    L-TWX03（k=1 死於抽樣分布形狀）與 L-TWX04（proxy 逐日 rank corr 0.662）。
+    不標：L-TWX05＝偏誤量測本身；L-TWX01（closure.md:45，另有 microstructure W002 與 tristate M0 的
+    1min 軌獨立佐證）／L-TWX07（closure.md:51，讀數全出自 A′ §7/§8＝修後）／L-TWX09（closure.md:53，
+    洩漏會計的方法條，不依賴 universe）；L-TWX08＝fb1d83b 的產物。
+    ⚠ 注意 Pass 1 把 9 條 xsec lesson 一律戳上結案日 2026-09-07，晚於本修正日期——不能用 date 欄判 pre/post，
+    必須回溯讀數所屬輪次（G0 / G1 / A′）。
+
+- fix_commit: fb1d83b
+  date: 2026-09-07
+  instrument: tools/tw_xsec/g2_meta.py（load_all）
+  bug: §5.8 的 20 日完備遮罩把 0050 基準腿一併遮掉，基準日集被靜默改變（fold-1 0050 24h +10.5 → −16.8）
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    L-TWX08 是此 bug 的教訓紀錄（「基準腿永遠用未遮罩資料；任何新工具先 sanity-check 0050 逐折數字」），
+    是產物不是受害者。修正與 Study A′ 同一 worktree，A′ 的基準數字已是修後值。
+
+- fix_commit: 2b3e341
+  date: 2026-09-11
+  instrument: >-
+    tw_daily.bars 資料契約 + tools/tw_xsec/common.py（Panels.raw_close / hygiene_mask /
+    locked_at_1300）+ tools/tw_strong_move/common.py
+  bug: >-
+    `tw_daily.bars` 的 OHLC 是除權息還原價卻被當成 raw 報價：(a) 價格 ≥5 元衛生篩用還原價 → aprime 池
+    2019-22 多剔 4–6% 名字；(b) `locked_at_1300` 以 1min p1300 除日線 raw_close(t−1) 跨軌，2019 誤標
+    8.2%；(c) 重建 13:00 漲幅榜分母 2019 偏高 20%
+  affected_lessons: [L-TWX02, L-TWX06]
+  corrigendum: autoresearch/tw_stock_daytrading_operator/closure.md
+  note: >-
+    L-TWX02（鎖死漲停旗標／13:00 快照）直接踩 (b)；L-TWX06（13:00 漲幅榜 label 不可預測、1.12×）踩 (c)，
+    信心 medium。
+    L-OP07 / L-TRI03 是此 bug 的紀錄與跨 campaign flag，不是受害者；L-OP02 / L-OP04 / L-OP05 的 TSV
+    都在同一個 commit 的 diff 裡重做＝修後讀數（L-OP02 甚至自帶「第一版趨勢為日線還原價 artefact」）。
+    ⚠ 池層曝險（刻意不整批回填）：全部 L-TWX(9) / L-TSM(16) / L-BP(6) 都跑在被 (a) 多剔 4–6% 名字的
+    aprime 池上。operator closure.md:23 自述「方向性影響待評估」＝未知而非已知錯誤，逐條標
+    invalidated_by 只會把 31 條變成噪音、淹掉上面兩條有具名位移讀數的。此池層曝險留給 Pass 3
+    （HypothesisLead）評估是否值得重測。
+
+- fix_commit: 95a7913
+  date: 2026-09-11
+  instrument: tw_stock_daytrading_operator 成本模型（pilot_intel.md / claims_ledger.md / L-OP01 費率常數）
+  bug: >-
+    借券費率的來回誤判：ab707f7（01:37）宣告影片「日利率 7%」錯、改為年化 ≈1.9 bps/day；95a7913（03:37）
+    復原——融資 / 融券 / 標借是三種制度，7%/日是現股當沖放空鎖死時的 TWSE 標借每日上限，影片本來就對
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    淨效果 ≈ 0：錯的是中間那兩小時的狀態，最終值等於原值。L-OP01（2026-09-11，兩次修正之後）已逐字記下
+    final state，故 affected 為空。
+    收錄理由＝ab707f7 的 commit 標題「borrow fee is annual, not daily」留在 log 裡必然被重新爭論；
+    fix_commit 記落地正確終態的 95a7913。真正存留的是 P-OP-01 的重新設計（改量鎖死率＋條件隔日跳空）
+    與 `needs_regulatory_check` 管線規則——那是 feature，不在本檔範圍。
+
+- fix_commit: 58832c3
+  date: 2026-09-18
+  instrument: tools/tw_handbook_dl/train_gbdt.py
+  bug: >-
+    positive control 的合成 label 以原始量綱混用 rank-pct 與 raw 兩欄，固定 0.10 噪音項因此不可比 →
+    HD001 控制臂 IC 0.39–0.48 而非預期的 ~0.9
+  affected_lessons: []
+  corrigendum: null
+  note: >-
+    受影響的是 HD001 的**控制臂 power 讀數**，Pass 1 未把它抽成 lesson；唯一的 handbook lesson L-HD01
+    晚於修正。列入時間線是因為 positive control 失準會讓「probe 有沒有 power」的判讀整體失去依據。
+
+- fix_commit: 9ed6411
+  date: 2026-09-18
+  instrument: modules/env/base_trading_env.py（reset 起點）+ mcts_oracle demo_agreement.py（量測窗）
+  bug: >-
+    train env 每個 episode 固定自 `slide_window` 起步，且 demo 臂 episode 常在破產前結束 → 訓練分佈塌縮
+    到 train 段段首；而一致率量測器恰好只量 reset 後前 2,700 bars ⇒ 量到的「克隆率」是起點記憶不是克隆
+  affected_lessons: [L-S5-03, L-S6B-02, L-S4-01, L-S4-04]
+  corrigendum: autoresearch/btcusdt_1min_mcts_oracle/reports/stage6b_g3.md
+  note: >-
+    範圍：只有「教得會」（克隆率／一致率）那半邊失效——一致率按 2,700-bar 區塊切，前 3–7 塊 0.97–0.997、
+    第 20 塊之後中位 0.38–0.42 ≈ 獨立基線。逐項出處（刻意不合併為「皆明載」）：
+    「付不起」半邊不受影響＝stage6b_g3.md:134 明文；valid / eval env 不受影響＝CHANGELOG 1.3.0 明文
+    （預設 False、smoke sha256 old == new）；net / gate / 破產 讀數＝報告 §9 以量測件定位、未改 gate；
+    **密度單調兩處皆無明文**，是我依「修正只動 train env 起點、不動成本與段密度」推論，信心 medium。
+    L-S5-03（克隆 99%+）與 L-S6B-02 由 stage6b_g3.md:134 明文點名「需重讀為『起點可背』」；
+    L-S4-01（終態一致率 76–88%）與 L-S4-04（BC 錨終態 98% 克隆）是同一儀器、同一 2,700-bar 窗的讀數
+    （stage4_agreement.tsv / stage4_d1_agreement.tsv 的 n_bars 每列皆 2700、schema 與 6b 儀器相同），
+    依 stage6b_g3.md:137 方法學條 (i)「克隆率必須在 train 段隨機抽的多個窗（或整段）量測，且排除
+    episode 固定起點的前 N 天」納入，信心 medium（報告未逐一點名；L-S6B-03 的 claim 欄本身不編號）。
+    發現件＝2bbcc83（post-hoc，非修正）；配套量測儀器＝170e331；修後重測＝L-WBR1-01（well_bcretest1，
+    固定起點前 50k ρ 25.8 → 1），本身不受影響。
