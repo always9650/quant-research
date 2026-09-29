@@ -92,7 +92,7 @@
 | BTC4H-LBL-007 | confirmatory | closed | GateFail | first-passage／MAE 路徑 label × W1 段級棄權與 sizing | L-WG9-01 | 2026-09-07 | [well_gen9](well_gen9/) |
 | BTC4H-LBL-008 | confirmatory | closed | GateFail | 波段物件標籤 × 對稱 bracket 載體 × 波段狀態消融 | L-WSW1-01 | 2026-09-15 | [well_swing1](well_swing1/) |
 | BTC4H-LBL-009 | confirmatory | closed | GateFail | 短視界 vol 前線 × 短 vol 反向 bracket 載體 | L-WV1-01 | 2026-09-16 | [well_vol1](well_vol1/) |
-| BTC4H-LBL-010 | confirmatory | closed | Keep | 跨幣種 TSMOM 4H 通用訊號（saga 首個 OOS 淨正載體，Phase A） | L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05 | 2026-06-11 | [crypto_universal](crypto_universal/) |
+| BTC4H-LBL-010 | confirmatory | closed | Keep | 跨幣種 TSMOM 4H 通用訊號（saga 首個 OOS 淨正載體，Phase A） | L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05, L-UNI-06 | 2026-06-11 | [crypto_universal](crypto_universal/) |
 | BTC4H-LBL-011 | confirmatory | closed | NoGo | 規則庫高 TF replay：趨勢/突破/反轉 × 4h/1D/1W × U9 | L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06 | 2026-09-15 | [rulelib_htf1](rulelib_htf1/) |
 | BTC4H-MAC-001 | confirmatory | closed | Refine | Funding carry／基差井：方向不可行、現貨對沖收益候選 | L-CR1-01 | 2026-09-14 | [well_carry1](well_carry1/) |
 | BTC4H-MIC-001 | confirmatory | closed | NoGo | 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘 | L-WC1-01 | 2026-09-08 | [well_clock1](well_clock1/) |
@@ -122,7 +122,7 @@
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
-| TWI-EXE-001 | confirmatory | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
+| TWI-EXE-001 | confirmatory | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
 | TWI-MIC-001 | confirmatory | closed | NoGo | 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界 | L-MIC01, L-MIC02, L-MIC03 | 2026-09-17 | [tw_stock_microstructure](tw_stock_microstructure/) |
 
 ### xasset_34（2）

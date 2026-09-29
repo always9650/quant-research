@@ -15,7 +15,7 @@ platform_version: "<1.0.0 (9c01c56)"
 data_manifest_hash: null
 verdict: Keep
 verdict_one_liner: 跨幣種 4H TSMOM（sig=sign(r_168h)，24h rebalance + vol-sizing overlay）G1/G2/G3 全 PASS、OOS 18mo net@maker +12.6%/yr 不否證，但 Sharpe 0.219、t≈0.27 未達顯著；不加冕、不投 RL；well_gen6 承接擴 universe
-lessons: [L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05]
+lessons: [L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05, L-UNI-06]
 trials: 7
 review_issue: null
 links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: universal_results.tsv, t1: null}

@@ -3131,3 +3131,37 @@
   flips_if: null
   date: 2026-08-31
   links: {report: autoresearch/edge_stack/reports/es_d3_read.md}
+
+- id: L-OP01
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "操手情報管線（YouTube 逐字稿 → T1 Haiku chunk 閘門 → T2 Sonnet）chunk 層 T1 閘門不穩定：同一組 chunk 重跑 T1，chunk 層一致率 0.558、rule-segment Jaccard 0.475；位移半窗重切後 0.396/0.363；主張集 coarse-sig Jaccard 0.156 ≪ 0.6 → y0000 批次無效（反向 0.875、grounding 0.833、channel_rules 21 三門檻皆過）。LLM 變異單獨已壓破門檻，邊界效應再扣 ~0.11；口語語料沒有推文式天然邊界，PTT 管線的 T1 設計不可直接移植。不放量 247 部；修法（拿掉 T1 閘門／segment 層標記／T1 升 Sonnet）需重做同輸入重跑 + 位移兩個對照且判準不變。情報面：字幕優先（202/247 有創作者字幕、0 自動字幕）使 ASR 需求縮到 45 部；large-v3 對核心詞「當沖」錯 4/5；借券「日利率 7%」= 現沖鎖死的標借懲罰費率（每日上限），影片沒錯、研究者第一次修正錯"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (ac03aa3)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-09-11
+  links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
+- id: L-UNI-06
+  campaign: BTC4H-LBL-010
+  legacy_dir: crypto_universal
+  universe: btc_4h_u9
+  family: label
+  claim: "（方法）null 裁決必須 pooled 口徑 + ≥20 offsets；per-fold null 噪音會誤導"
+  verdict: Keep
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (9c01c56)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-06-11
+  links: {closure: autoresearch/crypto_universal/closure.md}
