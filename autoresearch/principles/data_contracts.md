@@ -73,10 +73,15 @@ HH-108 於 2026-09-30 01:16 換掉 share 正本（`data_manifest_hash` `2eead3de
 
 - **開工的標準動作是 `uv run python tools/data_manifest/sync_mirror.py --ensure`**（不是 `--check`）：
   核心集合與 share 不一致或已過期就補齊、再覆驗；相符則一個字都不寫。
-  host-mac-a 實測相符時 0.25 s（sha 快取命中）／1.9 s（快取冷）
+  host-mac-a 實測相符時 0.42 s（sha 快取命中）／2.3 s（快取冷）
 - **核心集合放 `tools/data_manifest/core_set.txt`**（一行一個精確檔名）。現況＝BTCUSDT 1min 研究最小集
-  （`BTCUSDT_1min_v5.{npy,txt}`、`BTCUSDT_1min_OHLCV.{npy,txt}`，約 4.96 GB）。
-  研究主線換資料時才改；改完在 PR 寫明新的總位元組數——每台機器每次開工都要為它付一次 sha256
+  （`BTCUSDT_1min_v5.{npy,txt}`、`BTCUSDT_1min_OHLCV.{npy,txt}`，依 share MANIFEST 的 `size_bytes`
+  合計 **4,924,909,080 B／4.92 GB**）。研究主線換資料時才改；改完在 PR 寫明新的總位元組數——
+  每台機器每次開工都要為它付一次 sha256
+- **`--ensure` 保證的是「離開時鏡像裡每一個檔都對得上鏡像裡那份 MANIFEST」**，所以核心集合的語意是
+  「**至少**要有哪些檔」，不是「只檢查哪些檔」：同步的集合是「核心集合 ∪ 鏡像現有但已對不上新
+  MANIFEST 的檔」。只補核心集合卻把新 MANIFEST 整份寫進鏡像，等於發一張兌現不了的保證——
+  集合外的舊檔會被 `--check` 判成 exit 3（檔壞了）而不是 exit 4（過期），且 `--ensure` 修不掉
 - **`--check` 讀得到 share 就多比一次 hash**：不同 → **exit 4（過期）**。
   讀不到 share 照舊只驗鏡像，但報表與 stderr 會**明講「未能與 share 比對」**，不假裝通過
 - **glob 只選正本**：含萬用字元的 `--only` 會排除衝突敗方（`superseded_by` 有值）、未解衝突的各版
