@@ -1,9 +1,21 @@
 # Closure — well_carry2（BTC4H-MAC-002；funding carry 橫斷面；零訓練）
 
-> **Status: 兩輪 ResearchReviewer 審查（HH-139 Revise → HH-146 Revise），九條 + 五條 finding 均已修正，待第三輪重審。**
-> **GateFail 的裁決兩輪皆維持，判準一字未改。** HH-146 另准修 `exit_band_binding` 的 off-by-one 並重跑 P1／P2
-> ——該函式不參與任何判準或 gate；重跑後主讀數逐位未動、三張圖 byte-identical，唯一變動是 `band_binding` 本身。
-> spec 凍結 `85a7140`（design.md §1–§6，早於第一筆結果）｜儀器 `a080d94`｜平台 1.5.0 / `5c00c80`
+> **Status: 研究審查已 Approve（HH-153，第三輪，0 finding）。程式審查迴圈進行中。**
+> **GateFail 的裁決三輪皆維持，判準與凍結預測一字未改。** HH-146 曾准修 `exit_band_binding` 的 off-by-one 並重跑 P1／P2
+> ——該函式不參與任何判準或 gate；重跑後主讀數逐位未動、三張圖 byte-identical，唯一變動是 `band_binding` 本身，
+> 且方向對本卡不利（下界收緊），HH-153 已獨立複驗八格全中。
+>
+> **完整審核鏈**（`campaign.yaml` 的 `review_issue` 依 schema 只記最後一張 ResearchReviewer issue，鏈在這裡）：
+>
+> | 輪 | issue | 角色 | 裁決 |
+> |---|---|---|---|
+> | 1 | HH-139 | ResearchReviewer | Revise（3 HIGH / 2 MEDIUM / 4 LOW） |
+> | 1 | HH-138 | CodeReviewer | Approve（殘餘 3 MEDIUM / 1 LOW） |
+> | 2 | HH-146 | ResearchReviewer | Revise（3 MEDIUM / 2 LOW） |
+> | 2 | HH-145 | CodeReviewer | Warning（1 HIGH / 1 MEDIUM / 2 LOW） |
+> | 3 | **HH-153** | ResearchReviewer | **Approve（0 finding）** |
+>
+> spec 凍結 `85a7140`（design.md §1–§6，早於第一筆結果）｜儀器 `698161f`｜平台 1.5.0 / `5c00c80`
 > **本行的 spec／儀器 hash 以 `wcr2_results.tsv`（T0）的 `spec_hash` / `code_hash` 欄為準**——手寫會漂掉，
 > 上一版就是這樣停在一棵產不出現行報表的樹上（HH-146 M-1）。T0 記 `code_dirty=False`。
 > `data_manifest_hash` `f507be23a306…`｜host host-mac-a｜2026-09-30。零 RL、零訓練、**零 frozen 讀取**。
