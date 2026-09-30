@@ -76,8 +76,9 @@ def exit_band_binding(panel, k: int) -> float:
     close to tight.
 
     The threshold is strict: `select_xsec` hands ranks 1..n_elig to the eligible symbols and `inf` to
-    everyone else, so `rank > 2k` needs n_elig >= 2k + 1. A bar with exactly 2k eligible symbols can
-    never drop an eligible holding through the band, and counting it would overstate the bound.
+    everyone else, so `rank > EXIT_MULT * k` needs n_elig >= EXIT_MULT * k + 1. A bar with exactly
+    EXIT_MULT * k eligible symbols can never drop an eligible holding through the band, and counting it
+    would overstate the bound.
     """
     f = panel["fbar"].to_numpy()
     eligible = panel["live"].to_numpy() & np.isfinite(f) & (f > 0)
@@ -160,10 +161,11 @@ def main() -> int:
         "> **這條 null 沒有剝除全部排序資訊。** `select_xsec` 的**出場**仍用真實排名帶 "
         f"`rank > {EXIT_MULT}k`（`design.md` §6.1 凍結），隨機臂因此保留了一條真正由排序驅動的出場規則。"
         "所以主臂與本 null 的差距是排序價值的**下界，不是點估計**。"
-        f"`band_binding` = 合格標的數 **> 2k** 的 bar 佔比（k=3 時 {float(N[N.k == 3].iloc[0].band_binding)*100:.1f}%），"
+        f"`band_binding` = 合格標的數 **> {EXIT_MULT}k** 的 bar 佔比"
+        f"（k=3 時 {float(N[N.k == 3].iloc[0].band_binding)*100:.1f}%），"
         "＝出場帶真正可能咬到合格持倉的時間比例，用來界定這個下界有多鬆。門檻是嚴格不等式："
-        f"合格者拿到的排名是 1..n_elig，`rank > {EXIT_MULT}k` 要成立必須 n_elig ≥ 2k+1，"
-        "恰好 2k 檔合格的 bar 永遠咬不到。",
+        f"合格者拿到的排名是 1..n_elig，`rank > {EXIT_MULT}k` 要成立必須 n_elig ≥ {EXIT_MULT}k+1，"
+        f"恰好 {EXIT_MULT}k 檔合格的 bar 永遠咬不到。",
         "",
         "## 排序訊號的可規模化性",
         "",

@@ -177,7 +177,7 @@ def main() -> int:
     figures(panel, x0b, baskets[K_MAIN], nullC, null_ann, D)
 
     # HIT / MISS / PARTIAL -- P-5 needs the third state: its frozen wording is the qualitative "遠高於",
-    # which 1.4x does not satisfy even though the mechanical K1 rule (h* >= h_ref) does. Collapsing that
+    # which 1.4x (the measured margin) does not satisfy even though the mechanical K1 rule does. Collapsing that
     # into a tick would let a criterion pass on a reading its own wording rejects.
     HIT, MISS, PART = "✅ 命中", "❌ 未命中", "⚠️ 部分"
     p5_mech = bool(x3.h_star_capital >= H_REF)
@@ -201,9 +201,10 @@ def main() -> int:
         ("卡片 §5「不成立」", "壓力後 Sharpe **< 1.0** ⇒ 卡片自己宣告不成立",
          f"{x3.sharpe_stressed:.4f}", "⛔ 條件成立" if x3.sharpe_stressed < CARD_FAIL_SHARPE else "— 未觸及"),
     ]
-    n_hit = sum(1 for _, _, _, s in preds[:8] if s == HIT)
-    n_miss = sum(1 for _, _, _, s in preds[:8] if s == MISS)
-    n_part = sum(1 for _, _, _, s in preds[:8] if s == PART)
+    scored = [s for pid, _, _, s in preds if pid.startswith("P-")]   # the card-condition row is not a prediction
+    n_hit = scored.count(HIT)
+    n_miss = scored.count(MISS)
+    n_part = scored.count(PART)
     gate = all(s == HIT for pid, _, _, s in preds if pid in ("P-1", "P-2", "P-3", "P-8")) and \
         p5_mech and bool(x3.share_2021 < 0.90)
 
@@ -228,7 +229,7 @@ def main() -> int:
     lines += [
         "",
         f"計分：**{n_hit} 中 {n_miss} 不中、{n_part} 部分**（P-5 的機械判準 `h* ≥ h_ref` 成立，"
-        "但凍結文字的定性語「**遠高於**」在 1.4× 之下不成立，故記部分）。",
+        f"但凍結文字的定性語「**遠高於**」在 {x3.h_star_capital/H_REF:.1f}× 之下不成立，故記部分）。",
         "",
         f"> ⛔ **卡片 §5 的「不成立」條件已觸及。** HH-100 卡片 §5 明寫「不成立：建模後 Sharpe < 1.0」，"
         f"實測 **{x3.sharpe_stressed:.4f} < 1.0**——四捨五入成 1.00 會把這件事蓋掉，所以這裡一律報四位小數。"
