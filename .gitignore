@@ -66,8 +66,22 @@ runs*/
 !autoresearch/btcusdt_1min*/bug_log.tsv
 !autoresearch/btcusdt_1min*/Research_Tree.md
 !autoresearch/btcusdt_1min*/*results.tsv
+!autoresearch/btcusdt_1min*/results_*.tsv
 !autoresearch/btcusdt_1min*/reports/
 !autoresearch/btcusdt_1min*/reports/*.md
+# the DoD mandates three standard figures per campaign, so report figures
+# are artefacts, not build output (same call as rulelib_htf1 above)
+!autoresearch/btcusdt_1min*/reports/*.png
+# campaign-local one-off instruments are version-controlled (CLAUDE.md:
+# "tools/ 不再 gitignore"); the directory needs re-including before its
+# files, since a negation cannot resurrect a file under an excluded dir.
+# Re-including the directory also makes git descend into it, and the
+# `*/btcusdt_1min*/*` rule above does not reach that deep — so the contents
+# must be re-excluded explicitly, otherwise every extension under tools/
+# (.md/.json/.sh/.ipynb…) becomes visible and `git add -A` sweeps in drafts.
+!autoresearch/btcusdt_1min*/tools/
+autoresearch/btcusdt_1min*/tools/*
+!autoresearch/btcusdt_1min*/tools/*.py
 !autoresearch/btcusdt_1min*/_archive/
 !autoresearch/btcusdt_1min*/_archive/*.md
 .claude/tmp/

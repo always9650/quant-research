@@ -16,7 +16,7 @@
 |---|---|---|---|---|---|---|---|
 | BTC1H-MAC-001 | exploratory | closed | GateFail | BTC 1hour × 非同質 macro 資產（股指/黃金/美元）lead-lag gross edge 早停 | L-MX01 | 2026-06-11 | [btcusdt_1hour_macro_xasset](btcusdt_1hour_macro_xasset/) |
 
-### btc_1m（52）
+### btc_1m（53）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -29,6 +29,7 @@
 | BTC1M-EXE-004 | confirmatory | closed | NoGo | BTC 1min 選點層零自由度校準門檻（isotonic calib_pi0.5107） | L-TC01 | 2026-07-27 | [btcusdt_1min_tau_calib](btcusdt_1min_tau_calib/) |
 | BTC1M-EXE-005 | confirmatory | closed | Go | BTC 1min calib_pi0.5107 maker-chain 部署會計全量 tape 單讀 | R-CT01 | 2026-07-27 | [btcusdt_1min_calib_tape](btcusdt_1min_calib_tape/) |
 | BTC1M-EXE-006 | confirmatory | closed | NoGo | BTC 1min frozen test（2022-01→2025-05）真 OOS 終局讀取 | L-FT01 | 2026-07-29 | [btcusdt_1min_frozen_test](btcusdt_1min_frozen_test/) |
+| BTC1M-EXE-007 | confirmatory | closed | GREY | BTC 1min maker-chain taker fallback 計價時點回歸基準（HH-99 H5） | R-FB01 | 2026-09-30 | [btcusdt_1min_fbtime](btcusdt_1min_fbtime/) |
 | BTC1M-INS-001 | confirmatory | closed | NoGo | BTC 1min spot（leverage=1，無清算）決定性實驗 OQ-34 | L-SPOT01 | 2026-06-03 | [btcusdt_1min_spot_oq34](btcusdt_1min_spot_oq34/) |
 | BTC1M-LBL-001 | confirmatory | closed | NoGo | BTC 1min oracle / demo 標籤漏斗（Stage 1–6c：成本倍數 demo、TA demo、BC/DQfD 注入） | L-S4-01, L-S4-02, L-S4-03, L-S4-04, L-S5-01, L-S5-02, L-S5-03, L-S6-01, L-S6-02, L-S6B-01, L-S6B-02, L-S6B-03 | 2026-09-18 | [btcusdt_1min_mcts_oracle](btcusdt_1min_mcts_oracle/) |
 | BTC1M-LBL-002 | confirmatory | closed | — | tagV2_5_1 baseline 重建：best-model 選擇偏誤與 risk_hold_decay dead code | L-V01, L-V02, L-V03, L-V04 | 2026-05-13 | [btcusdt_1min_tagV2_5_1_baseline](btcusdt_1min_tagV2_5_1_baseline/) |

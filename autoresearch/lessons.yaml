@@ -222,6 +222,24 @@
   date: 2026-07-27
   links: {design: autoresearch/btcusdt_1min_calib_tape/design.md, closure: autoresearch/btcusdt_1min_calib_tape/closure.md}
 
+- id: R-FB01
+  campaign: BTC1M-EXE-007
+  legacy_dir: btcusdt_1min_fbtime
+  universe: btc_1m
+  family: execution
+  claim: "frozen maker-chain 的 taker fallback 帶 300 秒 look-ahead：用出場分鐘價格，為一筆要到 xt+360s 才知道未成交的吃單計價。改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 在 A/B1/B2 三變體全維持 True（R-CT01 立案非此 bug 所致），但 G2 餘裕 +0.844→+0.375；等權彙總淨值由 +2,829.5 翻為 −2,753.7 bps——med₄ 把佔 72% 事件的 f1 去權重，彙總層沒有；逐筆位移中位數 −12.25 bps 只落在 3.90% 的事件上，稀釋而非設計撐住了 gate"
+  verdict: GREY
+  class: cost_conditional
+  attacked_assumption: "maker-chain 會計中 fallback 的計價時點＝成交時點（＝費率常數足以代表 maker 有效成本）"
+  instruments: [fbtime_probe.py, l2_exec_pilot.stage_metrics2, gbdt_calibtape_probe.py]
+  cost_assumptions: {fee_bps_maker_rt: 2, fee_bps_taker_rt: 6, funding_bps_h: 0, horizon_min: 60, venue: binance_perp, maker_effective: "≈taker (L-S6M-01)；本卡未直測逆選擇"}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: "h > 0.375 bps/h（H=60min ⇒ 每筆 0.375 bps）吃光 B2 的 G2 chain_med 餘裕 ⇒ G2 翻 False。cost_model.md §1 的 h 區間 0.02–1.25 橫跨此門檻：wf1 funding 0.02 與基準費率 0.1 之下仍過，高費率 regime 0.1%/8h ≈ 1.25 必翻。另：判準若改用等權彙總而非 med₄，B2 已為負（−2,753.7 bps），不需要任何 h 就翻"
+  date: 2026-09-30
+  links: {design: autoresearch/btcusdt_1min_fbtime/design.md, closure: autoresearch/btcusdt_1min_fbtime/closure.md, t1_brief: autoresearch/btcusdt_1min_fbtime/reports/T1_brief.md, t2: autoresearch/btcusdt_1min_fbtime/reports/stage1.md}
+
 - id: L14
   campaign: BTC1M-RWD-005
   legacy_dir: btcusdt_1min_longShort
