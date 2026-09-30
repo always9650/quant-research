@@ -1,0 +1,26 @@
+id: BTC4H-MAC-002
+legacy_dir: well_carry2
+title: funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k
+universe: btc_4h_u9
+family: macro
+stage: confirmatory
+status: active
+owner: RLHF_Quant
+role: null
+opened: 2026-09-30
+closed: null
+parent: [BTC4H-MAC-001]
+hypothesis_issue: 01a0ebfe-f8a1-78b1-9dcf-06d2b70cde0e
+platform_version: "1.5.0 (5c00c80)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: null
+verdict_one_liner: null
+lessons: []
+trials: 0
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wcr2_results.tsv
+  t1: null
