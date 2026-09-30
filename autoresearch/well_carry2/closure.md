@@ -15,7 +15,7 @@
 > | 2 | HH-145 | CodeReviewer | Warning（1 HIGH / 1 MEDIUM / 2 LOW） |
 > | 3 | **HH-153** | ResearchReviewer | **Approve（0 finding）** |
 >
-> spec 凍結 `85a7140`（design.md §1–§6，早於第一筆結果）｜儀器 `698161f`｜平台 1.5.0 / `5c00c80`
+> spec 凍結 `85a7140`（design.md §1–§6，早於第一筆結果）｜儀器 `74143b7`｜平台 1.5.0 / `5c00c80`
 > **本行的 spec／儀器 hash 以 `wcr2_results.tsv`（T0）的 `spec_hash` / `code_hash` 欄為準**——手寫會漂掉，
 > 上一版就是這樣停在一棵產不出現行報表的樹上（HH-146 M-1）。T0 記 `code_dirty=False`。
 > `data_manifest_hash` `f507be23a306…`｜host host-mac-a｜2026-09-30。零 RL、零訓練、**零 frozen 讀取**。
