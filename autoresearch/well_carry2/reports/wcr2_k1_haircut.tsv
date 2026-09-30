@@ -1,0 +1,5 @@
+arm	ann_pct	inpos	h_star_notional_pct	h_star_capital_pct	h_ref_pct	margin_x	kill
+B1_tau1.5	12.1816	0.3386	35.9764	17.9882	6.2500	2.8781	False
+B1_tau3	8.8837	0.1668	53.2596	26.6298	6.2500	4.2608	False
+B1_tau5	6.6030	0.0964	68.4959	34.2479	6.2500	5.4797	False
+B0	11.0578	0.9949	11.1145	5.5572	6.2500	0.8892	True

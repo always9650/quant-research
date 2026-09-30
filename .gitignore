@@ -22,6 +22,8 @@ Demo.py
 *.png
 # report figures for the rulelib_htf1 well are embedded in its markdown reports
 !autoresearch/rulelib_htf1/reports/*.png
+# same for well_carry2 — the three standard figures are a DoD item, so they have to survive a fresh clone
+!autoresearch/well_carry2/reports/*.png
 *.npy
 *.npz
 *.parquet
