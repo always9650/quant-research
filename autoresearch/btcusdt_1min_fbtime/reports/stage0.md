@@ -19,7 +19,22 @@
 | G1 / G2 / decision | True / True / R-CT01 | 同 | **0** | — |
 
 `results_e3.tsv` 與 `results_e3_m1m4.tsv` 重跑後與 committed 版
-**byte-identical**（`cmp` 實測，非僅數值相等）。
+**byte-identical**（sha256 實測，非僅數值相等）。
+
+**全部 15 個錨點（0a 七列 + 0b 八列）都寫在 `results_stage0.tsv`**，含
+`frozen_byte_identical` 那一列，對照表因此自足、可被後人逐列重驗。
+（首輪 CR-M6／RR-L2：先前該檔只有 0b 的八列，0a 的六個錨點與 byte-identical
+結論只活在散文裡，審查者手上沒有 tape 就無從確認。）重跑方式：
+
+```bash
+uv run python autoresearch/btcusdt_1min_fbtime/tools/fbtime_probe.py --stage stage0a
+uv run python autoresearch/btcusdt_1min_fbtime/tools/fbtime_probe.py --stage stage0b
+```
+
+`stage0a` 會呼叫 parent 的 frozen `gbdt_calibtape_probe.stage_read`，而該函式
+**會寫回 parent 自己的 campaign 目錄**。因此 stage0a 在呼叫前先對兩個 frozen
+檔取 sha256、結束後**無論相同與否一律從備份還原**，再把「是否 byte-identical」
+當成一個讀數寫進 TSV —— Stage 0 不可以是那個弄髒自己基準線的東西。
 
 ## 兩個層次為什麼都要跑
 

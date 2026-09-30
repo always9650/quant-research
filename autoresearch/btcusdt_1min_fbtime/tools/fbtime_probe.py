@@ -46,16 +46,36 @@ S0_TSV = os.path.join(OUT_DIR, "results_stage0.tsv")
 S1_TSV = os.path.join(OUT_DIR, "results_stage1.tsv")
 S1_EV = os.path.join(OUT_DIR, "results_stage1_events.tsv")
 
+FROZEN_E3 = os.path.join(PARENT, "results_e3.tsv")
+PARENT_FROZEN = [FROZEN_E3, FROZEN_M]
+
 FILL_FLOOR = 0.60                      # K1
+# Stage 0a anchors — parent BTC1M-EXE-005 closure literals (R-CT01, 2026-07-27)
+S0A_MED_LIT = ["+14.369", "+3.805", "+6.668", "+9.980"]
+S0A_MED4_LIT, S0A_MEAN4_LIT = "+8.324", "+5.385"
 EV_COLS = ["set", "fold", "date", "pos", "side", "spread_bps",
            "spread_bps_dec", "net_tape", "net_tape_b1", "net_tape_b2",
            "last5_fallback", "fb_b", "ent_def60", "exit_def300",
            "day_tape_extended", "win_crosses_day", "net_chain",
            "net_chain_b1", "net_chain_b2"]
-SUM_COLS = ["fold", "n_ev", "n_chain", "n_fb", "fb_rate",
+SUM_COLS = ["fold", "n_ev", "n_chain", "n_chain_b1", "n_chain_b2",
+            "n_fb", "fb_rate",
             "exit_def300_rate", "chain_med", "chain_med_b1",
             "chain_med_b2", "chain_mean", "chain_mean_b1",
             "chain_mean_b2", "chain_q1", "chain_q1_b1", "chain_q1_b2"]
+
+# K1b counts both-nan rows as matches, so a regression that turned variant A
+# entirely to nan would report a flawless max |dev|. Require the nan pattern
+# to equal frozen's exactly and most rows to match by value.
+K1B_VALUE_FLOOR = 0.80
+# The columns K1b compares are written unrounded. Any finite rounding can
+# snap a value onto an exact 3 dp tie, where round-half-even then disagrees
+# with the frozen table and manufactures a phantom 0.001 deviation (4 dp did
+# this on 416 rows, 6 dp on 6). Unrounded, re-deriving the gate from this file
+# reproduces max |dev| = 0 exactly.
+EV_ROUND = 6
+EV_EXACT = ["net_tape", "net_tape_b1", "net_tape_b2",
+            "net_chain", "net_chain_b1", "net_chain_b2"]
 
 
 class Tape:
@@ -148,6 +168,75 @@ def stage_scope(args):
               f"events; next-day files missing from mirror: {len(missing)}")
 
 
+def _merge_s0(rows, stage):
+    """Replace this stage's rows in S0_TSV, keeping the other stage's."""
+    new = pd.DataFrame(rows).astype(str)
+    if os.path.exists(S0_TSV):
+        # dtype=str: the anchor columns are formatted literals ("+0.000",
+        # "True"), and letting pandas re-infer them rewrites the other
+        # stage's rows on every merge
+        old = pd.read_csv(S0_TSV, sep="\t", dtype=str)
+        old = old[old["stage"] != stage]
+        new = pd.concat([old, new], ignore_index=True)
+    new = new.sort_values(["stage", "anchor", "fold"], kind="stable")
+    new.to_csv(S0_TSV, sep="\t", index=False)
+
+
+def stage_stage0a(args):
+    """Re-run the parent's frozen read and diff it against the committed
+    artefacts. The parent probe writes into its own campaign directory, so
+    the two frozen files are hashed first and restored if anything moved —
+    Stage 0 must never be the thing that dirties the baseline it measures.
+    """
+    import hashlib
+    import shutil
+
+    def _sha(p):
+        return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+    before = {p: _sha(p) for p in PARENT_FROZEN}
+    bak = {p: p + ".stage0a.bak" for p in PARENT_FROZEN}
+    for p, b in bak.items():
+        shutil.copy2(p, b)
+    try:
+        ct.stage_read(args)
+        after = {p: _sha(p) for p in PARENT_FROZEN}
+    finally:
+        moved = [p for p in PARENT_FROZEN if _sha(p) != before[p]]
+        for p, b in bak.items():
+            shutil.copy2(b, p)       # restore byte-for-byte either way
+            os.remove(b)
+    identical = not moved
+    print(f"[0a] frozen artefacts byte-identical after re-run: {identical}"
+          + ("" if identical else f" — MOVED: {moved}"))
+
+    s = pd.read_csv(FROZEN_E3, sep="\t")
+    e3 = s[s["set"] == "E3"].sort_values("fold")
+    cm = e3["chain_med"].to_numpy(np.float64)
+    ca = e3["chain_mean"].to_numpy(np.float64)
+    rows = []
+    for k, lit in zip(e3["fold"].to_numpy(np.int64), S0A_MED_LIT):
+        got = g3._f(float(cm[list(e3["fold"]).index(k)]), 3)
+        rows.append(dict(stage="0a", fold=int(k), anchor="chain_med",
+                         orig=lit, retest=got,
+                         delta=f"{float(got) - float(lit):+.3f}"))
+    for name, got_v, lit in (("chain_med_med4", float(np.median(cm)),
+                              S0A_MED4_LIT),
+                             ("chain_mean_med4", float(np.median(ca)),
+                              S0A_MEAN4_LIT)):
+        got = g3._f(got_v, 3)
+        rows.append(dict(stage="0a", fold=-1, anchor=name, orig=lit,
+                         retest=got, delta=f"{float(got) - float(lit):+.3f}"))
+    rows.append(dict(stage="0a", fold=-1, anchor="frozen_byte_identical",
+                     orig="True", retest=str(identical),
+                     delta="0" if identical else "MOVED"))
+    for r in rows:
+        print(f"[0a] {r['anchor']} f{r['fold']}: {r['retest']} "
+              f"(orig {r['orig']}, d {r['delta']})")
+    _merge_s0(rows, "0a")
+    print(f"[0a] -> wrote {S0_TSV}")
+
+
 def stage_stage0b(args):
     """T1 anchors against current data — reports Delta, never asserts."""
     arr = x10.v3_arr()
@@ -180,7 +269,7 @@ def stage_stage0b(args):
         print(f"[0b] f{k}: n_clu {gn} (orig {ln}, d {gn - ln:+d}); "
               f"net_clu@mk2 {gs} (orig {ls}, "
               f"d {float(gs) - float(ls):+.2f})")
-    pd.DataFrame(rows).to_csv(S0_TSV, sep="\t", index=False)
+    _merge_s0(rows, "0b")
     print(f"[0b] all T1 anchors identical: {ok} -> wrote {S0_TSV}")
 
 
@@ -254,7 +343,8 @@ def stage_read(args):
         f"K1b FAIL: event-key mismatch vs frozen table — STOP\n{j['_merge'].value_counts()}"
     a = j["net_chain_new"].to_numpy(np.float64)
     b = pd.to_numeric(j["net_chain_old"], errors="coerce").to_numpy()
-    both_nan = np.isnan(a) & np.isnan(b)
+    nan_a, nan_b = np.isnan(a), np.isnan(b)
+    both_nan = nan_a & nan_b
     # frozen file stores net_chain rounded to 3 dp
     dev = np.abs(np.round(a, 3) - b)
     close_ = dev <= 1e-9
@@ -267,9 +357,21 @@ def stage_read(args):
         print(j[bad].head(10).to_string())
     assert not int(bad.sum()), \
         "K1b FAIL: variant A does not reproduce frozen net_chain — STOP"
-    print("[K1b] PASS — variant A is faithful; B1/B2 may be read")
+    # coverage floors: without these, an all-nan variant A would pass above
+    assert bool((nan_a == nan_b).all()), (
+        f"K1b FAIL: nan pattern differs from frozen — "
+        f"A {int(nan_a.sum())} vs frozen {int(nan_b.sum())} — STOP")
+    assert int(close_.sum()) >= K1B_VALUE_FLOOR * len(j), (
+        f"K1b FAIL: only {int(close_.sum())}/{len(j)} rows matched by value, "
+        f"floor is {K1B_VALUE_FLOOR:.0%} — STOP")
+    print(f"[K1b] PASS — variant A is faithful "
+          f"(nan pattern identical, value-matched "
+          f"{int(close_.sum()) / len(j):.2%} >= {K1B_VALUE_FLOOR:.0%}); "
+          f"B1/B2 may be read")
 
-    m.round(4).to_csv(S1_EV, sep="\t", index=False)
+    out_ev = m.round(EV_ROUND)
+    out_ev[EV_EXACT] = m[EV_EXACT]
+    out_ev.to_csv(S1_EV, sep="\t", index=False)
 
     out = []
     for k, g in m.groupby("fold"):
@@ -278,7 +380,9 @@ def stage_read(args):
                            ("b2", "net_chain_b2"))}
         n_fb = int(((g["ent_def60"] == 1) & (g["exit_def300"] == 0)).sum())
         fl = int((g["ent_def60"] == 1).sum())
-        out.append([int(k), len(g), int(ch["a"].notna().sum()), n_fb,
+        out.append([int(k), len(g)]
+                   + [int(ch[v].notna().sum()) for v in ("a", "b1", "b2")]
+                   + [n_fb,
                     round(n_fb / fl, 4),
                     round(float(g[g["ent_def60"] == 1]["exit_def300"]
                                 .mean()), 4)]
@@ -307,16 +411,49 @@ def stage_read(args):
                        f"{float(np.median(vb)) - float(np.median(va)):+.3f}")]
         lines.append((f"{stat}_med4", f"{float(np.median(va)):+.3f}"))
 
-    # frozen G1/G2 gates re-evaluated under each variant (P4)
+    # frozen G1/G2 gates re-evaluated under each variant (P4).
+    # Thresholds are frozen verbatim; the sample floor deliberately differs
+    # from frozen, which applies N_EV_FLOOR to n_ev (all events). Here it is
+    # applied per variant to that variant's own valid chain rows, so a B
+    # variant can never be vouched for by A's sample size. Strictly tighter:
+    # n_chain <= n_ev always.
     for v, sfx in (("a", ""), ("b1", "_b1"), ("b2", "_b2")):
         cm = s[f"chain_med{sfx}"].to_numpy(np.float64)
         ca = s[f"chain_mean{sfx}"].to_numpy(np.float64)
-        nv = s["n_chain"].to_numpy(np.int64)
+        nv = s[f"n_chain{sfx}"].to_numpy(np.int64)
         g1 = bool((cm > 0).all() and np.median(cm) > 0
-                  and np.median(ca) > 0 and (nv >= 100).all())
+                  and np.median(ca) > 0 and (nv >= ct.N_EV_FLOOR).all())
         g2 = bool(g1 and np.median(cm) > ct.DC01_CHAIN_MED4
                   and np.median(ca) > ct.DC01_CHAIN_MEAN4)
         lines += [(f"G1_{v}", str(g1)), (f"G2_{v}", str(g2))]
+
+    # Pooled equal-weight totals. med4 takes a median ACROSS folds, which
+    # de-weights f1 even though f1 holds ~72% of the events; the pooled sum
+    # does not. Recorded because the pooled total changes sign between A and
+    # B2 while med4 does not.
+    pooled = {}
+    for v, c in (("a", "net_chain"), ("b1", "net_chain_b1"),
+                 ("b2", "net_chain_b2")):
+        x = pd.to_numeric(m[c], errors="coerce").dropna()
+        pooled[v] = (float(x.sum()), float(x.mean()), int(x.size))
+        lines += [(f"pooled_cumnet_{v}", f"{pooled[v][0]:+.1f}"),
+                  (f"pooled_mean_{v}", f"{pooled[v][1]:+.4f}"),
+                  (f"pooled_n_{v}", str(pooled[v][2]))]
+    lines += [("pooled_cumnet_b2_minus_a",
+               f"{pooled['b2'][0] - pooled['a'][0]:+.1f}"),
+              ("pooled_sign_flips_a_to_b2",
+               str(bool((pooled["a"][0] > 0) != (pooled["b2"][0] > 0))))]
+
+    # (c, h) break-even margin — P-ECON-01 requires h, not only fee constants.
+    # H = 60 min, so a holding cost of h bps/h costs h bps per event.
+    for v, sfx in (("a", ""), ("b2", "_b2")):
+        cm4 = float(np.median(s[f"chain_med{sfx}"].to_numpy(np.float64)))
+        ca4 = float(np.median(s[f"chain_mean{sfx}"].to_numpy(np.float64)))
+        lines += [(f"g2_med_margin_{v}", f"{cm4 - ct.DC01_CHAIN_MED4:+.3f}"),
+                  (f"g2_mean_margin_{v}",
+                   f"{ca4 - ct.DC01_CHAIN_MEAN4:+.3f}"),
+                  (f"h_breakeven_bps_per_h_{v}",
+                   f"{min(cm4 - ct.DC01_CHAIN_MED4, ca4 - ct.DC01_CHAIN_MEAN4):.3f}")]
 
     is_fb = (m["ent_def60"] == 1) & (m["exit_def300"] == 0)
     cross = m["win_crosses_day"] == 1
@@ -340,10 +477,10 @@ def stage_read(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True,
-                    choices=["scope", "stage0b", "read"])
+                    choices=["scope", "stage0a", "stage0b", "read"])
     args = ap.parse_args()
-    dict(scope=stage_scope, stage0b=stage_stage0b,
-         read=stage_read)[args.stage](args)
+    dict(scope=stage_scope, stage0a=stage_stage0a,
+         stage0b=stage_stage0b, read=stage_read)[args.stage](args)
     return 0
 
 

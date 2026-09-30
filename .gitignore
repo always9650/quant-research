@@ -75,7 +75,12 @@ runs*/
 # campaign-local one-off instruments are version-controlled (CLAUDE.md:
 # "tools/ 不再 gitignore"); the directory needs re-including before its
 # files, since a negation cannot resurrect a file under an excluded dir.
+# Re-including the directory also makes git descend into it, and the
+# `*/btcusdt_1min*/*` rule above does not reach that deep — so the contents
+# must be re-excluded explicitly, otherwise every extension under tools/
+# (.md/.json/.sh/.ipynb…) becomes visible and `git add -A` sweeps in drafts.
 !autoresearch/btcusdt_1min*/tools/
+autoresearch/btcusdt_1min*/tools/*
 !autoresearch/btcusdt_1min*/tools/*.py
 !autoresearch/btcusdt_1min*/_archive/
 !autoresearch/btcusdt_1min*/_archive/*.md

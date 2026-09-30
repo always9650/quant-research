@@ -13,10 +13,10 @@ parent: [BTC1M-EXE-005]
 hypothesis_issue: HH-99
 platform_version: "1.5.0 (5c00c80)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
-verdict: record
-verdict_one_liner: R-FB01 record——maker-chain taker fallback 有 300s look-ahead；改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 三變體全維持 True（偏差真實但不翻 gate）；Stage 0 八錨點 Δ=0、byte-identical
+verdict: GREY
+verdict_one_liner: R-FB01——maker-chain taker fallback 有 300s look-ahead；改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 三變體全維持 True 但 G2 餘裕 +0.844→+0.375，且等權彙總淨值由 +2,829.5 翻為 −2,753.7 bps（med₄ 把佔 72% 事件的 f1 去權重，彙總層沒有）；Stage 0 八錨點 Δ=0、byte-identical
 lessons: [R-FB01]
-trials: [stage0, stage0b, stage1_A, stage1_B1, stage1_B2]
+trials: 5
 review_issue: HH-143   # CodeReviewer: HH-142 (PR #23)
 links:
   design: design.md
