@@ -241,7 +241,7 @@ def main() -> int:
         "## Kill 條件",
         "",
         f"- **K1**（交易所信用 haircut）：X1_3 的 break-even h\\* = **{x3.h_star_notional*100:.1f}% 名目／"
-        f"{x3.h_star_capital*100:.1f}% 資本**，h_ref 6.25% 的 {x3.h_star_capital/H_REF:.1f} 倍 ⇒ "
+        f"{x3.h_star_capital*100:.1f}% 資本**，h_ref {H_REF*100:.2f}% 的 {x3.h_star_capital/H_REF:.1f} 倍 ⇒ "
         f"**{'開火' if x3.h_star_capital < H_REF else '不開火'}**。"
         f"對照 parent X0 的 {x0.h_star_notional*100:.1f}% 名目／{x0.h_star_capital*100:.1f}% 資本"
         f"（{x0.h_star_capital/H_REF:.1f} 倍）——年化腰斷一半、在倉比沒變，信用風險的安全邊際也跟著腰斷一半。"

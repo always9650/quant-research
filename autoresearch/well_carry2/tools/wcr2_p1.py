@@ -17,8 +17,9 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wcr2_common import (EXIT_MULT, KS, MAKER, NULL_DRAWS, NULL_SEED, REP, ROOT, SPOT_FEE, SPOT_FEE_BNB,  # noqa: E402
-                         TAKER, build_panel, daily_basket, md, metrics, pnl_panel, select_abs, select_xsec)
+from wcr2_common import (EXIT_MULT, K_MAIN, KS, MAKER, NULL_DRAWS, NULL_SEED, REP, ROOT, SPOT_FEE,  # noqa: E402
+                         SPOT_FEE_BNB, TAKER, build_panel, daily_basket, md, metrics, pnl_panel,
+                         select_abs, select_xsec)
 
 PARENT_CELLS = ROOT / "autoresearch" / "well_carry1" / "reports" / "wcr1_p2_cells.tsv"
 TAU_CTRL = 1.5e-4
@@ -127,6 +128,7 @@ def main() -> int:
     ) for k in KS])
     S["multiplier"] = S.x1_per_capital / S.null_per_capital
     S.to_csv(REP / "wcr2_p1_scaling.tsv", sep="\t", index=False, float_format="%.4f")
+    mult = S.set_index("k").multiplier
 
     x3 = D[D.arm == "X1_k3"].iloc[0]; x0 = D[D.arm == "X0_abs_tau1.5"].iloc[0]
     n3 = N[N.k == 3].iloc[0]
@@ -174,7 +176,8 @@ def main() -> int:
         "",
         md(S.assign(k=S.k.astype(int)), nd=3),
         "",
-        "訊號**集中在 top-1**（k=1 時 1.39 倍），隨 k 迅速稀釋（k=3 只剩 1.06 倍、k=5 幾乎為 1）。"
+        f"訊號**集中在 top-1**（k={KS[0]} 時 {mult[KS[0]]:.2f} 倍），隨 k 迅速稀釋"
+        f"（k={K_MAIN} 只剩 {mult[K_MAIN]:.2f} 倍、k={KS[-1]} 幾乎為 1）。"
         "**排序是真的存在的，問題是它撐不到需要 1/3 資本佔用的規模。**",
         "",
         "## 主判準格 X1_3",
