@@ -17,7 +17,7 @@ verdict: GateFail
 verdict_one_liner: carry 的 edge 在費率水位擇時、不在跨幣橫斷面——U9 top-3 在同一資本佔用（0.353 vs 0.339）下年化 +6.34% vs parent +12.18%，且僅高於 random-3 null p95 0.12pp；凍結壓力後 parent Sharpe 7.6→2.2、top-3→1.0。無 kill 條件開火，擋下來的是報酬本身；飽和軸新增「funding carry 橫斷面排序」
 lessons: []          # 提議 L-CR2-01，待 Librarian 指派（見 closure.md）
 trials: 5
-review_issue: null
+review_issue: 01a0f083-8536-7578-8ccf-7345b1bdd14e   # HH-139
 links:
   design: design.md
   tree: research_tree.md
