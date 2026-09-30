@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+#: 凍結 test 終點（含）；BTCUSDT 1min raw／v5 家族皆止於此（HH-108）。
+TEST_END = "2025-05-02 00:00:00"
 
 
 def load_1min_ohlcv() -> pd.DataFrame:
@@ -129,12 +131,18 @@ def split_train_valid_test(
     df: pd.DataFrame,
     train_end: str = "2022-01-01",
     test_start: str = "2022-01-01",
+    test_end: str = TEST_END,
     rate: float = 0.7,
 ) -> Dict[str, pd.DataFrame]:
+    """test 段上下界皆封死：`test_start <= Date <= test_end`（test_end 含）。
+
+    沒有上界時，來源 OHLCV 換成延伸版就會把凍結 test 之後的資料一起算進 test 讀數。
+    """
     train_end_ts = pd.to_datetime(train_end)
     test_start_ts = pd.to_datetime(test_start)
+    test_end_ts = pd.to_datetime(test_end)
     train_full = df[df["Date"] < train_end_ts].reset_index(drop=True)
-    test = df[df["Date"] >= test_start_ts].reset_index(drop=True)
+    test = df[(df["Date"] >= test_start_ts) & (df["Date"] <= test_end_ts)].reset_index(drop=True)
     n = int(len(train_full) * rate)
     return {"train": train_full.iloc[:n].reset_index(drop=True),
             "valid": train_full.iloc[n:].reset_index(drop=True),
@@ -200,8 +208,8 @@ def main():
     lines.append("# Kline.py RSI/MACD 訊號正確率（BTCUSDT 1min）\n")
     lines.append(f"資料：BTCUSDT_1min_OHLCV.npy，{base['Date'].iloc[0]} → {base['Date'].iloc[-1]}，"
                  f"n={len(base):,}\n")
-    lines.append(f"切分：train_end=2022-01-01 / test_start=2022-01-01 / split_rate=0.7"
-                 f" / fee_per_side={args.fee}\n")
+    lines.append(f"切分：train_end=2022-01-01 / test_start=2022-01-01 / test_end={TEST_END}（含）"
+                 f" / split_rate=0.7 / fee_per_side={args.fee}\n")
     lines.append("規則（對齊 modules/feedback/kline.py）：\n")
     lines.append("- **RSI**: `RSI_20 < 0.30` → buy；`RSI_20 > 0.70` → sell\n")
     lines.append("- **MACD**: `RSI_Momentum_20` 上穿 0 → buy；下穿 0 → sell\n")
