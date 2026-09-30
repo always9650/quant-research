@@ -164,7 +164,7 @@ def main() -> int:
     D.to_csv(REP / "wcr2_p2_verdict.tsv", sep="\t", index=False, float_format="%.4f")
 
     x3 = D[D.arm == "X1_k3"].iloc[0]; x0 = D[D.arm == "X0_abs_tau1.5"].iloc[0]
-    ann_p95 = float(np.percentile(null_ann, 95)); ann_p50 = float(np.percentile(null_ann, 50))
+    ann_p95 = float(np.percentile(null_ann, 95))
     ann_max = float(null_ann.max())
     null3 = D[D.arm == "NULL_k3"].iloc[0]
     figures(panel, x0b, baskets[K_MAIN], nullC, null_ann, D)
@@ -213,7 +213,7 @@ def main() -> int:
         "",
         "## 凍結預測逐條對照",
         "",
-        "| id | 凍結內容 | 實測 | 命中 |",
+        "| id | 凍結內容 | 實測 | 判定 |",
         "|---|---|---|---|",
     ]
     for pid, claim, obs, state in preds:
@@ -237,8 +237,8 @@ def main() -> int:
         f"**{'開火' if x3.h_star_capital < H_REF else '不開火'}**。"
         f"對照 parent X0 的 {x0.h_star_notional*100:.1f}% 名目／{x0.h_star_capital*100:.1f}% 資本"
         f"（{x0.h_star_capital/H_REF:.1f} 倍）——年化腰斷一半、在倉比沒變，信用風險的安全邊際也跟著腰斷一半。"
-        "K1 對兩者都不開火，但 1.4 倍的邊際已經薄到禁不起任何一項成本假設變壞。",
-        f"- **K1 的比較基底 = 資本**（`h*/2`），與 `wcr2_k1_haircut.md` 一致；`design.md` §6.3 未指明基底，"
+        f"K1 對兩者都不開火，但 {x3.h_star_capital/H_REF:.1f} 倍的邊際已經薄到禁不起任何一項成本假設變壞。",
+        "- **K1 的比較基底 = 資本**（`h*/2`），與 `wcr2_k1_haircut.md` 一致；`design.md` §6.3 未指明基底，"
         "這裡取較嚴的一個。兩個基底下 B1 系列皆不開火、B0 皆判死，裁決不受影響。",
         f"- **K2**（2021 集中度）：X1_3 的 2021 年佔累積 carry **{x3.share_2021*100:.1f}%**"
         f"（parent X0 {x0.share_2021*100:.1f}%）⇒ **{'開火' if x3.share_2021 >= 0.90 else '不開火'}**。"
