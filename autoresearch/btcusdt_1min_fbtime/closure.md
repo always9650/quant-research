@@ -28,7 +28,8 @@ q99 僅 +2.42 ⇒ 方向一面倒），但只落在 3.90% 的事件上，med₄ 
 ## 判定依據
 
 - **Stage 0**：現行 `origin/main`(5c00c80) + 現行資料重跑 parent 錨點，
-  八個錨點 **Δ 全為 0**，`results_e3*.tsv` byte-identical。原因非運氣——
+  **15 個錨點**（0a 七列 + 0b 八列，全部寫在 `results_stage0.tsv`）
+  **Δ 全為 0**，`results_e3*.tsv` byte-identical。原因非運氣——
   本鏈讀 `BTCUSDT_1min_v3.npy`，HH-108 重產的是 v5，**零暴露**（見
   `reports/stage0.md`）。
 - **Stage 1**：唯一變動軸 = fallback 計價時點 `xt+60s` → `t_d = xt+360s`。
@@ -62,11 +63,14 @@ q99 僅 +2.42 ⇒ 方向一面倒），但只落在 3.90% 的事件上，med₄ 
    （≈1.25 bps/h）必翻。P-ECON-01 的 (μ, c, h, W) 本卡只報得出 (c, W)。
 
 其餘：**不是逆選擇直測**（逆選擇已內含於 maker-chain，費率常數只是手續費
-項；成交 vs 未成交 `m4_drift` 逐折中位數差約 3.7–7.6 bps）；Stage 0 的 Δ=0
-**不可外推**成儀器對任意資料更動穩健；仍非可交易宣稱（佇列位置未建模，
-definite-fill 為上界）；f1 mean 在 B2 下更負（−2.670）；`chain_med` f2 與
-`chain_q1` f3 的 ±0.001 為四捨五入順序差異（逐筆層 K1b max|dev|=0），
-表格一律引 frozen literal；G1 的樣本數下限**刻意比 frozen 嚴**（用各變體
+項；`m4_drift` 逐折中位數**成交組較未成交組不利 3.7–7.6 bps**，差值四折皆
+為負——那個負號正是「逆選擇已內含」的證據本身）；Stage 0 的 Δ=0 **不可外推**
+成儀器對任意資料更動穩健；仍非可交易宣稱（佇列位置未建模，
+definite-fill 為上界）；f1 mean 在 B2 下更負（−2.670）；`chain_med` f2、
+`chain_q1` f3 與 `results_stage1.tsv` 的 `chain_med_med4` 的 ±0.001 為四捨
+五入順序差異（逐筆層 K1b max|dev|=0），表格**除 `chain_med` f2 外**一律引
+frozen literal（f2 留重算值才能讓 §4.2 的逐折 Δ 減得起來，見
+`reports/stage1.md` §7）；G1 的樣本數下限**刻意比 frozen 嚴**（用各變體
 自己的 `n_chain` 而非 frozen 的 `n_ev`），非「一字未動」。
 
 ## 後果（卡片 9）

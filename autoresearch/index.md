@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-09-30 從 91 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-10-01 從 92 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
