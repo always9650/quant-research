@@ -187,6 +187,11 @@ def stage_stage0a(args):
     artefacts. The parent probe writes into its own campaign directory, so
     the two frozen files are hashed first and restored if anything moved —
     Stage 0 must never be the thing that dirties the baseline it measures.
+
+    The anchor values must come from the RE-RUN output, so the table is read
+    inside the try, before the restore. Reading it afterwards would compare
+    the committed file against the closure literals, and the six anchor rows
+    could then never disagree no matter how far a re-run drifted.
     """
     import hashlib
     import shutil
@@ -201,16 +206,18 @@ def stage_stage0a(args):
     try:
         ct.stage_read(args)
         after = {p: _sha(p) for p in PARENT_FROZEN}
+        s = pd.read_csv(FROZEN_E3, sep="\t")
     finally:
-        moved = [p for p in PARENT_FROZEN if _sha(p) != before[p]]
+        # Restore first: _sha on a half-written file can raise, and anything
+        # that raises here would skip the restore and strand the .bak copies.
         for p, b in bak.items():
             shutil.copy2(b, p)       # restore byte-for-byte either way
             os.remove(b)
+    moved = [p for p in PARENT_FROZEN if after[p] != before[p]]
     identical = not moved
     print(f"[0a] frozen artefacts byte-identical after re-run: {identical}"
           + ("" if identical else f" — MOVED: {moved}"))
 
-    s = pd.read_csv(FROZEN_E3, sep="\t")
     e3 = s[s["set"] == "E3"].sort_values("fold")
     cm = e3["chain_med"].to_numpy(np.float64)
     ca = e3["chain_mean"].to_numpy(np.float64)

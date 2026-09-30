@@ -36,6 +36,21 @@ uv run python autoresearch/btcusdt_1min_fbtime/tools/fbtime_probe.py --stage sta
 檔取 sha256、結束後**無論相同與否一律從備份還原**，再把「是否 byte-identical」
 當成一個讀數寫進 TSV —— Stage 0 不可以是那個弄髒自己基準線的東西。
 
+**0a 的六個錨點讀的是重跑產物，不是還原後的 committed 檔。** `results_e3.tsv`
+在還原**之前**就已讀進 DataFrame，`chain_med` / `chain_mean` 由該份計算。這一點
+必須是這樣才有意義：若改在還原之後讀，那六列比的會是「committed 檔 vs closure
+硬編 literal」，無論重跑漂移多遠都恆為 Δ=0，與同表的 `frozen_byte_identical`
+自相矛盾（第二輪 CR-M1／RR-L3）。本表的 `retest` 欄因此是真正的重測值。
+
+> 本檔的 `results_stage0.tsv` 產於上述修正**之前**的程式路徑，本輪**不為此重跑
+> 任何讀數**（tape 未再消費一次）。兩者輸出可證相同：`frozen_byte_identical =
+> True` ⇒ 重跑產物與 committed 檔 byte-identical ⇒ 讀哪一份都是同一組數。
+> 已實測驗證這條蘊含鏈：把 `ct.stage_read` 換成 (a) no-op，修正後的
+> `stage_stage0a` 重生本檔 **byte-identical**；(b) 注入人為漂移（`chain_med`
+> 全折 +1.0），六列 `delta` 同步變為 **+1.000**——修正前這六列在同一情境下
+> 仍會印 +0.000。差別因此只在**將來**：重跑一旦漂移，錨點會自己失敗，
+> 不再只由 `frozen_byte_identical` 單獨承擔訊號。
+
 ## 兩個層次為什麼都要跑
 
 - **Stage 0a** = `gbdt_calibtape_probe.py --stage read` 逐字重跑。它消費
