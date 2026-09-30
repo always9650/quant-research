@@ -5,7 +5,7 @@ reproduce well_carry1's B1 tau=1.5 cell to the digit, otherwise the comparison t
 a re-implementation difference rather than the axis under test. The identity check is asserted, not
 eyeballed.
 
-Writes reports/wcr2_p1_xsec.{md,tsv} and reports/wcr2_p1_null.tsv.
+Writes reports/wcr2_p1_xsec.{md,tsv}, reports/wcr2_p1_null.tsv, reports/wcr2_p1_scaling.tsv.
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wcr2_common import (KS, MAKER, NULL_DRAWS, NULL_SEED, REP, ROOT, SPOT_FEE, SPOT_FEE_BNB, TAKER,  # noqa: E402
-                         build_panel, daily_basket, md, metrics, pnl_panel, select_abs, select_xsec)
+from wcr2_common import (EXIT_MULT, KS, MAKER, NULL_DRAWS, NULL_SEED, REP, ROOT, SPOT_FEE, SPOT_FEE_BNB,  # noqa: E402
+                         TAKER, build_panel, daily_basket, md, metrics, pnl_panel, select_abs, select_xsec)
 
 PARENT_CELLS = ROOT / "autoresearch" / "well_carry1" / "reports" / "wcr1_p2_cells.tsv"
 TAU_CTRL = 1.5e-4
@@ -47,16 +47,37 @@ def check_identity(panel) -> dict:
 
 
 def null_p95(panel, k: int) -> dict:
-    """random-k null: same k slots, same hysteresis, same eligibility -- only the ordering is removed."""
+    """random-k null: same k slots, same hysteresis, same eligibility -- only the ENTRY ordering is removed.
+
+    `inpos_p50` is measured, not assumed: "same capital occupancy" is the control the whole P-8 argument
+    rests on, so it has to be on the record rather than inferred from the main arm.
+
+    Note what this null does NOT remove: `select_xsec` still uses the real `rank > EXIT_MULT * k` band to
+    decide exits (design.md 6.1, frozen). So a random draw keeps a genuinely rank-driven exit rule, and
+    the measured gap between the ranked arm and this null is a LOWER BOUND on what ordering is worth.
+    """
     rng = np.random.default_rng(NULL_SEED)
-    ann, shp = [], []
+    ann, shp, occ = [], [], []
     for _ in range(NULL_DRAWS):
         m, _, _ = evaluate(panel, select_xsec(panel, k, rng=rng))
-        ann.append(m["ann_pct"]); shp.append(m["sharpe"])
-    a, s = np.asarray(ann), np.asarray(shp)
+        ann.append(m["ann_pct"]); shp.append(m["sharpe"]); occ.append(m["inpos"])
+    a, s, o = np.asarray(ann), np.asarray(shp), np.asarray(occ)
     return dict(k=k, ann_p50=float(np.percentile(a, 50)), ann_p95=float(np.percentile(a, 95)),
                 ann_max=float(a.max()), sharpe_p50=float(np.percentile(s, 50)),
-                sharpe_p95=float(np.percentile(s, 95)), draws=NULL_DRAWS)
+                sharpe_p95=float(np.percentile(s, 95)), inpos_p50=float(np.percentile(o, 50)),
+                draws=NULL_DRAWS)
+
+
+def exit_band_binding(panel, k: int) -> float:
+    """Share of bars where at least 2k symbols are eligible, i.e. where `rank > 2k` can actually bite.
+
+    Bounds how much ordering information the null's exit band can be carrying (see `null_p95`): if the
+    eligible set is rarely larger than the exit band, the band is mostly inert and the lower bound is
+    close to tight.
+    """
+    f = panel["fbar"].to_numpy()
+    eligible = panel["live"].to_numpy() & np.isfinite(f) & (f > 0)
+    return float((eligible.sum(axis=1) >= 2 * k).mean())
 
 
 def main() -> int:
@@ -89,12 +110,23 @@ def main() -> int:
 
     print(f"random-k null x{NULL_DRAWS} ...", flush=True)
     N = pd.DataFrame([null_p95(panel, k) for k in KS])
+    N["band_binding"] = [exit_band_binding(panel, k) for k in KS]
     N.to_csv(REP / "wcr2_p1_null.tsv", sep="\t", index=False, float_format="%.4f")
     print(N.to_string(index=False), flush=True)
+
+    # scalability of the ordering signal: yield per unit of DEPLOYED capital, ranked arm vs its own null
+    S = pd.DataFrame([dict(
+        k=k,
+        x1_per_capital=float(D[D.arm == f"X1_k{k}"].iloc[0].ann_pct / D[D.arm == f"X1_k{k}"].iloc[0].inpos),
+        null_per_capital=float(N[N.k == k].iloc[0].ann_p50 / N[N.k == k].iloc[0].inpos_p50),
+    ) for k in KS])
+    S["multiplier"] = S.x1_per_capital / S.null_per_capital
+    S.to_csv(REP / "wcr2_p1_scaling.tsv", sep="\t", index=False, float_format="%.4f")
 
     x3 = D[D.arm == "X1_k3"].iloc[0]; x0 = D[D.arm == "X0_abs_tau1.5"].iloc[0]
     n3 = N[N.k == 3].iloc[0]
     beats_null = bool(x3.ann_pct > n3.ann_p95)
+    beats_max = bool(x3.ann_pct > n3.ann_max)
     lines = [
         "# well_carry2 P1 — U9 carry 橫斷面 top-k vs parent 絕對門檻",
         "",
@@ -116,26 +148,48 @@ def main() -> int:
         "",
         f"## random-k null（{NULL_DRAWS} 抽，seed {NULL_SEED}）",
         "",
-        "同樣的 k 個槽位、同樣的遲滯、同樣的合格集合，只把「按費率高低排序」換成「隨機抽」。"
-        "打不過它 ⇒ 排序沒有資訊，讀數只是「佔了 k/9 槽位」的機械結果。",
+        "同樣的 k 個槽位、同樣的遲滯、同樣的合格集合，只把**進場**的「按費率高低排序」換成「隨機抽」。"
+        "`inpos_p50` 是實測的，不是假設的——「同一資本佔用」是 P-8 論證的控制項，必須在紀錄上。",
         "",
         md(N.assign(k=N.k.astype(int), draws=N.draws.astype(int)), nd=3),
         "",
+        "> **這條 null 沒有剝除全部排序資訊。** `select_xsec` 的**出場**仍用真實排名帶 "
+        f"`rank > {EXIT_MULT}k`（`design.md` §6.1 凍結），隨機臂因此保留了一條真正由排序驅動的出場規則。"
+        "所以主臂與本 null 的差距是排序價值的**下界，不是點估計**。"
+        f"`band_binding` = 合格標的數 ≥ 2k 的 bar 佔比（k=3 時 {float(N[N.k == 3].iloc[0].band_binding)*100:.1f}%），"
+        "＝出場帶真正可能咬到的時間比例，用來界定這個下界有多鬆。",
+        "",
+        "## 排序訊號的可規模化性",
+        "",
+        "每單位**在倉資本**的年化收益，主臂 ÷ 同 k 的 null 中位。"
+        "這是「排序值多少錢」在不同規模下的直接讀數：",
+        "",
+        md(S.assign(k=S.k.astype(int)), nd=3),
+        "",
+        "訊號**集中在 top-1**（k=1 時 1.39 倍），隨 k 迅速稀釋（k=3 只剩 1.06 倍、k=5 幾乎為 1）。"
+        "**排序是真的存在的，問題是它撐不到需要 1/3 資本佔用的規模。**",
+        "",
         "## 主判準格 X1_3",
         "",
-        "| 讀數 | X1_3 | parent X0（τ=1.5） | random-3 p95 |",
+        "| 讀數 | X1_3 | parent X0（τ=1.5） | random-3 null |",
         "|---|---|---|---|",
-        f"| 年化 % | **{x3.ann_pct:+.2f}** | {x0.ann_pct:+.2f} | {n3.ann_p95:+.2f} |",
-        f"| 日 Sharpe | {x3.sharpe:+.2f} | {x0.sharpe:+.2f} | {n3.sharpe_p95:+.2f} |",
-        f"| 在倉比 | {x3.inpos:.3f} | {x0.inpos:.3f} | {x3.inpos:.3f} |",
+        f"| 年化 % | **{x3.ann_pct:+.2f}** | {x0.ann_pct:+.2f} | p50 {n3.ann_p50:+.2f} / p95 {n3.ann_p95:+.2f} / max {n3.ann_max:+.2f} |",
+        f"| 日 Sharpe | {x3.sharpe:+.2f} | {x0.sharpe:+.2f} | p95 {n3.sharpe_p95:+.2f} |",
+        f"| 在倉比 | {x3.inpos:.4f} | {x0.inpos:.4f} | p50 {n3.inpos_p50:.4f}（實測） |",
         f"| funding 腿 % | {x3.fund_ann_pct:+.2f} | {x0.fund_ann_pct:+.2f} | — |",
         f"| 成本腿 % | {x3.cost_ann_pct:+.2f} | {x0.cost_ann_pct:+.2f} | — |",
         f"| 換手（legs/幣/年） | {x3.legs_per_sym_year:.1f} | {x0.legs_per_sym_year:.1f} | — |",
         "",
         f"- **打不打得過 null**：{'是' if beats_null else '**否**'}"
-        f"（{x3.ann_pct:+.2f}% vs p95 {n3.ann_p95:+.2f}%）",
+        f"（{x3.ann_pct:+.2f}% vs p95 {n3.ann_p95:+.2f}%）"
+        + (f"——而且**高於 {NULL_DRAWS} 抽的最大值 {n3.ann_max:+.2f}%**，經驗 p < 1/{NULL_DRAWS + 1}。"
+           "這不是勉強打平，是打穿。" if beats_max else ""),
+        f"- **但量級很小**：每單位在倉資本 {x3.ann_pct / x3.inpos:.1f}% vs null 中位 "
+        f"{n3.ann_p50 / n3.inpos_p50:.1f}%，只多 "
+        f"{(x3.ann_pct / x3.inpos) / (n3.ann_p50 / n3.inpos_p50) - 1:.1%}（且為下界）。",
         f"- **對比 parent**：{x3.ann_pct - x0.ann_pct:+.2f} 個百分點"
-        f"（在倉比 {x3.inpos:.3f} vs {x0.inpos:.3f}，資本佔用幾乎相同）",
+        f"（在倉比 {x3.inpos:.4f} vs {x0.inpos:.4f}，資本佔用幾乎相同）。"
+        "排序帶來的增量補不上放棄費率水位擇時所損失的這一半年化。",
         "",
         "## 逐年（年化 %）",
         "",
