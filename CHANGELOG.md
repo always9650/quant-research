@@ -8,6 +8,56 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.5.0 — 2026-09-30
+
+`sync_mirror.py` 改為**以 share 為準**（HH-115；起因 HH-105 驗收 + HH-108 換正本）。1.4.0 的
+`--check` 只拿鏡像跟「鏡像裡那份 MANIFEST」比，而**過期的鏡像自己是自洽的**——HH-108 於
+2026-09-30 01:16 把 share 的 `data_manifest_hash` 從 `2eead3de…` 換成 `f507be23…` 之後，
+兩台鏡像的舊檔仍對得上舊 MANIFEST，`--check` 照樣 exit 0，agent 無聲讀到舊資料。
+唯一能擋的 `campaign.yaml` `data_manifest_hash` 90 份全是 `null`，實際上沒有東西擋。
+
+- **過期偵測**：`--check` 讀得到 share 時多比一次「鏡像 MANIFEST 的 `data_manifest_hash`
+  vs share 的」，不同 → 新增 **exit 4**（`3` 優先於 `4`：檔壞了比版本舊了更不該預期）。
+  讀不到 share 照舊只驗鏡像，但報表與 stderr **明講「未能與 share 比對」**，不假裝通過
+- **`--ensure`（新）＝開工自檢的標準動作**：`--check --only <核心集合>` + 不一致或過期就補齊、
+  再從位元組覆驗一次；已相符則一個字都不寫。核心集合在 `tools/data_manifest/core_set.txt`
+  （一行一個精確檔名，現況＝BTCUSDT 1min 研究最小集 **4,924,909,080 B／4.92 GB**），`--only` 可覆寫。
+  讀得到 share 時**以 share 的 MANIFEST 當索引**，否則連「share 新增了什麼」都不知道。
+  保證是「**離開時鏡像裡每一個檔都對得上鏡像裡那份 MANIFEST**」，所以同步的集合是
+  「核心集合 ∪ 鏡像現有但已對不上新 MANIFEST 的檔」：只補核心集合卻把新 MANIFEST 整份寫進鏡像
+  等於發一張兌現不了的保證——集合外的舊檔會被 `--check` 判成 exit 3（檔壞了）而不是 exit 4
+  （過期），而且再跑幾次 `--ensure` 都修不掉（HH-121 MEDIUM #1）。代價是驗的範圍是整個鏡像，
+  被 `--all` 養到 44 GB 的鏡像第一次要付約 15 s 的 sha256，之後由快取吸收
+- **並發鎖**（新 `locking.py`）：`--ensure` 與同步整段握 `fcntl.flock` 獨佔鎖、`--check` 握共享鎖。
+  同一台機器兩個 agent 同時開工時，後到的等到 `--lock-timeout`（預設 1800 s）為止，
+  然後自己的 pre-flight 就發現全部相符、0 寫入——不會兩邊各下載一次 4.66 GB。逾時回 exit 2
+- **glob 只選正本**（`mirror.non_canonical()`）：`fnmatch` 的 `*` 吃中綴，`BTCUSDT_1min_OHLCV.*`
+  原本會連衝突敗方 `.host-mac-b.npy`、舊切片 `.to20260611.npy`、備份 `.pre-hh108.npy` 一起撈進來。
+  含萬用字元的 pattern 改為排除三類：`superseded_by` 有值、`conflict: true` 且無人指它為勝方
+  （**沒有勝方就沒有正本**）、檔名含 `.pre-*`／`.to<日期>` 段。判準只看欄位本身、**不假設兩個
+  欄位一起出現**——`reconcile.py` 現行輸出給勝方 `conflict: true` + `superseded_by: null`，
+  而 share 上的真 MANIFEST 給勝方 `conflict: null`（HH-121 以 4443 條實測，5 個勝方皆未被誤排除）；
+  所以不能只看 `conflict`，前一種形態下那會把唯一的正本排除掉。勝方的定義是「被某個敗方的
+  `superseded_by` 指到」，與它自己 `conflict` 是什麼無關。
+  **精確檔名不受影響**：`crypto_universal` 要讀 `…to20260611.npy` 仍可直接指名
+- **share 掛載點**（新 `hostmounts.py`）：預設值改由 hub `hosts.yaml` 的 `mounts.research_datas`
+  候選中取第一個實際存在的目錄（host-mac-b 掛在 `/Volumes/research-datas` 而非寫死的 `/mnt`），
+  讀不到 hub 才退回 `/mnt/research-datas`，`--share` 仍可覆寫。**路徑探測一律走 `os.path.isdir`／
+  `os.path.isfile`，不是 `Path.is_dir()`／`is_file()`**——後者在 Python 3.13 會把 `PermissionError`
+  往外拋，而「路徑在、stat 不到」有兩個實例：host-mac-a 的 `/mnt/research-datas`（掛著但 stat 不到）、
+  以及 macOS TCC 保護的 `~/Documents`（hub clone 就在裡面，且 `hosts_yaml()` 的呼叫點在
+  `mount_candidates()` 的 try 之外）。任一處拋出就把「找掛載點」這個純探測動作變成 exit 2
+- **成本**（host-mac-a 實測，鏡像已相符）：**0.42 s**（sha 快取命中）／**2.3 s**（快取冷）。
+  新 `shacache.py` 以 `size`+`mtime_ns` 為 key 吸收核心集合的 sha256（4.92 GB 約 1.6 s）；
+  `manifest.read_manifest()` 改用 libyaml 的 `CSafeLoader`（1.8 MB／4437 條：1196 ms → 176 ms，
+  缺 libyaml 自動退回純 Python 版）。**快取只給 `--ensure` 的 pre-flight**——`--check` 與同步後的
+  覆驗一律從位元組重算，「大小與 mtime 都沒變、內容卻壞了」只有真的重算抓得到
+- `test_sync_mirror.py` 78 → **149 項斷言**（過期偵測／share 讀不到的降級／glob 只選正本含未解衝突／
+  `--ensure` 相符不寫、過期補齊、集合外一併補齊／並發鎖擋住第二個行程且它一個位元組都沒下載／
+  掛載點與 hosts.yaml 探測不拋例外／sha 快取取捨）
+- 受影響儀器：`sync_mirror.py`、`mirror.py`、`manifest.py`。**lesson 不受影響**（讀數未變）；
+  但 1.4.0 以下跑過的鏡像 gate 只驗了鏡像本身，「當時鏡像是否為 share 正本」無從追認
+
 ## 1.4.0 — 2026-09-29
 
 本機 `Datas/` 改為**真正的 share 鏡像**（HH-105；起因 HH-92／HH-96 實測）。原本兩台的
