@@ -1,0 +1,26 @@
+id: BTC4H-MAC-002
+legacy_dir: well_carry2
+title: funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k
+universe: btc_4h_u9
+family: macro
+stage: confirmatory
+status: active
+owner: RLHF_Quant
+role: null
+opened: 2026-09-30
+closed: null
+parent: [BTC4H-MAC-001]
+hypothesis_issue: 01a0ebfe-f8a1-78b1-9dcf-06d2b70cde0e
+platform_version: "1.5.0 (5c00c80)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: GateFail
+verdict_one_liner: 跨幣排序訊號存在但集中於 top-1、隨 k 稀釋（單位在倉資本相對同 k null 的倍數 1.39×→1.18×→1.06×→1.02×，記錄件 reports/wcr2_p1_scaling.tsv、200 抽）；在 U9 top-3（~1/3 資本佔用）的規模下增量僅 +6.1%（下界，null 保留排名出場帶），補不上放棄費率水位擇時的一半年化（+6.34% vs 絕對門檻 +12.18%，在倉比 0.353 vs 0.339）。凍結壓力後 parent Sharpe 7.57→2.23、top-3→0.9987。design 落實的 K1/K2/K3 皆不開火，擋下來的是報酬本身；卡片 §5 的「不成立」條件（Sharpe<1.0）亦已觸及。飽和軸新增「funding carry 橫斷面排序（~1/3 資本佔用規模）」
+lessons: []          # 提議 L-CR2-01，待 Librarian 指派（見 closure.md）
+trials: 5
+review_issue: 01a0f160-672f-754c-9335-a7548f8ca337   # HH-153 第三輪 Approve（完整審核鏈見 closure.md）
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: closure.md
+  t0: wcr2_results.tsv
+  t1: reports/brief.md
