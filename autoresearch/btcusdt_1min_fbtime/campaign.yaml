@@ -4,23 +4,25 @@ title: BTC 1min maker-chain taker fallback 計價時點回歸基準（HH-99 H5�
 universe: btc_1m
 family: execution
 stage: confirmatory
-status: open
+status: closed
 owner: RLHF_Quant
 role: research_engineer
 opened: 2026-09-30
-closed: null
+closed: 2026-09-30
 parent: [BTC1M-EXE-005]
 hypothesis_issue: HH-99
 platform_version: "1.5.0 (5c00c80)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
-verdict: null
-verdict_one_liner: null
-lessons: null
-trials: null
+verdict: record
+verdict_one_liner: R-FB01 record——maker-chain taker fallback 有 300s look-ahead；改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 三變體全維持 True（偏差真實但不翻 gate）；Stage 0 八錨點 Δ=0、byte-identical
+lessons: [R-FB01]
+trials: [stage0, stage0b, stage1_A, stage1_B1, stage1_B2]
 review_issue: null
 links:
   design: design.md
   tree: null
+  t1_brief: reports/T1_brief.md
+  stage0: reports/stage0.md
   closure: closure.md
   t0: results_stage1_events.tsv
   t1: reports/stage1.md

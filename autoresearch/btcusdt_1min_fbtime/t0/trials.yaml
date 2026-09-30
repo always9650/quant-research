@@ -1,0 +1,87 @@
+campaign: BTC1M-EXE-007
+hypothesis_issue: HH-99
+host: host-mac-a
+platform_version: "1.5.0"
+platform_commit: 5c00c80
+design_frozen_commit: 80079aa
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+model_fits: 0
+date: 2026-09-30
+
+trials:
+  - id: stage0a
+    what: gbdt_calibtape_probe.py --stage read，frozen 程式碼逐字重跑
+    code_hash: d2f8722            # 承載工具最後一次變更的 commit
+    runtime_s: 68
+    result: chain_med [+14.369, +3.805, +6.668, +9.980]；med₄ +8.324；
+      chain_mean med₄ +5.385；G1/G2 True/True；decision R-CT01
+    delta_vs_frozen: 0（results_e3.tsv 與 results_e3_m1m4.tsv byte-identical）
+
+  - id: stage0b
+    what: T1 錨點對現行資料重導出（報告代替 assert）
+    code_hash: 80079aa
+    runtime_s: 41
+    result: n_clu [2401, 7024, 117, 298]；
+      net_clu@mk2 ["+7.48", "-1.79", "+17.40", "+5.57"]
+    delta_vs_frozen: 0
+    note: 讀 Datas/BTCUSDT_1min_v3.npy（非 v5）——對 HH-108 重建零暴露
+
+  - id: stage1_A
+    what: 變體 A，fallback 計價於出場分鐘（frozen 基準重算）
+    code_hash: 80079aa
+    runtime_s: 77
+    gate_K1b: PASS（9398 列；value-matched 8625、nan-matched 773、
+      mismatched 0、max_abs_dev 0.0）
+    chain_med_per_fold: [14.369, 3.805, 6.669, 9.980]
+    chain_mean_per_fold: [6.242, -2.112, 18.140, 4.528]
+    chain_med_med4: 8.324
+    chain_mean_med4: 5.385
+    G1: true
+    G2: true
+
+  - id: stage1_B1
+    what: fallback 價移到 t_d = xt+360s，spread 仍取出場分鐘（敏感度）
+    code_hash: 80079aa
+    chain_med_per_fold: [13.538, 3.401, 5.820, 9.883]
+    chain_mean_per_fold: [5.337, -2.672, 17.446, 3.720]
+    chain_med_med4: 7.851
+    chain_mean_med4: 4.529
+    G1: true
+    G2: true
+
+  - id: stage1_B2
+    what: fallback 價與 spread 皆移到 t_d = xt+360s（主讀）
+    code_hash: 80079aa
+    chain_med_per_fold: [13.805, 3.385, 5.830, 9.883]
+    chain_mean_per_fold: [5.346, -2.670, 17.452, 3.711]
+    chain_q1_per_fold: [-16.044, -21.617, -27.383, -45.477]
+    chain_med_med4: 7.856
+    chain_mean_med4: 4.529
+    chain_med_med4_delta: -0.468
+    chain_mean_med4_delta: -0.856
+    G1: true
+    G2: true
+
+instrument:
+  n_events: 9398
+  n_filled_ent_def60: 8625
+  n_fallback: 336
+  fallback_rate_of_filled: 0.0390
+  exit_def300_rate_per_fold: [0.9427, 0.9673, 0.9554, 0.9570]
+  K1_floor: 0.60
+  K1: PASS
+  per_event_shift_b2_minus_a_on_fallback:
+    median: -12.250
+    mean: -16.617
+    q1: -20.967
+    q99: 2.420
+  day_boundary:
+    n_win_crosses_day: 6
+    n_fallback_and_crosses_day: 0
+
+frozen_predictions:
+  P1: {stated: "chain_med 四折 |Δ|<0.5 全部成立且 med₄ |Δ|<0.5", result: MISS,
+       observed: "逐折 0.564/0.420/0.839/0.097；med₄ 0.468"}
+  P2: {stated: "|Δmean| > |Δmed| 在 ≥3/4 折", result: HIT, observed: "3/4（f2 例外）"}
+  P3: {stated: "chain_mean med₄ 位移為負", result: HIT, observed: -0.856}
+  P4: {stated: "G1/G2 布林不變", result: HIT, observed: "A/B1/B2 皆 True/True"}

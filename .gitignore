@@ -69,6 +69,9 @@ runs*/
 !autoresearch/btcusdt_1min*/results_*.tsv
 !autoresearch/btcusdt_1min*/reports/
 !autoresearch/btcusdt_1min*/reports/*.md
+# the DoD mandates three standard figures per campaign, so report figures
+# are artefacts, not build output (same call as rulelib_htf1 above)
+!autoresearch/btcusdt_1min*/reports/*.png
 # campaign-local one-off instruments are version-controlled (CLAUDE.md:
 # "tools/ 不再 gitignore"); the directory needs re-including before its
 # files, since a negation cannot resurrect a file under an excluded dir.

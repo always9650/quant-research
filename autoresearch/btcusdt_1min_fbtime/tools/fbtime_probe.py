@@ -50,7 +50,8 @@ FILL_FLOOR = 0.60                      # K1
 EV_COLS = ["set", "fold", "date", "pos", "side", "spread_bps",
            "spread_bps_dec", "net_tape", "net_tape_b1", "net_tape_b2",
            "last5_fallback", "fb_b", "ent_def60", "exit_def300",
-           "next_day_used", "net_chain", "net_chain_b1", "net_chain_b2"]
+           "day_tape_extended", "win_crosses_day", "net_chain",
+           "net_chain_b1", "net_chain_b2"]
 SUM_COLS = ["fold", "n_ev", "n_chain", "n_fb", "fb_rate",
             "exit_def300_rate", "chain_med", "chain_med_b1",
             "chain_med_b2", "chain_mean", "chain_mean_b1",
@@ -200,6 +201,7 @@ def stage_read(args):
     for d_, day_ev in ev.groupby("date"):
         need = float(day_ev["exit_ts"].max()) * 1000 + 420_000
         ts, px, q, tb, used_next = tape.span(d_, need)
+        day_end_ms = (pd.Timestamp(d_) + pd.Timedelta(days=1)).value // 10 ** 6
 
         def sl(a, b):
             return slice(np.searchsorted(ts, a), np.searchsorted(ts, b))
@@ -236,6 +238,7 @@ def stage_read(args):
                 e["set"], int(e["fold"]), d_, int(e["pos"]), side,
                 sp, sp_d, net_a, net_b1, net_b2, fb_a, fb_b,
                 int(ent_ok), int(xdef), int(used_next),
+                int(t_d + 60_000 > day_end_ms),
                 chain(net_a), chain(net_b1), chain(net_b2)])
         print(f"[read] {d_}: {len(day_ev)} events"
               + (" (+next day)" if used_next else ""), flush=True)
@@ -315,11 +318,14 @@ def stage_read(args):
                   and np.median(ca) > ct.DC01_CHAIN_MEAN4)
         lines += [(f"G1_{v}", str(g1)), (f"G2_{v}", str(g2))]
 
-    n_next = int(m["next_day_used"].sum())
-    lines += [("n_fallback_events",
-               str(int(((m["ent_def60"] == 1)
-                        & (m["exit_def300"] == 0)).sum()))),
-              ("n_events_next_day_tape", str(n_next)),
+    is_fb = (m["ent_def60"] == 1) & (m["exit_def300"] == 0)
+    cross = m["win_crosses_day"] == 1
+    lines += [("n_fallback_events", str(int(is_fb.sum()))),
+              ("n_win_crosses_day", str(int(cross.sum()))),
+              ("n_fallback_and_crosses_day",
+               str(int((is_fb & cross).sum()))),
+              ("n_events_on_extended_day_tape",
+               str(int((m["day_tape_extended"] == 1).sum()))),
               ("K1", "PASS"), ("K1b", "PASS")]
 
     print("\n[Stage 1 verdict]")

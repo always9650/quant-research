@@ -1,0 +1,9 @@
+stage	fold	anchor	orig	retest	delta
+0b	0	n_clu	2401	2401	0
+0b	0	net_clu@mk2	+7.48	+7.48	+0.00
+0b	1	n_clu	7024	7024	0
+0b	1	net_clu@mk2	-1.79	-1.79	+0.00
+0b	2	n_clu	117	117	0
+0b	2	net_clu@mk2	+17.40	+17.40	+0.00
+0b	3	n_clu	298	298	0
+0b	3	net_clu@mk2	+5.57	+5.57	+0.00
