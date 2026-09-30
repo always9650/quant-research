@@ -8,6 +8,7 @@
 - R-CT01 的 maker-chain 部署會計曾在 dev 成立，但 2022+ frozen test 的靜態與重訓讀數已證實 edge 死亡；該區間已二次消費，**本案不得在其中訓練、選模型、掃 threshold 或產生新讀數**。
 - 因此本案的產出只可能是「是否值得實作新 action-space PPO」的 DEV 內 readiness 判定；真正宣稱必留給 2025-05-02 後、尚未讀取的尾端資料或 prospective paper-trade。
 - **新鮮尾端盤點（PROMPT 第 9 點，2026-07-30 執行）**：`Datas/BTCUSDT_1min_v5.npy` 止於 2025-05-02 00:00（= frozen test 終點），v5 特徵側**無**未讀尾端；`Datas/BTCUSDT_1min_OHLCV.npy` 延伸至 **2026-06-11**（約 584k 根 1min bar 完全未讀 raw 資料），但需以同一條 v5 管線重建特徵後才可作 prospective test。故 Phase 0 結論一律止於 **readiness**，不得稱 OOS 或可交易。
+  - **附註（2026-09-30，HH-108）**：上面這條盤點的檔名已不成立。`Datas/BTCUSDT_1min_OHLCV.npy` 已由 SQL 重產、現止於 **2025-05-02 00:00**（與 raw／v5 家族對齊）；延伸到 2026-06-11 的那段尾端改存 `Datas/BTCUSDT_1min_OHLCV.to20260611.npy`。未讀尾端本身仍在，只是要從後者取。
 
 本案要否證／支持的假說不是「HGB 的三分類會不會更高」，而是：
 

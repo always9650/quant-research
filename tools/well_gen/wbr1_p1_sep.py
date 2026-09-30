@@ -48,6 +48,10 @@ ARMS = [f"s6b_{src}_{ex}_{dw}_n3_c40"
 WINDOWS = (60, 240)
 SIGMA_WIN = 240
 VOL_WIN = 240
+# 本井座標是 BTC 1-min dev（design.md §P1「BTC dev < 2022-01-01」；F1–F4 的 valid_end_excl
+# 最遠到 2022-01-01，見 wf_folds.json）。RAW_NPY 的尾端長度隨快取版本變動，故在載入時切齊：
+# 切齊後任何 dev 內索引的讀數都與尾端版本無關，也不可能在 2022+ frozen test 上取到任何一根 bar。
+DEV_END = pd.Timestamp("2022-01-01 00:00:00")
 INPUTS_ALL = ("FEAT", "VOL", "RAWSUM", "RAW60", "RAW240", "COMB60", "COMB240",
               "CNN60", "CNN240")
 # 補充臂（post-hoc 儀器補正，報告層標記 supp）：σ 標準化把絕對 vol 水位（唯一已知預測量）
@@ -64,11 +68,26 @@ def parse_arm(arm: str) -> dict:
 # ── raw 1-min 通道 ──────────────────────────────────────────────────────────
 
 class RawBook:
-    """1-min raw OHLCV 逐列通道 + 因果標準化量 + ATR15（15-min TF、Wilder 20）。"""
+    """1-min raw OHLCV 逐列通道 + 因果標準化量 + ATR15（15-min TF、Wilder 20）。
+
+    載入時切到 DEV_END（保留 ts < DEV_END 的列）。所有通道都是因果的（trailing std／
+    rolling mean／Wilder ATR、視窗一律往前取），切掉尾端不會動到任何留下來的列，
+    故已結案讀數不變；來源快取沒覆蓋到 dev 末端時 raise，而不是安靜地少算。
+    """
 
     def __init__(self):
         arr = np.load(RAW_NPY, allow_pickle=True)
-        self.ts = pd.DatetimeIndex(arr[:, 0]).values.astype("datetime64[ns]").astype(np.int64)
+        ts = pd.DatetimeIndex(arr[:, 0]).values.astype("datetime64[ns]").astype(np.int64)
+        dev = ts < DEV_END.value
+        if not dev.any():
+            raise ValueError(f"{RAW_NPY.name} 沒有 {DEV_END} 之前的 1-min bar，本井無資料可跑。")
+        last = pd.Timestamp(ts[dev].max())
+        if last < DEV_END - pd.Timedelta(days=1):
+            raise ValueError(
+                f"{RAW_NPY.name} 的 dev 段只到 {last}，未覆蓋 dev 末端 {DEV_END}；"
+                "快取可能被換成截斷版，請確認讀的是哪一個檔案再重跑。")
+        arr = arr[dev]
+        self.ts = ts[dev]
         o, h, l, c = (arr[:, i].astype(np.float64) for i in range(1, 5))
         v = arr[:, 5].astype(np.float64)
         lc = np.log(c)
