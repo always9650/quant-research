@@ -20,8 +20,11 @@ Demo.py
 # 被 *.txt 吃掉的話 fresh clone 會找不到它，--ensure 直接 exit 2
 !tools/data_manifest/core_set.txt
 *.png
-# report figures for the rulelib_htf1 well are embedded in its markdown reports
-!autoresearch/rulelib_htf1/reports/*.png
+# Campaign report figures are a DoD item (three standard figures per campaign) and are embedded in the
+# markdown reports, so they have to survive a fresh clone. This was previously a per-campaign negation,
+# which drifted: all 14 PNGs under autoresearch/*/reports/ are tracked but only two campaigns were ever
+# listed, so btcusdt_1min_mcts_oracle's figures are tracked yet still reported as ignored.
+!autoresearch/*/reports/*.png
 *.npy
 *.npz
 *.parquet
