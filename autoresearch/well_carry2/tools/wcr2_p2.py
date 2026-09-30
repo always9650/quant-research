@@ -27,6 +27,11 @@ TAU_CTRL = 1.5e-4
 REPO = Path(__file__).resolve().parents[3]
 CARD_FAIL_SHARPE = 1.0        # HH-100 card section 5, "不成立" branch: stressed Sharpe < 1.0
 
+#: P1's 200-draw null is the record of the scalability claim. The `NULL_k*` rows this module adds are a
+#: 40-draw median read that exists only to place the markers on the diagnostic figure; quoting those in
+#: prose is how the published multiples drifted away from the file they cited (HH-146 M-2).
+SCALING_TSV = REP / "wcr2_p1_scaling.tsv"
+
 
 def git_hash(relpath: str) -> str:
     """Short hash of the last commit that touched `relpath`."""
@@ -155,7 +160,7 @@ def main() -> int:
     for k in KS:
         rk = np.random.default_rng(NULL_SEED)
         reads = []
-        for _ in range(40):                                  # cheap median-only read for the diagnostic curve
+        for _ in range(40):     # cheap median-only read, for the figure markers ONLY -- never quoted (SCALING_TSV)
             pk, bk = arm(panel, select_xsec(panel, k, rng=rk))
             reads.append((bk.pnl.mean() * 365 * 100, bk.inpos.mean()))
         a_, i_ = np.median([r[0] for r in reads]), np.median([r[1] for r in reads])
@@ -166,7 +171,9 @@ def main() -> int:
     x3 = D[D.arm == "X1_k3"].iloc[0]; x0 = D[D.arm == "X0_abs_tau1.5"].iloc[0]
     ann_p95 = float(np.percentile(null_ann, 95))
     ann_max = float(null_ann.max())
-    null3 = D[D.arm == "NULL_k3"].iloc[0]
+    S = pd.read_csv(SCALING_TSV, sep="\t").set_index("k")
+    mult_chain = " → ".join(f"k={int(k)} {r.multiplier:.2f}×" for k, r in S.iterrows())
+    mult_main = float(S.loc[K_MAIN, "multiplier"])
     figures(panel, x0b, baskets[K_MAIN], nullC, null_ann, D)
 
     # HIT / MISS / PARTIAL -- P-5 needs the third state: its frozen wording is the qualitative "遠高於",
@@ -261,13 +268,18 @@ def main() -> int:
         "",
         f"1. X1_3 的 {x3.ann_pct:+.4f}% **高於 random-3 {NULL_DRAWS} 抽的最大值 {ann_max:+.4f}%**，"
         f"經驗 p < 1/{NULL_DRAWS + 1}——這條 null 是被打穿的，不是勉強打平。",
-        "2. 形狀讀數（`wcr2_p1_scaling.tsv`、[裁決診斷圖](wcr2_fig_verdict.png) 左圖）：每單位在倉資本"
-        "相對同 k null 的倍數 **k=1 1.39× → k=2 1.19× → k=3 1.06× → k=5 1.02×**，單調衰減但始終 > 1。",
+        f"2. 形狀讀數（`{SCALING_TSV.name}`、[裁決診斷圖](wcr2_fig_verdict.png) 左圖）：每單位在倉資本"
+        f"相對同 k null 的倍數 **{mult_chain}**，單調衰減但始終 > 1。",
         "3. null 的**出場**仍用真實排名帶（`design.md` §6.1 凍結），所以量到的差距是**下界**。",
         "",
+        f"> 本節引用的倍數一律取自 `{SCALING_TSV.name}`（P1 的 {NULL_DRAWS} 抽 null）。"
+        "`wcr2_p2_verdict.tsv` 裡的 `NULL_k*` 列是 40 抽的中位讀數，"
+        "**只用來擺裁決診斷圖左圖的標記點，不作引用**——兩條 null 的量級相同但小數不同，"
+        "混用就會出現「引用的檔案和寫出來的數字對不上」。",
+        "",
         "**撐得住的結論是可規模化性，不是存在性**："
-        f"排序訊號真實存在且**集中在 top-1**，但隨 k 迅速稀釋——到 k=3（約 1/3 資本佔用）只剩 "
-        f"{(x3.ann_pct/x3.inpos)/(null3.ann_pct/null3.inpos)-1:.1%} 的在倉資本收益增量，"
+        f"排序訊號真實存在且**集中在 top-1**，但隨 k 迅速稀釋——到 k={K_MAIN}（約 1/3 資本佔用）只剩 "
+        f"{mult_main - 1:.1%} 的在倉資本收益增量，"
         f"補不上放棄費率水位擇時所損失的 {x0.ann_pct - x3.ann_pct:.2f} 個百分點年化。"
         "絕對門檻 τ=1.5 做的是擇時——費率水位高的時候九檔全進、2022–23 幾乎空手；"
         "**固定 k 個槽位把擇時交了出去，換回一個在這個規模下不夠用的排序。**",
