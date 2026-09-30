@@ -2,58 +2,37 @@
 PIT: only 1-min bars whose close time <= dec_time (= ts + 4h) are used. Volume from Datas/{SYM}_1min_OHLCV.npy (cached as minute ints).
 Features (8): rv_1h_24h, rv_30m_24h, dr_1h, dr_4h, range_24h, ofi_1h, vol_burst_1h, jumps_4h."""
 from __future__ import annotations
-import hashlib
 import sys
 from pathlib import Path
 import numpy as np, pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.well_gen import ohlcv_npz                                               # noqa: E402
+
 DATA_DIR = ROOT / "Datas"
 CACHE = DATA_DIR / "wsat1_cache"
 FEATS_C6 = ["rv_1h_24h", "rv_30m_24h", "dr_1h", "dr_4h", "range_24h", "ofi_1h", "vol_burst_1h", "jumps_4h"]
-PAYLOAD_KEYS = ("m", "o", "h", "l", "c", "v")
-#: npz 內記錄來源 {SYM}_1min_OHLCV.npy 之 sha256 的 key；缺這個欄位的 npz 一律拒讀。
-SRC_SHA_KEY = "src_sha256"
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def load_1min_ohlcv(sym: str) -> dict:
     """minute-int 1-min OHLCV cache；npz 必須帶與現行來源檔相符的 sha256，否則 raise。
 
-    HH-108 用 SQL 重產了 {SYM}_1min_OHLCV.npy，但既有 npz 是重產前建的，內容已與來源不符。
-    來源不符時**不自動重建、也不安靜沿用**：靜靜用舊值會讓下游讀數無聲地對不上來源。
+    防線本體在 `ohlcv_npz`（與 `wts1_common.load_1min()` 共用）。本函式是這個 npz 的**唯一建檔者**：
+    npz 不存在時才建，且建檔時一併寫入來源 sha256；來源不符時不自動重建、也不安靜沿用。
     """
     CACHE.mkdir(parents=True, exist_ok=True)
-    f = CACHE / f"{sym}_1min_ohlcv.npz"
-    src = DATA_DIR / f"{sym}_1min_OHLCV.npy"
+    f = ohlcv_npz.npz_path(CACHE, sym)
+    src = ohlcv_npz.src_path(DATA_DIR, sym)
     if f.exists():
-        z = np.load(f)
-        if SRC_SHA_KEY not in z.files:
-            raise ValueError(
-                f"{f} 沒有 {SRC_SHA_KEY} 欄位（HH-108 之前建的舊快取），無法確認它是由哪一版 "
-                f"{src.name} 產生。刪掉該 npz 即會從現行 OHLCV 重建。")
-        cached_sha = str(z[SRC_SHA_KEY])
-        src_sha = _sha256(src)
-        if cached_sha != src_sha:
-            raise ValueError(
-                f"{f} 記的來源 sha256 {cached_sha[:12]}… 與現行 {src.name} 的 {src_sha[:12]}… 不符。"
-                "刪掉該 npz 即會從現行 OHLCV 重建。")
-        return {k: z[k] for k in PAYLOAD_KEYS}
+        return ohlcv_npz.load_checked(f, src)
     arr = np.load(src, allow_pickle=True)
     m = (pd.DatetimeIndex(arr[:, 0]).asi8 // 60_000_000_000).astype(np.int64)
     cols = [arr[:, i].astype(np.float64) for i in (1, 2, 3, 4, 5)]
     order = np.argsort(m, kind="stable"); m = m[order]; cols = [c[order] for c in cols]
     keep = np.concatenate([[True], np.diff(m) > 0])
     d = dict(m=m[keep], o=cols[0][keep], h=cols[1][keep], l=cols[2][keep], c=cols[3][keep], v=cols[4][keep])
-    np.savez(f, **d, **{SRC_SHA_KEY: np.array(_sha256(src))}); return d
+    ohlcv_npz.save_with_source(f, src, d); return d
 
 
 def build_c6(seg: pd.DataFrame):

@@ -19,6 +19,7 @@ sys.path.insert(0, str(REPO_ROOT))
 import numpy as np                                        # noqa: E402
 import pandas as pd                                       # noqa: E402
 
+from tools.well_gen import ohlcv_npz as Z                  # noqa: E402
 from tools.well_gen import w1r1_c6 as W                    # noqa: E402
 
 FAILURES = []
@@ -53,16 +54,16 @@ def main():
         built = W.load_1min_ohlcv("BTCUSDT")
         check("沒有 npz 時會建出 npz", npz.exists())
         stored = np.load(npz)
-        check("新 npz 帶 src_sha256 欄位", W.SRC_SHA_KEY in stored.files, str(stored.files))
+        check("新 npz 帶 src_sha256 欄位", Z.SRC_SHA_KEY in stored.files, str(stored.files))
         check("src_sha256 等於來源檔的 sha256",
-              str(stored[W.SRC_SHA_KEY]) == W._sha256(src))
-        check("建出的 payload 欄位齊全", all(k in stored.files for k in W.PAYLOAD_KEYS))
+              str(stored[Z.SRC_SHA_KEY]) == Z.sha256(src))
+        check("建出的 payload 欄位齊全", all(k in stored.files for k in Z.PAYLOAD_KEYS))
         check("建出的 close 來自來源檔", float(built["c"][-1]) == 100.0)
 
         # 2. 來源未變 → 讀快取。把快取內容改成可辨識的值，證明回傳的是快取而非重建結果。
-        payload = {k: stored[k] for k in W.PAYLOAD_KEYS}
+        payload = {k: stored[k] for k in Z.PAYLOAD_KEYS}
         payload["c"] = payload["c"] * 0 + 555.0
-        np.savez(npz, **payload, **{W.SRC_SHA_KEY: np.array(W._sha256(src))})
+        np.savez(npz, **payload, **{Z.SRC_SHA_KEY: np.array(Z.sha256(src))})
         cached = W.load_1min_ohlcv("BTCUSDT")
         check("來源 sha 相符時直接讀快取（未重建）", float(cached["c"][-1]) == 555.0)
 
@@ -86,7 +87,7 @@ def main():
             check("舊 npz 缺 src_sha256 要 raise", True)
             check("缺欄位的訊息要教人刪 npz", "刪掉該 npz" in str(exc), str(exc))
         check("raise 後舊 npz 未被覆寫",
-              W.SRC_SHA_KEY not in np.load(npz).files)
+              Z.SRC_SHA_KEY not in np.load(npz).files)
 
     print("\n" + ("全部通過" if not FAILURES else f"失敗 {len(FAILURES)}：{FAILURES}"))
     return 1 if FAILURES else 0
