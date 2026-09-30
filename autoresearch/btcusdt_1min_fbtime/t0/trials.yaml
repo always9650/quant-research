@@ -3,7 +3,12 @@ hypothesis_issue: HH-99
 host: host-mac-a
 platform_version: "1.5.0"
 platform_commit: 5c00c80
-design_frozen_commit: 80079aa
+# PR #23 在第二輪審核前 rebase 過（底座 5c00c80 → 5931f3a），原始三個 commit 的
+# hash 全部被改寫。以下記 rebase 後、已併入 main（merge d0e9d0e）的 hash；括號內
+# 為改寫前的原值，只用於對照舊留言，在乾淨 clone 中解不出來（第二輪 RR-L1）。
+# design.md 在改寫前後 byte-identical，故凍結順序的證據不受 hash 改寫影響。
+design_frozen_commit: "3778693"     # pre-rebase: 80079aa
+first_result_commit: f8ebb62        # pre-rebase: db7a1c9
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
 model_fits: 0
 date: 2026-09-30
@@ -22,7 +27,7 @@ trials:
 
   - id: stage0b
     what: T1 錨點對現行資料重導出（報告代替 assert）
-    code_hash: 80079aa
+    code_hash: "3778693"          # pre-rebase: 80079aa
     runtime_s: 41
     result: n_clu [2401, 7024, 117, 298]；
       net_clu@mk2 ["+7.48", "-1.79", "+17.40", "+5.57"]
@@ -31,7 +36,7 @@ trials:
 
   - id: stage1_A
     what: 變體 A，fallback 計價於出場分鐘（frozen 基準重算）
-    code_hash: 80079aa
+    code_hash: "3778693"          # pre-rebase: 80079aa
     runtime_s: 77
     gate_K1b: PASS（9398 列；value-matched 8625、nan-matched 773、
       mismatched 0、max_abs_dev 0.0）
@@ -44,7 +49,7 @@ trials:
 
   - id: stage1_B1
     what: fallback 價移到 t_d = xt+360s，spread 仍取出場分鐘（敏感度）
-    code_hash: 80079aa
+    code_hash: "3778693"          # pre-rebase: 80079aa
     chain_med_per_fold: [13.538, 3.401, 5.820, 9.883]
     chain_mean_per_fold: [5.337, -2.672, 17.446, 3.720]
     chain_med_med4: 7.851
@@ -54,7 +59,7 @@ trials:
 
   - id: stage1_B2
     what: fallback 價與 spread 皆移到 t_d = xt+360s（主讀）
-    code_hash: 80079aa
+    code_hash: "3778693"          # pre-rebase: 80079aa
     chain_med_per_fold: [13.805, 3.385, 5.830, 9.883]
     chain_mean_per_fold: [5.346, -2.670, 17.452, 3.711]
     chain_q1_per_fold: [-16.044, -21.617, -27.383, -45.477]
