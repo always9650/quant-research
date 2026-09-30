@@ -17,7 +17,7 @@ verdict: record
 verdict_one_liner: R-FB01 record——maker-chain taker fallback 有 300s look-ahead；改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 三變體全維持 True（偏差真實但不翻 gate）；Stage 0 八錨點 Δ=0、byte-identical
 lessons: [R-FB01]
 trials: [stage0, stage0b, stage1_A, stage1_B1, stage1_B2]
-review_issue: null
+review_issue: HH-143   # CodeReviewer: HH-142 (PR #23)
 links:
   design: design.md
   tree: null
