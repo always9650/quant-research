@@ -22,9 +22,12 @@ Demo.py
 *.png
 # Campaign report figures are a DoD item (three standard figures per campaign) and are embedded in the
 # markdown reports, so they have to survive a fresh clone. This was previously a per-campaign negation,
-# which drifted: all 14 PNGs under autoresearch/*/reports/ are tracked but only two campaigns were ever
-# listed, so btcusdt_1min_mcts_oracle's figures are tracked yet still reported as ignored.
-!autoresearch/*/reports/*.png
+# which drifted: 11 PNGs under autoresearch/*/reports/ are tracked but only rulelib_htf1 was ever
+# listed, so btcusdt_1min_mcts_oracle's five figures are tracked yet still reported as ignored.
+# `**` is required, not `*`: a single star does not cross `/`, so `reports/*.png` leaves figures in
+# subdirectories such as reports/stage2_addendum/ ignored -- which is exactly the silent loss this
+# negation exists to prevent.
+!autoresearch/*/reports/**/*.png
 *.npy
 *.npz
 *.parquet
