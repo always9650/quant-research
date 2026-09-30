@@ -1,0 +1,26 @@
+id: BTC1M-EXE-007
+legacy_dir: btcusdt_1min_fbtime
+title: BTC 1min maker-chain taker fallback 計價時點回歸基準（HH-99 H5）
+universe: btc_1m
+family: execution
+stage: confirmatory
+status: open
+owner: RLHF_Quant
+role: research_engineer
+opened: 2026-09-30
+closed: null
+parent: [BTC1M-EXE-005]
+hypothesis_issue: HH-99
+platform_version: "1.5.0 (5c00c80)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: null
+verdict_one_liner: null
+lessons: null
+trials: null
+review_issue: null
+links:
+  design: design.md
+  tree: null
+  closure: closure.md
+  t0: results_stage1_events.tsv
+  t1: reports/stage1.md
