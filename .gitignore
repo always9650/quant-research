@@ -16,6 +16,9 @@ __pycache__/
 Demo.py
 *.csv
 *.txt
+# sync_mirror --ensure 的核心集合是**版控的設定**，不是 Datas/ 的欄位清單；
+# 被 *.txt 吃掉的話 fresh clone 會找不到它，--ensure 直接 exit 2
+!tools/data_manifest/core_set.txt
 *.png
 # report figures for the rulelib_htf1 well are embedded in its markdown reports
 !autoresearch/rulelib_htf1/reports/*.png

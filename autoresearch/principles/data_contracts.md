@@ -63,6 +63,28 @@ share 直讀慢約 **30×**（SMB 約 40 MB/s vs 本機 1287 MB/s），只適合
 - **job 開跑前跑 gate**：`sync_mirror.py --check --only <該 job 讀的 artifact>`；
   有 missing 或 mismatch 就是非 0 結束碼，**拒跑並留言**
 
+### 4.2 鏡像會過期；開工先 `--ensure`（2026-09-30 起，HH-115）
+
+**share 的 MANIFEST 是唯一真相**（使用者裁決 2026-09-30：以資料為準）。§4.1 有個缺口：
+**過期的鏡像自己是自洽的**——舊檔對得上舊 MANIFEST，所以「只驗鏡像」永遠會通過。
+HH-108 於 2026-09-30 01:16 換掉 share 正本（`data_manifest_hash` `2eead3de…` → `f507be23…`）後，
+兩台鏡像照樣 `--check` exit 0、agent 無聲讀到舊資料；唯一能擋的 `campaign.yaml` `data_manifest_hash`
+90 份全是 `null`，實際上沒有東西擋。
+
+- **開工的標準動作是 `uv run python tools/data_manifest/sync_mirror.py --ensure`**（不是 `--check`）：
+  核心集合與 share 不一致或已過期就補齊、再覆驗；相符則一個字都不寫。
+  host-mac-a 實測相符時 0.25 s（sha 快取命中）／1.9 s（快取冷）
+- **核心集合放 `tools/data_manifest/core_set.txt`**（一行一個精確檔名）。現況＝BTCUSDT 1min 研究最小集
+  （`BTCUSDT_1min_v5.{npy,txt}`、`BTCUSDT_1min_OHLCV.{npy,txt}`，約 4.96 GB）。
+  研究主線換資料時才改；改完在 PR 寫明新的總位元組數——每台機器每次開工都要為它付一次 sha256
+- **`--check` 讀得到 share 就多比一次 hash**：不同 → **exit 4（過期）**。
+  讀不到 share 照舊只驗鏡像，但報表與 stderr 會**明講「未能與 share 比對」**，不假裝通過
+- **glob 只選正本**：含萬用字元的 `--only` 會排除衝突敗方（`superseded_by` 有值）、未解衝突的各版
+  （`conflict: true` 且無人指它為勝方）、以及 `.pre-*`／`.to<日期>` 這類舊切片。
+  **精確檔名不受影響**——`crypto_universal` 要讀 `…to20260611.npy` 仍可直接指名
+- **同一台機器多個 agent 同時開工**：`--ensure` 整段握獨佔 `flock`，後到的等前一個做完，
+  不會兩邊各下載一次 4.66 GB
+
 ## 5. 1MIN 的開發規範
 
 開發、單元測試、smoke 一律 `kline_freq ≥ 1HOUR`；`1MIN` 只在正式訓練且明確需要時用（SQL 載入極慢）。
