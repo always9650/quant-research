@@ -17,7 +17,7 @@ verdict: GREY
 verdict_one_liner: R-FB01——maker-chain taker fallback 有 300s look-ahead；改在決策時點計價後 chain_med med₄ +8.324→+7.856、chain_mean med₄ +5.385→+4.529，G1/G2 三變體全維持 True 但 G2 餘裕 +0.844→+0.375，且等權彙總淨值由 +2,829.5 翻為 −2,753.7 bps（med₄ 把佔 72% 事件的 f1 去權重，彙總層沒有）；Stage 0 十五錨點（0a 七列 + 0b 八列）Δ=0、byte-identical
 lessons: [R-FB01]
 trials: 5
-review_issue: HH-162   # CodeReviewer: HH-161 (PR #23)
+review_issue: HH-162   # CodeReviewer: HH-161 (PR #23); round 1: HH-143 / HH-142
 links:
   design: design.md
   tree: null

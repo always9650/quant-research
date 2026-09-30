@@ -16,6 +16,8 @@ row-for-row before B1/B2 are reported. Failing that, B is not printed.
 
 Stages:
   scope    fallback / boundary counts from the frozen per-event table only
+  stage0a  re-run the parent's frozen read, diff its output against the
+           committed artefacts and the closure literals, then restore
   stage0b  T1 anchor re-derivation against current data, report not assert
   read     K1 + K1b gates, then the A/B1/B2 summary
 """
