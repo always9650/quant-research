@@ -4,6 +4,8 @@ Spec: autoresearch/well_trendsess1/design.md (frozen d5d2a36). Zero RL / trainin
 
 Conventions
   * 1-min path  : Datas/wsat1_cache/{SYM}_1min_ohlcv.npz (m = open-time minute int, o/h/l/c/v); Date = open time.
+                  The npz must carry the sha256 of the Datas/{SYM}_1min_OHLCV.npy it was built from (HH-119); a
+                  pre-HH-108 cache raises instead of being used silently.
   * trend       : Datas/universal/{SYM}_4hour.npy, index = open time; a 4h bar is *closed* at open + 240 min.
                   T(minute m) = trend of the last 4h bar closed at or before m (causal).
   * session     : per symbol, per UTC day, trailing 60-day (exclusive) mean volume per hour-of-day -> rank ->
@@ -23,10 +25,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.mcts_oracle.s6_ta_scanner import card_scan, tf_resample, wilder_atr, BASE_PARAMS   # noqa: E402
 from tools.universal_probe.tsmom_scan import UNIVERSE9                                         # noqa: E402
+from tools.well_gen import ohlcv_npz                                                           # noqa: E402
 
 OUTD = ROOT / "autoresearch" / "well_trendsess1"; REP = OUTD / "reports"
 REP.mkdir(parents=True, exist_ok=True)
-CACHE = ROOT / "Datas" / "wsat1_cache"
+DATA_DIR = ROOT / "Datas"
+CACHE = DATA_DIR / "wsat1_cache"
 MAKER, TAKER = 2.0, 7.0                     # bps per leg
 LOAD_START = pd.Timestamp("2019-09-01")     # warm-up for 60-day volume ranking / 15min scanner / 4h trend
 STAT_START = pd.Timestamp("2020-01-01")
@@ -53,11 +57,17 @@ def sharpe(x) -> float:
 
 # ─────────────────────────── 1-min path ───────────────────────────
 def load_1min(sym: str) -> dict:
-    z = np.load(CACHE / f"{sym}_1min_ohlcv.npz")
-    m = z["m"].astype(np.int64)
+    """npz 必須帶與現行 {SYM}_1min_OHLCV.npy 相符的 sha256，否則 raise（防線見 `ohlcv_npz`）。
+
+    只讀不建：建檔者是 `w1r1_c6.load_1min_ohlcv()`。HH-108 重產來源後既有 npz 已與來源不符，
+    沒有這道檢查的話本井會安靜地沿用舊值——與 `w1r1_c6` 共用同一套檢查，兩邊才不會一個 raise、
+    一個安靜通過（HH-120 複驗點出的不對稱）。
+    """
+    p = ohlcv_npz.load_checked(ohlcv_npz.npz_path(CACHE, sym), ohlcv_npz.src_path(DATA_DIR, sym))
+    m = p["m"].astype(np.int64)
     lo = int(LOAD_START.value // 60_000_000_000); hi = int(DEV_END.value // 60_000_000_000)
     k = (m >= lo) & (m < hi)
-    return {q: z[q][k] for q in ("m", "o", "h", "l", "c", "v")}
+    return {q: p[q][k] for q in ohlcv_npz.PAYLOAD_KEYS}
 
 
 def minute_frame(p: dict) -> dict:
