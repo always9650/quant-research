@@ -1,0 +1,87 @@
+{
+  "by_year": [
+    {
+      "year": 2019,
+      "cells": 258730,
+      "amount_unit_usable": false,
+      "log10_ratio_med": 5.138839314443249,
+      "orig_over_truth_med": NaN,
+      "fix_over_truth_med": NaN,
+      "orig_abs_err_med_pct": NaN,
+      "fix_abs_err_med_pct": NaN
+    },
+    {
+      "year": 2020,
+      "cells": 269057,
+      "amount_unit_usable": false,
+      "log10_ratio_med": 7.59340986176765,
+      "orig_over_truth_med": NaN,
+      "fix_over_truth_med": NaN,
+      "orig_abs_err_med_pct": NaN,
+      "fix_abs_err_med_pct": NaN
+    },
+    {
+      "year": 2021,
+      "cells": 273572,
+      "amount_unit_usable": false,
+      "log10_ratio_med": 0.1627516615246338,
+      "orig_over_truth_med": NaN,
+      "fix_over_truth_med": NaN,
+      "orig_abs_err_med_pct": NaN,
+      "fix_abs_err_med_pct": NaN
+    },
+    {
+      "year": 2022,
+      "cells": 282248,
+      "amount_unit_usable": true,
+      "log10_ratio_med": 0.016675794698194902,
+      "orig_over_truth_med": 1.0391441445576244,
+      "fix_over_truth_med": 2.00207081354083,
+      "orig_abs_err_med_pct": 50.91321098321902,
+      "fix_abs_err_med_pct": 100.20708135408303
+    },
+    {
+      "year": 2023,
+      "cells": 277194,
+      "amount_unit_usable": true,
+      "log10_ratio_med": 0.011877094849521567,
+      "orig_over_truth_med": 1.027725411125401,
+      "fix_over_truth_med": 1.30621508041698,
+      "orig_abs_err_med_pct": 13.264513091501984,
+      "fix_abs_err_med_pct": 34.74201671255825
+    },
+    {
+      "year": 2024,
+      "cells": 283343,
+      "amount_unit_usable": true,
+      "log10_ratio_med": 0.020656456069508354,
+      "orig_over_truth_med": 1.0487125278046678,
+      "fix_over_truth_med": 1.103288887304699,
+      "orig_abs_err_med_pct": 7.043365113629552,
+      "fix_abs_err_med_pct": 12.681250856694126
+    },
+    {
+      "year": 2025,
+      "cells": 286929,
+      "amount_unit_usable": true,
+      "log10_ratio_med": 0.00140785089460369,
+      "orig_over_truth_med": 1.0032469564633344,
+      "fix_over_truth_med": 1.0032946315344513,
+      "orig_abs_err_med_pct": 0.6927424129718807,
+      "fix_abs_err_med_pct": 0.6894344354443582
+    },
+    {
+      "year": 2026,
+      "cells": 209332,
+      "amount_unit_usable": true,
+      "log10_ratio_med": 0.0005314774035467557,
+      "orig_over_truth_med": 1.0012245210611095,
+      "fix_over_truth_med": 1.0013399239499199,
+      "orig_abs_err_med_pct": 0.6312972336135703,
+      "fix_abs_err_med_pct": 0.6257312331605425
+    }
+  ],
+  "amount_unit_stable_from": "2021Q3",
+  "discriminating_years_usable": 1,
+  "verdict": "inconclusive"
+}

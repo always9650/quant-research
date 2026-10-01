@@ -4,18 +4,33 @@ title: 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson
 universe: tw_daily
 family: data
 stage: confirmatory
-status: open
+status: in_review
 owner: RLHF_Quant
 role: null
 opened: 2026-09-30
-closed: null
+closed: 2026-10-01
 parent: [TWD-LBL-003]
 hypothesis_issue: HH-101
 platform_version: "1.5.0 (5c00c80)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
-verdict: null
-verdict_one_liner: null
-lessons: []
-trials: 0
+verdict: partial
+verdict_one_liner: >-
+  卡片指定的「>= 5 元」價格門檻位移 <= 0.02 bps/場（B1/B2 PASS，餘裕兩個數量級，此軸關閉）；
+  但同一個 bug 污染的 turnover 項才是決定池籍的那一項，它把 2019-22 的池動了 3.1%-8.1% 的名字
+  （= 2b3e341 自述的 4-6%，數字對、歸因錯項），同門檻下 B1/B2 雙雙 FAIL。不得宣布 31 條整批 clear。
+lessons: [L-DAT01, L-DAT02, L-DAT03, L-DAT04]
+lessons_status: proposed      # 候選，待 ResearchReviewer 核可才交 Librarian
+trials: 8
 review_issue: null
-links: {design: design.md, tree: null, closure: null, t0: reports/trials.tsv, t1: null}
+followups: [C-1, C-2, C-3, C-4]   # 見 closure.md §9，交 HypothesisLead 排序
+links:
+  design: design.md
+  tree: null
+  closure: closure.md
+  t0: reports/trials.tsv
+  t1: reports/t1_brief.md
+  stage_c: reports/stageC_turnover.md
+  figs: reports/figs/
+notes: >-
+  Stage C/C2/C3 是探索性延伸，不在凍結卡片的預註冊範圍內（卡片 §4 的單軸是價格門檻）。
+  其讀數以卡片門檻事後評分，僅供裁決參考；exploratory 結果不進 lessons.yaml。

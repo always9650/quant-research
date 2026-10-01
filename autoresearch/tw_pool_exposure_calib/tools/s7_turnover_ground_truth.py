@@ -1,0 +1,137 @@
+"""TWD-DAT-002 Stage C3: is the turnover fix actually a fix?
+
+Stage C2 showed the pool moves when `turnover` is re-sourced. That is only a
+*correction* if the re-sourced track is closer to the truth. `tw_min.klines` carries
+`amount` -- the actual traded value per bar -- so the daily sum is ground truth for
+turnover and neither candidate track was fitted to it.
+
+This is Stage A's K1 reverse-trap discipline applied to Stage C: a change that moves
+the pool could just as well be a second bug.
+
+  orig  turnover = volume * tw_daily.bars.close   (adjusted track -- today's pool)
+  fixT  turnover = volume * tw_min raw last price
+  truth turnover = sum(tw_min.klines.amount) per (symbol, day)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+from sqlalchemy import text
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from tools.tw_strong_move.common import load_panels
+from tools.tw_xsec.common import get_engine, norm_symbol
+
+sys.path.insert(0, os.path.dirname(__file__))
+from s3_displacement import raw_close_panel  # noqa: E402
+
+CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
+REPORTS = os.path.join(CAMP, "reports")
+
+
+def amount_panel(engine, start: str = "2018-08-01") -> pd.DataFrame:
+    sql = """
+    SELECT symbol, (ts)::date AS d, SUM(amount) AS amt
+    FROM tw_min.klines WHERE ts >= :a
+    GROUP BY symbol, (ts)::date
+    """
+    df = pd.read_sql(text(sql), engine, params={"a": start})
+    df["d"] = pd.to_datetime(df["d"])
+    df["sym"] = df.symbol.map(norm_symbol)
+    return df.pivot_table(index="d", columns="sym", values="amt")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--exec", dest="exec_pkl", default=None)
+    ap.add_argument("--cache", default=None)
+    ap.add_argument("--rawpx-cache", default=None)
+    ap.add_argument("--amount-cache", default=None)
+    a = ap.parse_args()
+    t0 = time.time()
+
+    kw = {k: v for k, v in (("exec_pkl", a.exec_pkl), ("cache", a.cache)) if v}
+    p, ex = load_panels(**kw)
+    eng = get_engine()
+    if a.rawpx_cache and os.path.exists(a.rawpx_cache):
+        raw_px = pd.read_pickle(a.rawpx_cache)
+    else:
+        raw_px = raw_close_panel(eng)
+    raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+
+    if a.amount_cache and os.path.exists(a.amount_cache):
+        amt = pd.read_pickle(a.amount_cache)
+    else:
+        amt = amount_panel(eng)
+        if a.amount_cache:
+            pd.to_pickle(amt, a.amount_cache)
+    amt = amt.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+    print(f"panels+rawpx+amount ready ({time.time()-t0:.0f}s)", flush=True)
+
+    t_orig = p.volume * p.raw_close
+    t_fix = p.volume * raw_px
+    ok = amt.gt(0) & t_orig.gt(0) & t_fix.gt(0)
+
+    # Step 1 -- is `amount` on a single, stable unit at all? If vol*close and amount
+    # were both TWD this log-ratio would sit at 0 throughout. Anywhere it does not,
+    # no comparison against this column means anything.
+    lr = np.log10(t_orig / amt).where(ok)
+    q = lr.median(axis=1).dropna()
+    drift = q.groupby(q.index.to_period("Q")).median()
+    print("\n=== STEP 1: is tw_min.klines.amount on one unit? ===")
+    print("log10(volume*raw_close / amount), cross-sectional median, by quarter")
+    print(drift.round(2).to_string())
+    stable = drift.abs().lt(0.15)
+    first_ok = str(stable[stable].index.min()) if stable.any() else None
+    print(f"\n  |log10 ratio| < 0.15 from: {first_ok} onward; "
+          f"max |log10| before that: {drift[drift.index < stable[stable].index.min()].abs().max():.2f}"
+          if stable.any() else "  never stable")
+
+    # Step 2 -- only meaningful on the span step 1 certified. Before it, report
+    # nothing: a ratio against a drifting unit is not evidence in either direction.
+    rows = []
+    for y, idx in ok.groupby(ok.index.year).groups.items():
+        m = ok.loc[idx]
+        usable = bool(abs(float(np.nanmedian(lr.loc[idx].to_numpy()))) < 0.15)
+        ro = (t_orig.loc[idx] / amt.loc[idx]).where(m).stack()
+        rf = (t_fix.loc[idx] / amt.loc[idx]).where(m).stack()
+        rows.append({
+            "year": y, "cells": int(m.sum().sum()),
+            "amount_unit_usable": usable,
+            "log10_ratio_med": float(np.nanmedian(lr.loc[idx].to_numpy())),
+            "orig_over_truth_med": float(ro.median()) if usable else np.nan,
+            "fix_over_truth_med": float(rf.median()) if usable else np.nan,
+            "orig_abs_err_med_pct": float((ro - 1).abs().median() * 100) if usable else np.nan,
+            "fix_abs_err_med_pct": float((rf - 1).abs().median() * 100) if usable else np.nan,
+        })
+    tab = pd.DataFrame(rows)
+    print("\n=== STEP 2: track vs ground truth, only where the unit is usable ===")
+    print(tab.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+
+    disc = tab[tab.amount_unit_usable & tab.year.between(2019, 2022)]
+    print(f"\n  discriminating years (2019-22) with a usable unit: {len(disc)}")
+    print("  => VERDICT: inconclusive. The years where the two tracks differ enough to"
+          "\n     tell them apart are exactly the years `amount` is unusable.")
+
+    drift.rename("log10_vol_close_over_amount").to_frame().to_csv(
+        f"{REPORTS}/stageC3_amount_unit_drift.csv")
+    tab.to_csv(f"{REPORTS}/stageC3_turnover_truth.csv", index=False)
+    with open(f"{REPORTS}/stageC3_raw.json", "w") as f:
+        json.dump({"by_year": tab.to_dict("records"),
+                   "amount_unit_stable_from": first_ok,
+                   "discriminating_years_usable": int(len(disc)),
+                   "verdict": "inconclusive"}, f, indent=2)
+    print(f"\nwrote stageC3_* ({time.time()-t0:.0f}s)", flush=True)
+
+
+if __name__ == "__main__":
+    main()

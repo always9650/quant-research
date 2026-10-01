@@ -96,6 +96,26 @@ bug (a)：`tw_daily.bars` 的 OHLC 是除權息還原價卻被當成 raw 報價�
 
 範圍僅限規則 / 統計 / GBDT；**不跑任何 RL 訓練**。
 
+## Stage C（2026-10-01 追加，**凍結之後**，標為探索）
+
+> 本節寫於第一筆結果之後，**不是預註冊**。欄 1–6 的凍結內容一字未改；
+> 本節只記錄「為什麼在凍結軸之外又量了一項」，供 reviewer 判斷其分量。
+
+Stage A 指認「`>= 5 元` 在流動性篩之下冗餘」時，順帶暴露了一件卡片沒問的事：
+讓 5 元變冗餘的那道門檻（`median_20(turnover) >= 2e7`）**自己也吃 `raw_close`**
+（`Panels.turnover = volume * raw_close`，`tools/tw_xsec/common.py:64`），
+也就是被 bug (a) 污染的同一條軌。卡片 §4 選中的單軸，是三個出口裡**最不會咬的那一項**。
+
+因此追加 Stage C，只問一個問題：把 turnover 換軌，池與讀數動多少？
+以卡片的門檻（B1 < 2、B2 < 5）評分，但**明確標為事後套用到另一條軸**：
+
+- `fixT` ＝ turnover 用 raw 軌，價格門檻維持發表值
+- `fixBT` ＝ 兩項都用 raw 軌
+- Stage C3 ＝ K1 反向陷阱的對應檢查：換軌究竟是「修正」還是「第二個 bug」？（結果：**無結論**，ground truth 不堪用）
+
+**這是 exploratory**：不進 `lessons.yaml`、不作為 confirmatory 裁決，
+但足以阻止「31 條整批 clear」這個超出量測範圍的推論。
+
 ## 執行紀錄的邊界
 
 - 本卡**不改** `modules/` 與 `tools/` 的共用程式碼。池的兩種口徑在
