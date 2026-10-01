@@ -1,0 +1,26 @@
+id: TWD-PTF-001
+legacy_dir: tw_breadth_sizing
+title: 橫斷面 breadth 當 sizing 分母：弱市加碼、強市減碼（L-TSM05 失敗符號的反向）
+universe: tw_daily
+family: portfolio
+stage: confirmatory
+status: active
+owner: RLHF_Quant
+role: null
+opened: 2026-10-01
+closed: null
+parent: [TWD-LBL-003]
+hypothesis_issue: 01a0ebff-15a3-7c06-b03b-0cbbb5cff23f
+platform_version: "1.5.0 (d8d8a33)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: null
+verdict_one_liner: null
+lessons: []
+trials: 0
+review_issue: null
+links:
+  design: design.md
+  tree: research_tree.md
+  closure: null
+  t0: breadth_sizing_results.tsv
+  t1: null
