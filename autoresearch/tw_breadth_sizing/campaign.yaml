@@ -4,23 +4,24 @@ title: 橫斷面 breadth 當 sizing 分母：弱市加碼、強市減碼（L-TSM
 universe: tw_daily
 family: portfolio
 stage: confirmatory
-status: active
+status: closed
 owner: RLHF_Quant
 role: null
 opened: 2026-10-01
-closed: null
+closed: 2026-10-01
 parent: [TWD-LBL-003]
 hypothesis_issue: 01a0ebff-15a3-7c06-b03b-0cbbb5cff23f
 platform_version: "1.5.0 (d8d8a33)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
-verdict: null
-verdict_one_liner: null
-lessons: []
-trials: 0
+verdict: Converge
+verdict_one_liner: 弱市加碼的符號方向確比 L-TSM05 的棄權好（Q1／maxDD／水下期三項皆改善、K2 未觸發），但 signed breadth 沒有擇時內容——主面 ΔSharpe +0.22 落在環狀位移 null 的 p≈0.25，對照面只剩 +0.03，且支撐本卡的 L-TSM06 單調形狀為 inner-val 面限定（全 DEV 面是 U 型）
+lessons: [L-BSZ01, L-BSZ02]
+trials: 2
 review_issue: null
 links:
   design: design.md
   tree: research_tree.md
-  closure: null
-  t0: breadth_sizing_results.tsv
-  t1: null
+  closure: closure.md
+  t0: t0/
+  t1: reports/t1_brief.md
+  t2: reports/t2_full.md
