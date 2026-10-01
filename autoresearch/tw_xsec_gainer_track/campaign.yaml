@@ -1,0 +1,21 @@
+id: TWD-LBL-005
+legacy_dir: tw_xsec_gainer_track
+title: 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染的 NoGo 還是乾淨的 NoGo
+universe: tw_daily
+family: label
+stage: confirmatory
+status: open
+owner: RLHF_Quant
+role: null
+opened: 2026-10-01
+closed: null
+parent: [TWD-LBL-002]
+hypothesis_issue: HH-102
+platform_version: "1.5.0 (d8d8a33)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: null
+verdict_one_liner: null
+lessons: []
+trials: 0
+review_issue: null
+links: {design: design.md, tree: null, closure: null, t0: reports/trials.tsv, t1: null}
