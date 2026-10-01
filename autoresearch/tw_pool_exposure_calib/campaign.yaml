@@ -21,7 +21,7 @@ verdict_one_liner: >-
 lessons: [L-DAT01, L-DAT02, L-DAT03, L-DAT04]
 lessons_status: proposed      # 候選，待 ResearchReviewer 核可才交 Librarian
 trials: 8
-review_issue: null
+review_issue: HH-207        # ResearchReviewer；PR #28 的 code review 在 HH-208
 followups: [C-1, C-2, C-3, C-4]   # 見 closure.md §9，交 HypothesisLead 排序
 links:
   design: design.md
