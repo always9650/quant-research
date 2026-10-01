@@ -4,7 +4,7 @@ title: 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染�
 universe: tw_daily
 family: label
 stage: confirmatory
-status: open
+status: in_review
 owner: RLHF_Quant
 role: null
 opened: 2026-10-01
@@ -13,9 +13,9 @@ parent: [TWD-LBL-002]
 hypothesis_issue: HH-102
 platform_version: "1.5.0 (d8d8a33)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
-verdict: null
-verdict_one_liner: null
+verdict: Converge
+verdict_one_liner: 13:00 漲幅榜分母跨軌使 2019 年 77% 榜格子要求超過漲停的漲幅、locked_at_1300 95% 假陽性、兩張榜名字僅重疊 10%；位移 +29.17 bps 獨立重現 L-TRI03 的 +30。但 L-TWX06 的 1.12× 榜身是同軌日線、未被污染，應升為乾淨 NoGo；被污染的是同一句的「榜上名字買不到」
 lessons: []
-trials: 0
+trials: 7
 review_issue: null
-links: {design: design.md, tree: null, closure: null, t0: reports/trials.tsv, t1: null}
+links: {design: design.md, tree: null, closure: null, t0: reports/trials.tsv, t1: reports/t1_brief.md, t2: reports/t2_report.md}
