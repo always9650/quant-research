@@ -49,18 +49,34 @@ except ImportError:
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
+START = "2018-08-01"    # long runway so rolling(20) is warm well before 2019-01-02
+# Right-hand bound, inclusive, and the DEFAULT -- s4/s5/s6/s8 all call the two panel
+# builders below with no arguments, so an opt-in bound would leave them reading "to
+# now". Same value as s1/s2 so every script in the campaign cuts at one edge.
+END = "2026-10-02"
 
 
-def raw_close_panel(engine, start: str = "2018-08-01") -> pd.DataFrame:
+def raw_close_panel(engine, start: str = START,
+                    end: str | None = END) -> pd.DataFrame:
     """Daily RAW last print from tw_min.klines == build_exec.py's `px_last`
-    == the `["last"]` panel of the unreachable Datas/tw_min_close_panel.pkl."""
-    sql = """
-    SELECT symbol, (ts)::date AS d,
-           (array_agg(close ORDER BY ts DESC))[1] AS px_last
-    FROM tw_min.klines WHERE ts >= :a
-    GROUP BY symbol, (ts)::date
+    == the `["last"]` panel of the unreachable Datas/tw_min_close_panel.pkl.
+
+    `end` is an inclusive right-hand DATE bound, emitted as `ts < end + 1 day`
+    to match s1/s2 and every other tw_min.klines reader here: `ts` carries
+    intraday Taipei wall clock under a UTC label, so a literal `ts <= :e` would
+    drop all of `end`'s bars, and no timezone conversion is permitted
+    (tools/tw_xsec/common.py invariant 3). `end=None` restores the unbounded
+    read -- "to now" against the live DB, so `code_hash` pins nothing.
     """
-    df = pd.read_sql(text(sql), engine, params={"a": start})
+    sql = ("SELECT symbol, (ts)::date AS d, "
+           "(array_agg(close ORDER BY ts DESC))[1] AS px_last "
+           "FROM tw_min.klines WHERE ts >= :a")
+    params = {"a": start}
+    if end is not None:
+        sql += " AND ts < :b"
+        params["b"] = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    sql += " GROUP BY symbol, (ts)::date"
+    df = pd.read_sql(text(sql), engine, params=params)
     df["d"] = pd.to_datetime(df["d"])
     df["sym"] = df.symbol.map(norm_symbol)
     return df.pivot_table(index="d", columns="sym", values="px_last")
@@ -86,6 +102,8 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--draws", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--end", default=END,
+                    help="inclusive right-hand date bound on the tw_min.klines read")
     a = ap.parse_args()
     os.makedirs(REPORTS, exist_ok=True)
     t0 = time.time()
@@ -94,7 +112,7 @@ def main() -> None:
     p, ex = load_panels(**kw)
     print(f"panels loaded in {time.time()-t0:.0f}s  {p.adj_close.shape}", flush=True)
 
-    raw_px = raw_close_panel(get_engine())
+    raw_px = raw_close_panel(get_engine(), end=a.end)
     print(f"raw px panel {raw_px.shape}", flush=True)
 
     pools = {
