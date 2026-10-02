@@ -13,10 +13,23 @@ are reported as a 2x2 rather than one number: the board denominator and the
     A  coverage + K1 validity (the +-10% daily limit as a mechanical test)
     B  locked_at_1300 on both tracks -> pool membership
     C  board name overlap  <- the K2 cheap gate
-    D  arm economics: V leg, cost ladder, fold median / Q1, random-k null
+    D  arm economics: V leg, cost ladder, fold median / Q1, BOTH frozen nulls
+       (random-k bootstrap and circular-roll, design.md §0.3)
+    F  xboard100 label sensitivity
     E  frozen predictions P1-P4 and kill conditions K1/K2
 
-DEV only. The frozen span is never requested (L-TWX09, folds.py speed bump).
+Leakage scope, stated precisely (L-TWX09):
+
+  * Every DECISION reading -- §D arms, both nulls, the displacement table, K1
+    and K2 -- is computed on DEV only (`folds.dev_index`).
+  * §A / §B / §F per-year tables are INSTRUMENT DIAGNOSTICS and deliberately
+    span the whole sample including the frozen face. They count limit
+    violations, lock flags and label positives; they evaluate no
+    feature-label relationship and nothing is selected on them. Reporting
+    per-year numbers across 2025-2026 is what folds.py's honesty note already
+    treats as keeping frozen QUARANTINED rather than virgin -- this run does
+    not change that status, and does not claim a virgin frozen face.
+  * `folds.frozen_index()`'s unlock is never passed.
 
     uv run --no-sync python -m autoresearch.tw_xsec_gainer_track.tools.s1_track_displacement \
         --exec $HOME/hh102/cache/tw_xsec_exec.pkl --out <dir>
@@ -24,6 +37,7 @@ DEV only. The frozen span is never requested (L-TWX09, folds.py speed bump).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -38,8 +52,10 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_xsec import folds as F  # noqa: E402
 from tools.tw_xsec.build_exec import to_panels  # noqa: E402
-from tools.tw_xsec.common import (COST_TIERS, LIMIT_UP_PCT, Panels,  # noqa: E402
-                                  get_engine, load_daily_panels)
+from tools.tw_xsec.common import (COMPLETE_DAYS, COST_TIERS,  # noqa: E402
+                                  LIMIT_UP_PCT, LIQ_WINDOW, MIN_LIQ_TWD,
+                                  MIN_PRICE, Panels, get_engine,
+                                  load_daily_panels)
 from tools.tw_xsec.g0_census import align  # noqa: E402
 
 # Day-trade ladder (design §4: halved transaction tax). Carried for the record;
@@ -49,6 +65,16 @@ DAYTRADE_TIERS = {"no_discount": 43.5, "disc_60pct": 32.1, "disc_28pct": 23.0}
 # Taiwan's daily price limit is +-10%. A board gain outside it is not a market
 # move, it is a broken denominator -- this is the K1 test.
 LIMIT_TOL = 0.105
+
+
+def _sha256(path: str) -> str:
+    """Pin the exec cache. The share is unreachable, so the only way a later
+    rebuild can be shown equivalent is to record what this run actually read."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 22), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def load(exec_pkl: str, start: str) -> tuple[Panels, dict, pd.DataFrame]:
@@ -79,13 +105,18 @@ def locked(ex: dict, den: pd.DataFrame) -> pd.DataFrame:
 
 
 def pool(p: Panels, ex: dict, den: pd.DataFrame) -> pd.DataFrame:
-    """aprime pool (common.py pool_mask) with the lock gate's track parameterised."""
-    liq = p.turnover.rolling(20).median()
-    hyg = (p.volume.gt(0) & p.raw_close.ge(5.0) & liq.ge(2e7)
+    """aprime pool (common.py pool_mask) with the lock gate's track parameterised.
+
+    Every threshold is imported from common.py rather than restated: a local
+    copy that drifts from the shared pool definition would silently compare
+    this card's pool against a different one on main.
+    """
+    liq = p.turnover.rolling(LIQ_WINDOW).median()
+    hyg = (p.volume.gt(0) & p.raw_close.ge(MIN_PRICE) & liq.ge(MIN_LIQ_TWD)
            & p.raw_return.notna())
     ok = hyg & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna()
     has = ex["v_day"].notna().astype(float)
-    complete = has.rolling(20, min_periods=20).sum().ge(20)
+    complete = has.rolling(COMPLETE_DAYS, min_periods=COMPLETE_DAYS).sum().ge(COMPLETE_DAYS)
     return ok & complete & ~locked(ex, den)
 
 
@@ -133,20 +164,53 @@ def random_k_null(msk: pd.DataFrame, R: pd.DataFrame, k: int,
             "p95": round(float(np.percentile(meds, 95)), 2)}
 
 
+def circular_roll_null(score: pd.DataFrame, msk: pd.DataFrame, R: pd.DataFrame,
+                       k: int, dev: pd.DatetimeIndex, fl: list,
+                       offsets: list[int]) -> dict:
+    """The parent's §D null (g1_baselines.section_d, L-UNI-06).
+
+    Circularly shifts the ranking signal against the labels by `offset` trading
+    days and re-selects under the same pool, so the basket keeps its size and
+    the pool keeps its day -- only the signal/label pairing is destroyed. This
+    is the null design.md §0.3 froze alongside the random-k bootstrap; it
+    catches persistence the random-k null cannot, because a rolled real signal
+    keeps the autocorrelation a random pick throws away.
+    """
+    meds = []
+    for o in offsets:
+        rolled = pd.DataFrame(np.roll(score.to_numpy(), o, axis=0),
+                              index=score.index,
+                              columns=score.columns).where(score.notna())
+        meds.append(fold_stats(ew(top_k(rolled, msk, k), R), dev, fl)["med"])
+    a = np.asarray(meds, dtype=float)
+    return {"n_offsets": len(offsets), "mean": round(float(a.mean()), 2),
+            "sd": round(float(a.std()), 2),
+            "p5": round(float(np.percentile(a, 5)), 2),
+            "p50": round(float(np.percentile(a, 50)), 2),
+            "p95": round(float(np.percentile(a, 95)), 2)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exec", dest="exec_pkl", required=True)
     ap.add_argument("--out", required=True, help="report directory")
     ap.add_argument("--start", default="2015-01-01")
-    ap.add_argument("--draws", type=int, default=200)
+    ap.add_argument("--draws", type=int, default=1000,
+                    help="random-k bootstrap draws (design.md §0.3 froze 1000)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--ks", default="1,10")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     KS = [int(x) for x in a.ks.split(",")]
-    rec: dict = {"ks": KS, "draws": a.draws, "seed": a.seed}
+    # design.md §0.3: the parent's two nulls. Offsets are g1_baselines.main()'s.
+    OFFSETS = [o for o in range(-50, 51, 5) if o]
+    rec: dict = {"ks": KS, "draws": a.draws, "seed": a.seed,
+                 "roll_offsets": OFFSETS,
+                 "exec_pkl": os.path.realpath(a.exec_pkl),
+                 "exec_sha256": _sha256(a.exec_pkl),
+                 "exec_bytes": os.path.getsize(a.exec_pkl)}
 
     p, ex, pxl = load(a.exec_pkl, a.start)
     den = denominators(p, ex)
@@ -268,7 +332,8 @@ def main() -> None:
     rec["D_arms"] = arm_df.to_dict("records")
     print(arm_df.to_string(index=False))
 
-    print("\n  random-k null (same pool, same k):", flush=True)
+    print(f"\n  null 1/2 -- random-k selection (same pool, same k, {a.draws} draws):",
+          flush=True)
     nulls = {}
     for k in KS:
         for ptag in ("cross", "same"):
@@ -277,6 +342,24 @@ def main() -> None:
             print(f"   k={k} pool={ptag}: gross p5/p50/p95 "
                   f"{n['p5']:+.2f} / {n['p50']:+.2f} / {n['p95']:+.2f}", flush=True)
     rec["D_null"] = nulls
+
+    print(f"\n  null 2/2 -- circular-roll over {len(OFFSETS)} offsets "
+          f"(parent §D, L-UNI-06):", flush=True)
+    rolls = {}
+    armx = arm_df.set_index(["k", "board", "pool"])
+    for k in KS:
+        for btag in ("cross", "same"):
+            n = circular_roll_null(gain_1300(ex, den[btag]), pl[btag], R, k,
+                                   dev, fl, OFFSETS)
+            obs = float(armx.loc[(k, btag, btag), "gross_med"])
+            n["observed"] = round(obs, 2)
+            n["z"] = round((obs - n["mean"]) / n["sd"], 2) if n["sd"] else None
+            n["beats_p95"] = bool(obs > n["p95"])
+            rolls[f"k{k}_{btag}"] = n
+            print(f"   k={k} {btag:5s}: obs {obs:+7.2f} | roll mean {n['mean']:+7.2f} "
+                  f"sd {n['sd']:6.2f} p95 {n['p95']:+7.2f} z {n['z']:+6.2f} "
+                  f"{'>p95 YES' if n['beats_p95'] else '>p95 no'}", flush=True)
+    rec["D_roll_null"] = rolls
 
     # ── F. the xboard100 label (L-TWX06's own label) ────────────────────────
     # P2 wanted the hit@1 multiple, which needs the GBDT selector and therefore
@@ -353,6 +436,29 @@ def main() -> None:
                         "against the same-k random null instead.")
     rec["daytrade_tiers_unused"] = DAYTRADE_TIERS
 
+    # net vs net, stated outright: both the arm and the null trade every day, so
+    # the cost is the same constant on each side. Reporting gross-vs-gross and
+    # calling it "clears cost" makes the reader do this subtraction themselves.
+    nvn = {}
+    for k in KS:
+        for ptag in ("cross", "same"):
+            rk_ = nulls[f"k{k}_pool-{ptag}"]
+            for lab, c in COST_TIERS.items():
+                nvn[f"k{k}_pool-{ptag}_net{c:.1f}"] = {
+                    "arm": round(float(armx.loc[(k, ptag, ptag), "gross_med"] - c), 2),
+                    "arm_q1": round(float(armx.loc[(k, ptag, ptag), "gross_q1"] - c), 2),
+                    "null_p95": round(rk_["p95"] - c, 2),
+                    "arm_beats_null": bool(armx.loc[(k, ptag, ptag), "gross_med"] - c
+                                           > rk_["p95"] - c)}
+    rec["E_net_vs_net"] = nvn
+    print("  net vs net (arm median vs random-k p95, same cost on both sides):")
+    for k in KS:
+        c = COST_TIERS["disc_28pct"]
+        e = nvn[f"k{k}_pool-same_net{c:.1f}"]
+        print(f"   k={k} same-track @{c:.1f}: arm {e['arm']:+.2f} (Q1 {e['arm_q1']:+.2f}) "
+              f"vs null p95 {e['null_p95']:+.2f} -> "
+              f"{'arm ahead' if e['arm_beats_null'] else 'null ahead'}")
+
     # ── persist ─────────────────────────────────────────────────────────────
     with open(os.path.join(a.out, "s1_raw.json"), "w") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
@@ -360,9 +466,17 @@ def main() -> None:
     lock_df.to_csv(os.path.join(a.out, "s1_lock_pool.tsv"), sep="\t", index=False)
     ov_df.to_csv(os.path.join(a.out, "s1_board_overlap.tsv"), sep="\t", index=False)
     arm_df.to_csv(os.path.join(a.out, "s1_arms.tsv"), sep="\t", index=False)
-    pd.DataFrame(series).to_pickle(os.path.join(a.out, "s1_series.pkl"))
+    pd.DataFrame(series).to_csv(os.path.join(a.out, "s1_series.tsv"), sep="\t",
+                                float_format="%.8f")
     print(f"\n   wrote {a.out}  total {time.time()-t0:.0f}s")
-    print("   DEV only. FROZEN + 4 TEST faces untouched.")
+    print("   Decision readings (§D arms, both nulls, K1, K2) are DEV-only: "
+          f"{len(dev)} days {dev[0].date()}..{dev[-1].date()}.")
+    print("   §A/§B/§F per-year tables are instrument diagnostics and span "
+          f"{idx.min().date()}..{idx.max().date()}, frozen span included; they "
+          "evaluate no feature-label relationship. Frozen therefore stays "
+          "QUARANTINED per folds.py, not virgin.")
+    print("   folds.frozen_index() unlock was never passed; the 4 TEST faces "
+          "were not selected on.")
 
 
 if __name__ == "__main__":

@@ -5,8 +5,14 @@
     3  verdict diagnostic -- the +-10% daily-limit violation rate by year,
        which is what makes the cross-track board mechanically impossible
 
-Re-derives the series from the exec cache rather than trusting a cached frame,
-so a plot can never disagree with the reading it illustrates.
+Figures 1 and 2 re-derive their series from the exec cache rather than trusting
+a cached frame, so a plot can never disagree with the reading it illustrates.
+Figure 3 is the exception: it reads `s1_raw.json` (the per-year violation and
+ratio tables are produced there), so s1 must have been run into `--out` first.
+
+Figure 3 covers the whole sample including the frozen span -- it is an
+instrument diagnostic, not a decision reading, and is labelled as such on the
+axis. Figures 1 and 2 are DEV-only.
 
     uv run --no-sync python autoresearch/tw_xsec_gainer_track/tools/s2_plots.py \
         --exec $HOME/hh102/cache/tw_xsec_exec.pkl --out <dir>
@@ -44,7 +50,7 @@ def main() -> None:
     ap.add_argument("--exec", dest="exec_pkl", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--start", default="2015-01-01")
-    ap.add_argument("--draws", type=int, default=200)
+    ap.add_argument("--draws", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -82,10 +88,28 @@ def main() -> None:
         paths[j] = np.nancumsum(np.nan_to_num(d * 1e4 - COST, nan=0.0))
     lo, hi = np.percentile(paths, [5, 95], axis=0)
 
-    # ── 1. cumulative net vs null band ──────────────────────────────────────
+    # ── circular-roll band: the parent's §D null, and the demanding one. A
+    # rolled real signal keeps the autocorrelation a random pick throws away,
+    # so this band sits far higher than the random-k band. Plotting only the
+    # latter would flatter the arm.
+    OFFSETS = [o for o in range(-50, 51, 5) if o]
+    score_s = gain_1300(ex, den["same"])
+    rpaths = np.full((len(OFFSETS), len(dev)), np.nan)
+    for j, o in enumerate(OFFSETS):
+        rolled = pd.DataFrame(np.roll(score_s.to_numpy(), o, axis=0),
+                              index=score_s.index,
+                              columns=score_s.columns).where(score_s.notna())
+        d = ew(top_k(rolled, pl["same"], K), R).reindex(dev).to_numpy() * 1e4 - COST
+        rpaths[j] = np.nancumsum(np.nan_to_num(d, nan=0.0))
+    rlo, rhi = np.percentile(rpaths, [5, 95], axis=0)
+
+    # ── 1. cumulative net vs null bands ─────────────────────────────────────
     fig, axx = plt.subplots(figsize=(11, 5.2))
     axx.fill_between(dev, lo, hi, color="0.75", alpha=0.6,
                      label=f"random-k null band p5-p95 (k={K}, {a.draws} draws)")
+    axx.fill_between(dev, rlo, rhi, color="C4", alpha=0.22,
+                     label=f"circular-roll null band p5-p95 ({len(OFFSETS)} offsets, "
+                           f"parent §D) — the binding one")
     for lab, ser in s.items():
         axx.plot(dev, np.nancumsum(np.nan_to_num(ser.to_numpy(), nan=0.0)),
                  lw=1.6, label=lab)
@@ -121,7 +145,8 @@ def main() -> None:
     plt.close(fig)
 
     # ── 3. verdict diagnostic ───────────────────────────────────────────────
-    rec = json.load(open(os.path.join(a.out, "s1_raw.json")))
+    with open(os.path.join(a.out, "s1_raw.json")) as fh:
+        rec = json.load(fh)
     v = pd.DataFrame(rec["A_limit_violation"]).pivot(index="year", columns="track",
                                                      values="viol_pct")
     ratio = pd.Series(rec["A_same_over_cross_median_by_year"]).astype(float)
@@ -132,6 +157,8 @@ def main() -> None:
     a1.set_ylabel("% of board cells with |gain| > 10.5%")
     a1.set_title("the board asked for moves the exchange forbids\n"
                  "(Taiwan daily limit is +-10%)")
+    a1.set_xlabel("year — instrument diagnostic, full sample incl. frozen "
+                  "(2025-01-01 onward); not a decision reading")
     a1.grid(alpha=0.3, axis="y")
     a1.legend(["cross-track denominator", "same-track denominator"], fontsize=8)
     a2.plot(ratio.index, ratio.values, "o-", color="C2")
