@@ -82,7 +82,7 @@ T1(b) 排序中，18 條 `invalidated_by` lesson 只有這一條同時滿足：�
 
 **label 定義、成本檔、null 協定、折界逐字不動。** 除上表兩行以外不改任何判準。
 
-## 4.1 前提校正（開工時發現，寫進凍結檔以免結果被誤讀）
+### 4.1 前提校正（開工時發現，寫進凍結檔以免結果被誤讀）
 
 讀 `g1_baselines.py:70` 後確認：**parent 的 A′「gainer」rank 臂用的是 `board_change_prev`**
 （`raw_close(t−1)/raw_close(t−2)`，**同軌**，昨日收盤對收盤的漲幅榜），**不是 13:00 盤中榜**。

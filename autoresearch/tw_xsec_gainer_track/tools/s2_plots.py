@@ -7,8 +7,9 @@
 
 Figures 1 and 2 re-derive their series from the exec cache rather than trusting
 a cached frame, so a plot can never disagree with the reading it illustrates.
-Figure 3 is the exception: it reads `s1_raw.json` (the per-year violation and
-ratio tables are produced there), so s1 must have been run into `--out` first.
+Figures 1 and 3 also read `s1_raw.json` -- figure 1 for the gate statistic it
+prints in the title (`D_roll_null` rank and p), figure 3 for the per-year
+violation and ratio tables -- so s1 must have been run into `--out` first.
 
 Figure 3 covers the whole sample including the frozen span -- it is an
 instrument diagnostic, not a decision reading, and is labelled as such on the
