@@ -55,9 +55,12 @@ PURGE = 41
 LAMBDAS = (0.0, 0.25, 0.50, 0.75, 1.00)
 MAIN_LAMBDA = 1.00
 # 20 offsets (L-RC01). NOTE: design.md §5.2 and an earlier version of this
-# comment claimed all offsets exceed 2H, but 25 < 2H = 40. That one draw keeps
-# some alignment, which inflates the null -- i.e. it is conservative for this
-# card. Dropping it moves p from 5/20 to 4/19; the verdict is unchanged. Left
+# comment claimed all offsets exceed 2H, but 25 < 2H = 40. Keeping some
+# alignment should inflate the null, which would be conservative here -- but
+# measured, offset 25 scores +0.308 and never reaches the tail, so dropping it
+# only shrinks the denominator: p goes 5/20 = 0.250 -> 5/19 = 0.263 and p95
+# +0.726 -> +0.734. (An earlier comment asserted 4/19 = 0.21, which was inferred
+# from the mechanism rather than measured, and leaned the card's way.) Left
 # as-is because the criteria were frozen before the readings (design §6.2).
 ROLL_OFFSETS = tuple(range(25, 525, 25))
 COST = COST_TIERS["no_discount"]              # 58.5 bps, sticky + slippage
@@ -68,7 +71,7 @@ def tilt(u: pd.Series, lam: float) -> pd.Series:
     return (1.0 + lam * (1.0 - 2.0 * u)).fillna(0.0)
 
 
-def exposure_neutral(w: pd.Series, u: pd.Series, face=None,
+def exposure_neutral(w: pd.Series, u: pd.Series, face,
                      warmup: int = WARMUP) -> pd.Series:
     """w divided by its own causal expanding mean, over w-defined days only.
 
@@ -84,26 +87,25 @@ def exposure_neutral(w: pd.Series, u: pd.Series, face=None,
     is a leverage ramp of its own -- it put lambda = 0 at 1.49x exposure instead
     of the 1.00x the positive control requires.
 
-    `face` is not optional in spirit: min_periods counts non-NaN observations, so
-    the divisor only starts `warmup` VALID days after u does, i.e. ~2*warmup days
-    into the panel. Before that this arm silently runs at zero exposure. Today
-    that lands entirely inside inner-train, but the lambda = 0 positive control
-    cannot catch it if it ever stops doing so -- the control is zeroed too, so it
-    still equals the baseline. Pass the scoring face to make it fail loudly.
+    `face` is required, not defaulted: min_periods counts non-NaN observations,
+    so the divisor only starts `warmup` VALID days after u does, i.e. ~2*warmup
+    days into the panel. Before that this arm silently runs at zero exposure.
+    Today that lands entirely inside inner-train, but the lambda = 0 positive
+    control cannot catch it if it ever stops doing so -- the control is zeroed
+    too, so it still equals the baseline. The whole point of the check is to stop
+    relying on the caller remembering, so there is no default to skip it with.
     """
     m = w.where(u.notna()).expanding(min_periods=warmup).mean().replace(0.0, np.nan)
-    xn = (w / m).fillna(0.0)
-    if face is not None:
-        dead = m.reindex(face).isna()
-        if dead.any():
-            raise ValueError(
-                f"exposure_neutral: divisor undefined on {int(dead.sum())} of {len(face)} "
-                f"scored days (first {dead.idxmax().date()}). The control arm would run at "
-                f"zero exposure there while the main arm trades, silently understating it. "
-                f"u becomes valid at {u.dropna().index[0].date()} and the divisor needs "
-                f"{warmup} further valid days; the earliest scored day must be later than that."
-            )
-    return xn
+    dead = m.reindex(face).isna()
+    if dead.any():
+        raise ValueError(
+            f"exposure_neutral: divisor undefined on {int(dead.sum())} of {len(face)} "
+            f"scored days (first {dead.idxmax().date()}). The control arm would run at "
+            f"zero exposure there while the main arm trades, silently understating it. "
+            f"u becomes valid at {u.dropna().index[0].date()} and the divisor needs "
+            f"{warmup} further valid days; the earliest scored day must be later than that."
+        )
+    return (w / m).fillna(0.0)
 
 
 def sharpe(book: pd.Series) -> float:
