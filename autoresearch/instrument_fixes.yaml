@@ -233,6 +233,12 @@
     aprime 池上。operator closure.md:23 自述「方向性影響待評估」＝未知而非已知錯誤，逐條標
     invalidated_by 只會把 31 條變成噪音、淹掉上面兩條有具名位移讀數的。此池層曝險留給 Pass 3
     （HypothesisLead）評估是否值得重測。
+    ▶ 已由 TWD-DAT-002（HH-101，L-DAT01～05）量測，「方向性影響待評估」現有答案：`>= 5 元`
+    價格門檻軸已量測、位移 < 噪音、此軸關閉（B1 0.020 bps、B2 0.000 bps）；自述的「2019–22 多剔
+    4–6%」數字成立但歸因錯項，它描述的是 `turnover` 項，不是價格門檻；`turnover` 軸方向已確立為
+    raw 軌（Stage C4），但尚未改動 `hygiene_mask()`。31 條 lesson 的裁決不變，bps 級讀數（尤其落在
+    2019–22 者）需標註待 C-2 逐條評估——不是「31 條已 clear」（TWD-DAT-002 verdict 為 GREY，審查已
+    明確否決該推論）。
 
 - fix_commit: 95a7913
   date: 2026-09-11
