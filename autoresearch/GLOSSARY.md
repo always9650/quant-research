@@ -8,14 +8,14 @@
 | 代號 | 白話 | 來源 |
 |---|---|---|
 | Keep / Noise / Refine / Saturate / Converge / Crash / GateFail | TSV `decision` 單詞：保留 / 未過 noise floor / 有改善但未達 / 該軸飽和 / campaign 收斂 / 訓練崩潰 / 未過預註冊 gate | `_common.md` §0.2 |
-| NoGo / Go | campaign 或臂的最終裁決：不進下一階段 / 進 | closure |
+| NoGo / Go / GREY | campaign 或臂的最終裁決：不進下一階段 / 進 / 模糊帶（統計與經濟兩個口徑給出相反的號，量已釘死但不足以裁決；見 `campaign.schema.yaml` 的 `verdict`） | closure |
 | exploratory / confirmatory / forward / live | campaign 的 `stage`：探索（不預註冊）/ 確認（預註冊）/ 前向紙上交易 / 實單 | `principles/evidence_rules.md` |
 | 階 0 / 1 / 2 / 3 | 台股 DL campaign 的四級證據階梯：0 = MI 未過 null；1 = MI 過 null（P-METHO-01 本模態版）；2 = 算術判準四項全過（rank-IC / IR / net@主成本檔 / Q1）且贏 junk；3 = 帶滑價線 > 0 | `tw_stock_handbook_dl/design.md` |
 | G0 / G1 / G2 / G3（G0' / G1' / G2'） | 離線→RL 的漏斗閘門：G0 sanity（每段 gross ≥ B）；G1 容錯／retention（進出場延遲後保留多少）；G2 可預測性（MI probe）；G3 RL 注入裁決。加 ' 為 Stage 6 的 observable 版 | `PROMPT_stage5_costmult_demo.md`、`PROMPT_stage6_ta_demo.md` |
 | K1 / K2 | 預註冊 kill 條件編號（如 K1 retention 下限） | 各 stage PROMPT |
 | P-S5-1、P-HD-06、P-BP-01 … | 凍結預測 ID：`P-<campaign 縮寫>-<序>`；report 必逐條對照命中／未命中 | 各 design |
-| L-XXnn | Lesson ID：`L-<campaign 縮寫><序>`（L-S5-03、L-TWX09、L-RC01…）；一行一 ID 在 `baseline.md` §C，結構化版在 `lessons.yaml` | `baseline.md` |
-| R-CT01 / R-DC01 | 部署候選配方（Recipe）：R-CT01 = 校準 + 棄權的 maker-chain（唯一 mean 雙正部署冠軍）；R-DC01 同族 | `baseline.md` §A（`待確認` 全名） |
+| L-XXnn | Lesson ID：`L-<campaign 縮寫><序>`（L-S5-03、L-TWX09、L-RC01…）；一行一 ID 在 `baseline.md` §C，結構化版在 `lessons.yaml`。`R-` 前綴是同格式的另一類，見下一列 | `baseline.md` |
+| R-XXnn | 部署候選配方（Recipe）ID：與 lesson ID 同格式、換 `R-` 前綴，代表「可被部署、可被後續 campaign 直接繼承或推翻的載體」，而不只是一格地圖。清單＝`lessons.yaml` 中 `grep "^- id: R-"` 的各條；BTC 執行線那四條（R-L201 / R-DC01 / R-CT01 / R-FB01）的血緣見下方「BTC 執行線交叉索引」 | `lessons.yaml`、`baseline.md` §A |
 | DoD | 研究 issue 的 Definition of Done（八項） | 內部營運文件，未公開 |
 | T0 / T1 / T2 / T3 | 報告層級：結構化紀錄 / ≤ 800 字簡報 / 完整報告 / 投影片 | 內部營運文件，未公開 |
 
@@ -54,6 +54,24 @@
 | W1v2_full | W1 的第二版完整段級評估面（棄權 meta-label 測試用） | well_gen8–11 |
 | TSMOM | 時序動能（time-series momentum）規則載體 | crypto_universal |
 | saga | funding / 持倉成本實測序列的來源 campaign（`待確認` 目錄） | `well_bcretest1` PROMPT |
+| maker-chain | 出場先掛限價單（maker）、掛不到就退回吃單（taker）的兩段式出場會計；R-L201 / R-CT01 / R-FB01 共用這套 tape | `btcusdt_1min_l2_exec/closure.md` |
+| fallback（taker fallback） | maker-chain 裡「出場限價 300 秒沒成交 ⇒ 退回 taker」那一支；其**計價時點**是 R-FB01 攻擊的假設 | `btcusdt_1min_fbtime/design.md` |
+| chain_med / chain_mean / chain_q1 | maker-chain 會計下逐事件淨值（bps）的中位數 / 平均 / 第一四分位；q1 是看肥左尾的那一欄（L-TM01） | `l2_exec_pilot.py`、`btcusdt_1min_l2_exec/closure.md` |
+| med₄ | 四折中位數：先在每折內取中位數，再取四折的中位數。**它會把事件數最多的折去權重**（R-FB01：f1 佔 72% 事件卻只有 1/4 權重），與等權彙總可給出相反的號 | `btcusdt_1min_fbtime/reports/T1_brief.md` |
+| @mk2 / @tk10 | BTC 執行線的兩個成本檔：往返 2 bps（maker，主讀、樂觀端）/ 往返 10 bps（taker，壓力端） | `btcusdt_1min_frozen_test/report.md` L14 |
+
+## BTC 執行線交叉索引（maker-chain 家族）
+
+> 這一族的代號只在彼此的 `claim` 內文互相點名，這張表把血緣攤平。權威來源是各 `campaign.yaml` 的 `parent` 欄與 `lessons.yaml`；本表只做導覽，不改任何裁決。
+
+| 代號 | campaign | 裁決 | 它說了什麼（一句） | 與誰相連 |
+|---|---|---|---|---|
+| R-L201 | BTC1M-EXE-001 | Go | L2 執行面全解：maker 兩腿 definite-fill 0.89–0.99 + Close 會計的 tape 誠實；E2 = R-DC01 是當時唯一 med + mean 雙正載體 | 建立這一族共用的 maker-chain tape；留下的 `chain_q1` 肥尾交棒 L-TM01，maker-chain 會計由 R-CT01 全量重讀 |
+| L-TM01 | BTC1M-EXE-003 | NoGo | 肥左尾是方向錯誤的固有分佈、不是 vol 可分離的；尾部管理宣稱須先過歸因集中度 ≥ 50% 線 | 回答 R-L201 留下的肥尾問題；R-CT01 與 R-FB01 的左尾此後皆「原樣未解」即指本條 |
+| R-DC01 | BTC1M-LBL-018 | Keep | 極值事件軸的 tape 基線載體：立案但不改既有 tape 競爭檢定判準 | R-L201 的 E2；在 R-CT01 被換位下來；在 L-FT01 的 frozen test 上讀數為負 |
+| R-CT01 | BTC1M-EXE-005 | Go | `calib_pi0.5107` 全量 tape 單讀（9,398 events / 264 全事件日，maker-chain 會計）G1 + G2 全過，`chain_med` med₄ +8.324 勝 R-DC01 +7.481、容量 2× | 換位 R-DC01；是 BTC1M-EXE-007 的 `parent`；其 fallback 計價時點被 R-FB01 回歸；部署結論由 L-FT01 終結 |
+| L-FT01 | BTC1M-EXE-006 | NoGo | frozen test（2022-01→2025-05）已花費：靜態 f3 部署 @mk2 下 R-CT01 ≈ 打平、R-DC01 負，@tk10 兩者全滅；重訓不可修 | 消費 R-CT01 / R-DC01 的真 OOS；此後 2022+ 任何調參／選點＝in-sample。R-FB01 不重新裁決部署，正是因為本條已終局 |
+| R-FB01 | BTC1M-EXE-007 | GREY | R-CT01 所用 maker-chain 的 taker fallback 帶 300 秒 look-ahead；改在決策時點計價後 G1 / G2 在 A / B1 / B2 三變體仍全為 True，但 G2 餘裕 +0.844 → +0.375 bps，等權彙總淨值由 +2,829.5 翻為 −2,753.7 bps | `parent` = BTC1M-EXE-005（R-CT01）：不推翻其立案（預測 P4 命中），只縮小餘裕並釘死偏差量級；左尾仍是 L-TM01 的結論；部署面不動（L-FT01）；為 tape 成交儀器留下 K1b 逐列回歸基準 |
 
 ## 台股線
 
