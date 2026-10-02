@@ -111,12 +111,22 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     `end` is applied in SQL, i.e. BEFORE `back_adjust_ohlcv`, whose factor is
     anchored at the last bar it is handed. So `end` also moves the back-adjust
     anchor: for a symbol with a corporate action after `end`, the whole
-    `adj_close` / `adj_open` LEVEL is multiplied by a constant. Ratios within
-    the adjusted track are unaffected. The one cross-track factor,
-    `adj_close / raw_close` (`build_exec.attach_adjust_factor`), does carry that
-    constant, but every reader of its output divides by an equally scaled
-    adjusted price, so it cancels there too. Take an absolute level off the
-    adjusted track, though, and it will move with `end`.
+    `adj_close` / `adj_open` LEVEL is multiplied by a constant. Three separate
+    things follow; they do NOT add up to a blanket all-clear:
+
+      * a ratio taken inside one adjusted track is unaffected by `end`;
+      * the `adj_close / raw_close` factors built on this loader
+        (`build_exec.attach_adjust_factor`, `g1_baselines`' `facd`) neither
+        accept nor pass `end` -- `build_exec.py` hands this loader `start`
+        only. THAT is why no existing artifact needs regenerating; it is not
+        a claim about what their readers go on to do;
+      * a ratio MIXING the exec cache's adjusted columns with a freshly
+        loaded `Panels` track already carries a per-symbol constant, for the
+        independent reason that the two were anchored at different dates and
+        `g0_census.align` only reindexes. That is a standing red line, not
+        something `end` introduces -- see `tools/tw_strong_move/common.py`.
+
+    Take an absolute level off the adjusted track and it will move with `end`.
     """
     engine = engine or get_engine()
     sql = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "

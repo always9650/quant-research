@@ -23,11 +23,15 @@ tw_daily symbols / common / daily-only（s2）是整個 live DB 的計數，會�
   的 `s1_pool_intersection.py` / `s2_reconcile_claim.py` 把自己的 `--end` 往下傳。
   **`end` 加在 SQL 上＝加在 `back_adjust_ohlcv` 之前，而它的 factor 錨在所見的最後一根 bar**，
   所以 `end` 不只濾列、同時決定 back-adjust 錨點：`end` 之後還有 corp action 的 symbol，
-  其 `adj_close` / `adj_open` 的**水準**會整段乘上一個常數，adj 軌內的比值不變。唯一的跨軌因子
-  `adj_close / raw_close`（`build_exec.attach_adjust_factor`）本身會帶著這個常數，但其下游一律
-  再與同樣縮放過的 adj 價相除、常數消去；全 repo 無對 adj 軌取絕對門檻之處，故 artifact 不需重產；
-  但傳 `--end` 重現凍結窗、又在 adj 軌上取絕對水準的人會拿到不同數字
-  （HH-253 LOW-1；跨軌因子那句 HH-257 補正）
+  其 `adj_close` / `adj_open` 的**水準**會整段乘上一個常數。以下三件事各自成立，但**不能合成
+  一句全域放行**：(1) adj 軌內的比值不受 `end` 影響；(2) 建在本 loader 之上的
+  `adj_close / raw_close` 因子（`build_exec.attach_adjust_factor`、`g1_baselines` 的 `facd`）
+  既不接受也不傳 `end`——`build_exec.py:91` 只給 `start`，**這才是「artifact 不需重產」的理由**，
+  與其下游怎麼用無關；(3) 把 exec cache 的 adj 欄位與另一次即時載入的 `Panels` 軌相除，
+  本來就帶一個 per-symbol 常數——兩者錨點日期不同、`g0_census.align` 只 reindex 不重新縮放，
+  這是既有紅線（見 `tools/tw_strong_move/common.py`），不是 `end` 造成的。
+  全 repo 無對 adj 軌取絕對門檻之處；但傳 `--end` 重現凍結窗、又在 adj 軌上取絕對水準的人
+  會拿到不同數字（HH-253 LOW-1；此段敘述 HH-257 補正，審核 HH-259 HIGH/LOW）
 - **可能失效的 lesson**：無。預設路徑未變，且 L-DAT01 的讀數出自已截過右界的 artifact；
   本次只是讓稽核行與 artifact 共用同一個右界，artifact 不需重產
 
