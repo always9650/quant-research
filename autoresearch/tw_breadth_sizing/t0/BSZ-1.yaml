@@ -36,7 +36,7 @@ metrics:
   maxdd_test_face_by_lambda: {mom20: [-29.16, -30.24, -31.34, -32.46, -33.61], mom60: [-27.15, -28.11, -29.09, -30.11, -31.16]}
   n2_frac_above_mom60_inner_val: 0.15   # 非 0.25（HH-210 finding 3）
 kills: {K1: "PASS（最低分位 237 日、top-2-year 61.6%）", K2: "未觸發（Q1 +22.9 > base +6.5）", K3: "未觸發"}
-verdict: Converge（草案，待 ResearchReviewer 裁決）
+verdict: Converge
 figures: [reports/fig/bsz_001_cum_vs_null.png, reports/fig/bsz_001_folds.png, reports/fig/bsz_001_verdict_diag.png]
 report: reports/t2_full.md
 started: 2026-10-01T21:35+08:00
