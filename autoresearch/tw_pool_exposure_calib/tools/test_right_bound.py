@@ -16,11 +16,20 @@ HH-264 追補，三項都是「釘住的範圍比標籤宣稱的小」：
   6. `end` 只收日界：帶時間的值曾被默默擴成整日
   7. cache 命中不得蓋掉 `end`：鍵不符或無鍵（右界之前產生的舊 cache）就重算
 
+HH-266 追補：
+
+  8. 日界檢查涵蓋**四支各自的** panel builder——第 6 項過去只跑 s3／s7，
+     s1／s2 自己那份 `raw_close_panel` 仍會把 `--end 2026-09-08 11:30` 擴成整日
+  9. 拒絕發生在 argparse 層（四支皆然）：舊版要等 `load_panels()` 讀完 exec pkl
+     或連上 DB 才丟 `ValueError`，typo 的代價是幾分鐘
+
 執行：uv run python autoresearch/tw_pool_exposure_calib/tools/test_right_bound.py
 """
+import argparse
 import importlib.util
 import inspect
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -35,6 +44,10 @@ for p in (PROJECT_ROOT, HERE):
 FAILURES = []
 
 SENTINEL_ENGINE = object()   # 只用來證明 get_engine() 不會被呼叫
+
+# 帶時間的值曾被 `+1 天` 與 `%Y-%m-%d` 默默擴成整個 end 當日：使用者拿到的是多一整天的
+# bar，而不是他要的盤中切點。`2026-9-8`／`now` 一併釘住，因為 pd.Timestamp 兩個都收。
+BAD_ENDS = ("2026-09-08 11:30", "2026-09-08T11:30", "2026-9-8", "now")
 
 # `end=None` 的查詢，逐字釘住。1.5.1 的原文是 block 形式，這裡只重排了空白以便
 # 接上右界；SELECT / FROM / WHERE / GROUP BY 的語義與當時完全相同。
@@ -138,16 +151,6 @@ def main():
               f"kept={[str(t) for t in kept]}")
         check(f"{label}: 隔日 bar 全部排除", not set(nxt) & set(kept))
 
-        # (4) 右界只有日界：帶時間的值過去被 `+1 天` 與 `%Y-%m-%d` 默默擴成整個 end 當日，
-        # 使用者拿到的是多一整天的 bar，而不是他要的盤中切點。
-        for bad in ("2026-09-08 11:30", "2026-09-08T11:30", "2026-9-8", "now"):
-            try:
-                capture(fn, end=bad)
-                rejected = False
-            except ValueError:
-                rejected = True
-            check(f"{label}: end={bad!r} 被拒（右界只接受 YYYY-MM-DD）", rejected)
-
         for tag, s in (("預設", sql_d), ("end=None", sql_n), (f"end={PIN}", sql1)):
             check(f"{label}[{tag}]: SQL 無時區轉換",
                   "AT TIME ZONE" not in s.upper() and "timestamptz" not in s.lower(), s)
@@ -160,6 +163,25 @@ def main():
               list(panel_d.index) == list(pd.to_datetime(["2026-09-07", "2026-09-08"]))
               and sorted(panel_d.columns) == ["1101", "2330"],
               f"{list(panel_d.index)} / {list(panel_d.columns)}")
+
+    # (4) 右界只有日界，而且**四支各自的** builder 都要擋得住。s1／s2 有自己的
+    # `--end` 與自己的 `raw_close_panel`，HH-266 之前只有 s3／s7 走 `exclusive_bound`，
+    # 「campaign 的右界只接受日界」這句話因此只在一半的腳本上成立。
+    for label, fn in (("s1.raw_close_panel", s1.raw_close_panel),
+                      ("s2.raw_close_panel", s2.raw_close_panel),
+                      ("s3.raw_close_panel", s3.raw_close_panel),
+                      ("s7.amount_panel", s7.amount_panel)):
+        for bad in BAD_ENDS:
+            try:
+                capture(fn, end=bad)
+                rejected = False
+            except ValueError:
+                rejected = True
+            check(f"{label}: end={bad!r} 被拒（右界只接受 YYYY-MM-DD）", rejected)
+
+    # s1／s2 用的就是 s3 那一支 helper，不是第三、第四份拷貝
+    check("s1／s2 的 exclusive_bound 就是 s3 那一支",
+          s1.exclusive_bound is s3.exclusive_bound is s2.exclusive_bound)
 
     # (5) 下游 4 支無參數呼叫端：共用同一個 function object ⇒ 連帶吃到釘住的預設。
     # s8 承載 trials.tsv 的 T9／T10（現行結論），是這條的主要理由。
@@ -206,6 +228,37 @@ def main():
 
         s3.cached_panel(None, build, engine_fn, "2026-10-02")
         check("cached_panel: 未給 cache 路徑 → 照常建立", built[-1] == "2026-10-02")
+
+    # (7) `date_bound` 是 argparse 的 `type=`：驗證用 `exclusive_bound`，但交回 `end`
+    # 本身（`exclusive_bound` 的回傳值是 end+1 天，直接拿去當 CLI 值會多一天）。
+    check("date_bound: 合法日界原值交回（不是 end+1 天）",
+          s3.date_bound("2026-09-08") == "2026-09-08")
+    for bad in BAD_ENDS:
+        try:
+            s3.date_bound(bad)
+            got = None
+        except Exception as e:
+            got = e
+        # ArgumentTypeError 而非 ValueError：argparse 會丟掉 ValueError 的訊息，
+        # 只印 "invalid date_bound value"，使用者看不到「右界只收日界」這句話。
+        check(f"date_bound: {bad!r} → ArgumentTypeError 且保留原訊息",
+              isinstance(got, argparse.ArgumentTypeError) and "bare date" in str(got),
+              repr(got))
+
+    # (8) 拒絕真的發生在 argparse 層。舊版 `--end` 沒有 `type=`，`ValueError` 要等
+    # panel builder 組 SQL 才丟得出來——也就是 `load_panels()` 讀完 exec pkl／連上 DB
+    # 之後。這裡以 stdout 全空證明：四支的第一個 print 都在 load 之後或之中。
+    for script in ("s1_pool_intersection", "s2_reconcile_claim",
+                   "s3_displacement", "s7_turnover_ground_truth"):
+        r = subprocess.run([sys.executable, os.path.join(HERE, f"{script}.py"),
+                            "--end", "2026-09-08 11:30"],
+                           capture_output=True, text=True, timeout=300)
+        check(f"{script}: --end 帶時間 → argparse 層即退出（rc=2）", r.returncode == 2,
+              f"rc={r.returncode} stderr={r.stderr[-300:]}")
+        check(f"{script}: 退出前沒有載入任何 panel（stdout 全空）", r.stdout == "",
+              repr(r.stdout[:300]))
+        check(f"{script}: 錯誤訊息說明右界只收日界", "bare date" in r.stderr,
+              r.stderr[-300:])
 
     print(f"\n{'ALL PASS' if not FAILURES else f'{len(FAILURES)} FAILED: {FAILURES}'}")
     return 1 if FAILURES else 0

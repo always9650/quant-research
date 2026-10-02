@@ -32,6 +32,9 @@ if PROJECT_ROOT not in sys.path:
 from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, get_engine,
                                   load_daily_panels, norm_symbol)
 
+sys.path.insert(0, os.path.dirname(__file__))
+from s3_displacement import date_bound, exclusive_bound  # noqa: E402
+
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 OUT = os.path.join(CAMP, "reports", "stageA")
 os.makedirs(OUT, exist_ok=True)
@@ -47,6 +50,11 @@ def raw_close_panel(engine, start: str = START, end: str = END) -> pd.DataFrame:
     This is the same quantity `build_exec.py` calls `px_last`, i.e. exactly what
     `Datas/tw_min_close_panel.pkl`["last"] holds -- rebuilt from the table the pkl
     was itself derived from, because the share holding the pkl is unreachable.
+
+    `end` is an inclusive right-hand DATE bound, same shape and same reason as
+    s3/s7: `exclusive_bound` refuses a time part, because `+1 day` and the
+    `%Y-%m-%d` round-trip would widen `2026-09-08 11:30` back into all of
+    2026-09-08 and hand back a whole extra day of bars.
     """
     sql = """
     SELECT symbol, (ts)::date AS d,
@@ -55,8 +63,8 @@ def raw_close_panel(engine, start: str = START, end: str = END) -> pd.DataFrame:
     WHERE ts >= :a AND ts < :b
     GROUP BY symbol, (ts)::date
     """
-    stop = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-    df = pd.read_sql(text(sql), engine, params={"a": start, "b": stop})
+    df = pd.read_sql(text(sql), engine,
+                     params={"a": start, "b": exclusive_bound(end)})
     df["d"] = pd.to_datetime(df["d"])
     df["sym"] = df.symbol.map(norm_symbol)
     return df.pivot_table(index="d", columns="sym", values="px_last")
@@ -190,5 +198,7 @@ def main(end: str = END) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--end", default=END, help=f"inclusive right-hand date bound (default {END})")
+    ap.add_argument("--end", default=END, type=date_bound,
+                    help="inclusive right-hand DATE bound (YYYY-MM-DD); day boundaries "
+                         "only, a time part is rejected (default: %(default)s)")
     main(end=ap.parse_args().end)
