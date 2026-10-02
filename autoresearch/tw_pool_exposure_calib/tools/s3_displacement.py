@@ -56,8 +56,16 @@ START = "2018-08-01"    # long runway so rolling(20) is warm well before 2019-01
 # now". Same value as s1/s2 so every script in the campaign cuts at one edge.
 END = "2026-10-02"
 
-END_HELP = ("inclusive right-hand DATE bound (YYYY-MM-DD) on the tw_min.klines read; "
-            "day boundaries only, a time part is rejected (default: %(default)s)")
+# Every `--end` in the campaign spells out the day-boundary rule, so the sentence
+# itself lives in one place: tightening or rewording it cannot land on half of them.
+_END_HELP_RULE = "day boundaries only, a time part is rejected (default: %(default)s)"
+# Two prefixes, because the scripts bound different reads. s3/s7 cut tw_min.klines
+# alone; s1/s2 cut tw_daily.bars, tw_min.klines AND their own `idx <= end` with one
+# flag, so naming a single table there would describe the bound more narrowly than
+# it acts -- hence the plain wording rather than a reuse of END_HELP.
+END_HELP_PLAIN = f"inclusive right-hand DATE bound (YYYY-MM-DD); {_END_HELP_RULE}"
+END_HELP = (f"inclusive right-hand DATE bound (YYYY-MM-DD) on the tw_min.klines read; "
+            f"{_END_HELP_RULE}")
 
 
 def exclusive_bound(end: str) -> str:

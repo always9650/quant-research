@@ -69,6 +69,16 @@ def check(label, cond, detail=""):
 
 
 def load(name):
+    """Load `<name>.py` from this directory, reusing an already-imported module.
+
+    The reuse is what makes the `is` checks below order-independent. s1/s2/s7 do
+    `from s3_displacement import ...` at import time, so loading one of them first
+    puts a module object in `sys.modules` that a plain re-exec would then replace
+    with a second one — and the identity checks would FAIL on correct code, for a
+    reason that has nothing to do with the code under test.
+    """
+    if name in sys.modules:
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, f"{name}.py"))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
@@ -179,9 +189,12 @@ def main():
                 rejected = True
             check(f"{label}: end={bad!r} 被拒（右界只接受 YYYY-MM-DD）", rejected)
 
-    # s1／s2 用的就是 s3 那一支 helper，不是第三、第四份拷貝
+    # s1／s2 用的就是 s3 那一支 helper，不是第三、第四份拷貝。`getattr` 而非直接取屬性：
+    # 把 s1／s2 換回不 import 它的舊版時，少了預設值這裡會丟 AttributeError 中止整個
+    # 測試，(5)～(8) 的回歸一條都跑不到，連尾端的 `N FAILED` 摘要行都印不出來。
     check("s1／s2 的 exclusive_bound 就是 s3 那一支",
-          s1.exclusive_bound is s3.exclusive_bound is s2.exclusive_bound)
+          getattr(s1, "exclusive_bound", None) is s3.exclusive_bound
+          and getattr(s2, "exclusive_bound", None) is s3.exclusive_bound)
 
     # (5) 下游 4 支無參數呼叫端：共用同一個 function object ⇒ 連帶吃到釘住的預設。
     # s8 承載 trials.tsv 的 T9／T10（現行結論），是這條的主要理由。
