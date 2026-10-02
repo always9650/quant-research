@@ -3333,7 +3333,7 @@
   claim: "13:00 漲幅榜若以日線還原價當分母、1min 價當分子（跨軌），2019 年有 77.0% 的榜格子要求超過台股 ±10% 漲跌幅上限的漲幅（2020–24 衰減 70.5→2.1%，2025 後歸零，形狀即還原因子往其 2024 錨點收斂）；同軌分母全期 0.02–0.12%。兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101 ⇒ 這是母體誤差（榜上九成是另一批名字），不是數字誤差。※ 位移 +29.17 bps 量的是 p1300 榜（13:00 決策時點最後一筆）的換軌差；production common.py:197 board_change_intraday 用的是 ppc_a（13:00–13:25 均價），該行改同軌值多少未測，不得引用本數字代替"
   verdict: Converge
   class: unclassified
-  instruments: [tw_xsec_exec_cache]
+  instruments: [s1_track_displacement.py]
   cost_assumptions: {}
   platform_version: "1.5.0 (d8d8a33)"
   code_hash: null
