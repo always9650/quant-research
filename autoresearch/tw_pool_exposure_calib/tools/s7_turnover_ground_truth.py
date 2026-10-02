@@ -39,19 +39,21 @@ from tools.tw_strong_move.common import load_panels
 from tools.tw_xsec.common import get_engine, norm_symbol
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import raw_close_panel  # noqa: E402
+from s3_displacement import END, START, raw_close_panel  # noqa: E402
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
 
 
-def amount_panel(engine, start: str = "2018-08-01",
-                 end: str | None = None) -> pd.DataFrame:
+def amount_panel(engine, start: str = START,
+                 end: str | None = END) -> pd.DataFrame:
     """Daily sum of tw_min.klines.amount per (symbol, day).
 
-    `end` is an inclusive right-hand DATE bound, same shape and same reason as
-    `raw_close_panel`: unbounded, the read goes "to now" and the panel -- plus
-    anything cached from it via `--amount-cache` -- drifts between runs.
+    `end` is an inclusive right-hand DATE bound, same shape, same default and
+    same reason as `raw_close_panel`: unbounded, the read goes "to now" and the
+    panel -- plus anything cached from it via `--amount-cache` -- drifts
+    between runs. s8 calls this with no arguments, so the default is what
+    actually pins Stage C4.
     """
     sql = ("SELECT symbol, (ts)::date AS d, SUM(amount) AS amt "
            "FROM tw_min.klines WHERE ts >= :a")
@@ -72,7 +74,7 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--rawpx-cache", default=None)
     ap.add_argument("--amount-cache", default=None)
-    ap.add_argument("--end", default=None,
+    ap.add_argument("--end", default=END,
                     help="inclusive right-hand date bound on the tw_min.klines reads")
     a = ap.parse_args()
     t0 = time.time()

@@ -13,6 +13,7 @@ HH-256：`raw_close_panel` / `amount_panel` 原本只有左界，讀到「now」
 執行：uv run python autoresearch/tw_pool_exposure_calib/tools/test_right_bound.py
 """
 import importlib.util
+import inspect
 import os
 import sys
 
@@ -88,46 +89,67 @@ def surviving(sql, params, stamps):
 def main():
     s3 = load("s3_displacement")
     s7 = load("s7_turnover_ground_truth")
-    END = "2026-09-08"
+    PIN = "2026-09-08"          # 明確傳入的右界，與預設的 END 刻意不同
+
+    check("END 與 s1／s2 的 campaign 右界同值",
+          s3.END == "2026-10-02" and s7.END is s3.END, s3.END)
 
     for label, fn in (("s3.raw_close_panel", s3.raw_close_panel),
                       ("s7.amount_panel", s7.amount_panel)):
-        sql0, params0, panel0 = capture(fn)
-        check(f"{label}: end=None 的 SQL 逐字等於 1.5.1",
-              sql0 == BASELINE_SQL[label], sql0)
-        check(f"{label}: end=None 的 params 只有左界",
-              params0 == {"a": "2018-08-01"}, str(params0))
+        # (1) 預設路徑＝釘住的，不是 opt-in：s4／s5／s6／s8 都是無參數呼叫
+        sql_d, params_d, panel_d = capture(fn)
+        check(f"{label}: 預設即帶右界（無參數呼叫也被釘住）",
+              " AND ts < :b" in sql_d, sql_d)
+        check(f"{label}: 預設的 :b = END + 1 天",
+              params_d == {"a": "2018-08-01", "b": "2026-10-03"}, str(params_d))
+        check(f"{label}: 簽章預設值就是 END",
+              inspect.signature(fn).parameters["end"].default == s3.END)
 
-        sql1, params1, panel1 = capture(fn, end=END)
-        check(f"{label}: end 給值時追加 AND ts < :b", " AND ts < :b" in sql1, sql1)
+        # (2) end=None 仍是明確的「讀到 now」逃生口，SQL 逐字等於 1.5.1
+        sql_n, params_n, _ = capture(fn, end=None)
+        check(f"{label}: end=None 的 SQL 逐字等於 1.5.1",
+              sql_n == BASELINE_SQL[label], sql_n)
+        check(f"{label}: end=None 的 params 只有左界",
+              params_n == {"a": "2018-08-01"}, str(params_n))
+
+        # (3) 明確給值時的右界語義
+        sql1, params1, panel1 = capture(fn, end=PIN)
         check(f"{label}: :b = end + 1 天（end 當日為含）",
               params1 == {"a": "2018-08-01", "b": "2026-09-09"}, str(params1))
-        check(f"{label}: 左界未被動到", params1["a"] == params0["a"])
+        check(f"{label}: 左界未被動到", params1["a"] == params_n["a"])
 
         # 右界的實際語義：end 當日的盤中 bar 全留，隔日全排除
-        day = [pd.Timestamp(f"{END} {t}") for t in ("09:00", "11:15", "13:30")]
+        day = [pd.Timestamp(f"{PIN} {t}") for t in ("09:00", "11:15", "13:30")]
         nxt = [pd.Timestamp(f"2026-09-09 {t}") for t in ("09:00", "13:30")]
         kept = surviving(sql1, params1, day + nxt)
         check(f"{label}: end 當日盤中 bar 全部保留", kept == day,
               f"kept={[str(t) for t in kept]}")
         check(f"{label}: 隔日 bar 全部排除", not set(nxt) & set(kept))
 
-        for tag, s in (("end=None", sql0), (f"end={END}", sql1)):
+        for tag, s in (("預設", sql_d), ("end=None", sql_n), (f"end={PIN}", sql1)):
             check(f"{label}[{tag}]: SQL 無時區轉換",
                   "AT TIME ZONE" not in s.upper() and "timestamptz" not in s.lower(), s)
             check(f"{label}[{tag}]: GROUP BY 仍是 (ts)::date",
                   "GROUP BY symbol, (ts)::date" in s, s)
 
         # panel 形狀不因右界而改變（同一批 stub 列進來、同樣 pivot 出去）
-        check(f"{label}: panel 不受右界參數影響", panel0.equals(panel1))
+        check(f"{label}: panel 不受右界參數影響", panel_d.equals(panel1))
         check(f"{label}: panel 仍以日期為 index、sym 為欄",
-              list(panel0.index) == list(pd.to_datetime(["2026-09-07", "2026-09-08"]))
-              and sorted(panel0.columns) == ["1101", "2330"],
-              f"{list(panel0.index)} / {list(panel0.columns)}")
+              list(panel_d.index) == list(pd.to_datetime(["2026-09-07", "2026-09-08"]))
+              and sorted(panel_d.columns) == ["1101", "2330"],
+              f"{list(panel_d.index)} / {list(panel_d.columns)}")
 
-    # s7 與 s3 共用同一條 raw_close 軌（s7 第 42 行 import 的就是 s3 的）
-    check("s7 的 raw_close_panel 就是 s3 的那一支",
-          s7.raw_close_panel is s3.raw_close_panel)
+    # (4) 下游 4 支無參數呼叫端：共用同一個 function object ⇒ 連帶吃到釘住的預設。
+    # s8 承載 trials.tsv 的 T9／T10（現行結論），是這條的主要理由。
+    for mod_name, attrs in (("s4_figures", ("raw_close_panel",)),
+                            ("s5_turnover_term", ("raw_close_panel",)),
+                            ("s6_displacement_turnover", ("raw_close_panel",)),
+                            ("s8_amount_unit_rescue", ("raw_close_panel", "amount_panel"))):
+        mod = load(mod_name)
+        for attr in attrs:
+            shared = s3.raw_close_panel if attr == "raw_close_panel" else s7.amount_panel
+            check(f"{mod_name}.{attr} 就是共用的那一支（繼承釘住的預設）",
+                  getattr(mod, attr) is shared)
 
     print(f"\n{'ALL PASS' if not FAILURES else f'{len(FAILURES)} FAILED: {FAILURES}'}")
     return 1 if FAILURES else 0
