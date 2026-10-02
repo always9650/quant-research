@@ -28,9 +28,13 @@ Demo.py
 # subdirectories such as reports/stage2_addendum/ ignored -- which is exactly the silent loss this
 # negation exists to prevent.
 !autoresearch/*/reports/**/*.png
-# TWD-DAT-002 is a calibration campaign: the yearly pool tables ARE the deliverable
-# (the verdict is a per-year pool-size series), not rebuildable scratch output.
-!autoresearch/tw_pool_exposure_calib/reports/*.csv
+# Campaign report tables are deliverables for the same reason the figures are: a
+# calibration verdict can BE a per-year series, and the markdown reports cite them.
+# Written `*/reports/**/*.csv` rather than per-campaign + single-star, which is the
+# pair of drift modes the PNG comment above was written to warn about -- the
+# per-campaign form had already stranded
+# btcusdt_1min_mcts_oracle/reports/stage2_addendum/model_vs_demo_F3.csv.
+!autoresearch/*/reports/**/*.csv
 *.npy
 *.npz
 *.parquet

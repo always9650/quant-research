@@ -1,4 +1,11 @@
-"""TWD-DAT-002 Stage C3: is the turnover fix actually a fix?
+"""TWD-DAT-002 Stage C3: is the turnover fix actually a fix?  [SUPERSEDED BY s8]
+
+!! Kept for the audit trail only. Its "inconclusive" answer, and in particular the
+!! `fix_over_truth_med = 2.0021` reading for 2022, are ARTEFACTS: `amount` carries two
+!! units and ~half the symbols use each, so the cross-sectional median sits on the
+!! knife-edge between two modes 1e8 apart, where it measures nothing. s8 classifies
+!! the unit per symbol, rescues the column, and settles the direction. Read s8.
+
 
 Stage C2 showed the pool moves when `turnover` is re-sourced. That is only a
 *correction* if the re-sourced track is closer to the truth. `tw_min.klines` carries
@@ -91,10 +98,14 @@ def main() -> None:
     print("log10(volume*raw_close / amount), cross-sectional median, by quarter")
     print(drift.round(2).to_string())
     stable = drift.abs().lt(0.15)
-    first_ok = str(stable[stable].index.min()) if stable.any() else None
-    print(f"\n  |log10 ratio| < 0.15 from: {first_ok} onward; "
-          f"max |log10| before that: {drift[drift.index < stable[stable].index.min()].abs().max():.2f}"
-          if stable.any() else "  never stable")
+    if stable.any():
+        first_ok = str(stable[stable].index.min())
+        before = drift[drift.index < stable[stable].index.min()].abs()
+        print(f"\n  |log10 ratio| < 0.15 from: {first_ok} onward; "
+              f"max |log10| before that: {before.max():.2f}")
+    else:
+        first_ok = None
+        print("\n  never stable")
 
     # Step 2 -- only meaningful on the span step 1 certified. Before it, report
     # nothing: a ratio against a drifting unit is not evidence in either direction.

@@ -111,7 +111,10 @@ Stage A 指認「`>= 5 元` 在流動性篩之下冗餘」時，順帶暴露了�
 
 - `fixT` ＝ turnover 用 raw 軌，價格門檻維持發表值
 - `fixBT` ＝ 兩項都用 raw 軌
-- Stage C3 ＝ K1 反向陷阱的對應檢查：換軌究竟是「修正」還是「第二個 bug」？（結果：**無結論**，ground truth 不堪用）
+- Stage C3 ＝ K1 反向陷阱的對應檢查：換軌究竟是「修正」還是「第二個 bug」？
+  （**初版結論「無結論」已作廢**，見下）
+- **Stage C4（2026-10-02 再追加）** ＝ 把 ground truth 先修好再問同一個問題。
+  `tw_min.klines.amount` 逐 symbol 帶兩種單位，還原後 `fixT` 在五個有鑑別力年份全勝 ⇒ **方向確立**
 
 **這是 exploratory**：不進 `lessons.yaml`、不作為 confirmatory 裁決，
 但足以阻止「31 條整批 clear」這個超出量測範圍的推論。

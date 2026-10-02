@@ -94,6 +94,12 @@ def main() -> None:
     # orig  : both terms on the adjusted track -- today's published pool
     # fixT  : turnover on the true raw track, price floor left as published
     # fixBT : both terms on the true raw track -- the fully corrected pool
+    #
+    # fixBT's price floor takes `raw_px.shift(1)` (previous close) to stay identical
+    # to Stage B's fixB, which is L-OP07's literal fix; the turnover term takes the
+    # same-day track because `turnover` is a same-day quantity and the liquidity
+    # filter already lags it through `rolling(LIQ_WINDOW).median()`. The asymmetry is
+    # deliberate, not an oversight -- neither term reads a future bar.
     pools = {
         "orig": pool(p, ex, adj, adj),
         "fixT": pool(p, ex, adj, raw_px),
