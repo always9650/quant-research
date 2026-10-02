@@ -220,13 +220,16 @@
     locked_at_1300）+ tools/tw_strong_move/common.py
   bug: >-
     `tw_daily.bars` 的 OHLC 是除權息還原價卻被當成 raw 報價：(a) 價格 ≥5 元衛生篩用還原價 → aprime 池
-    2019-22 多剔 4–6% 名字；(b) `locked_at_1300` 以 1min p1300 除日線 raw_close(t−1) 跨軌，2019 誤標
-    8.2%；(c) 重建 13:00 漲幅榜分母 2019 偏高 20%
-  affected_lessons: [L-TWX02, L-TWX06]
+    2019-22 多剔 4–6% 名字（位點更正，TWD-LBL-005／HH-230：實際只動 0.018% 名字、0.02 bps，見下方
+    ▶ 段與 L-GTK02；主要位點是 (b)）；(b) `locked_at_1300` 以 1min p1300 除日線 raw_close(t−1) 跨軌，
+    2019 誤標 8.2%（位點更正：真正位點是 9.5% 漲幅門檻，2019 年 95.1% 鎖漲停旗標為假陽性，21,337
+    旗標中 20,284 為假，見 L-OP07／L-GTK02）；(c) 重建 13:00 漲幅榜分母 2019 偏高 20%
+  affected_lessons: [L-TWX02, L-TWX10]
   corrigendum: autoresearch/tw_stock_daytrading_operator/closure.md
   note: >-
-    L-TWX02（鎖死漲停旗標／13:00 快照）直接踩 (b)；L-TWX06（13:00 漲幅榜 label 不可預測、1.12×）踩 (c)，
-    信心 medium。
+    L-TWX02（鎖死漲停旗標／13:00 快照）直接踩 (b)；L-TWX10（13:00 漲幅榜「且榜上名字買不到」半句，
+    由 L-TWX06 拆出並撤回）踩 (c)，信心 medium；L-TWX06 本體（可預測性、1.12×）未受牽連，是乾淨
+    NoGo（TWD-LBL-005，HH-230）。
     L-OP07 / L-TRI03 是此 bug 的紀錄與跨 campaign flag，不是受害者；L-OP02 / L-OP04 / L-OP05 的 TSV
     都在同一個 commit 的 diff 裡重做＝修後讀數（L-OP02 甚至自帶「第一版趨勢為日線還原價 artefact」）。
     ⚠ 池層曝險（刻意不整批回填）：全部 L-TWX(9) / L-TSM(16) / L-BP(6) 都跑在被 (a) 多剔 4–6% 名字的

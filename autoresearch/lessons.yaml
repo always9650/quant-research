@@ -1761,14 +1761,14 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "「明天誰上交易所漲幅榜」在可交易口徑下不可預測（1.12×）、且榜上名字買不到；label 必須是可執行窗口的相對報酬"
+  claim: "「明天誰上交易所漲幅榜」在可交易口徑下不可預測（hit@1 1.12×，xboard100 AUC 0.594）；label 必須是可執行窗口的相對報酬。證據走機制排除儀器汙染（TWD-LBL-005，HH-230）：榜身（p_full.raw_return.shift(-1)）是同軌日線，2b3e341 的跨軌 bug 只透過 locked_at_1300 的 buyable 項碰到它——該路徑僅動標的 ≤3.4%、基準率 −0.26%、特徵面零接觸，機制上不足以把 1.12× 推到 1.30×；判準非 hit@1 重測。原 claim 複合句的「且榜上名字買不到」一句已拆出，另立 L-TWX10 並撤回"
   verdict: NoGo
   class: unclassified
   instruments: []
   cost_assumptions: {}
   platform_version: "<1.0.0 (7191bf7)"
   code_hash: null
-  invalidated_by: 2b3e341
+  invalidated_by: null
   flips_if: null
   date: 2026-09-07
   links: {closure: autoresearch/tw_stock_xsec_daily/closure.md}
@@ -2288,7 +2288,7 @@
   legacy_dir: tw_stock_daytrading_operator
   universe: tw_intraday
   family: execution
-  claim: "tw_daily.bars 是除權息還原價；tw_xsec.common.locked_at_1300 與 hygiene_mask 的 raw_close ≥ 5 都拿還原價當 raw，跨軌污染 aprime 池（2019–2022 多剔 4–6% 名字）。tw_xsec / strong_move / board_pool 皆已結案 NoGo，方向性影響待評估後再決定是否重跑；修法 = 前收改 Datas/tw_min_close_panel.pkl"
+  claim: "tw_daily.bars 是除權息還原價；tw_xsec.common.locked_at_1300 與 hygiene_mask 的 raw_close ≥ 5 都拿還原價當 raw，跨軌污染 aprime 池。位點更正（TWD-LBL-005，HH-230）：真正位點是 locked_at_1300 的 9.5% 漲幅門檻——2019 年 95.1% 的鎖漲停旗標為假陽性（21,337 旗標中 20,284 為假），aprime 池日均 550.6→561.2 檔；不是 hygiene_mask 的 5 元價格門檻（HH-101 實測僅動 0.018% 名字、0.02 bps），該門檻對 20% 分母誤差不敏感。tw_xsec / strong_move / board_pool 皆已結案 NoGo，方向性影響待評估後再決定是否重跑；修法 = 前收改 Datas/tw_min_close_panel.pkl"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2339,7 +2339,7 @@
   legacy_dir: tw_stock_tristate
   universe: tw_daily
   family: label
-  claim: "跨 campaign open thread：T001 非預註冊參考臂 gainer-1300 以 1min 軌前收算漲幅榜 net@38.0 +26.4（Q1 +18.8），比 A′ 同臂高 30 bps，差異來源 = A′ 用 raw_close(t−1) 跨軌（L-OP07）；tw_xsec 已結案 NoGo 但其 gainer 結論建立在跨軌分母上，值得以 1min 軌重讀後再決定是否改寫 L-TWX 結論"
+  claim: "T001 非預註冊參考臂 gainer-1300 以 1min 軌前收算漲幅榜 net@38.0 +26.4（Q1 +18.8），比 A′ 同臂高 30 bps，差異來源 = A′ 用 raw_close(t−1) 跨軌（L-OP07）。open thread 已結（TWD-LBL-005，HH-230）：+30 bps 位移以同池 2×2 獨立重現為 +29.17 bps（k=10，兩個位點一起換），位移的是 13:00 決策時點的 p1300 榜，不是 production common.py:197 board_change_intraday 用的 ppc_a（該行改同軌值多少未測）；L-TWX06 的可預測性（1.12×）未受牽連，可買性半句已拆出另立 L-TWX10 並撤回"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -3307,3 +3307,88 @@
   flips_if: null
   date: 2026-10-01
   links: {closure: autoresearch/tw_breadth_sizing/closure.md, report: autoresearch/tw_breadth_sizing/reports/t2_full.md}
+
+- id: L-TWX10
+  campaign: TWD-LBL-002
+  legacy_dir: tw_stock_xsec_daily
+  universe: tw_daily
+  family: label
+  claim: "L-TWX06 原複合句「且榜上名字買不到」撤回（TWD-LBL-005，HH-230）：該結論建立在被污染的 13:00 榜與 locked_at_1300 的 9.5% 漲幅門檻上——2019 年 95.1% 的鎖漲停旗標為假陽性（21,337 旗標中 20,284 為假），跨軌／同軌兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101，母體本身就是另一批名字，不構成可買性 edge 的證據。同軌修正後的機制讀數見 TWD-LBL-005（L-GTK01、L-GTK02）"
+  verdict: NoGo
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "<1.0.0 (7191bf7)"
+  code_hash: null
+  invalidated_by: 2b3e341
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_stock_xsec_daily/closure.md, report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md}
+
+- id: L-GTK01
+  campaign: TWD-LBL-005
+  legacy_dir: tw_xsec_gainer_track
+  universe: tw_daily
+  family: label
+  claim: "13:00 漲幅榜若以日線還原價當分母、1min 價當分子（跨軌），2019 年有 77.0% 的榜格子要求超過台股 ±10% 漲跌幅上限的漲幅（2020–24 衰減 70.5→2.1%，2025 後歸零，形狀即還原因子往其 2024 錨點收斂）；同軌分母全期 0.02–0.12%。兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101 ⇒ 這是母體誤差（榜上九成是另一批名字），不是數字誤差。※ 位移 +29.17 bps 量的是 p1300 榜（13:00 決策時點最後一筆）的換軌差；production common.py:197 board_change_intraday 用的是 ppc_a（13:00–13:25 均價），該行改同軌值多少未測，不得引用本數字代替"
+  verdict: Converge
+  class: unclassified
+  instruments: [s1_track_displacement.py]
+  cost_assumptions: {}
+  platform_version: "1.5.0 (d8d8a33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md, design: autoresearch/tw_xsec_gainer_track/design.md}
+
+- id: L-GTK02
+  campaign: TWD-LBL-005
+  legacy_dir: tw_xsec_gainer_track
+  universe: tw_daily
+  family: label
+  claim: "同一個跨軌 bug 打在不同門檻上，效果差兩個數量級：locked_at_1300 的 9.5% 漲幅門檻在 2019 有 95.1% 假陽性（21,337 旗標中 20,284 為假）、aprime 池日均 550.6→561.2 檔；而 hygiene_mask 的 5 元價格門檻只動 0.018% 名字、0.02 bps（HH-101 實測）。判斷一個分母誤差咬不咬，要看門檻的相對尺度，不是看誤差大小"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (d8d8a33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md, design: autoresearch/tw_xsec_gainer_track/design.md}
+
+- id: L-GTK03
+  campaign: TWD-LBL-005
+  legacy_dir: tw_xsec_gainer_track
+  universe: tw_daily
+  family: label
+  claim: "（方法）比較兩條同 K、同 non-sticky、同交易次數的臂時，成本是共同常數 ⇒ 位移在 gross / net@58.5 / net@47.1 / net@38.0 四者完全相同（實測 k=10 皆 +29.17、k=1 皆 +25.21）。位移量測因此沒有挑成本檔的自由度——這是預先可證的，不需事後挑"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (d8d8a33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md, design: autoresearch/tw_xsec_gainer_track/design.md}
+
+- id: L-GTK04
+  campaign: TWD-LBL-005
+  legacy_dir: tw_xsec_gainer_track
+  universe: tw_daily
+  family: label
+  claim: "（方法）隨機選股 null 與 circular-roll null 對同一條持續性選股臂給出的不是程度差異、是質的差異：k=10 同軌 gainer-1300 臂 gross 折中位 +51.40，對隨機選股 p95(+30.43) 裕度 +20.97 bps『大幅領先』，對 circular-roll null 卻是『無法區分』（20 個 offset 折中位有一個 +56.56 > 實測，名次 2/21、單尾 p=0.095）。隨機抽樣把訊號自相關一起丟掉，量到的是『比亂選好多少』；roll null 保留自相關，量的是『比同一訊號錯開時間好多少』。靠持續性選股的臂只報 random-k null 會得到相反結論。附帶兩條操作紀律：(a) n=20 時 np.percentile(a,95) 內插於索引 18.05，落在第 2 大與最大之間，故 obs>p95 不等於 obs>max——必須報名次而非分位數比較；(b) roll 的面要與計分窗同一面，否則負 offset 會把計分窗尾端的 null 訊號取自窗外"
+  verdict: Converge
+  class: unclassified
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (d8d8a33)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md, design: autoresearch/tw_xsec_gainer_track/design.md}
