@@ -33,7 +33,7 @@ from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, bar_comple
                                   get_engine, locked_at_1300)
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import raw_close_panel  # noqa: E402
+from s3_displacement import END, cached_panel, raw_close_panel  # noqa: E402
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
@@ -81,12 +81,7 @@ def main() -> None:
     p, ex = load_panels(**kw)
     print(f"panels {p.adj_close.shape} ({time.time()-t0:.0f}s)", flush=True)
 
-    if a.rawpx_cache and os.path.exists(a.rawpx_cache):
-        raw_px = pd.read_pickle(a.rawpx_cache)
-    else:
-        raw_px = raw_close_panel(get_engine())
-        if a.rawpx_cache:
-            pd.to_pickle(raw_px, a.rawpx_cache)
+    raw_px = cached_panel(a.rawpx_cache, raw_close_panel, get_engine, END)
     raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     print(f"raw px {raw_px.shape} ({time.time()-t0:.0f}s)", flush=True)
 

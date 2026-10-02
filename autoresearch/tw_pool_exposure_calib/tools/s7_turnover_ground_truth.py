@@ -22,6 +22,7 @@ the pool could just as well be a second bug.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import sys
@@ -39,7 +40,8 @@ from tools.tw_strong_move.common import load_panels
 from tools.tw_xsec.common import get_engine, norm_symbol
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import END, START, raw_close_panel  # noqa: E402
+from s3_displacement import (END, END_HELP, START, cached_panel,  # noqa: E402
+                             exclusive_bound, raw_close_panel)
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
@@ -60,7 +62,7 @@ def amount_panel(engine, start: str = START,
     params = {"a": start}
     if end is not None:
         sql += " AND ts < :b"
-        params["b"] = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        params["b"] = exclusive_bound(end)
     sql += " GROUP BY symbol, (ts)::date"
     df = pd.read_sql(text(sql), engine, params=params)
     df["d"] = pd.to_datetime(df["d"])
@@ -74,26 +76,17 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--rawpx-cache", default=None)
     ap.add_argument("--amount-cache", default=None)
-    ap.add_argument("--end", default=END,
-                    help="inclusive right-hand date bound on the tw_min.klines reads")
+    ap.add_argument("--end", default=END, help=END_HELP)
     a = ap.parse_args()
     t0 = time.time()
 
     kw = {k: v for k, v in (("exec_pkl", a.exec_pkl), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    eng = get_engine()
-    if a.rawpx_cache and os.path.exists(a.rawpx_cache):
-        raw_px = pd.read_pickle(a.rawpx_cache)
-    else:
-        raw_px = raw_close_panel(eng, end=a.end)
+    eng = functools.cache(get_engine)
+    raw_px = cached_panel(a.rawpx_cache, raw_close_panel, eng, a.end)
     raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
 
-    if a.amount_cache and os.path.exists(a.amount_cache):
-        amt = pd.read_pickle(a.amount_cache)
-    else:
-        amt = amount_panel(eng, end=a.end)
-        if a.amount_cache:
-            pd.to_pickle(amt, a.amount_cache)
+    amt = cached_panel(a.amount_cache, amount_panel, eng, a.end)
     amt = amt.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     print(f"panels+rawpx+amount ready ({time.time()-t0:.0f}s)", flush=True)
 
