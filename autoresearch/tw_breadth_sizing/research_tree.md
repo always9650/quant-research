@@ -14,7 +14,7 @@ ROOT  L-TSM05 測了「弱市棄權」並失敗；L-TSM06 指著「弱市加碼�
 │
 └─ 1   Stage 1  連續 tilt，λ=1 主格                  | BSZ-1  | ΔSharpe +0.22、maxDD −43.9（未惡化）、Q1 +22.9 | P-BSZ-01 MISS（GREY 帶） | —
    ├─ 1a  N1 w 重排                                 | BSZ-1  | ✓ 超過 p95（0.5% draw ≥） | 過 | —
-   ├─ 1a' N2 breadth 環狀位移（決定性）              | BSZ-1  | ✗ +0.42 vs p95 +0.73，25% offset ≥（各 λ 皆同一批） | **沒有擇時內容** | ✗ 關軸
+   ├─ 1a' N2 breadth 環狀位移（決定性）              | BSZ-1  | ✗ +0.42 vs p95 +0.73，25% offset ≥（各 λ>0 皆同一批） | **沒有擇時內容** | ✗ 關軸
    ├─ 1a" N3 同曝險 scaled                          | BSZ-1  | Sharpe 恆等 baseline；maxDD −48.4 vs tilt −43.9 | 設計如此，非缺陷（HH-210 f2 駁回自貶） | —
    ├─ 1b  λ 劑量反應 0.25→1.00                      | BSZ-1  | ✓ 3/3 遞增，但 null p95 +0.35→+0.73 跑更快 | 命中卻不構成證據 | —
    ├─ 1c  mom60 對照臂                               | BSZ-1  | ΔSharpe +0.45 但同樣 UNDER N2（15%）；test 僅 +0.09 | 與主格同病 | —
