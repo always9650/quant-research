@@ -156,7 +156,7 @@ def main() -> None:
     g = next(d for d in diags if d["carrier"] == "mom20" and d["face"] == "dev_wvalid")
     fail_n = g["n_q1"] < K1_MIN_DAYS
     fail_y = g["top2_share"] >= K1_YEAR_SHARE
-    print(f"\n=== K1 (design §6.2; frozen face = dev_wvalid, carrier mom20) ===")
+    print("\n=== K1 (design §6.2; frozen face = dev_wvalid, carrier mom20) ===")
     print(f"  (a) lowest-quintile days {g['n_q1']} vs floor {K1_MIN_DAYS}: "
           f"{'TRIP' if fail_n else 'ok'}")
     print(f"  (b) top-2-year share {g['top2_share']:.1%} vs ceiling {K1_YEAR_SHARE:.0%}: "

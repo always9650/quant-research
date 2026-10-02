@@ -54,7 +54,12 @@ MAIN_K, MAIN_H = 10, 20
 PURGE = 41
 LAMBDAS = (0.0, 0.25, 0.50, 0.75, 1.00)
 MAIN_LAMBDA = 1.00
-ROLL_OFFSETS = tuple(range(25, 525, 25))      # 20 offsets, all > 2H (L-RC01)
+# 20 offsets (L-RC01). NOTE: design.md §5.2 and an earlier version of this
+# comment claimed all offsets exceed 2H, but 25 < 2H = 40. That one draw keeps
+# some alignment, which inflates the null -- i.e. it is conservative for this
+# card. Dropping it moves p from 5/20 to 4/19; the verdict is unchanged. Left
+# as-is because the criteria were frozen before the readings (design §6.2).
+ROLL_OFFSETS = tuple(range(25, 525, 25))
 COST = COST_TIERS["no_discount"]              # 58.5 bps, sticky + slippage
 
 
@@ -63,7 +68,8 @@ def tilt(u: pd.Series, lam: float) -> pd.Series:
     return (1.0 + lam * (1.0 - 2.0 * u)).fillna(0.0)
 
 
-def exposure_neutral(w: pd.Series, u: pd.Series, warmup: int = WARMUP) -> pd.Series:
+def exposure_neutral(w: pd.Series, u: pd.Series, face=None,
+                     warmup: int = WARMUP) -> pd.Series:
     """w divided by its own causal expanding mean, over w-defined days only.
 
     Post-hoc CONTROL, added after the main run showed mean(w) = 1.11 on the
@@ -77,9 +83,27 @@ def exposure_neutral(w: pd.Series, u: pd.Series, warmup: int = WARMUP) -> pd.Ser
     averaging them in makes the divisor start near 0.55 and drift up to 1, which
     is a leverage ramp of its own -- it put lambda = 0 at 1.49x exposure instead
     of the 1.00x the positive control requires.
+
+    `face` is not optional in spirit: min_periods counts non-NaN observations, so
+    the divisor only starts `warmup` VALID days after u does, i.e. ~2*warmup days
+    into the panel. Before that this arm silently runs at zero exposure. Today
+    that lands entirely inside inner-train, but the lambda = 0 positive control
+    cannot catch it if it ever stops doing so -- the control is zeroed too, so it
+    still equals the baseline. Pass the scoring face to make it fail loudly.
     """
     m = w.where(u.notna()).expanding(min_periods=warmup).mean().replace(0.0, np.nan)
-    return (w / m).fillna(0.0)
+    xn = (w / m).fillna(0.0)
+    if face is not None:
+        dead = m.reindex(face).isna()
+        if dead.any():
+            raise ValueError(
+                f"exposure_neutral: divisor undefined on {int(dead.sum())} of {len(face)} "
+                f"scored days (first {dead.idxmax().date()}). The control arm would run at "
+                f"zero exposure there while the main arm trades, silently understating it. "
+                f"u becomes valid at {u.dropna().index[0].date()} and the divisor needs "
+                f"{warmup} further valid days; the earliest scored day must be later than that."
+            )
+    return xn
 
 
 def sharpe(book: pd.Series) -> float:
@@ -106,6 +130,12 @@ class Book:
     so pre-computing A_j = (M.shift(j) * r1).sum(axis=1) once lets every null
     draw re-weight with w.shift(j) instead of rebuilding H frames of 1189
     columns. Identical arithmetic, ~200x cheaper per draw.
+
+    Verified against the parent on synthetic data to 3.5e-18 (HH-209). The one
+    boundary difference: the parent's .sum(axis=1) skips NaN, so its first H
+    rows come out as -ec, while of() propagates NaN there. Those rows sit at the
+    very start of the panel index, far before any evaluation face, and dd_uw
+    fillna(0)s while sharpe dropna()s -- so it does not reach a reading.
     """
 
     def __init__(self, M: pd.DataFrame, cf: dict, ac: pd.DataFrame, k: int, H: int):
@@ -226,7 +256,7 @@ def main() -> None:
                 n3 = arm(s_base, bk, pd.Series(r["expo"], index=s_base.index),
                          fold_days, face, H)
                 # control: same tilt with the leverage drift stripped causally
-                xn = arm(s_base, bk, exposure_neutral(w, u), fold_days, face, H)
+                xn = arm(s_base, bk, exposure_neutral(w, u, face), fold_days, face, H)
 
                 d_sh = r["sharpe"] - base["sharpe"]
                 rows.append(dict(
@@ -286,9 +316,9 @@ def main() -> None:
               f"maxDD {m.maxdd:.1f} vs {bs.maxdd:.1f} -> {'TRIPPED' if k2 else 'not tripped'}")
         print(f"  [{fname}] nulls (design §5.2): Sharpe {m.sharpe:+.2f} vs N1 med/p95 "
               f"{m.n1_sharpe_med:+.2f}/{m.n1_sharpe_p95:+.2f} [{'over' if m.beats_n1 else 'UNDER'}; "
-              f"{m.n1_frac_above:.0%} of draws >=] vs N2 med/p95 "
+              f"{m.n1_frac_above:.1%} of draws >=] vs N2 med/p95 "
               f"{m.n2_sharpe_med:+.2f}/{m.n2_sharpe_p95:+.2f} "
-              f"[{'over' if m.beats_n2 else 'UNDER'}; {m.n2_frac_above:.0%} of offsets >=]")
+              f"[{'over' if m.beats_n2 else 'UNDER'}; {m.n2_frac_above:.1%} of offsets >=]")
         print(f"  [{fname}] leverage control: raw expo {m.expo:.2f} -> dSharpe {m.d_sharpe:+.2f}; "
               f"exposure-neutral expo {m.xn_expo:.2f} -> dSharpe {m.xn_d_sharpe:+.2f}")
 

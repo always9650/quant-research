@@ -5,8 +5,9 @@
     fig3  verdict diagnostic: the breadth quintile curve on four faces
 
 Figure 3 is the one that decides this card, so it is drawn to make the decision
-legible rather than flattering: the L-TSM06 face is plotted next to the wider
-DEV face, which is where the "monotone decreasing" shape turns into a U.
+legible rather than flattering: four faces per carrier, with the carriers in
+separate panels. Keeping them separate is the point -- mom20 and mom60 behave
+differently, and an earlier draft of this report conflated them (HH-210).
 
     uv run python autoresearch/tw_breadth_sizing/tools/s3_figs.py
 """
@@ -34,7 +35,7 @@ from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 from s1_k1_feasibility import breadth_series, causal_u, quintile_table  # noqa: E402
 from s2_breadth_sizing import (COST, MAIN_K, MAIN_H, MAIN_LAMBDA, PURGE,  # noqa: E402
-                               ROLL_OFFSETS, Book, dd_uw, sharpe, tilt)
+                               ROLL_OFFSETS, Book, sharpe, tilt)
 
 FIG = "autoresearch/tw_breadth_sizing/reports/fig"
 
@@ -144,9 +145,11 @@ def main() -> None:
         axi.grid(alpha=.25)
         axi.legend(fontsize=7.5)
     axes[0].set_ylabel("entry-day cohort net (bps/trade)")
-    fig.suptitle("TWD-PTF-001 fig3 (verdict diagnostic) — L-TSM06's monotone decrease is an "
-                 "inner-val artefact;\non the wider DEV face the curve is U-shaped, so SIGNED "
-                 "breadth is the wrong sizing variable", fontsize=10)
+    fig.suptitle("TWD-PTF-001 fig3 (verdict diagnostic) — read the carriers SEPARATELY: "
+                 "mom20 (this card's main cell) fails P-BSZ-02 on all four faces,\nincluding "
+                 "inner-val, and goes U-shaped on the wide ones; mom60 (the carrier L-TSM06 "
+                 "claims) still passes on 3 of 4 — what decays there is magnitude, not shape",
+                 fontsize=9.5)
     fig.tight_layout()
     fig.savefig(f"{FIG}/bsz_001_verdict_diag.png", dpi=140)
     plt.close(fig)
