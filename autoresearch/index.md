@@ -120,7 +120,7 @@
 | TWD-LBL-002 | confirmatory | closed | NoGo | 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定 | L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09 | 2026-09-07 | [tw_stock_xsec_daily](tw_stock_xsec_daily/) |
 | TWD-LBL-003 | confirmatory | closed | Converge | 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定 | L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16 | 2026-09-09 | [tw_stock_strong_move](tw_stock_strong_move/) |
 | TWD-LBL-004 | confirmatory | closed | NoGo | 台股日頻三態（多／空／觀望）標籤：出場紀律與日層擇日再檢定 | L-TRI01, L-TRI02, L-TRI03, L-TRI04, L-TRI05, L-TRI06, L-TRI07, L-TRI08, L-TRI09 | 2026-09-17 | [tw_stock_tristate](tw_stock_tristate/) |
-| TWD-LBL-005 | confirmatory | active | — | 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染的 NoGo 還是乾淨的 NoGo | — | — | [tw_xsec_gainer_track](tw_xsec_gainer_track/) |
+| TWD-LBL-005 | confirmatory | closed | Converge | 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染的 NoGo 還是乾淨的 NoGo | L-GTK01, L-GTK02, L-GTK03, L-GTK04 | 2026-10-02 | [tw_xsec_gainer_track](tw_xsec_gainer_track/) |
 | TWD-PTF-001 | confirmatory | closed | Converge | 橫斷面 breadth 當 sizing 分母：弱市加碼、強市減碼（L-TSM05 失敗符號的反向） | L-BSZ01, L-BSZ02 | 2026-10-01 | [tw_breadth_sizing](tw_breadth_sizing/) |
 
 ### tw_intraday（2）
@@ -146,11 +146,10 @@
 
 ## 進行中 / 暫停
 
-### active + paused（3）
+### active + paused（2）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
-| TWD-LBL-005 | confirmatory | active | — | 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染的 NoGo 還是乾淨的 NoGo | — | — | [tw_xsec_gainer_track](tw_xsec_gainer_track/) |
 | BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | — | — | [well_carry2](well_carry2/) |
 
