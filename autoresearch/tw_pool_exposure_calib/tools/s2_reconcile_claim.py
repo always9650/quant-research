@@ -35,7 +35,7 @@ from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, get_engine
                                   load_daily_panels, norm_symbol)
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import date_bound, exclusive_bound  # noqa: E402
+from s3_displacement import END_HELP_PLAIN, date_bound, exclusive_bound  # noqa: E402
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 OUT = os.path.join(CAMP, "reports", "stageA")
@@ -170,7 +170,5 @@ def main(end: str = END) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--end", default=END, type=date_bound,
-                    help="inclusive right-hand DATE bound (YYYY-MM-DD); day boundaries "
-                         "only, a time part is rejected (default: %(default)s)")
+    ap.add_argument("--end", default=END, type=date_bound, help=END_HELP_PLAIN)
     main(end=ap.parse_args().end)
