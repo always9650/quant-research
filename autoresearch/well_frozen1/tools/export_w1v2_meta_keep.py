@@ -37,6 +37,21 @@ from tools.well_gen.wf1_run import (  # noqa: E402
 # 另抄一份的話，日後 universe 增減時 scoped hash 的涵蓋範圍會默默對不上實際讀的檔。
 UNIVERSE9_ARTIFACTS = [f"universal/{s}_4hour.npy" for s in UNIVERSE9]
 
+# 這支腳本會寫進 --out 的全部東西；--force 只清這些，不碰目錄裡的其他檔案
+EXPORT_GLOBS = ("fold*.joblib", "meta.json")
+
+
+def git_out(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *args],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def prior_export_files(out: Path) -> list[Path]:
+    found = [p for g in EXPORT_GLOBS for p in sorted(out.glob(g))]
+    if (out / "rejected").is_dir():
+        found.append(out / "rejected")
+    return found
+
 
 def scoped_manifest_hash(manifest_path: Path) -> tuple[str, dict[str, str]]:
     """只涵蓋 W1v2 實際讀到的 9 個 artifact：sha256 over 排序後的 `path|sha256`。
@@ -123,10 +138,28 @@ def main() -> int:
     out = args.out
     # 沿用既有目錄會留下孤兒：折界一調整、fold 檔名跟著變，舊的 fold*.joblib 還在原地而
     # meta.json 只列新的，部署端照目錄掃檔就會混進上一版的模型
+    stale: list[Path] = []
     if out.is_dir() and any(out.iterdir()):
         if not args.force:
             raise SystemExit(f"輸出目錄非空：{out}（要覆蓋請加 --force）")
-        shutil.rmtree(out)
+        stale = prior_export_files(out)
+        if not stale:
+            raise SystemExit(
+                f"--force 拒跑：{out} 非空，但沒有一樣東西是這支腳本產的"
+                f"（{'、'.join(EXPORT_GLOBS)}、rejected/）。\n"
+                "`--out` 少打一段路徑（例如指到 saved_models/ 本身）時，這是唯一的攔截點。")
+
+    # 邊界驗證排在訓練與刪舊檔之前：artifact 沒登記時不該先白跑約一分鐘的三折訓練，
+    # 更不該把上一次的匯出刪掉之後才 SystemExit
+    manifest_hash, picked = scoped_manifest_hash(ROOT / "Datas" / "MANIFEST.yaml")
+
+    dirty = bool(git_out("status", "--porcelain"))
+    if dirty:
+        print("WARNING: 工作樹 dirty，meta.json 的 repo_head 不等於這次跑的程式碼"
+              "（已記 code.dirty_worktree=true）")
+
+    for p in stale:
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
     out.mkdir(parents=True, exist_ok=True)
 
     df = build_segments_full()
@@ -169,21 +202,24 @@ def main() -> int:
             "pandas": pd.__version__,
         },
         "code": {
-            "repo_head": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-                                        capture_output=True, text=True).stdout.strip(),
-            "wf1_run_commit": subprocess.run(
-                ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--",
-                 "tools/well_gen/wf1_run.py"], capture_output=True, text=True).stdout.strip(),
+            "repo_head": git_out("rev-parse", "HEAD"),
+            # 工作樹 dirty 時 repo_head 指的 commit 不含當下跑的那份程式碼，照它 checkout
+            # 會重現不出這份 meta.json。沒有這一欄的話，repo_head 會默默說謊、不留痕跡
+            "dirty_worktree": dirty,
+            "wf1_run_commit": git_out("log", "-1", "--format=%H", "--",
+                                      "tools/well_gen/wf1_run.py"),
         },
         "verification": {
             "reproduces_fit_keep_frozen": ok,
             "model_sha256_is": "transit integrity only, not a reproducibility claim",
             "known_nondeterminism": (
                 "Re-running this script on the same machine and data yields byte-different "
-                "joblib files for some folds (observed on fold2) while the fitted model is "
-                "unchanged -- predict_proba matches to 0.0 and n_iter_ is identical. Compare "
-                "models by prediction, never by file hash; the hashes above are for detecting "
-                "corruption in transit to the NAS."),
+                "joblib files for some folds while the fitted model is unchanged -- "
+                "predict_proba matches to 0.0 and n_iter_ is identical. Any fold may differ; "
+                "which ones do is not stable across runs, so a matching hash on one fold is no "
+                "evidence of reproducibility either. Compare models by prediction, never by "
+                "file hash; the hashes above are for detecting corruption in transit to the "
+                "NAS."),
         },
     }
     # 自驗不過就不讓模型留在可載入的位置：整批退到 rejected/ 供診斷，頂層不留 meta.json。
