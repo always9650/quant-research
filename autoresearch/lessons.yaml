@@ -3189,7 +3189,7 @@
   legacy_dir: tw_pool_exposure_calib
   universe: tw_daily
   family: data
-  claim: "衛生篩的 `>= 5 元` 在 `median_20(turnover) >= 2e7` 之下冗餘：流動性篩過後價格 1% 分位已 7.5-10.9 元。源頭錯 17%（tw_daily.bars.close 是還原價）與讀數只動 0.02 bps/場可以同時成立——錯的那一軌決定不了池籍"
+  claim: "衛生篩的 `>= 5 元` 在 `median_20(turnover) >= 2e7` 之下冗餘：流動性篩過後價格 1% 分位已 7-11 元（7.10～10.85，`recon_why_price_dist.csv`）。源頭錯 17%（tw_daily.bars.close 是還原價）與讀數只動 0.02 bps/場可以同時成立——錯的那一軌決定不了池籍"
   verdict: GREY
   class: instrument_dependent
   attacked_assumption: "31 條台股 lesson 的 aprime 池是乾淨的（從未檢驗，只被標為待評估）"

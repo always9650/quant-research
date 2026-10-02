@@ -1,6 +1,6 @@
 """HH-101 reconciliation: why is the pool displacement ~0 when the bug over-excludes 4-6%?
 
-hh101_cheap.py found a 100% daily name intersection between the buggy and fixed pools.
+s1_pool_intersection.py found a 100% daily name intersection between the buggy and fixed pools.
 That looks like it contradicts instrument_fixes.yaml `2b3e341` ("aprime 池 2019-22 多剔 4-6%
 名字"). Both can be true if the `>= 5 TWD` price term is nearly REDUNDANT given the
 20-day median turnover floor: a name liquid enough to trade 20M TWD/day is essentially
@@ -19,6 +19,7 @@ cannot be an artefact of comparing on a shrunken column set.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 
@@ -37,26 +38,31 @@ CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 OUT = os.path.join(CAMP, "reports", "stageA")
 os.makedirs(OUT, exist_ok=True)
 START = "2018-08-01"    # long runway so rolling(20) is warm well before 2019-01-02
+# Right-hand bound, inclusive. Without it the run reads the live DB "to now", so the
+# current (unfinished) year's means drift between runs and code_hash pins nothing.
+END = "2026-10-02"
 
 
-def raw_close_panel(engine, start: str = START) -> pd.DataFrame:
+def raw_close_panel(engine, start: str = START, end: str = END) -> pd.DataFrame:
     sql = """
     SELECT symbol, (ts)::date AS d,
            (array_agg(close ORDER BY ts DESC))[1] AS px_last
     FROM tw_min.klines
-    WHERE ts >= :a
+    WHERE ts >= :a AND ts < :b
     GROUP BY symbol, (ts)::date
     """
-    df = pd.read_sql(text(sql), engine, params={"a": start})
+    stop = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    df = pd.read_sql(text(sql), engine, params={"a": start, "b": stop})
     df["d"] = pd.to_datetime(df["d"])
     df["sym"] = df.symbol.map(norm_symbol)
     return df.pivot_table(index="d", columns="sym", values="px_last")
 
 
-def main() -> None:
+def main(end: str = END) -> None:
     eng = get_engine()
+    print(f"window: {START} .. {end} (inclusive)", flush=True)
     p = load_daily_panels(start=START, engine=eng)
-    raw = raw_close_panel(eng)
+    raw = raw_close_panel(eng, end=end)
 
     # ---------- alignment audit -------------------------------------------------
     d_syms, m_syms = set(p.raw_close.columns), set(raw.columns)
@@ -73,12 +79,13 @@ def main() -> None:
     liq_all = (vol_all * dbc_all).rolling(LIQ_WINDOW).median()
     pool_all = (vol_all.gt(0) & dbc_all.ge(MIN_PRICE) & liq_all.ge(MIN_LIQ_TWD)
                 & (dbc_all / dbc_all.shift(1) - 1.0).notna())
-    pool_all = pool_all.loc[pool_all.index >= "2019-01-02"]
+    pool_all = pool_all.loc[(pool_all.index >= "2019-01-02") & (pool_all.index <= end)]
     share_unfixable = (pool_all.reindex(columns=only_daily, fill_value=False).sum().sum()
                        / max(pool_all.sum().sum(), 1) * 100)
     print(f"  share of orig-pool symbol-days on daily-only names: {share_unfixable:.3f}%")
 
     idx = p.raw_close.index.intersection(raw.index)
+    idx = idx[idx <= pd.Timestamp(end)]   # every panel below is reindexed on idx
     cols = p.raw_close.columns.intersection(raw.columns)
     dbc = p.raw_close.reindex(index=idx, columns=cols)
     rawc = raw.reindex(index=idx, columns=cols)
@@ -152,4 +159,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--end", default=END, help=f"inclusive right-hand date bound (default {END})")
+    main(end=ap.parse_args().end)
