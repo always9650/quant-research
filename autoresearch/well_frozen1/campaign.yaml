@@ -17,7 +17,8 @@ platform_version: "<1.0.0 (8df9a09)"
 # 的 pack 成員）的 scoped hash 28b00185db12497405ff807699b38767e8362d6553d2057a8bcd9529c7acbd6f，
 # 記在模型 artifact 的 meta.json `data.scoped_data_manifest_hash`；它不放這裡，因為放進來會讓
 # 上述相等比對必然不符、把後人誤導成資料不符而拒跑。
-# 兩顆的算法都在 autoresearch/well_frozen1/tools/export_w1v2_meta_keep.py
+# scoped 那顆的算法在 autoresearch/well_frozen1/tools/export_w1v2_meta_keep.py:scoped_manifest_hash；
+# 全域那顆是 tools/data_manifest/manifest.py:compute_manifest_hash 算的。
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
 verdict: Refine
 verdict_one_liner: frozen 窗 2024-12-11→2026-06-11 一次性監測讀取（用戶裁決授權）——D1 換裝 W1v2（frozen +0.380 > W1 overlay +0.148，2025 震盪年濾網防禦 OOS 成立）；D2 R2 入觀察清單（反預測復活，2025 +0.42、2026H1 +1.51）；D3 CS 附錄腿被 OOS 否決（dev 1.586 → frozen −0.759）；funding-adjusted 補充後拖累不翻盤；用戶裁決：W 家族 live 掛載至此告一段落，前進＝多模型研究
