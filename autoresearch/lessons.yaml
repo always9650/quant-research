@@ -234,7 +234,8 @@
   instruments: [fbtime_probe.py, l2_exec_pilot.stage_metrics2, gbdt_calibtape_probe.py]
   cost_assumptions: {fee_bps_maker_rt: 2, fee_bps_taker_rt: 6, funding_bps_h: 0, horizon_min: 60, venue: binance_perp, maker_effective: "≈taker (L-S6M-01)；本卡未直測逆選擇"}
   platform_version: "1.5.0 (5c00c80)"
-  code_hash: "3778693"            # 全 5 筆 trial 共用（t0/trials.yaml）；design FROZEN 同一 commit
+  code_hash: "3778693"            # stage0b/1_A/1_B1/1_B2 共用（t0/trials.yaml），與 design_frozen_commit 同；
+                                   # stage0a 的承載工具 gbdt_calibtape_probe.py 在 d2f8722
   invalidated_by: null
   flips_if: "h > 0.375 bps/h（H=60min ⇒ 每筆 0.375 bps）吃光 B2 的 G2 chain_med 餘裕 ⇒ G2 翻 False。cost_model.md §1 的 h 區間 0.02–1.25 橫跨此門檻：wf1 funding 0.02 與基準費率 0.1 之下仍過，高費率 regime 0.1%/8h ≈ 1.25 必翻。另：判準若改用等權彙總而非 med₄，B2 已為負（−2,753.7 bps），不需要任何 h 就翻"
   date: 2026-09-30
