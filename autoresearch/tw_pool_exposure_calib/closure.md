@@ -166,13 +166,13 @@ turnover 修法的方向經 Stage C4 以還原單位後的 `amount` 為 ground t
 | **C-4** | 擷取端 `auto_adjust=False` + 另存還原係數欄 | NetGetStocks 側，會動下游全部台股 cache |
 | **C-5** | 若 C-2 確認值得，才把 `hygiene_mask()` 的 turnover 改走 raw 軌 | **A 級平台碼**，獨立 PR ＋ bump `PLATFORM_VERSION` ＋ CHANGELOG |
 
-## 10. Lessons（候選，**待 ResearchReviewer 核可才交 Librarian**）
+## 10. Lessons（HH-222 核可，已註冊於 `lessons.yaml`）
 
 exploratory 讀數不進 `lessons.yaml`；下列僅 Stage A/B（confirmatory 軸）與可獨立驗證的資料事實：
 
-| 候選 ID | 內容 |
+| ID | 內容 |
 |---|---|
-| L-DAT01 | 衛生篩的 `>= 5 元` 在 `liq >= 2e7` 之下**冗餘**：流動性篩後價格 1% 分位已 7.5～10.9 元。源頭錯 17% 與讀數動 0.02 bps 可同時成立——**錯的那一軌決定不了池籍** |
+| L-DAT01 | 衛生篩的 `>= 5 元` 在 `liq >= 2e7` 之下**冗餘**：流動性篩後價格 1% 分位已 7～11 元。源頭錯 17% 與讀數動 0.02 bps 可同時成立——**錯的那一軌決定不了池籍** |
 | L-DAT02 | **量了一項不等於清了整個池**：bug (a) 有三個出口（價格門檻／turnover／raw_return），卡片只指定了最不會咬的那一項。單軸卡在**選軸之前**應先問「哪一項在咬」 |
 | L-DAT03 | **（2026-10-02 更正）** `tw_min.klines.amount` 同一欄帶**兩種單位**（TWD 與 10⁸ TWD），單位是 **symbol 的屬性**（2023：576 檔 10⁸、593 檔 TWD、2 檔混用），**與日期無關**，並隨時間收斂（2026 幾乎全 TWD）。**直接取橫斷面中位數會得到斷崖上的假讀數**；逐 symbol 分類還原後即可作成交額 ground truth（判準：四捨五入到最近的 8 個數量級，因為任何合理價格軌差異 ≤ 17% ≪ 10⁸） |
 | L-DAT04 | 自述的量化數字（`2b3e341` 的「4–6%」）可能**數字對、歸因錯**。複現失敗時，先找「同量級的別的機制」，不要直接判原記錄有誤 |

@@ -17,6 +17,7 @@ before committing to the full null/mom20 rerun.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 
@@ -35,9 +36,12 @@ CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 OUT = os.path.join(CAMP, "reports", "stageA")
 os.makedirs(OUT, exist_ok=True)
 START = "2018-12-01"   # one month of run-up so shift(1)/rolling(20) is warm at 2019-01-02
+# Right-hand bound, inclusive. Without it the run reads the live DB "to now", so the
+# current (unfinished) year's means drift between runs and code_hash pins nothing.
+END = "2026-10-02"
 
 
-def raw_close_panel(engine, start: str = START) -> pd.DataFrame:
+def raw_close_panel(engine, start: str = START, end: str = END) -> pd.DataFrame:
     """Daily RAW last print per (symbol, date), straight from tw_min.klines.
 
     This is the same quantity `build_exec.py` calls `px_last`, i.e. exactly what
@@ -48,28 +52,31 @@ def raw_close_panel(engine, start: str = START) -> pd.DataFrame:
     SELECT symbol, (ts)::date AS d,
            (array_agg(close ORDER BY ts DESC))[1] AS px_last
     FROM tw_min.klines
-    WHERE ts >= :a
+    WHERE ts >= :a AND ts < :b
     GROUP BY symbol, (ts)::date
     """
-    df = pd.read_sql(text(sql), engine, params={"a": start})
+    stop = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    df = pd.read_sql(text(sql), engine, params={"a": start, "b": stop})
     df["d"] = pd.to_datetime(df["d"])
     df["sym"] = df.symbol.map(norm_symbol)
     return df.pivot_table(index="d", columns="sym", values="px_last")
 
 
-def main() -> None:
+def main(end: str = END) -> None:
     eng = get_engine()
+    print(f"window: {START} .. {end} (inclusive)", flush=True)
     print("loading tw_daily.bars panels ...", flush=True)
     p = load_daily_panels(start=START, engine=eng)
     print(f"  daily: {p.raw_close.shape} symbols={p.meta['n_symbols']} "
           f"corp_action_events={p.meta['corp_action_events']}", flush=True)
 
     print("loading raw close panel from tw_min.klines ...", flush=True)
-    raw = raw_close_panel(eng)
+    raw = raw_close_panel(eng, end=end)
     print(f"  tw_min: {raw.shape}", flush=True)
 
     # ---- align on the intersection of both tracks -------------------------------
     idx = p.raw_close.index.intersection(raw.index)
+    idx = idx[idx <= pd.Timestamp(end)]   # every panel below is reindexed on idx
     cols = p.raw_close.columns.intersection(raw.columns)
     print(f"  aligned: {len(idx)} dates x {len(cols)} symbols", flush=True)
 
@@ -82,8 +89,7 @@ def main() -> None:
     ratio = ratio.where(np.isfinite(ratio))
     yr = pd.Series(idx.year, index=idx)
     q1 = pd.DataFrame({
-        "n_cells": ratio.notna().groupby(yr).sum().sum(axis=0) if False else
-                   ratio.notna().sum(axis=1).groupby(yr).sum(),
+        "n_cells": ratio.notna().sum(axis=1).groupby(yr).sum(),
         "median_ratio": ratio.stack().groupby(ratio.stack().index.get_level_values(0).year).median(),
         "pct_cells_ratio_lt_0p999": (ratio.lt(0.999).sum(axis=1) / ratio.notna().sum(axis=1)
                                      .replace(0, np.nan)).groupby(yr).median() * 100,
@@ -183,4 +189,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--end", default=END, help=f"inclusive right-hand date bound (default {END})")
+    main(end=ap.parse_args().end)
