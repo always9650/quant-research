@@ -1,0 +1,165 @@
+{
+  "unit_modes_by_year": [
+    {
+      "year": 2019,
+      "cells": 258730,
+      "pct_unit_1_TWD": 48.39948981563793,
+      "pct_unit_1e8_TWD": 50.50361380589804,
+      "pct_other": 1.0968963784640309,
+      "median_log10": 5.138839314443249
+    },
+    {
+      "year": 2020,
+      "cells": 269057,
+      "pct_unit_1_TWD": 48.71644298420038,
+      "pct_unit_1e8_TWD": 50.374827638753125,
+      "pct_other": 0.9087293770464981,
+      "median_log10": 7.59340986176765
+    },
+    {
+      "year": 2021,
+      "cells": 273572,
+      "pct_unit_1_TWD": 49.4941002734198,
+      "pct_unit_1e8_TWD": 49.99232377582501,
+      "pct_other": 0.5135759507551967,
+      "median_log10": 0.1627516615246338
+    },
+    {
+      "year": 2022,
+      "cells": 282248,
+      "pct_unit_1_TWD": 50.134279073722396,
+      "pct_unit_1e8_TWD": 49.81859924605312,
+      "pct_other": 0.047121680224485374,
+      "median_log10": 0.016675794698194902
+    },
+    {
+      "year": 2023,
+      "cells": 277194,
+      "pct_unit_1_TWD": 50.46249197313073,
+      "pct_unit_1e8_TWD": 49.508286615150396,
+      "pct_other": 0.029221411718872048,
+      "median_log10": 0.011877094849521567
+    },
+    {
+      "year": 2024,
+      "cells": 283343,
+      "pct_unit_1_TWD": 50.87932294074673,
+      "pct_unit_1e8_TWD": 49.10938332692179,
+      "pct_other": 0.01129373233148101,
+      "median_log10": 0.020656456069508354
+    },
+    {
+      "year": 2025,
+      "cells": 286929,
+      "pct_unit_1_TWD": 86.42137950503435,
+      "pct_unit_1e8_TWD": 13.532616082724298,
+      "pct_other": 0.04600441224135032,
+      "median_log10": 0.00140785089460369
+    },
+    {
+      "year": 2026,
+      "cells": 209332,
+      "pct_unit_1_TWD": 99.98280243823208,
+      "pct_unit_1e8_TWD": 0.00047771004910859307,
+      "pct_other": 0.016719851718806612,
+      "median_log10": 0.0005314774035467557
+    }
+  ],
+  "unit_is_per_symbol_2023": {
+    "always_1e8": 576,
+    "always_TWD": 593,
+    "mixed": 2
+  },
+  "direction": [
+    {
+      "year": 2019,
+      "cells": 258730,
+      "syms_unit_TWD": 553,
+      "syms_unit_1e8": 555,
+      "adj_over_raw_med": 0.8296943231441049,
+      "orig_abs_err_med_pct": 15.185597288255492,
+      "fix_abs_err_med_pct": 1.4320137657087728,
+      "winner": "fix",
+      "discriminating": true
+    },
+    {
+      "year": 2020,
+      "cells": 269057,
+      "syms_unit_TWD": 562,
+      "syms_unit_1e8": 562,
+      "adj_over_raw_med": 0.8601492537313433,
+      "orig_abs_err_med_pct": 12.98930105742635,
+      "fix_abs_err_med_pct": 1.5403450696109156,
+      "winner": "fix",
+      "discriminating": true
+    },
+    {
+      "year": 2021,
+      "cells": 273572,
+      "syms_unit_TWD": 572,
+      "syms_unit_1e8": 570,
+      "adj_over_raw_med": 0.8880530973451327,
+      "orig_abs_err_med_pct": 9.695180511035645,
+      "fix_abs_err_med_pct": 1.0334756591157346,
+      "winner": "fix",
+      "discriminating": true
+    },
+    {
+      "year": 2022,
+      "cells": 282248,
+      "syms_unit_TWD": 583,
+      "syms_unit_1e8": 574,
+      "adj_over_raw_med": 0.926734757686295,
+      "orig_abs_err_med_pct": 7.034003924629944,
+      "fix_abs_err_med_pct": 0.9059470021590799,
+      "winner": "fix",
+      "discriminating": true
+    },
+    {
+      "year": 2023,
+      "cells": 277194,
+      "syms_unit_TWD": 595,
+      "syms_unit_1e8": 576,
+      "adj_over_raw_med": 0.9687323943661972,
+      "orig_abs_err_med_pct": 2.8322617603276203,
+      "fix_abs_err_med_pct": 0.5451313836056071,
+      "winner": "fix",
+      "discriminating": true
+    },
+    {
+      "year": 2024,
+      "cells": 283343,
+      "syms_unit_TWD": 605,
+      "syms_unit_1e8": 580,
+      "adj_over_raw_med": 1.0,
+      "orig_abs_err_med_pct": 1.1173703927203515,
+      "fix_abs_err_med_pct": 0.6478835305911756,
+      "winner": "fix",
+      "discriminating": false
+    },
+    {
+      "year": 2025,
+      "cells": 286929,
+      "syms_unit_TWD": 1188,
+      "syms_unit_1e8": 1,
+      "adj_over_raw_med": 1.0,
+      "orig_abs_err_med_pct": 0.69266379224171,
+      "fix_abs_err_med_pct": 0.6893469129254592,
+      "winner": "fix",
+      "discriminating": false
+    },
+    {
+      "year": 2026,
+      "cells": 209332,
+      "syms_unit_TWD": 1185,
+      "syms_unit_1e8": 0,
+      "adj_over_raw_med": 1.0,
+      "orig_abs_err_med_pct": 0.6312972336135703,
+      "fix_abs_err_med_pct": 0.6257312331605425,
+      "winner": "fix",
+      "discriminating": false
+    }
+  ],
+  "fix_wins_all_discriminating_years": true,
+  "verdict": "turnover belongs on the raw price track"
+}

@@ -1,0 +1,32 @@
+id: TWD-DAT-002
+legacy_dir: tw_pool_exposure_calib
+title: 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson 的 aprime 池動了多少
+universe: tw_daily
+family: data
+stage: confirmatory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-09-30
+closed: 2026-10-02
+parent: [TWD-LBL-003]
+hypothesis_issue: HH-101
+platform_version: "1.5.0 (5c00c80)"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: GREY
+verdict_one_liner: >-
+  卡片預註冊的「>= 5 元」價格門檻位移 <= 0.02 bps/場（B1/B2 PASS，餘裕兩個數量級，此軸關閉）；
+  但同一個 bug 污染的 turnover 項才是決定池籍的那一項，它把 2019-22 的池動了 3.1%-8.1% 的名字
+  （= 2b3e341 自述的 4-6%，數字對、歸因錯項），同門檻下 B1/B2 雙雙 FAIL。
+  Stage C4 以逐 symbol 單位還原後的 tw_min.klines.amount 為 ground truth，確立 turnover 應走
+  raw 價格軌（五個有鑑別力年份全勝，orig 誤差 15.2%->1.1% 恰為還原幅度）。
+  折窗內總結統計僅移動 <= 0.13 pp/yr、無閘翻面，故 31 條 lesson 的裁決不變、bps 級讀數需標註。
+lessons: [L-DAT01, L-DAT02, L-DAT03, L-DAT04, L-DAT05]
+trials: 10
+review_issue: HH-222
+links:
+  design: design.md
+  tree: null
+  closure: closure.md
+  t0: reports/trials.tsv
+  t1: reports/t1_brief.md

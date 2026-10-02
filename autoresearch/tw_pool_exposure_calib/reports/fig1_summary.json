@@ -1,0 +1,11 @@
+{
+  "eq_final_orig": 1.837410792602057,
+  "eq_final_fixB": 1.837410792602057,
+  "eq_max_abs_rel_gap": 0.0,
+  "null_band_final_p05": 0.9441211157543224,
+  "null_band_final_p50": 1.0066851662378804,
+  "null_band_final_p95": 1.073912384512539,
+  "days": 700,
+  "draws": 100,
+  "seed": 0
+}
