@@ -93,6 +93,10 @@
 | W4 錨 | 台股 campaign 的對帳錨臂（來自 tw_stock_xsec_daily 的 W4 配方；**與 BTC 的「W4 井」不同物**，`待確認` 改名） | handbook_dl HD000 |
 | pseudo-test | 以全 DEV 重訓後在既定面上的讀數；只看同號不看量 | handbook_dl §0.2 |
 | 0050 | 台股基準（元大台灣 50）；「輸 0050」= 未超越被動持有 | tw_xsec |
+| breadth | 橫斷面廣度：`breadth(t) = #{池內 mom20 > 0} / #{池內}`，已知於 close(t−1)（`mom20` 由 `adj_close.shift(1)` 建構） | `tw_breadth_sizing/design.md` §4.1 |
+| u（分位） | `breadth(t)` 在「只含過去」的經驗 CDF 上的分位（causal expanding percentile，`min_periods=250`）；只能用 `{breadth(s): s≤t}` 算，用全樣本分位數＝洩漏 | 同上 |
+| λ tilt（w = 1+λ(1−2u)） | 連續 sizing tilt：弱市（u 低）加碼、強市（u 高）減碼；λ=0 退化回 baseline（正控制）、λ=1 時 w∈[0,2]（最低日 2× 曝險、最高日 0×） | 同上 §4.2 |
+| N2 circular roll | breadth 序列在 DEV 上環狀位移 20 個 offset（25…500，皆 > 2H）後重算 w，取逐折 p95；保留自相關與邊際分布、只破壞對齊 | 同上、L-RC01 |
 
 ## 資料與平台
 
