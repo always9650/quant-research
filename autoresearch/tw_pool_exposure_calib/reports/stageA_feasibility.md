@@ -1,7 +1,7 @@
 # Stage A — 可行性 / K1 閘：bug (a) 在源頭成立，但在池層幾乎不咬
 
 > TWD-DAT-002 / issue HH-101。工具 `tools/s1_pool_intersection.py`、`tools/s2_reconcile_claim.py`。
-> 原始表在 `reports/stageA/`。code `e5eba00`、platform 1.5.0、`data_manifest_hash f507be23…`。
+> 原始表在 `reports/stageA/`。code `fc9ec0f`、platform 1.5.0、`data_manifest_hash f507be23…`。
 > 卡片 §可行性 指定的「最便宜的第一個測法」，**不需 exec cache、不需訓練**。
 
 ## 0. 一句話
