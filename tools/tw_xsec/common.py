@@ -111,9 +111,12 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     `end` is applied in SQL, i.e. BEFORE `back_adjust_ohlcv`, whose factor is
     anchored at the last bar it is handed. So `end` also moves the back-adjust
     anchor: for a symbol with a corporate action after `end`, the whole
-    `adj_close` / `adj_open` LEVEL is multiplied by a constant. Ratios within a
-    symbol are unaffected, which is all any caller here reads -- but take an
-    absolute threshold on the adjusted track and it will move with `end`.
+    `adj_close` / `adj_open` LEVEL is multiplied by a constant. Ratios within
+    the adjusted track are unaffected. The one cross-track factor,
+    `adj_close / raw_close` (`build_exec.attach_adjust_factor`), does carry that
+    constant, but every reader of its output divides by an equally scaled
+    adjusted price, so it cancels there too. Take an absolute level off the
+    adjusted track, though, and it will move with `end`.
     """
     engine = engine or get_engine()
     sql = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "

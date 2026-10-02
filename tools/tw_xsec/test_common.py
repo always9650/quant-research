@@ -11,9 +11,12 @@ HH-253 LOW-3：`end` 分支原本只由 owner 與審核者各自以拋棄式 stu
      （證明沒有再做一次 client 端右切）
   4. docstring 宣告的 back-adjust 錨點行為：`end` 之後還有 corp action 的 symbol，
      adj 軌的**水準**整段乘一個常數、**比值不變**
+  5. 本檔自身的衛生：`pd.read_sql` 的行程級替換在離開 `read_sql_stub` 時就還原，
+     不會汙染同一行程裡的其他測試（HH-257 LOW-2）
 
 執行：uv run python tools/tw_xsec/test_common.py
 """
+import contextlib
 import sys
 from pathlib import Path
 
@@ -32,10 +35,14 @@ BASELINE_SQL = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bar
 SENTINEL_ENGINE = object()   # 只用來證明 get_engine() 不會被呼叫
 
 
-def install_read_sql_stub(monkey_frame):
+@contextlib.contextmanager
+def read_sql_stub(monkey_frame):
     """把 `pd.read_sql` 換成錄下 (sql, params) 並回傳 `monkey_frame(params)` 的 stub。
 
-    回傳 `calls` list；每筆是 `{'sql': <str>, 'params': <dict>}`。
+    `common.pd` 就是 pandas 模組本身，替換是**行程級**的；因此還原與替換同層、綁在這個
+    context manager 上，離開 with 區塊即生效，不依賴呼叫端記得收尾（HH-257 LOW-2）。
+
+    yield `calls` list；每筆是 `{'sql': <str>, 'params': <dict>}`。
     """
     calls = []
 
@@ -44,8 +51,12 @@ def install_read_sql_stub(monkey_frame):
         calls.append({"sql": str(sql), "params": dict(params or {})})
         return monkey_frame(params or {})
 
+    real_read_sql = common.pd.read_sql
     common.pd.read_sql = fake_read_sql
-    return calls
+    try:
+        yield calls
+    finally:
+        common.pd.read_sql = real_read_sql
 
 
 def raw_rows(symbol="2330.TW", split_at=None, n=8, start="2024-01-01"):
@@ -76,8 +87,8 @@ def frame_bounded_by(rows):
 
 
 def test_default_path_sql_is_byte_identical():
-    calls = install_read_sql_stub(frame_bounded_by(raw_rows()))
-    p = common.load_daily_panels("2015-01-01", engine=SENTINEL_ENGINE)
+    with read_sql_stub(frame_bounded_by(raw_rows())) as calls:
+        p = common.load_daily_panels("2015-01-01", engine=SENTINEL_ENGINE)
 
     assert len(calls) == 1, calls
     assert calls[0]["sql"] == BASELINE_SQL, repr(calls[0]["sql"])
@@ -87,8 +98,8 @@ def test_default_path_sql_is_byte_identical():
 
 
 def test_end_appends_inclusive_bound():
-    calls = install_read_sql_stub(frame_bounded_by(raw_rows()))
-    p = common.load_daily_panels("2015-01-01", engine=SENTINEL_ENGINE, end="2024-01-05")
+    with read_sql_stub(frame_bounded_by(raw_rows())) as calls:
+        p = common.load_daily_panels("2015-01-01", engine=SENTINEL_ENGINE, end="2024-01-05")
 
     assert calls[0]["sql"] == BASELINE_SQL + " AND date <= :e", repr(calls[0]["sql"])
     assert " <= :e" in calls[0]["sql"], "右界必須是 <=（inclusive），不是 <"
@@ -100,8 +111,8 @@ def test_end_appends_inclusive_bound():
 def test_right_bound_row_survives():
     """inclusive 的另一半：等於 `end` 的那一列不得在 client 端被切掉。"""
     end = "2024-01-05"
-    calls = install_read_sql_stub(frame_bounded_by(raw_rows(n=8)))
-    p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE, end=end)
+    with read_sql_stub(frame_bounded_by(raw_rows(n=8))) as calls:
+        p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE, end=end)
 
     assert pd.Timestamp(end) in p.raw_close.index, p.raw_close.index.tolist()
     assert p.raw_close.index.max() == pd.Timestamp(end), p.raw_close.index.max()
@@ -118,11 +129,11 @@ def test_end_reanchors_back_adjust():
     event_date = rows["date"].iloc[5]
     before_event = rows["date"].iloc[3].strftime("%Y-%m-%d")
 
-    install_read_sql_stub(frame_bounded_by(rows))
-    full = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
-    install_read_sql_stub(frame_bounded_by(rows))
-    bounded = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE,
-                                       end=before_event)
+    with read_sql_stub(frame_bounded_by(rows)):
+        full = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
+    with read_sql_stub(frame_bounded_by(rows)):
+        bounded = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE,
+                                           end=before_event)
 
     assert full.meta["corp_action_events"] == 1, full.meta
     assert bounded.meta["corp_action_events"] == 0, bounded.meta
@@ -143,13 +154,19 @@ def test_end_reanchors_back_adjust():
     print("ok  end 之後有 corp action：adj 水準 ×0.5、比值不變")
 
 
-if __name__ == "__main__":
+def test_stub_does_not_leak():
+    """替換是行程級的，所以還原也必須在 with 收尾，而不是留給呼叫端。"""
     real_read_sql = pd.read_sql
-    try:
-        test_default_path_sql_is_byte_identical()
-        test_end_appends_inclusive_bound()
-        test_right_bound_row_survives()
-        test_end_reanchors_back_adjust()
-    finally:
-        common.pd.read_sql = real_read_sql
+    with read_sql_stub(frame_bounded_by(raw_rows())):
+        assert pd.read_sql is not real_read_sql, "stub 沒裝上"
+    assert pd.read_sql is real_read_sql, "離開 with 之後 pd.read_sql 仍是 stub"
+    print("ok  stub 不外洩：離開 with 區塊即還原 pd.read_sql")
+
+
+if __name__ == "__main__":
+    test_default_path_sql_is_byte_identical()
+    test_end_appends_inclusive_bound()
+    test_right_bound_row_survives()
+    test_end_reanchors_back_adjust()
+    test_stub_does_not_leak()
     print("\nall ok  tools/tw_xsec/test_common.py")
