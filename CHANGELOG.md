@@ -18,9 +18,14 @@ tw_daily symbols / common / daily-only（s2）是整個 live DB 的計數，會�
 所以在 1.5.0 之下「`code_hash` 盯住全部輸入右界」只對 artifact 成立，對 run log 不成立。
 
 - **受影響儀器**：`tools/tw_xsec/common.py::load_daily_panels` 新增 `end`（inclusive，
-  預設 `None` ＝維持 1.5.0 的無右界 SQL，20 餘個現有 caller 行為逐位元不變）；
+  預設 `None` ＝維持 1.5.0 的無右界 SQL，現有 17 處呼叫點／16 個模組行為逐位元不變）；
   `meta` 多一欄 `end` 作為紀錄。`autoresearch/tw_pool_exposure_calib/tools/`
-  的 `s1_pool_intersection.py` / `s2_reconcile_claim.py` 把自己的 `--end` 往下傳
+  的 `s1_pool_intersection.py` / `s2_reconcile_claim.py` 把自己的 `--end` 往下傳。
+  **`end` 加在 SQL 上＝加在 `back_adjust_ohlcv` 之前，而它的 factor 錨在所見的最後一根 bar**，
+  所以 `end` 不只濾列、同時決定 back-adjust 錨點：`end` 之後還有 corp action 的 symbol，
+  其 `adj_close` / `adj_open` 的**水準**會整段乘上一個常數，比值不變。既有 caller 全是比值用法、
+  全 repo 無對 adj 軌取絕對門檻之處，故 artifact 不需重產；但傳 `--end` 重現凍結窗、
+  又在 adj 軌上取絕對水準的人會拿到不同數字（HH-253 LOW-1 補記）
 - **可能失效的 lesson**：無。預設路徑未變，且 L-DAT01 的讀數出自已截過右界的 artifact；
   本次只是讓稽核行與 artifact 共用同一個右界，artifact 不需重產
 
