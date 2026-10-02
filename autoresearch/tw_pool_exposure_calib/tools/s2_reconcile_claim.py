@@ -61,7 +61,7 @@ def raw_close_panel(engine, start: str = START, end: str = END) -> pd.DataFrame:
 def main(end: str = END) -> None:
     eng = get_engine()
     print(f"window: {START} .. {end} (inclusive)", flush=True)
-    p = load_daily_panels(start=START, engine=eng)
+    p = load_daily_panels(start=START, engine=eng, end=end)
     raw = raw_close_panel(eng, end=end)
 
     # ---------- alignment audit -------------------------------------------------

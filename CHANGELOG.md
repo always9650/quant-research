@@ -8,6 +8,22 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.5.1 — 2026-10-02
+
+`load_daily_panels` 取得 `end` 右界（HH-245，PR #37 殘餘 LOW-A）。HH-232 只把 `--end` 補到
+campaign 腳本的 `raw_close_panel` 與對齊索引上，`tw_daily.bars` 那一軌仍是 `WHERE date >= :s`
+讀到「now」。落到 CSV 的量都經 `idx` / `pool_all` 截過，不受影響；但**只印到 stdout 的稽核計數
+沒有**——`meta['n_symbols']`、`meta['corp_action_events']`（s1）與 alignment audit 的
+tw_daily symbols / common / daily-only（s2）是整個 live DB 的計數，會隨執行日變動。
+所以在 1.5.0 之下「`code_hash` 盯住全部輸入右界」只對 artifact 成立，對 run log 不成立。
+
+- **受影響儀器**：`tools/tw_xsec/common.py::load_daily_panels` 新增 `end`（inclusive，
+  預設 `None` ＝維持 1.5.0 的無右界 SQL，20 餘個現有 caller 行為逐位元不變）；
+  `meta` 多一欄 `end` 作為紀錄。`autoresearch/tw_pool_exposure_calib/tools/`
+  的 `s1_pool_intersection.py` / `s2_reconcile_claim.py` 把自己的 `--end` 往下傳
+- **可能失效的 lesson**：無。預設路徑未變，且 L-DAT01 的讀數出自已截過右界的 artifact；
+  本次只是讓稽核行與 artifact 共用同一個右界，artifact 不需重產
+
 ## 1.5.0 — 2026-09-30
 
 `sync_mirror.py` 改為**以 share 為準**（HH-115；起因 HH-105 驗收 + HH-108 換正本）。1.4.0 的

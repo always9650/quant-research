@@ -66,7 +66,7 @@ def main(end: str = END) -> None:
     eng = get_engine()
     print(f"window: {START} .. {end} (inclusive)", flush=True)
     print("loading tw_daily.bars panels ...", flush=True)
-    p = load_daily_panels(start=START, engine=eng)
+    p = load_daily_panels(start=START, engine=eng, end=end)
     print(f"  daily: {p.raw_close.shape} symbols={p.meta['n_symbols']} "
           f"corp_action_events={p.meta['corp_action_events']}", flush=True)
 
