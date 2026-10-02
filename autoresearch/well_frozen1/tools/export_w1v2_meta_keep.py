@@ -42,8 +42,12 @@ EXPORT_GLOBS = ("fold*.joblib", "meta.json")
 
 
 def git_out(*args: str) -> str:
-    return subprocess.run(["git", "-C", str(ROOT), *args],
-                          capture_output=True, text=True).stdout.strip()
+    # 失敗時不能回空字串：`dirty_worktree` 會把「問不到 git」記成「工作樹乾淨」，
+    # 而那是一個正面斷言。問不到就不交 meta.json
+    p = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} 失敗（rc={p.returncode}）：{p.stderr.strip()}")
+    return p.stdout.strip()
 
 
 def prior_export_files(out: Path) -> list[Path]:
@@ -176,7 +180,6 @@ def main() -> int:
               f"(n={len(a)}, keep=1 {np.nansum(b):.0f})")
         ok &= bool(same)
 
-    manifest_hash, picked = scoped_manifest_hash(ROOT / "Datas" / "MANIFEST.yaml")
     meta = {
         "campaign": "BTC4H-REG-001",
         "recipe": "W1v2 meta-keep (wg2 arm 8)",
