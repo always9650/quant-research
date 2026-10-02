@@ -1,7 +1,7 @@
 # TWD-PTF-001 — 結案
 
 > issue **HH-103**｜parent `TWD-LBL-003`｜repo `4b952b4`｜platform `1.5.0 (d8d8a33)`｜host host-mac-a
-> 開 2026-10-01，結 2026-10-01。**裁決草案 Converge，正式裁決由 ResearchReviewer 下。**
+> 開 2026-10-01，結 2026-10-01。**裁決 Converge（ResearchReviewer HH-218 三審 Approve，2026-10-02）。**
 
 ## 一句話
 
@@ -54,11 +54,11 @@ K1 PASS（凍結面 `dev_wvalid` 237 日／61.6%；design 原文的 `dev_all` �
 ## 後果
 
 - **關掉**「signed breadth 當 sizing 分母」整條軸。棄權方向由 L-TSM05 關，連續 tilt 由本卡關。
-- **建議 Librarian 補註 L-TSM06**：補註的是**強度與外推**，**不是**「單調性是 inner-val 面限定」——
-  後者依本卡判準為假（mom60 在寬面上仍過 P-BSZ-02）。不撤銷。細節與建議文字見 `reports/lessons_proposed.md`。
-- **提議新 lesson** L-BSZ01（軸的結論）、L-BSZ02（方法論）。`campaign.yaml` 的 `lessons` 欄**暫留空**：
-  裁決在 ResearchReviewer 批准前不是終局，且先宣告未登錄的 id 會讓 `build_index.py --check` 這個 repo 全域閘門紅掉。
-  Librarian 歸檔時再一併回填並重生 `index.md`。
+- **L-TSM06 補註**：補的是**強度與外推**，**不是**「單調性是 inner-val 面限定」——
+  後者依本卡判準為假（mom60 在寬面上仍過 P-BSZ-02）。不撤銷。Librarian 已依 `reports/lessons_proposed.md`
+  的建議文字抄錄進 `autoresearch/lessons.yaml`。
+- **新 lesson** L-BSZ01（軸的結論）、L-BSZ02（方法論）：裁決核准前 `campaign.yaml` 的 `lessons` 欄暫留空
+  （先宣告未登錄的 id 會讓 `build_index.py --check` 這個 repo 全域閘門紅掉）；Librarian 已於 PR #36 回填並重生 `index.md`。
 - **不開 forward 卡**：沒有值得花 forward 面的候選。
 - **未開的 thread**（in-sample 發現，本卡不宣稱）：mom20 的 U 型暗示有資訊量的可能是 `|breadth − 中位|`（市場分歧度）。
   **經驗地基主要來自 mom20**（mom60 在寬面上仍是遞減帶尾部翹起），開卡動機段須寫明以免繼承載體混淆。

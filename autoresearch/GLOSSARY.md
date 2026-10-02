@@ -96,7 +96,7 @@
 | breadth | 橫斷面廣度：`breadth(t) = #{池內 mom20 > 0} / #{池內}`，已知於 close(t−1)（`mom20` 由 `adj_close.shift(1)` 建構） | `tw_breadth_sizing/design.md` §4.1 |
 | u（分位） | `breadth(t)` 在「只含過去」的經驗 CDF 上的分位（causal expanding percentile，`min_periods=250`）；只能用 `{breadth(s): s≤t}` 算，用全樣本分位數＝洩漏 | 同上 |
 | λ tilt（w = 1+λ(1−2u)） | 連續 sizing tilt：弱市（u 低）加碼、強市（u 高）減碼；λ=0 退化回 baseline（正控制）、λ=1 時 w∈[0,2]（最低日 2× 曝險、最高日 0×） | 同上 §4.2 |
-| N2 circular roll | breadth 序列在 DEV 上環狀位移 20 個 offset（25…500，皆 > 2H）後重算 w，取逐折 p95；保留自相關與邊際分布、只破壞對齊 | 同上、L-RC01 |
+| N2 circular roll | breadth 序列在 DEV 上環狀位移 20 個 offset（25…500；最小的 25 < 2H = 40，見 `tw_breadth_sizing/reports/t2_full.md` §8.1）後重算 w，取逐折 p95；保留自相關與邊際分布、只破壞對齊 | 同上、L-RC01 |
 | gainer-1300 | 13:00 盤中漲幅榜的參考選股臂：每日選當下漲幅排名前 k 檔 | `tw_xsec_gainer_track/design.md` |
 | p1300 榜 | 13:00 決策時點最後一筆成交價建出的漲幅榜（換算分母可跨軌／同軌）；與 production `board_change_intraday` 用的 `ppc_a`（13:00–13:25 均價）是不同口徑，兩者位移不可互代 | `tw_xsec_gainer_track/reports/t2_report.md` §1.1 |
 | net@38.0（台股橫斷面榜線） | 隔日沖成本檔 `net@38`（見上列 58.5/47.1/38.0）套用在漲幅榜臂上的淨值讀數 | `tw_xsec_gainer_track/reports/t2_report.md` |
