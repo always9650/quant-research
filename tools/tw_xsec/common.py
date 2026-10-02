@@ -99,14 +99,23 @@ def norm_symbol(s) -> str:
     return str(s).upper().replace(".TWO", "").replace(".TW", "")
 
 
-def load_daily_panels(start: str = "2015-01-01", engine=None) -> Panels:
-    """Load tw_daily.bars and build both price tracks."""
+def load_daily_panels(start: str = "2015-01-01", engine=None,
+                      end: str | None = None) -> Panels:
+    """Load tw_daily.bars and build both price tracks.
+
+    `end` is an inclusive right-hand bound. Without it the read goes "to now"
+    against the live DB, so every count derived from it -- including the ones a
+    caller only prints, such as `meta['n_symbols']` -- drifts between runs and
+    `code_hash` pins nothing.
+    """
     engine = engine or get_engine()
-    df = pd.read_sql(
-        text("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
-             "WHERE date >= :s"),
-        engine, params={"s": start},
-    )
+    sql = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
+           "WHERE date >= :s")
+    params = {"s": start}
+    if end is not None:
+        sql += " AND date <= :e"
+        params["e"] = end
+    df = pd.read_sql(text(sql), engine, params=params)
     df.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume"]
     df["Date"] = pd.to_datetime(df["Date"])
     df["sym"] = df.Symbol.map(norm_symbol)
@@ -126,7 +135,7 @@ def load_daily_panels(start: str = "2015-01-01", engine=None) -> Panels:
         adj_close=pv(adj, "Close").replace(0, np.nan),
         adj_open=pv(adj, "Open").replace(0, np.nan),
         meta={"n_symbols": df.sym.nunique(), "n_rows": len(df),
-              "corp_action_events": n_events, "start": start},
+              "corp_action_events": n_events, "start": start, "end": end},
     )
 
 
