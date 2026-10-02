@@ -3183,3 +3183,93 @@
   flips_if: null
   date: 2026-06-11
   links: {closure: autoresearch/crypto_universal/closure.md}
+
+- id: L-DAT01
+  campaign: TWD-DAT-002
+  legacy_dir: tw_pool_exposure_calib
+  universe: tw_daily
+  family: data
+  claim: "衛生篩的 `>= 5 元` 在 `median_20(turnover) >= 2e7` 之下冗餘：流動性篩過後價格 1% 分位已 7.5-10.9 元。源頭錯 17%（tw_daily.bars.close 是還原價）與讀數只動 0.02 bps/場可以同時成立——錯的那一軌決定不了池籍"
+  verdict: GREY
+  class: instrument_dependent
+  attacked_assumption: "31 條台股 lesson 的 aprime 池是乾淨的（從未檢驗，只被標為待評估）"
+  instruments: [tw_xsec.common.hygiene_mask, tw_strong_move.g1_rules]
+  cost_assumptions: {}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_pool_exposure_calib/closure.md, report: autoresearch/tw_pool_exposure_calib/reports/t1_brief.md}
+
+- id: L-DAT02
+  campaign: TWD-DAT-002
+  legacy_dir: tw_pool_exposure_calib
+  universe: tw_daily
+  family: data
+  claim: "（方法）量了一項不等於清了整個池：同一個 bug 有三個出口（價格門檻／turnover／raw_return），卡片只指定了最不會咬的那一項。單軸卡在選軸之前應先問「哪一項在咬」，否則讀數為真但推論超出量測範圍"
+  verdict: Keep
+  class: unclassified
+  attacked_assumption: "單軸卡選定的那一軸就是該機制的主要傳導路徑"
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_pool_exposure_calib/closure.md}
+
+- id: L-DAT03
+  campaign: TWD-DAT-002
+  legacy_dir: tw_pool_exposure_calib
+  universe: tw_min
+  family: data
+  claim: "`tw_min.klines.amount` 同一欄帶兩種單位（TWD 與 1e8 TWD），單位是 symbol 的屬性而與日期無關（2023：576 檔 1e8、593 檔 TWD、2 檔混用），並隨時間收斂至 TWD。直接取橫斷面中位數會落在兩峰斷崖上、得到假讀數；逐 symbol 分類還原後可作成交額 ground truth（判準：log10(turnover/amount) 四捨五入到最近的 8 的倍數——任何合理價格軌差異 <= 17% = 0.08 decade << 判準邊界 4 decades）"
+  verdict: Keep
+  class: instrument_dependent
+  attacked_assumption: "DB 數值欄位的單位在整欄內一致"
+  instruments: [tw_min.klines.amount]
+  cost_assumptions: {}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_pool_exposure_calib/closure.md, report: autoresearch/tw_pool_exposure_calib/reports/stageC_turnover.md}
+
+- id: L-DAT04
+  campaign: TWD-DAT-002
+  legacy_dir: tw_pool_exposure_calib
+  universe: tw_daily
+  family: data
+  claim: "（方法）自述的量化數字可能數字對、歸因錯：`2b3e341` 記的「2019-22 多剔 4-6% 名字」在它指名的價格項上複現失敗（實測 -0.55%、方向相反），但在同一個 bug 的 turnover 項上精準複現（3.1-8.1%）。複現失敗時先找同量級的別的機制，不要直接判原記錄有誤"
+  verdict: Keep
+  class: unclassified
+  attacked_assumption: "複現不出來的自述數字就是記錯了"
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_pool_exposure_calib/closure.md}
+
+- id: L-DAT05
+  campaign: TWD-DAT-002
+  legacy_dir: tw_pool_exposure_calib
+  universe: tw_min
+  family: data
+  claim: "（方法）雙峰分佈的中位數不是讀數：兩峰相距 1e8、各佔約 50% 時中位數落在斷崖上（低峰的 99.7 百分位、密度近零），分子 8% 的變動就能讓它跳 1.9 倍。本卡初版據此得出過方向相反的結論，且 median(a)/median(b) 與 median(a/b) 可以相差兩個數量級而兩者都為真。用中位數前先看峰數"
+  verdict: Keep
+  class: unclassified
+  attacked_assumption: "中位數對分佈形狀穩健，可直接當讀數引用"
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: null
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-02
+  links: {closure: autoresearch/tw_pool_exposure_calib/closure.md}
