@@ -1,0 +1,33 @@
+trial: BSZ-A
+campaign: TWD-PTF-001
+stage: confirmatory
+parent_trial: null
+change: "Stage A 可行性量尺：breadth 五分位 × 逐年樣本日數 ＋ 進場日 cohort 淨值；不含 sizing、不含 null"
+code_hash: 4b952b4
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+platform_version: "1.5.0 (d8d8a33)"
+cost_assumptions: {universe: tw_daily, tier_bps: 58.5, slippage: "0.5*rspc per leg", accounting: "sticky"}
+nulls: []
+predictions:
+  - {id: K1, claim: "最低 breadth 分位 >= 200 日 且 top-2-year 集中度 < 70%（凍結面 dev_wvalid、carrier mom20）", observed: "237 日、61.6%", hit: true, note: "PASS ⇒ Stage 1 可跑"}
+metrics:
+  breadth_dev: {median: 0.564, p10: 0.254, p90: 0.827, n_valid: 1433}
+  quintile_bps_mom20:
+    inner_val: [285, 333, -102, -159, 55]
+    test: [306, 313, 42, 400, 25]
+    dev_wvalid: [457, 184, 162, 290, 550]
+    dev_all: [348, 188, 91, 180, 596]
+  quintile_bps_mom60:
+    inner_val: [735, 480, 90, -180, -63]
+    test: [347, 386, 132, 266, 25]
+    dev_wvalid: [785, 327, 250, 176, 421]
+    dev_all: [654, 290, 180, 165, 460]
+  spearman_mom20: {inner_val: -0.118, test: -0.060, dev_wvalid: 0.021, dev_all: 0.052}
+  spearman_mom60: {inner_val: -0.221, test: -0.109, dev_wvalid: -0.082, dev_all: -0.037}
+  q1_top2year_share: {inner_val: 0.857, test: 0.814, dev_wvalid: 0.616, dev_all: 0.526}
+verdict: 量尺（非 edge 宣稱）
+figures: [reports/fig/bsz_001_verdict_diag.png]
+report: reports/t2_full.md
+started: 2026-10-01T21:30+08:00
+runtime_min: 1
+host: host-mac-a

@@ -1,0 +1,44 @@
+trial: BSZ-1
+campaign: TWD-PTF-001
+stage: confirmatory
+parent_trial: null
+change: "只換一軸：市場強度的使用型態，從 L-TSM05 的二元棄權換成連續 sizing tilt w = 1 + λ(1−2u)，λ=1 主格；載體／池／成本／會計／折幾何逐字沿用 TWD-LBL-003"
+code_hash: 4b952b4
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+platform_version: "1.5.0 (d8d8a33)"
+cost_assumptions: {universe: tw_daily, tier_bps: 58.5, alt_tiers: [47.1, 38.0], slippage: "0.5*rspc per leg, two legs", accounting: "sticky + capital-neutral"}
+nulls: [shuffle_w_iid, circular_roll_breadth_20offsets, scaled_same_mean_exposure, lambda0_positive_control, causal_exposure_neutral]
+face: inner_val (4 x 175 = 700 d)；對照面 test (700 d)
+predictions:
+  - {id: P-BSZ-01, claim: "dSharpe >= +0.25 且 maxDD 不惡化", observed: "dSharpe +0.22, maxDD -43.9 vs base -44.2", hit: false, note: "落在 GREY 帶 [0.10, 0.25)；對照面 test 僅 +0.03"}
+  - {id: P-BSZ-02, claim: "breadth 五分位近單調遞減（4 個相鄰差 >= 3 為負）且 Spearman < 0", observed: "主載體 mom20 在四個面全部 2/4（inner_val −0.118／test −0.060／dev_wvalid +0.021／dev_all +0.052）；非放寬面所致，inner-val 本身即未過", hit: false, note: "對照臂 mom60 四面中三面 HIT（inner_val／dev_wvalid／dev_all），不可與 mom20 混讀——見 HH-210 finding 1"}
+  - {id: P-BSZ-03, claim: "dSharpe 對 λ 單調遞增（>= 3/3）", observed: "mom20 inner_val 3/3 [0.06 0.12 0.17 0.22]；test 2/3", hit: true, note: "但 mom20 的 roll null p95 同步隨 λ 升（λ=0.25→1.00 為 +0.35→+0.73，λ=0 時 +0.21），且 n2_frac_above 對 λ 不變（每格皆 0.25，即每個 λ 下都是同一批 offset 贏過真實對齊）⇒ 劑量反應是「時變曝險幅度」的性質、不是 breadth 專屬。對照臂 mom60 inner_val 的 N2 p95 為 +0.49→+1.05（HH-213 MEDIUM：此數字原誤植於本列當成 mom20 的讀數）"}
+  - {id: P-BSZ-04, claim: "L-TSM06 錨點重現：mom60 Q1−Q5 跨度 > +300 bps、Spearman 落在 −0.05…−0.30", observed: "Q1 +735 → Q5 −63（跨度 +798），Spearman −0.221", hit: true}
+  - {id: P-BSZ-05, claim: "λ=0 逐位等於 parent baseline（正控制）", observed: "4/4 carrier×face 皆 PASS，dSharpe 0.00、expo 1.00", hit: true}
+metrics:
+  folds: [25.79, -13.24, 22.93, 42.06]
+  med: 24.36
+  q1: 22.93
+  sharpe: 0.423
+  maxdd: -43.94
+  underwater_days: 385
+  mean_exposure: 1.106
+  d_sharpe: 0.217
+  d_q1: 16.47
+  d_maxdd: 0.26
+  n1_shuffle_sharpe_med_p95: [0.223, 0.348]
+  n2_roll_sharpe_med_p95: [0.190, 0.726]
+  n2_frac_offsets_ge: 0.25
+  n3_scaled_sharpe_maxdd: [0.206, -48.38]
+  exposure_neutral_sharpe_dsharpe: [0.395, 0.190]
+  baseline_sharpe_maxdd_q1: [0.206, -44.20, 6.46]
+  # 跨面對照：maxDD 的改善是 inner-val 面限定，test 面隨 λ 單調惡化（HH-210 finding 2）
+  maxdd_test_face_by_lambda: {mom20: [-29.16, -30.24, -31.34, -32.46, -33.61], mom60: [-27.15, -28.11, -29.09, -30.11, -31.16]}
+  n2_frac_above_mom60_inner_val: 0.15   # 非 0.25（HH-210 finding 3）
+kills: {K1: "PASS（最低分位 237 日、top-2-year 61.6%）", K2: "未觸發（Q1 +22.9 > base +6.5）", K3: "未觸發"}
+verdict: Converge（草案，待 ResearchReviewer 裁決）
+figures: [reports/fig/bsz_001_cum_vs_null.png, reports/fig/bsz_001_folds.png, reports/fig/bsz_001_verdict_diag.png]
+report: reports/t2_full.md
+started: 2026-10-01T21:35+08:00
+runtime_min: 1
+host: host-mac-a
