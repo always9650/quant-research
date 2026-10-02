@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import platform
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -27,14 +28,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
+from tools.universal_probe.tsmom_scan import UNIVERSE9  # noqa: E402
 from tools.well_gen.wf1_run import (  # noqa: E402
     FEATS, KEEP_FOLDS, MAKER, build_segments_full, fit_keep_frozen,
 )
 
-# W1v2 只讀這 9 檔的 Close（universal.npz 的 pack 成員）
-UNIVERSE9_ARTIFACTS = [f"universal/{s}_4hour.npy" for s in
-                       ["ADAUSDT", "AVAXUSDT", "BNBUSDT", "BTCUSDT", "DOGEUSDT",
-                        "ETHUSDT", "SOLUSDT", "TRXUSDT", "XRPUSDT"]]
+# W1v2 只讀這 9 檔的 Close（universal.npz 的 pack 成員）。清單跟著 UNIVERSE9 走：
+# 另抄一份的話，日後 universe 增減時 scoped hash 的涵蓋範圍會默默對不上實際讀的檔。
+UNIVERSE9_ARTIFACTS = [f"universal/{s}_4hour.npy" for s in UNIVERSE9]
 
 
 def scoped_manifest_hash(manifest_path: Path) -> tuple[str, dict[str, str]]:
@@ -50,7 +51,16 @@ def scoped_manifest_hash(manifest_path: Path) -> tuple[str, dict[str, str]]:
         for member in entry.get("members") or []:
             members[member["path"]] = member["sha256"]
         members.setdefault(entry["path"], entry["sha256"])
-    picked = {p: members[p] for p in sorted(UNIVERSE9_ARTIFACTS)}
+    wanted = sorted(UNIVERSE9_ARTIFACTS)
+    missing = [p for p in wanted if p not in members]
+    if missing:
+        raise SystemExit(
+            f"MANIFEST（{manifest_path}）沒有登記這些 artifact：{missing}\n"
+            "若是鏡像沒拉到，跑 "
+            f"`uv run python tools/data_manifest/sync_mirror.py --ensure "
+            f"{' '.join('--only ' + p for p in missing)}`；\n"
+            "若 share 本來就沒有這些條目，那是 UNIVERSE9 與 share 不同步，先查資料端再跑。")
+    picked = {p: members[p] for p in wanted}
     payload = "\n".join(f"{p}|{s}" for p, s in picked.items())
     return hashlib.sha256(payload.encode("utf-8")).hexdigest(), picked
 
@@ -107,8 +117,16 @@ def replay_from_artifacts(df: pd.DataFrame, out: Path, folds: list[dict]) -> pd.
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--force", action="store_true",
+                    help="輸出目錄非空時先清空再寫（預設拒跑）")
     args = ap.parse_args()
     out = args.out
+    # 沿用既有目錄會留下孤兒：折界一調整、fold 檔名跟著變，舊的 fold*.joblib 還在原地而
+    # meta.json 只列新的，部署端照目錄掃檔就會混進上一版的模型
+    if out.is_dir() and any(out.iterdir()):
+        if not args.force:
+            raise SystemExit(f"輸出目錄非空：{out}（要覆蓋請加 --force）")
+        shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
 
     df = build_segments_full()
@@ -157,13 +175,33 @@ def main() -> int:
                 ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--",
                  "tools/well_gen/wf1_run.py"], capture_output=True, text=True).stdout.strip(),
         },
-        "verification": {"reproduces_fit_keep_frozen": ok},
+        "verification": {
+            "reproduces_fit_keep_frozen": ok,
+            "model_sha256_is": "transit integrity only, not a reproducibility claim",
+            "known_nondeterminism": (
+                "Re-running this script on the same machine and data yields byte-different "
+                "joblib files for some folds (observed on fold2) while the fitted model is "
+                "unchanged -- predict_proba matches to 0.0 and n_iter_ is identical. Compare "
+                "models by prediction, never by file hash; the hashes above are for detecting "
+                "corruption in transit to the NAS."),
+        },
     }
+    # 自驗不過就不讓模型留在可載入的位置：整批退到 rejected/ 供診斷，頂層不留 meta.json。
+    # 「目錄裡有 meta.json」因此本身就是通過的證明，部署端不必記得去讀 verification 欄或 exit code
+    if not ok:
+        reject = out / "rejected"
+        reject.mkdir(exist_ok=True)
+        for spec in folds:
+            (out / spec["model_file"]).rename(reject / spec["model_file"])
+        (reject / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+        print(f"\n自驗未通過，artifact 已退到 {reject}，頂層未寫 meta.json")
+        return 1
+
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     print(f"\nwrote {out}")
     for p in sorted(out.iterdir()):
         print(f"  {p.name}  {p.stat().st_size} B")
-    return 0 if ok else 1
+    return 0
 
 
 if __name__ == "__main__":
