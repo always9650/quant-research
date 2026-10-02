@@ -22,7 +22,6 @@ import sys
 import time
 
 import numpy as np
-import pandas as pd
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 if PROJECT_ROOT not in sys.path:
@@ -37,7 +36,7 @@ from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import raw_close_panel  # noqa: E402
+from s3_displacement import END, cached_panel, raw_close_panel  # noqa: E402
 from s5_turnover_term import pool  # noqa: E402
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
@@ -57,12 +56,7 @@ def main() -> None:
 
     kw = {k: v for k, v in (("exec_pkl", a.exec_pkl), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    if a.rawpx_cache and os.path.exists(a.rawpx_cache):
-        raw_px = pd.read_pickle(a.rawpx_cache)
-    else:
-        raw_px = raw_close_panel(get_engine())
-        if a.rawpx_cache:
-            pd.to_pickle(raw_px, a.rawpx_cache)
+    raw_px = cached_panel(a.rawpx_cache, raw_close_panel, get_engine, END)
     raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     adj = p.raw_close
     print(f"panels+rawpx ready ({time.time()-t0:.0f}s)", flush=True)

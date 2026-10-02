@@ -21,6 +21,7 @@ question Stage C3 could not answer has a clean answer.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import sys
@@ -37,7 +38,7 @@ from tools.tw_strong_move.common import load_panels
 from tools.tw_xsec.common import get_engine
 
 sys.path.insert(0, os.path.dirname(__file__))
-from s3_displacement import raw_close_panel  # noqa: E402
+from s3_displacement import END, cached_panel, raw_close_panel  # noqa: E402
 from s7_turnover_ground_truth import amount_panel  # noqa: E402
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
@@ -64,17 +65,9 @@ def main() -> None:
 
     kw = {k: v for k, v in (("exec_pkl", a.exec_pkl), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    eng = None
-    if a.rawpx_cache and os.path.exists(a.rawpx_cache):
-        raw_px = pd.read_pickle(a.rawpx_cache)
-    else:
-        eng = eng or get_engine()
-        raw_px = raw_close_panel(eng)
-    if a.amount_cache and os.path.exists(a.amount_cache):
-        amt = pd.read_pickle(a.amount_cache)
-    else:
-        eng = eng or get_engine()
-        amt = amount_panel(eng)
+    eng = functools.cache(get_engine)      # both caches hitting ⇒ no DB connection
+    raw_px = cached_panel(a.rawpx_cache, raw_close_panel, eng, END)
+    amt = cached_panel(a.amount_cache, amount_panel, eng, END)
     raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     amt = amt.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     adj = p.raw_close

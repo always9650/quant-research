@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 
@@ -55,6 +56,47 @@ START = "2018-08-01"    # long runway so rolling(20) is warm well before 2019-01
 # now". Same value as s1/s2 so every script in the campaign cuts at one edge.
 END = "2026-10-02"
 
+END_HELP = ("inclusive right-hand DATE bound (YYYY-MM-DD) on the tw_min.klines read; "
+            "day boundaries only, a time part is rejected (default: %(default)s)")
+
+
+def exclusive_bound(end: str) -> str:
+    """`end + 1 day`, the exclusive `ts < :b` value for an inclusive DATE bound.
+
+    Date-only on purpose, and enforced rather than documented: `pd.Timestamp`
+    happily parses `2026-10-02 11:30`, after which the `+1 day` and the
+    `%Y-%m-%d` round-trip widen it back to all of 2026-10-02 -- the caller would
+    get a whole extra day of bars instead of the intraday cut they asked for.
+    """
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(end).strip()):
+        raise ValueError(
+            f"end must be a bare date (YYYY-MM-DD), got {end!r}. The right bound "
+            "cuts on day boundaries only; it cannot express an intraday cut.")
+    return (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def cached_panel(path: str | None, build, engine_fn, end: str | None) -> pd.DataFrame:
+    """`build(engine_fn(), end=end)`, through an on-disk cache keyed by `end`.
+
+    The pickle stores the `end` that produced the panel, because a cache hit
+    used to silently win over `--end`: a cache built before the right bound
+    existed holds a read-to-now panel, and reusing it un-pins the campaign with
+    no sign in the log. Mismatched or unkeyed caches are rebuilt instead.
+
+    `engine_fn` stays a thunk so a hit needs no DB connection at all.
+    """
+    if path and os.path.exists(path):
+        blob = pd.read_pickle(path)
+        if isinstance(blob, dict) and blob.get("end", object()) == end:
+            return blob["panel"]
+        was = repr(blob["end"]) if isinstance(blob, dict) and "end" in blob else "unrecorded"
+        print(f"WARNING: {path} holds a panel built with end={was}, not {end!r} "
+              f"-- rebuilding from the DB and overwriting", flush=True)
+    panel = build(engine_fn(), end=end)
+    if path:
+        pd.to_pickle({"end": end, "panel": panel}, path)
+    return panel
+
 
 def raw_close_panel(engine, start: str = START,
                     end: str | None = END) -> pd.DataFrame:
@@ -74,7 +116,7 @@ def raw_close_panel(engine, start: str = START,
     params = {"a": start}
     if end is not None:
         sql += " AND ts < :b"
-        params["b"] = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        params["b"] = exclusive_bound(end)
     sql += " GROUP BY symbol, (ts)::date"
     df = pd.read_sql(text(sql), engine, params=params)
     df["d"] = pd.to_datetime(df["d"])
@@ -102,8 +144,7 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--draws", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--end", default=END,
-                    help="inclusive right-hand date bound on the tw_min.klines read")
+    ap.add_argument("--end", default=END, help=END_HELP)
     a = ap.parse_args()
     os.makedirs(REPORTS, exist_ok=True)
     t0 = time.time()
