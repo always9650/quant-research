@@ -175,19 +175,36 @@ def circular_roll_null(score: pd.DataFrame, msk: pd.DataFrame, R: pd.DataFrame,
     is the null design.md §0.3 froze alongside the random-k bootstrap; it
     catches persistence the random-k null cannot, because a rolled real signal
     keeps the autocorrelation a random pick throws away.
+
+    The roll happens INSIDE DEV. Rolling the full-sample frame and scoring on
+    DEV would pull the DEV tail's null signal from the frozen span, because
+    `dev` is a contiguous prefix of `idx` -- at offset -50 the last 50 DEV days
+    take their signal from 2025. The parent rolls and scores on the same span;
+    this card scores on DEV, so it must roll on DEV to be the same protocol.
+    (HH-215 MEDIUM-1 / HH-216 H2: ~0.9% of roll readings, all landing in fold
+    4's TEST face -- the binding statistic.)
+
+    Returns the 20 per-offset fold medians, not just their summary. With n=20,
+    `np.percentile(a, 95)` interpolates at index 0.95*19 = 18.05, i.e. between
+    the 2nd-largest and the largest value -- so `obs > p95` does NOT establish
+    `obs > max(a)`. The rank of `obs` among the 21 values is the statistic that
+    can actually be checked, so it is what gets reported.
     """
+    s_dev = score.reindex(dev)
+    m_dev, R_dev = msk.reindex(dev), R.reindex(dev)
     meds = []
     for o in offsets:
-        rolled = pd.DataFrame(np.roll(score.to_numpy(), o, axis=0),
-                              index=score.index,
-                              columns=score.columns).where(score.notna())
-        meds.append(fold_stats(ew(top_k(rolled, msk, k), R), dev, fl)["med"])
+        rolled = pd.DataFrame(np.roll(s_dev.to_numpy(), o, axis=0),
+                              index=dev, columns=s_dev.columns).where(s_dev.notna())
+        meds.append(fold_stats(ew(top_k(rolled, m_dev, k), R_dev), dev, fl)["med"])
     a = np.asarray(meds, dtype=float)
     return {"n_offsets": len(offsets), "mean": round(float(a.mean()), 2),
             "sd": round(float(a.std()), 2),
             "p5": round(float(np.percentile(a, 5)), 2),
             "p50": round(float(np.percentile(a, 50)), 2),
-            "p95": round(float(np.percentile(a, 95)), 2)}
+            "p95": round(float(np.percentile(a, 95)), 2),
+            "max": round(float(a.max()), 2),
+            "meds": [round(float(x), 3) for x in meds]}
 
 
 def main() -> None:
@@ -355,10 +372,20 @@ def main() -> None:
             n["observed"] = round(obs, 2)
             n["z"] = round((obs - n["mean"]) / n["sd"], 2) if n["sd"] else None
             n["beats_p95"] = bool(obs > n["p95"])
+            # The checkable statistic: where obs sits among the 21 values
+            # (20 rolls + itself), and the one-sided non-parametric p that
+            # implies. rank 1 => p = 1/21 = 0.048; rank 2 => 2/21 = 0.095.
+            n["rank"] = int(1 + sum(1 for x in n["meds"] if x > obs))
+            n["n_total"] = len(n["meds"]) + 1
+            n["p_one_sided"] = round(n["rank"] / n["n_total"], 4)
+            n["beats_all"] = bool(n["rank"] == 1)
             rolls[f"k{k}_{btag}"] = n
             print(f"   k={k} {btag:5s}: obs {obs:+7.2f} | roll mean {n['mean']:+7.2f} "
-                  f"sd {n['sd']:6.2f} p95 {n['p95']:+7.2f} z {n['z']:+6.2f} "
-                  f"{'>p95 YES' if n['beats_p95'] else '>p95 no'}", flush=True)
+                  f"sd {n['sd']:6.2f} p95 {n['p95']:+7.2f} max {n['max']:+7.2f} "
+                  f"z {n['z']:+6.2f} | rank {n['rank']:2d}/{n['n_total']} "
+                  f"p={n['p_one_sided']:.3f} "
+                  f"{'DISTINGUISHABLE' if n['beats_all'] else 'not distinguishable'}",
+                  flush=True)
     rec["D_roll_null"] = rolls
 
     # ── F. the xboard100 label (L-TWX06's own label) ────────────────────────
@@ -466,8 +493,11 @@ def main() -> None:
     lock_df.to_csv(os.path.join(a.out, "s1_lock_pool.tsv"), sep="\t", index=False)
     ov_df.to_csv(os.path.join(a.out, "s1_board_overlap.tsv"), sep="\t", index=False)
     arm_df.to_csv(os.path.join(a.out, "s1_arms.tsv"), sep="\t", index=False)
-    pd.DataFrame(series).to_csv(os.path.join(a.out, "s1_series.tsv"), sep="\t",
-                                float_format="%.8f")
+    # DEV only: these are the candidate arms' daily basket returns, i.e. the
+    # feature-label relationship itself. Shipping the frozen rows would put the
+    # forward card's answer in version control before that card is written.
+    pd.DataFrame(series).reindex(dev).to_csv(
+        os.path.join(a.out, "s1_series.tsv"), sep="\t", float_format="%.8f")
     print(f"\n   wrote {a.out}  total {time.time()-t0:.0f}s")
     print("   Decision readings (§D arms, both nulls, K1, K2) are DEV-only: "
           f"{len(dev)} days {dev[0].date()}..{dev[-1].date()}.")

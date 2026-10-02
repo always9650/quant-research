@@ -93,13 +93,14 @@ def main() -> None:
     # so this band sits far higher than the random-k band. Plotting only the
     # latter would flatter the arm.
     OFFSETS = [o for o in range(-50, 51, 5) if o]
-    score_s = gain_1300(ex, den["same"])
+    score_s = gain_1300(ex, den["same"]).reindex(dev)   # roll inside DEV
+    msk_s, R_dev = pl["same"].reindex(dev), R.reindex(dev)
     rpaths = np.full((len(OFFSETS), len(dev)), np.nan)
     for j, o in enumerate(OFFSETS):
         rolled = pd.DataFrame(np.roll(score_s.to_numpy(), o, axis=0),
-                              index=score_s.index,
+                              index=dev,
                               columns=score_s.columns).where(score_s.notna())
-        d = ew(top_k(rolled, pl["same"], K), R).reindex(dev).to_numpy() * 1e4 - COST
+        d = ew(top_k(rolled, msk_s, K), R_dev).to_numpy() * 1e4 - COST
         rpaths[j] = np.nancumsum(np.nan_to_num(d, nan=0.0))
     rlo, rhi = np.percentile(rpaths, [5, 95], axis=0)
 
@@ -115,8 +116,19 @@ def main() -> None:
                  lw=1.6, label=lab)
     for f in fl:
         axx.axvline(dev[f.test][0], color="0.4", ls=":", lw=0.8)
-    axx.set_title(f"TWD-LBL-005  13:00 gainers board, k={K}, V leg, "
-                  f"cumulative net@{COST:.1f}bps (DEV only)")
+    # The gate statistic is the median over the four TEST faces, not this
+    # cumulative path -- so state it on the figure. A reader who only sees the
+    # curve would read a margin the decision statistic does not support.
+    with open(os.path.join(a.out, "s1_raw.json")) as fh:
+        rn = json.load(fh)["D_roll_null"][f"k{K}_same"]
+    axx.set_title(
+        f"TWD-LBL-005  13:00 gainers board, k={K}, V leg, "
+        f"cumulative net@{COST:.1f}bps (DEV only)\n"
+        f"GATE STATISTIC = median of the 4 TEST faces: observed {rn['observed']:+.2f} "
+        f"vs circular-roll null rank {rn['rank']}/{rn['n_total']} "
+        f"(p={rn['p_one_sided']:.3f}) — "
+        f"{'distinguishable' if rn['beats_all'] else 'NOT distinguishable'}",
+        fontsize=10)
     axx.set_ylabel("cumulative net bps")
     axx.legend(fontsize=8, loc="upper left")
     axx.grid(alpha=0.3)
@@ -157,8 +169,8 @@ def main() -> None:
     a1.set_ylabel("% of board cells with |gain| > 10.5%")
     a1.set_title("the board asked for moves the exchange forbids\n"
                  "(Taiwan daily limit is +-10%)")
-    a1.set_xlabel("year — instrument diagnostic, full sample incl. frozen "
-                  "(2025-01-01 onward); not a decision reading")
+    a1.set_xlabel("year\n(instrument diagnostic — full sample incl. frozen\n"
+                  "2025-01-01 onward; not a decision reading)", fontsize=8)
     a1.grid(alpha=0.3, axis="y")
     a1.legend(["cross-track denominator", "same-track denominator"], fontsize=8)
     a2.plot(ratio.index, ratio.values, "o-", color="C2")
