@@ -45,13 +45,22 @@ CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
 
 
-def amount_panel(engine, start: str = "2018-08-01") -> pd.DataFrame:
-    sql = """
-    SELECT symbol, (ts)::date AS d, SUM(amount) AS amt
-    FROM tw_min.klines WHERE ts >= :a
-    GROUP BY symbol, (ts)::date
+def amount_panel(engine, start: str = "2018-08-01",
+                 end: str | None = None) -> pd.DataFrame:
+    """Daily sum of tw_min.klines.amount per (symbol, day).
+
+    `end` is an inclusive right-hand DATE bound, same shape and same reason as
+    `raw_close_panel`: unbounded, the read goes "to now" and the panel -- plus
+    anything cached from it via `--amount-cache` -- drifts between runs.
     """
-    df = pd.read_sql(text(sql), engine, params={"a": start})
+    sql = ("SELECT symbol, (ts)::date AS d, SUM(amount) AS amt "
+           "FROM tw_min.klines WHERE ts >= :a")
+    params = {"a": start}
+    if end is not None:
+        sql += " AND ts < :b"
+        params["b"] = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    sql += " GROUP BY symbol, (ts)::date"
+    df = pd.read_sql(text(sql), engine, params=params)
     df["d"] = pd.to_datetime(df["d"])
     df["sym"] = df.symbol.map(norm_symbol)
     return df.pivot_table(index="d", columns="sym", values="amt")
@@ -63,6 +72,8 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--rawpx-cache", default=None)
     ap.add_argument("--amount-cache", default=None)
+    ap.add_argument("--end", default=None,
+                    help="inclusive right-hand date bound on the tw_min.klines reads")
     a = ap.parse_args()
     t0 = time.time()
 
@@ -72,13 +83,13 @@ def main() -> None:
     if a.rawpx_cache and os.path.exists(a.rawpx_cache):
         raw_px = pd.read_pickle(a.rawpx_cache)
     else:
-        raw_px = raw_close_panel(eng)
+        raw_px = raw_close_panel(eng, end=a.end)
     raw_px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
 
     if a.amount_cache and os.path.exists(a.amount_cache):
         amt = pd.read_pickle(a.amount_cache)
     else:
-        amt = amount_panel(eng)
+        amt = amount_panel(eng, end=a.end)
         if a.amount_cache:
             pd.to_pickle(amt, a.amount_cache)
     amt = amt.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
