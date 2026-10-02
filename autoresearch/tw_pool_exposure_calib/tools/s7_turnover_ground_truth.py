@@ -41,7 +41,7 @@ from tools.tw_xsec.common import get_engine, norm_symbol
 
 sys.path.insert(0, os.path.dirname(__file__))
 from s3_displacement import (END, END_HELP, START, cached_panel,  # noqa: E402
-                             exclusive_bound, raw_close_panel)
+                             date_bound, exclusive_bound, raw_close_panel)
 
 CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
 REPORTS = os.path.join(CAMP, "reports")
@@ -76,7 +76,7 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--rawpx-cache", default=None)
     ap.add_argument("--amount-cache", default=None)
-    ap.add_argument("--end", default=END, help=END_HELP)
+    ap.add_argument("--end", default=END, type=date_bound, help=END_HELP)
     a = ap.parse_args()
     t0 = time.time()
 

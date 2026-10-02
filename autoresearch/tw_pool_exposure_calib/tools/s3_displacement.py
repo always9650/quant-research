@@ -75,6 +75,24 @@ def exclusive_bound(end: str) -> str:
     return (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
 
+def date_bound(end: str) -> str:
+    """argparse `type=` for `--end`: reject a non-date at PARSE time.
+
+    `exclusive_bound` is the validator, but it returns `end + 1 day` and the CLI
+    has to carry `end` itself, so the converted value is discarded. Without this
+    gate the `ValueError` only surfaces once a panel builder composes its SQL --
+    i.e. after `load_panels()` has spent minutes on the exec cache or the DB.
+
+    Re-raised as `ArgumentTypeError` because argparse discards a `ValueError`'s
+    message and prints only "invalid date_bound value".
+    """
+    try:
+        exclusive_bound(end)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+    return end
+
+
 def cached_panel(path: str | None, build, engine_fn, end: str | None) -> pd.DataFrame:
     """`build(engine_fn(), end=end)`, through an on-disk cache keyed by `end`.
 
@@ -144,7 +162,7 @@ def main() -> None:
     ap.add_argument("--cache", default=None)
     ap.add_argument("--draws", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--end", default=END, help=END_HELP)
+    ap.add_argument("--end", default=END, type=date_bound, help=END_HELP)
     a = ap.parse_args()
     os.makedirs(REPORTS, exist_ok=True)
     t0 = time.time()
