@@ -24,14 +24,15 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import text
 
-PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, get_engine,
                                   load_daily_panels, norm_symbol)
 
-OUT = os.path.join(PROJECT_ROOT, "hh101_out")
+CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
+OUT = os.path.join(CAMP, "reports", "stageA")
 os.makedirs(OUT, exist_ok=True)
 START = "2018-12-01"   # one month of run-up so shift(1)/rolling(20) is warm at 2019-01-02
 

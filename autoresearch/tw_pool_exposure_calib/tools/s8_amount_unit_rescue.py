@@ -7,8 +7,8 @@ between two modes 1e8 apart. At that point the median is not a measurement -- a
 1.08x rescaling of the numerator moves it from 1.04 to 2.00, which is the
 `fix_over_truth_med = 2.0021` that HH-207 H-1 flagged as not reconciling.
 
-The unit turns out to be a property of the SYMBOL (in 2023: 592 symbols always
-TWD, 576 always 1e8, 3 mixed), and it converges to TWD by 2026. That makes it
+The unit turns out to be a property of the SYMBOL (in 2023: 593 symbols always
+TWD, 576 always 1e8, 2 mixed), and it converges to TWD by 2026. That makes it
 classifiable and therefore rescuable:
 
   the two candidate price tracks differ by <= 17%, the unit gap is 1e8,
@@ -28,7 +28,6 @@ import time
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import text
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 if PROJECT_ROOT not in sys.path:
@@ -114,10 +113,14 @@ def main() -> None:
     # --- 3. normalise and settle the direction --------------------------------
     print("\n=== 3. with `amount` on one unit: which turnover track is right? ===")
     rows = []
+    unresolved = {}
     for y, idx in ok.groupby(ok.index.year).groups.items():
         sc = classify_unit(lr.loc[idx])
         A = amt.loc[idx] * (10 ** sc)
         m = ok.loc[idx] & sc.notna()
+        # the isin() guard in classify_unit drops anything that does not round to a
+        # known unit; count it rather than letting it vanish.
+        unresolved[int(y)] = int((lr.loc[idx].notna().any() & sc.isna()).sum())
         ro = (t_orig.loc[idx] / A).where(m).stack()
         rf = (t_fix.loc[idx] / A).where(m).stack()
         gap = float((adj.loc[idx] / raw_px.loc[idx]).where(m).stack().median())
@@ -132,6 +135,7 @@ def main() -> None:
     tab["winner"] = np.where(tab.orig_abs_err_med_pct < tab.fix_abs_err_med_pct, "orig", "fix")
     tab["discriminating"] = tab.adj_over_raw_med.lt(0.995)
     print(tab.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+    print(f"  symbols seen but not classifiable to a known unit, per year: {unresolved}")
 
     disc = tab[tab.discriminating]
     won = (disc.winner == "fix").all()

@@ -4,11 +4,11 @@ title: 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson
 universe: tw_daily
 family: data
 stage: confirmatory
-status: active
+status: closed
 owner: RLHF_Quant
 role: null
 opened: 2026-09-30
-closed: null
+closed: 2026-10-02
 parent: [TWD-LBL-003]
 hypothesis_issue: HH-101
 platform_version: "1.5.0 (5c00c80)"
@@ -21,9 +21,9 @@ verdict_one_liner: >-
   Stage C4 以逐 symbol 單位還原後的 tw_min.klines.amount 為 ground truth，確立 turnover 應走
   raw 價格軌（五個有鑑別力年份全勝，orig 誤差 15.2%->1.1% 恰為還原幅度）。
   折窗內總結統計僅移動 <= 0.13 pp/yr、無閘翻面，故 31 條 lesson 的裁決不變、bps 級讀數需標註。
-lessons: []
+lessons: [L-DAT01, L-DAT02, L-DAT03, L-DAT04, L-DAT05]
 trials: 10
-review_issue: null
+review_issue: HH-222
 links:
   design: design.md
   tree: null

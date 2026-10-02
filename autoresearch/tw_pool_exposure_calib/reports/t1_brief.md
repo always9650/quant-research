@@ -46,7 +46,7 @@ L-OP07 指定的 pkl 取不到（share 權限），改由其上游 `tw_min.kline
 
 **Stage C4（方向確立）**：`amount` 同欄帶兩種單位且**逐 symbol 固定**（2023：576 檔用 10⁸、593 檔用 TWD），
 還原後作 ground truth ⇒ **`fixT` 在五個有鑑別力年份全勝**（2019 誤差 1.4% vs orig 15.2%），
-且 orig 的誤差逐年等於還原缺口本身。**turnover 應走 raw 軌。**
+且 orig 的誤差與還原缺口逐年同步收斂。**turnover 應走 raw 軌。**
 
 ## 裁決（草案）
 

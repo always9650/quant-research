@@ -26,14 +26,15 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import text
 
-PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, get_engine,
                                   load_daily_panels, norm_symbol)
 
-OUT = os.path.join(PROJECT_ROOT, "hh101_out")
+CAMP = os.path.join(PROJECT_ROOT, "autoresearch", "tw_pool_exposure_calib")
+OUT = os.path.join(CAMP, "reports", "stageA")
 os.makedirs(OUT, exist_ok=True)
 START = "2018-08-01"    # long runway so rolling(20) is warm well before 2019-01-02
 
@@ -126,7 +127,6 @@ def main() -> None:
     B.to_csv(f"{OUT}/recon_B_conjunction.csv")
 
     # ---------- why: where does the price floor sit relative to the liq floor? --
-    liq_ok = (base & ~dbc.ge(MIN_PRICE)) | (base & dbc.ge(MIN_PRICE))   # base itself
     px_at_liq = dbc.where(base)
     q = px_at_liq.loc[keep].stack().groupby(
         px_at_liq.loc[keep].stack().index.get_level_values(0).year)
