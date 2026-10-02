@@ -1,0 +1,820 @@
+{
+ "A_coverage": {
+  "cross_den_present": 2134241,
+  "num_cells": 2156858,
+  "same_den_present": 2152676,
+  "same_only_missing": 382
+ },
+ "A_limit_violation": [
+  {
+   "cells": 256075,
+   "track": "cross",
+   "viol": 197211,
+   "viol_pct": 77.013,
+   "year": 2019
+  },
+  {
+   "cells": 268010,
+   "track": "cross",
+   "viol": 189076,
+   "viol_pct": 70.548,
+   "year": 2020
+  },
+  {
+   "cells": 272841,
+   "track": "cross",
+   "viol": 166398,
+   "viol_pct": 60.987,
+   "year": 2021
+  },
+  {
+   "cells": 281256,
+   "track": "cross",
+   "viol": 110269,
+   "viol_pct": 39.206,
+   "year": 2022
+  },
+  {
+   "cells": 276744,
+   "track": "cross",
+   "viol": 39022,
+   "viol_pct": 14.1,
+   "year": 2023
+  },
+  {
+   "cells": 283185,
+   "track": "cross",
+   "viol": 5871,
+   "viol_pct": 2.073,
+   "year": 2024
+  },
+  {
+   "cells": 286838,
+   "track": "cross",
+   "viol": 37,
+   "viol_pct": 0.013,
+   "year": 2025
+  },
+  {
+   "cells": 209292,
+   "track": "cross",
+   "viol": 104,
+   "viol_pct": 0.05,
+   "year": 2026
+  },
+  {
+   "cells": 257095,
+   "track": "same",
+   "viol": 142,
+   "viol_pct": 0.055,
+   "year": 2019
+  },
+  {
+   "cells": 272275,
+   "track": "same",
+   "viol": 315,
+   "viol_pct": 0.116,
+   "year": 2020
+  },
+  {
+   "cells": 276035,
+   "track": "same",
+   "viol": 307,
+   "viol_pct": 0.111,
+   "year": 2021
+  },
+  {
+   "cells": 283473,
+   "track": "same",
+   "viol": 204,
+   "viol_pct": 0.072,
+   "year": 2022
+  },
+  {
+   "cells": 280058,
+   "track": "same",
+   "viol": 104,
+   "viol_pct": 0.037,
+   "year": 2023
+  },
+  {
+   "cells": 286134,
+   "track": "same",
+   "viol": 94,
+   "viol_pct": 0.033,
+   "year": 2024
+  },
+  {
+   "cells": 288117,
+   "track": "same",
+   "viol": 52,
+   "viol_pct": 0.018,
+   "year": 2025
+  },
+  {
+   "cells": 209469,
+   "track": "same",
+   "viol": 56,
+   "viol_pct": 0.027,
+   "year": 2026
+  }
+ ],
+ "A_same_over_cross_median_by_year": {
+  "2019": 1.206,
+  "2020": 1.16305,
+  "2021": 1.12639,
+  "2022": 1.07939,
+  "2023": 1.03236,
+  "2024": 1.0,
+  "2025": 1.0,
+  "2026": 1.0
+ },
+ "B_lock_by_year": [
+  {
+   "lock_cross": 21337,
+   "lock_cross_only": 20284,
+   "lock_same": 1203,
+   "lock_same_only": 150,
+   "pool_cross": 82002,
+   "pool_delta_pct": 4.554,
+   "pool_same": 85736,
+   "year": 2019
+  },
+  {
+   "lock_cross": 17395,
+   "lock_cross_only": 13783,
+   "lock_same": 4083,
+   "lock_same_only": 471,
+   "pool_cross": 117605,
+   "pool_delta_pct": 2.895,
+   "pool_same": 121010,
+   "year": 2020
+  },
+  {
+   "lock_cross": 14559,
+   "lock_cross_only": 10092,
+   "lock_same": 4775,
+   "lock_same_only": 308,
+   "pool_cross": 142519,
+   "pool_delta_pct": 2.185,
+   "pool_same": 145633,
+   "year": 2021
+  },
+  {
+   "lock_cross": 12366,
+   "lock_cross_only": 10177,
+   "lock_same": 2310,
+   "lock_same_only": 121,
+   "pool_cross": 133554,
+   "pool_delta_pct": 2.493,
+   "pool_same": 136883,
+   "year": 2022
+  },
+  {
+   "lock_cross": 6208,
+   "lock_cross_only": 3639,
+   "lock_same": 2633,
+   "lock_same_only": 64,
+   "pool_cross": 150783,
+   "pool_delta_pct": 1.048,
+   "pool_same": 152363,
+   "year": 2023
+  },
+  {
+   "lock_cross": 4668,
+   "lock_cross_only": 441,
+   "lock_same": 4258,
+   "lock_same_only": 31,
+   "pool_cross": 172997,
+   "pool_delta_pct": 0.128,
+   "pool_same": 173219,
+   "year": 2024
+  },
+  {
+   "lock_cross": 4795,
+   "lock_cross_only": 22,
+   "lock_same": 4800,
+   "lock_same_only": 27,
+   "pool_cross": 147507,
+   "pool_delta_pct": 0.006,
+   "pool_same": 147516,
+   "year": 2025
+  },
+  {
+   "lock_cross": 6317,
+   "lock_cross_only": 30,
+   "lock_same": 6290,
+   "lock_same_only": 3,
+   "pool_cross": 128426,
+   "pool_delta_pct": 0.016,
+   "pool_same": 128446,
+   "year": 2026
+  }
+ ],
+ "B_pool_names_per_day": {
+  "cross": 550.592,
+  "same": 561.187
+ },
+ "C_board_overlap": [
+  {
+   "days": 1433,
+   "jaccard_mean": 0.0656,
+   "k": 1,
+   "overlap_share": 0.0656,
+   "pool": "cross"
+  },
+  {
+   "days": 1433,
+   "jaccard_mean": 0.0649,
+   "k": 1,
+   "overlap_share": 0.0649,
+   "pool": "same"
+  },
+  {
+   "days": 1433,
+   "jaccard_mean": 0.0819,
+   "k": 10,
+   "overlap_share": 0.1008,
+   "pool": "cross"
+  },
+  {
+   "days": 1433,
+   "jaccard_mean": 0.0811,
+   "k": 10,
+   "overlap_share": 0.0998,
+   "pool": "same"
+  }
+ ],
+ "D_arms": [
+  {
+   "board": "cross",
+   "folds": [
+    -21.97,
+    46.74,
+    23.6,
+    47.85
+   ],
+   "gross_mean": 41.27,
+   "gross_med": 35.17,
+   "gross_q1": 23.6,
+   "k": 1,
+   "n_day": 0.99,
+   "net38.0_med": -2.81,
+   "net38.0_q1": -14.38,
+   "net47.1_med": -11.93,
+   "net47.1_q1": -23.5,
+   "net58.5_med": -23.33,
+   "net58.5_q1": -34.9,
+   "pool": "cross"
+  },
+  {
+   "board": "cross",
+   "folds": [
+    -25.75,
+    47.17,
+    23.21,
+    42.91
+   ],
+   "gross_mean": 38.78,
+   "gross_med": 33.06,
+   "gross_q1": 23.21,
+   "k": 1,
+   "n_day": 0.99,
+   "net38.0_med": -4.92,
+   "net38.0_q1": -14.77,
+   "net47.1_med": -14.04,
+   "net47.1_q1": -23.89,
+   "net58.5_med": -25.44,
+   "net58.5_q1": -35.29,
+   "pool": "same"
+  },
+  {
+   "board": "same",
+   "folds": [
+    29.5,
+    98.44,
+    75.8,
+    91.54
+   ],
+   "gross_mean": 102.93,
+   "gross_med": 83.67,
+   "gross_q1": 75.8,
+   "k": 1,
+   "n_day": 0.99,
+   "net38.0_med": 45.69,
+   "net38.0_q1": 37.82,
+   "net47.1_med": 36.57,
+   "net47.1_q1": 28.7,
+   "net58.5_med": 25.17,
+   "net58.5_q1": 17.3,
+   "pool": "cross"
+  },
+  {
+   "board": "same",
+   "folds": [
+    13.49,
+    84.1,
+    36.66,
+    90.14
+   ],
+   "gross_mean": 59.57,
+   "gross_med": 60.38,
+   "gross_q1": 36.66,
+   "k": 1,
+   "n_day": 0.99,
+   "net38.0_med": 22.4,
+   "net38.0_q1": -1.32,
+   "net47.1_med": 13.28,
+   "net47.1_q1": -10.44,
+   "net58.5_med": 1.88,
+   "net58.5_q1": -21.84,
+   "pool": "same"
+  },
+  {
+   "board": "cross",
+   "folds": [
+    -3.92,
+    29.34,
+    20.15,
+    24.31
+   ],
+   "gross_mean": 25.58,
+   "gross_med": 22.23,
+   "gross_q1": 20.15,
+   "k": 10,
+   "n_day": 9.87,
+   "net38.0_med": -15.75,
+   "net38.0_q1": -17.83,
+   "net47.1_med": -24.87,
+   "net47.1_q1": -26.95,
+   "net58.5_med": -36.27,
+   "net58.5_q1": -38.35,
+   "pool": "cross"
+  },
+  {
+   "board": "cross",
+   "folds": [
+    -3.75,
+    28.1,
+    20.39,
+    24.22
+   ],
+   "gross_mean": 25.18,
+   "gross_med": 22.3,
+   "gross_q1": 20.39,
+   "k": 10,
+   "n_day": 9.87,
+   "net38.0_med": -15.68,
+   "net38.0_q1": -17.59,
+   "net47.1_med": -24.8,
+   "net47.1_q1": -26.71,
+   "net58.5_med": -36.2,
+   "net58.5_q1": -38.11,
+   "pool": "same"
+  },
+  {
+   "board": "same",
+   "folds": [
+    25.04,
+    77.12,
+    59.68,
+    46.29
+   ],
+   "gross_mean": 58.66,
+   "gross_med": 52.99,
+   "gross_q1": 46.29,
+   "k": 10,
+   "n_day": 9.87,
+   "net38.0_med": 15.01,
+   "net38.0_q1": 8.31,
+   "net47.1_med": 5.89,
+   "net47.1_q1": -0.81,
+   "net58.5_med": -5.51,
+   "net58.5_q1": -12.21,
+   "pool": "cross"
+  },
+  {
+   "board": "same",
+   "folds": [
+    23.44,
+    67.93,
+    56.73,
+    46.07
+   ],
+   "gross_mean": 51.28,
+   "gross_med": 51.4,
+   "gross_q1": 46.07,
+   "k": 10,
+   "n_day": 9.87,
+   "net38.0_med": 13.42,
+   "net38.0_q1": 8.09,
+   "net47.1_med": 4.3,
+   "net47.1_q1": -1.03,
+   "net58.5_med": -7.1,
+   "net58.5_q1": -12.43,
+   "pool": "same"
+  }
+ ],
+ "D_null": {
+  "k10_pool-cross": {
+   "p5": 23.42,
+   "p50": 26.78,
+   "p95": 30.11
+  },
+  "k10_pool-same": {
+   "p5": 23.23,
+   "p50": 26.71,
+   "p95": 30.43
+  },
+  "k1_pool-cross": {
+   "p5": 15.05,
+   "p50": 24.81,
+   "p95": 35.22
+  },
+  "k1_pool-same": {
+   "p5": 14.59,
+   "p50": 24.73,
+   "p95": 34.66
+  }
+ },
+ "D_roll_null": {
+  "k10_cross": {
+   "beats_all": false,
+   "beats_p95": false,
+   "max": 36.71,
+   "mean": 26.48,
+   "meds": [
+    27.17,
+    28.11,
+    30.53,
+    32.17,
+    30.19,
+    30.83,
+    25.75,
+    32.58,
+    31.97,
+    36.71,
+    21.75,
+    21.93,
+    22.12,
+    26.05,
+    25.85,
+    22.83,
+    22.95,
+    21.01,
+    17.44,
+    21.7
+   ],
+   "n_offsets": 20,
+   "n_total": 21,
+   "observed": 22.23,
+   "p5": 20.83,
+   "p50": 25.95,
+   "p95": 32.79,
+   "p_one_sided": 0.7143,
+   "rank": 15,
+   "sd": 4.9,
+   "z": -0.87
+  },
+  "k10_same": {
+   "beats_all": false,
+   "beats_p95": true,
+   "max": 56.56,
+   "mean": 42.96,
+   "meds": [
+    32.87,
+    37.51,
+    42.94,
+    42.97,
+    36.77,
+    39.78,
+    46.51,
+    46.62,
+    45.86,
+    56.56,
+    50.75,
+    45.87,
+    36.26,
+    41.88,
+    47.8,
+    41.53,
+    41.65,
+    40.65,
+    42.54,
+    41.96
+   ],
+   "n_offsets": 20,
+   "n_total": 21,
+   "observed": 51.4,
+   "p5": 36.09,
+   "p50": 42.25,
+   "p95": 51.04,
+   "p_one_sided": 0.0952,
+   "rank": 2,
+   "sd": 5.24,
+   "z": 1.61
+  },
+  "k1_cross": {
+   "beats_all": false,
+   "beats_p95": false,
+   "max": 40.98,
+   "mean": 25.88,
+   "meds": [
+    33.88,
+    30.28,
+    33.6,
+    32.17,
+    30.01,
+    30.35,
+    33.02,
+    34.2,
+    37.42,
+    40.98,
+    23.3,
+    16.25,
+    16.61,
+    22.12,
+    13.17,
+    20.51,
+    6.94,
+    18.77,
+    22.32,
+    21.73
+   ],
+   "n_offsets": 20,
+   "n_total": 21,
+   "observed": 35.17,
+   "p5": 12.86,
+   "p50": 26.66,
+   "p95": 37.6,
+   "p_one_sided": 0.1429,
+   "rank": 3,
+   "sd": 8.75,
+   "z": 1.06
+  },
+  "k1_same": {
+   "beats_all": true,
+   "beats_p95": true,
+   "max": 58.45,
+   "mean": 42.06,
+   "meds": [
+    31.77,
+    20.6,
+    45.46,
+    44.54,
+    37.41,
+    31.22,
+    54.15,
+    37.52,
+    52.5,
+    56.49,
+    53.49,
+    40.97,
+    20.25,
+    47.82,
+    58.31,
+    33.81,
+    40.56,
+    35.12,
+    58.45,
+    40.81
+   ],
+   "n_offsets": 20,
+   "n_total": 21,
+   "observed": 60.38,
+   "p5": 20.58,
+   "p50": 40.89,
+   "p95": 58.32,
+   "p_one_sided": 0.0476,
+   "rank": 1,
+   "sd": 11.18,
+   "z": 1.64
+  }
+ },
+ "E_K1": {
+  "fired": false,
+  "gap_pp": -0.0188,
+  "same_viol_pct_2019": 0.055,
+  "same_viol_pct_2020_24_mean": 0.0738
+ },
+ "E_K2": {
+  "fired": false,
+  "max_abs_displacement_bps": 29.17
+ },
+ "E_P4_note": "net@43.5 is the day-trade ladder; a 13:00-decision arm has no same-day exit window in this instrument (the 13:30 close auction is excluded by the parent's execution constraint), so P4 is evaluated on the V leg against the same-k random null instead.",
+ "E_displacement_bps": {
+  "k10_full_fix": 29.17,
+  "k10_pool-cross": 30.76,
+  "k10_pool-same": 29.1,
+  "k1_full_fix": 25.21,
+  "k1_pool-cross": 48.5,
+  "k1_pool-same": 27.32
+ },
+ "E_net_vs_net": {
+  "k10_pool-cross_net38.0": {
+   "arm": -15.75,
+   "arm_beats_null": false,
+   "arm_q1": -17.83,
+   "null_p95": -7.87
+  },
+  "k10_pool-cross_net47.1": {
+   "arm": -24.87,
+   "arm_beats_null": false,
+   "arm_q1": -26.95,
+   "null_p95": -16.99
+  },
+  "k10_pool-cross_net58.5": {
+   "arm": -36.27,
+   "arm_beats_null": false,
+   "arm_q1": -38.35,
+   "null_p95": -28.39
+  },
+  "k10_pool-same_net38.0": {
+   "arm": 13.42,
+   "arm_beats_null": true,
+   "arm_q1": 8.09,
+   "null_p95": -7.55
+  },
+  "k10_pool-same_net47.1": {
+   "arm": 4.3,
+   "arm_beats_null": true,
+   "arm_q1": -1.03,
+   "null_p95": -16.67
+  },
+  "k10_pool-same_net58.5": {
+   "arm": -7.1,
+   "arm_beats_null": true,
+   "arm_q1": -12.43,
+   "null_p95": -28.07
+  },
+  "k1_pool-cross_net38.0": {
+   "arm": -2.81,
+   "arm_beats_null": false,
+   "arm_q1": -14.38,
+   "null_p95": -2.76
+  },
+  "k1_pool-cross_net47.1": {
+   "arm": -11.93,
+   "arm_beats_null": false,
+   "arm_q1": -23.5,
+   "null_p95": -11.88
+  },
+  "k1_pool-cross_net58.5": {
+   "arm": -23.33,
+   "arm_beats_null": false,
+   "arm_q1": -34.9,
+   "null_p95": -23.28
+  },
+  "k1_pool-same_net38.0": {
+   "arm": 22.4,
+   "arm_beats_null": true,
+   "arm_q1": -1.32,
+   "null_p95": -3.32
+  },
+  "k1_pool-same_net47.1": {
+   "arm": 13.28,
+   "arm_beats_null": true,
+   "arm_q1": -10.44,
+   "null_p95": -12.44
+  },
+  "k1_pool-same_net58.5": {
+   "arm": 1.88,
+   "arm_beats_null": true,
+   "arm_q1": -21.84,
+   "null_p95": -23.84
+  }
+ },
+ "F_base_rate": {
+  "cross": {
+   "base_rate": 0.159217,
+   "label_names_per_day": 87.6639,
+   "pool_names_per_day": 550.59
+  },
+  "same": {
+   "base_rate": 0.158808,
+   "label_names_per_day": 89.1212,
+   "pool_names_per_day": 561.19
+  }
+ },
+ "F_xboard100_label": [
+  {
+   "on_board": 23182,
+   "pos_cross": 22144,
+   "pos_delta_pct": 3.396,
+   "pos_same": 22896,
+   "year": 2019
+  },
+  {
+   "on_board": 23808,
+   "pos_cross": 22086,
+   "pos_delta_pct": 2.291,
+   "pos_same": 22592,
+   "year": 2020
+  },
+  {
+   "on_board": 23194,
+   "pos_cross": 21295,
+   "pos_delta_pct": 1.259,
+   "pos_same": 21563,
+   "year": 2021
+  },
+  {
+   "on_board": 23724,
+   "pos_cross": 22525,
+   "pos_delta_pct": 2.206,
+   "pos_same": 23022,
+   "year": 2022
+  },
+  {
+   "on_board": 22883,
+   "pos_cross": 21830,
+   "pos_delta_pct": 0.719,
+   "pos_same": 21987,
+   "year": 2023
+  },
+  {
+   "on_board": 22461,
+   "pos_cross": 21160,
+   "pos_delta_pct": 0.08,
+   "pos_same": 21177,
+   "year": 2024
+  },
+  {
+   "on_board": 19784,
+   "pos_cross": 18822,
+   "pos_delta_pct": 0.0,
+   "pos_same": 18822,
+   "year": 2025
+  },
+  {
+   "on_board": 16650,
+   "pos_cross": 14484,
+   "pos_delta_pct": 0.007,
+   "pos_same": 14485,
+   "year": 2026
+  }
+ ],
+ "daytrade_tiers_unused": {
+  "disc_28pct": 23.0,
+  "disc_60pct": 32.1,
+  "no_discount": 43.5
+ },
+ "draws": 1000,
+ "exec_bytes": 774572908,
+ "exec_pkl": "~/hh101/cache/tw_xsec_exec.pkl",
+ "exec_sha256": "cae06c197e55bd827fcbaad9944fe0c35a9160fba5a96f83d226cd1ba24895d8",
+ "ks": [
+  1,
+  10
+ ],
+ "roll_offsets": [
+  -50,
+  -45,
+  -40,
+  -35,
+  -30,
+  -25,
+  -20,
+  -15,
+  -10,
+  -5,
+  5,
+  10,
+  15,
+  20,
+  25,
+  30,
+  35,
+  40,
+  45,
+  50
+ ],
+ "sample": {
+  "days": 1872,
+  "dev_days": 1452,
+  "dev_first": "2019-01-02",
+  "dev_last": "2024-12-31",
+  "first": "2019-01-02",
+  "fold_test": [
+   [
+    "2022-02-18",
+    "2022-10-31"
+   ],
+   [
+    "2022-11-01",
+    "2023-07-26"
+   ],
+   [
+    "2023-07-27",
+    "2024-04-17"
+   ],
+   [
+    "2024-04-18",
+    "2024-12-31"
+   ]
+  ],
+  "last": "2026-09-24",
+  "symbols": 1189
+ },
+ "seed": 42
+}

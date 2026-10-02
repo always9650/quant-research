@@ -1,0 +1,5 @@
+k	pool	jaccard_mean	overlap_share	days
+1	cross	0.0656	0.0656	1433
+1	same	0.0649	0.0649	1433
+10	cross	0.0819	0.1008	1433
+10	same	0.0811	0.0998	1433
