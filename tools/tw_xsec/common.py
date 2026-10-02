@@ -107,6 +107,13 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     against the live DB, so every count derived from it -- including the ones a
     caller only prints, such as `meta['n_symbols']` -- drifts between runs and
     `code_hash` pins nothing.
+
+    `end` is applied in SQL, i.e. BEFORE `back_adjust_ohlcv`, whose factor is
+    anchored at the last bar it is handed. So `end` also moves the back-adjust
+    anchor: for a symbol with a corporate action after `end`, the whole
+    `adj_close` / `adj_open` LEVEL is multiplied by a constant. Ratios within a
+    symbol are unaffected, which is all any caller here reads -- but take an
+    absolute threshold on the adjusted track and it will move with `end`.
     """
     engine = engine or get_engine()
     sql = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
