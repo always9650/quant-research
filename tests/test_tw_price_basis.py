@@ -31,7 +31,7 @@ from modules import tw_price_basis as pb          # noqa: E402
 class FakeEngine:
     """只有 `url`；`connect()` 直接炸掉＝探測不到欄位（模擬尚未加欄位的 DB）。"""
 
-    def __init__(self, url, exc: Exception = None):
+    def __init__(self, url, exc: Exception | None = None):
         self.url = url
         self.exc = exc or RuntimeError("no DB in tests")
 
@@ -53,8 +53,9 @@ def bars(basis_values, with_column=True):
 
 def test_select_list_degrades_when_columns_absent():
     e = FakeEngine("postgresql://u:***@h:5432/netget_stocks")
-    # 探測失敗的指紋是行程級的，所以還原也由本測試負責（HH-257 LOW-2 建立的慣例）：
-    # 留著它，`test_probe_failure_is_announced_not_silent` 的「印幾行」就看執行順序
+    # 探測失敗的指紋是行程級的，製造它的測試負責收乾淨（HH-257 LOW-2 建立的慣例），
+    # 以免洩漏到同行程的其他測試模組。指紋鍵是 `(engine.url, 例外型別名)`，本檔兩條
+    # 探測測試的 URL 刻意不同，所以目前不會互相影響（HH-310 LOW-1 實測）
     try:
         assert pb.columns_available(e) is False
         assert pb.select_list(e) == ("NULL::double precision AS adj_close,"

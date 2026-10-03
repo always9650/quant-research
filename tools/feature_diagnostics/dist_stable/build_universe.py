@@ -46,6 +46,7 @@ import math
 import os
 import sys
 import warnings
+from typing import NamedTuple
 
 warnings.filterwarnings("ignore")  # silence pandas PerformanceWarning / BLAS noise
 
@@ -216,7 +217,19 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
     return out, n_events
 
 
-def split_basis_counts(read_basis: dict) -> tuple:
+class BasisTally(NamedTuple):
+    """`scan_symbols` → `build_summary` 之間的口徑彙總。
+
+    `counts` 與 `dropped` 的單位是**列數**，`symbols_reused_npy` 是**檔數**——三者
+    具名傳遞，以免日後增刪或換序時型別檢查與測試都抓不到（HH-310 LOW-2）。
+    """
+
+    counts: dict
+    dropped: dict
+    symbols_reused_npy: int
+
+
+def split_basis_counts(read_basis: dict) -> tuple[dict, dict]:
     """Split one read's basis distribution into (reached_npy, dropped) counts.
 
     ``counts`` in the attrs record is the distribution *before* filtering, so the
@@ -236,7 +249,7 @@ def split_basis_counts(read_basis: dict) -> tuple:
 
 def scan_symbols(loader: DataLoader, symbols: list, *, datas_dir: str,
                  enable_volume: bool, skip_existing: bool, back_adjust: bool,
-                 train_end) -> tuple:
+                 train_end: pd.Timestamp) -> tuple[list, BasisTally]:
     """Materialize every symbol and return (manifest_rows, basis_bookkeeping)."""
     rows = []
     basis_counts: dict = {}
@@ -272,12 +285,11 @@ def scan_symbols(loader: DataLoader, symbols: list, *, datas_dir: str,
         })
         if i % 100 == 0 or i == len(symbols):
             print(f"  [{i}/{len(symbols)}] processed", flush=True)
-    return rows, (basis_counts, basis_dropped, symbols_reused_npy)
+    return rows, BasisTally(basis_counts, basis_dropped, symbols_reused_npy)
 
 
 def build_summary(man: pd.DataFrame, *, back_adjust: bool, train_end: str,
-                  basis: tuple) -> dict:
-    basis_counts, basis_dropped, symbols_reused_npy = basis
+                  basis: BasisTally) -> dict:
     return {
         "n_symbols": int(len(man)),
         "by_board": man["board"].value_counts().to_dict(),
@@ -286,9 +298,9 @@ def build_summary(man: pd.DataFrame, *, back_adjust: bool, train_end: str,
         "cagr_median": float(man["cagr"].median()),
         "vol_median": float(man["vol_annual"].median()),
         "back_adjust": back_adjust,
-        "price_basis_rows": basis_counts,              # 列數，只計進了 npy 的列
-        "price_basis_rows_dropped": basis_dropped,     # 列數，口徑不被接受而未進 npy
-        "symbols_reused_npy": symbols_reused_npy,      # 檔數，這一輪沒有重讀 DB
+        "price_basis_rows": basis.counts,              # 列數，只計進了 npy 的列
+        "price_basis_rows_dropped": basis.dropped,     # 列數，口徑不被接受而未進 npy
+        "symbols_reused_npy": basis.symbols_reused_npy,  # 檔數，這一輪沒有重讀 DB
         "corp_actions_total": int(man["n_corp_actions"].clip(lower=0).sum()),
         "symbols_with_corp_action": int((man["n_corp_actions"] > 0).sum()),
         "train_end": train_end,
