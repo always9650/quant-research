@@ -285,7 +285,8 @@ def scan_symbols(loader: DataLoader, symbols: list, *, datas_dir: str,
         })
         if i % 100 == 0 or i == len(symbols):
             print(f"  [{i}/{len(symbols)}] processed", flush=True)
-    return rows, BasisTally(basis_counts, basis_dropped, symbols_reused_npy)
+    return rows, BasisTally(counts=basis_counts, dropped=basis_dropped,
+                            symbols_reused_npy=symbols_reused_npy)
 
 
 def build_summary(man: pd.DataFrame, *, back_adjust: bool, train_end: str,
