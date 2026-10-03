@@ -8,6 +8,42 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.6.1 — 2026-10-04
+
+價格口徑模組的三條靜默路徑（HH-302，PR #52 殘餘 4 項 LOW）。1.6.0 把「讀到的是什麼價」
+變成明寫的讀數，但它自己留了三個地方會**安靜地退回猜測**：探測失敗與「欄位還沒加」
+在 run log 上一模一樣、`'adjusted'` 的列被逐列丟掉、彙總欄把兩種單位混在一起。
+
+- **受影響儀器**：`modules/tw_price_basis.py`
+  - `columns_available()` 的探測失敗不再完全靜默：第一次（每個 engine × 錯誤型別）在 stderr
+    印一行「探測不到口徑欄位，本輪一律當 unknown」。原本連線池耗盡／`information_schema`
+    權限不足／暫時性錯誤都會讓整批列被讀成 `unknown`，`ACCEPT_RAW_OR_UNKNOWN` 一列不丟，
+    `'adjusted'` 因此通關——正是本模組要消滅的那種靜默。訊息不含連線字串
+  - **`enforce_basis` 遇到 `'adjusted'` 而 `accept` 不收它時改為 raise `PriceBasisError`，
+    不再逐列丟掉**（行為變更）。已還原的列不能用「丟掉」處理：剩下的序列不是一條完整的
+    raw 序列，而是中間被挖洞（口徑混用的標的會被截頭）的混口徑序列，而
+    `get_tw_daily_kline` 的結果接著被寫成 canonical npy，之後 `--skip-existing` 與
+    `load_stocks` 的 npy-first 永遠沿用那份殘缺 cache。與「全被擋下就 raise」同一個理由。
+    明寫 `accept=(RAW, ADJUSTED, UNKNOWN)` 的呼叫點不受影響
+  - `enforce_basis` 的 else 分支刪掉死賦值 `keep = None`
+- **受影響儀器**：`tools/feature_diagnostics/dist_stable/build_universe.py`
+  - `price_basis_rows` 改成**只計進了 npy 的列**（過濾後），被擋下的列移到新的
+    `price_basis_rows_dropped`；原本 `summarize()` 算在過濾之前，所以不在 npy 裡的列也會
+    出現在 `price_basis_rows`，而這一欄的用途正是「把 artifact 定位在使用者重建前／後」
+  - `reused_npy`（每檔 1，是**檔數**）從列數 dict 裡拆出來，改成獨立的 `symbols_reused_npy`
+  - **順帶修掉 `--skip-existing` 從來沒跑成功過的 bug**（HH-302 新測試發現、非 PR #52 引入）：
+    `Date` 是 datetime，所以 `to_numpy()` 寫出的一定是 object 陣列，而 object dtype
+    **無法** memory-map，`np.load(..., mmap_mode="r")` 直接 `ValueError`。改為一般 `np.load`。
+    也就是說 `symbols_reused_npy` 這條分支在修掉之前是不可達的
+- **新增測試**：`tools/feature_diagnostics/dist_stable/test_build_universe.py`——釘住
+  `transfer_one` → `main()` 的口徑紀錄靠 pandas `__finalize__` 活過
+  `drop` → `copy` → `back_adjust_ohlcv` → `Date` 賦值四步。在釘住的 pandas 2.2.3 上成立，
+  但先前沒有測試釘住：將來 bump pandas 時 `price_basis_rows` 會默默變成每檔都算進
+  `symbols_reused_npy`，而且不會有人發現
+- **可能失效的 lesson**：無。正式 DB 目前連這兩個欄位都還沒有（擷取端下一次跑
+  `init_schema()` 才出現），上游也只寫 `'raw'`／NULL，所以 `'adjusted'` 的 raise 在今天
+  不可達；`build_universe` 的彙總欄只進 manifest summary json，不進任何讀數
+
 ## 1.6.0 — 2026-10-04
 
 `tw_daily.bars` 的價格口徑從**未宣告的假設**變成**明寫的讀數**（HH-290；上游 HH-132／

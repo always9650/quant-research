@@ -183,16 +183,20 @@ def test_basis_distribution_lands_in_meta():
 
 
 def test_adjusted_rows_never_reach_back_adjust():
-    """已還原的列若進了 `back_adjust_ohlcv` 就是靜默雙重還原，所以在 loader 就擋掉。"""
+    """已還原的列若進了 `back_adjust_ohlcv` 就是靜默雙重還原，所以在 loader 就擋掉。
+
+    HH-302 LOW-2：擋法是 raise，不是把那幾列丟掉。丟掉之後 `back_adjust_ohlcv`
+    拿到的是一條挖了洞的混口徑序列，它「找到」的跳空會包含那些洞。
+    """
     rows = raw_rows(n=4, basis=["raw", "adjusted", "raw", None])
     with read_sql_stub(frame_bounded_by(rows)):
-        p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
-
-    assert p.meta["n_rows"] == 3, p.meta
-    assert p.meta["price_basis"]["counts"]["adjusted"] == 1
-    assert p.meta["price_basis"]["rows_dropped"] == 1
-    assert rows["date"].iloc[1] not in p.raw_close.index
-    print("ok  'adjusted' 的列在 back_adjust 之前就被擋下")
+        try:
+            common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
+        except pb.PriceBasisError as exc:
+            assert "tw_min.klines" in str(exc), str(exc)
+        else:
+            raise AssertionError("'adjusted' 的列必須讓 loader raise，不是被丟掉")
+    print("ok  'adjusted' 的列讓 loader 大聲失敗，不會挖洞後進 back_adjust")
 
 
 def test_accept_raw_only_fails_loudly_before_the_rebuild():

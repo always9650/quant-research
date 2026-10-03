@@ -123,9 +123,13 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     `accept_basis=modules.tw_price_basis.ACCEPT_RAW_ONLY` and gets a loud
     `PriceBasisError` instead.
 
-    `'adjusted'` rows are rejected by default: `back_adjust_ohlcv` below scales
-    earlier bars by the corporate-action gaps it finds in `Close`, so handing it
-    an already-adjusted series double-adjusts it silently. The adjusted track is
+    `'adjusted'` rows are rejected by default, and rejecting them RAISES rather
+    than dropping the rows: `back_adjust_ohlcv` below scales earlier bars by the
+    corporate-action gaps it finds in `Close`, so handing it an already-adjusted
+    series double-adjusts it silently -- but handing it the surviving rows is no
+    better, because a panel with those rows carved out is a holed mixed-basis
+    series, not a raw one, and the gaps it then "finds" include the holes. The
+    caller has to choose (`tw_min.klines`, or recompute). The adjusted track is
     deliberately recomputed from `Close` rather than read from the DB's
     `adj_close`, which is an as-of value (dedup is `ON CONFLICT DO NOTHING`, so
     old rows keep the adjusted price that was true at `ingested_at`).
