@@ -8,6 +8,38 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.6.2 — 2026-10-04
+
+PR #53（HH-302）殘餘 4 項 LOW 的追補（HH-308）。沒有新讀數，改的是**文件與程式的敘述
+是否真的成立**，以及一條測試過了但驗不到東西的假保證。
+
+- **受影響儀器**：`modules/tw_price_basis.py`
+  - `_announce_probe_failure` 的訊息**真的壓成一行**：改取 `str(exc).splitlines()[0]`。
+    原本只是內插 `{exc}`，而真實 DBAPI 例外是多行的（psycopg2 `OperationalError`
+    連 hint 與 sqlalche.me 連結共四行），所以 1.6.1 的 docstring／CHANGELOG 寫的「印一行」
+    在正式路徑並不成立。第一行就帶原因，截斷不損診斷價值
+  - 同處敘述更正：本模組不內插 `engine.url`，但**例外自己的第一行可能帶 host／port**
+    （認證失敗還會帶 user 名）。psycopg2 不回顯密碼，所以不是機密外洩，但與
+    「訊息不含連線字串」不是同一件事
+  - `enforce_basis` 的 docstring 補上**不對稱是刻意的**：只有 `'adjusted'` raise，
+    NULL 與拼錯的值仍然逐列丟掉。界線在於 `'adjusted'` 是另一個單位（拼接必然跨過口徑
+    斷點），而 NULL 是「不知道」、逐列丟掉正是 `ACCEPT_RAW_ONLY` 的設計用途。**行為未變**
+- **受影響儀器**：`tools/feature_diagnostics/dist_stable/build_universe.py`
+  - `--skip-existing` 的 `--help` 文字拿掉已不成立的 `(mmap)`（1.6.1 已改走一般
+    `np.load`，但 argparse 那份沒跟上，而那是使用者唯一看得到的一份）
+  - `main()` 從 100 行拆到 30 行（repo 慣例 < 50）：抽出 `parse_args()`、
+    `scan_symbols()`、`build_summary()`，以及純函式
+    `split_basis_counts(read_basis) -> (kept, dropped)`。**彙總語意未變**
+- **測試修正**：`tests/test_tw_price_basis.py::test_probe_failure_is_announced_not_silent`
+  原本的 `len(lines) == 1` 與 `"5432" not in lines[0]` 只跑過一個本來就單行、本來就沒有
+  連線資訊的合成 `RuntimeError`——**通過不代表正式路徑有這個性質**。改丟一個真實形狀的
+  多行例外，斷言正規化真的發生（保留第一行、截掉 hint）、且 `engine.url` 不被內插。
+  另補 `test_select_list_degrades_when_columns_absent` 的 `_probe_failures` 還原
+  （缺它，上面那條的「印幾行」依賴測試執行順序）
+- **新增測試**：`...dist_stable/test_build_universe.py::test_split_basis_counts_buckets_by_accept`
+  ——分桶是純函式，不必連 DB 跑 1443 檔就能釘住「哪些列進了 npy」
+- **可能失效的 lesson**：無
+
 ## 1.6.1 — 2026-10-04
 
 價格口徑模組的三條靜默路徑（HH-302，PR #52 殘餘 4 項 LOW）。1.6.0 把「讀到的是什麼價」
@@ -18,7 +50,8 @@
   - `columns_available()` 的探測失敗不再完全靜默：第一次（每個 engine × 錯誤型別）在 stderr
     印一行「探測不到口徑欄位，本輪一律當 unknown」。原本連線池耗盡／`information_schema`
     權限不足／暫時性錯誤都會讓整批列被讀成 `unknown`，`ACCEPT_RAW_OR_UNKNOWN` 一列不丟，
-    `'adjusted'` 因此通關——正是本模組要消滅的那種靜默。訊息不含連線字串
+    `'adjusted'` 因此通關——正是本模組要消滅的那種靜默。訊息不內插 `engine.url`
+    （原文寫「不含連線字串」，但例外自己可能帶 host／port；1.6.2 更正敘述並把訊息真的壓成一行）
   - **`enforce_basis` 遇到 `'adjusted'` 而 `accept` 不收它時改為 raise `PriceBasisError`，
     不再逐列丟掉**（行為變更）。已還原的列不能用「丟掉」處理：剩下的序列不是一條完整的
     raw 序列，而是中間被挖洞（口徑混用的標的會被截頭）的混口徑序列，而

@@ -100,8 +100,31 @@ def test_adjusted_rows_abort_the_transfer():
     print("ok  'adjusted' 讓 transfer 失敗，不會留下殘缺 npy")
 
 
+def test_split_basis_counts_buckets_by_accept():
+    """`price_basis_rows` / `_rows_dropped` 的分桶是純函式，直接測（HH-308 LOW-4）。
+
+    `main()` 的彙總本身要連 DB 跑 1443 檔才驗得到，但「哪些列進了 npy」這個判斷不必：
+    它只看 attrs 的 `accept` 與 `counts`。
+    """
+    kept, dropped = bu.split_basis_counts(
+        {"accept": ["raw"], "counts": {"raw": 3, "unknown": 2}})
+    assert kept == {"raw": 3} and dropped == {"unknown": 2}, (kept, dropped)
+
+    # 拼錯的值不在 accept 裡＝被丟掉（`_normalize` 刻意不洗乾淨）
+    kept, dropped = bu.split_basis_counts(
+        {"accept": ["raw", "unknown"], "counts": {"raw": 1, "RAW": 4, "unknown": 2}})
+    assert kept == {"raw": 1, "unknown": 2} and dropped == {"RAW": 4}, (kept, dropped)
+
+    # 欄位缺席＝整批 unknown；`ACCEPT_RAW_OR_UNKNOWN` 收它，所以全進 npy
+    kept, dropped = bu.split_basis_counts(
+        {"accept": ["raw", "unknown"], "counts": {"unknown": 7}})
+    assert kept == {"unknown": 7} and dropped == {}, (kept, dropped)
+    print("ok  分桶只看 accept：不被接受的列（含拼錯值）歸 dropped")
+
+
 if __name__ == "__main__":
     test_attrs_survive_transfer_one()
     test_reused_npy_has_no_basis_record()
     test_adjusted_rows_abort_the_transfer()
+    test_split_basis_counts_buckets_by_accept()
     print("\nall ok  tools/feature_diagnostics/dist_stable/test_build_universe.py")

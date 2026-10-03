@@ -216,44 +216,35 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
     return out, n_events
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Stage 0: transfer raw npy + manifest")
-    ap.add_argument("--train-end", default="2022-01-01",
-                    help="late-entry boundary: first_t >= this → late_entry")
-    ap.add_argument("--datas-dir", default="Datas")
-    ap.add_argument("--out", default=None,
-                    help="manifest path stem (default autoresearch dir)")
-    ap.add_argument("--limit", type=int, default=0, help="smoke-test: first N symbols")
-    ap.add_argument("--no-volume", action="store_true",
-                    help="export _raw (OHLC only) instead of _OHLCV")
-    ap.add_argument("--skip-existing", action="store_true",
-                    help="reuse existing npy (mmap) instead of re-querying DB")
-    ap.add_argument("--no-back-adjust", action="store_true",
-                    help="store raw unadjusted prices (default: total-return "
-                         "back-adjust corporate-action gaps)")
-    args = ap.parse_args()
-    back_adjust = not args.no_back_adjust
+def split_basis_counts(read_basis: dict) -> tuple:
+    """Split one read's basis distribution into (reached_npy, dropped) counts.
 
-    enable_volume = not args.no_volume
-    os.makedirs(args.datas_dir, exist_ok=True)
-    hp = build_hp(enable_volume)
-    loader = DataLoader(hp)
+    ``counts`` in the attrs record is the distribution *before* filtering, so the
+    rows ``enforce_basis`` dropped are not in the npy; counting them under
+    ``price_basis_rows`` would credit the artifact with rows it does not hold —
+    and that column's whole purpose is dating the artifact against the user's
+    rebuild. A basis absent from ``accept`` (including a misspelled value) is
+    dropped by definition.
+    """
+    accepted = set(read_basis["accept"])
+    kept, dropped = {}, {}
+    for k, v in read_basis["counts"].items():
+        bucket = kept if k in accepted else dropped
+        bucket[k] = int(v)
+    return kept, dropped
 
-    symbols = list_daily_symbols(loader)
-    if args.limit:
-        symbols = symbols[: args.limit]
-    print(f"universe: {len(symbols)} daily symbols  "
-          f"(suffix={'_OHLCV' if enable_volume else '_raw'}, "
-          f"back_adjust={back_adjust})", flush=True)
 
-    train_end = pd.to_datetime(args.train_end)
+def scan_symbols(loader: DataLoader, symbols: list, *, datas_dir: str,
+                 enable_volume: bool, skip_existing: bool, back_adjust: bool,
+                 train_end) -> tuple:
+    """Materialize every symbol and return (manifest_rows, basis_bookkeeping)."""
     rows = []
     basis_counts: dict = {}
     basis_dropped: dict = {}
     symbols_reused_npy = 0
     for i, sym in enumerate(symbols, 1):
-        df, n_events = transfer_one(loader, sym, args.datas_dir, enable_volume,
-                                    args.skip_existing, back_adjust)
+        df, n_events = transfer_one(loader, sym, datas_dir, enable_volume,
+                                    skip_existing, back_adjust)
         if df is None:
             print(f"  [{i}/{len(symbols)}] {sym}: EMPTY, skipped", flush=True)
             continue
@@ -262,36 +253,32 @@ def main():
         # 單位與列數不同，所以記在獨立的 symbols_reused_npy、不混進 price_basis_rows。
         read_basis = df.attrs.get("price_basis")
         if read_basis:
-            # counts 是過濾**前**的分布；被丟掉的列不在 npy 裡，分開記，
-            # 否則 price_basis_rows 會把不存在於 artifact 的列算進去。
-            accepted = set(read_basis["accept"])
-            for k, v in read_basis["counts"].items():
-                bucket = basis_counts if k in accepted else basis_dropped
-                bucket[k] = bucket.get(k, 0) + int(v)
+            kept, dropped = split_basis_counts(read_basis)
+            for src, dst in ((kept, basis_counts), (dropped, basis_dropped)):
+                for k, v in src.items():
+                    dst[k] = dst.get(k, 0) + v
         else:
             symbols_reused_npy += 1
         st = per_symbol_stats(df)
         board = "two" if sym.lower().endswith(".two") else (
             "tw" if sym.lower().endswith(".tw") else "other")
-        late = pd.to_datetime(st["first_t"]) >= train_end
         rows.append({
             "symbol": sym,
             "board": board,
-            "late_entry": bool(late),
+            "late_entry": bool(pd.to_datetime(st["first_t"]) >= train_end),
             "archetype": classify_archetype(st["cagr"], st["vol_annual"]),
             "n_corp_actions": int(n_events),
             **st,
         })
         if i % 100 == 0 or i == len(symbols):
             print(f"  [{i}/{len(symbols)}] processed", flush=True)
+    return rows, (basis_counts, basis_dropped, symbols_reused_npy)
 
-    man = pd.DataFrame(rows)
-    out_stem = args.out or os.path.join(
-        "autoresearch", "feature_diag", "tw_dist_stable", "universe_manifest")
-    os.makedirs(os.path.dirname(out_stem), exist_ok=True)
-    man.to_csv(out_stem + ".csv", index=False)
 
-    summary = {
+def build_summary(man: pd.DataFrame, *, back_adjust: bool, train_end: str,
+                  basis: tuple) -> dict:
+    basis_counts, basis_dropped, symbols_reused_npy = basis
+    return {
         "n_symbols": int(len(man)),
         "by_board": man["board"].value_counts().to_dict(),
         "late_entry": int(man["late_entry"].sum()),
@@ -304,8 +291,56 @@ def main():
         "symbols_reused_npy": symbols_reused_npy,      # 檔數，這一輪沒有重讀 DB
         "corp_actions_total": int(man["n_corp_actions"].clip(lower=0).sum()),
         "symbols_with_corp_action": int((man["n_corp_actions"] > 0).sum()),
-        "train_end": args.train_end,
+        "train_end": train_end,
     }
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description="Stage 0: transfer raw npy + manifest")
+    ap.add_argument("--train-end", default="2022-01-01",
+                    help="late-entry boundary: first_t >= this → late_entry")
+    ap.add_argument("--datas-dir", default="Datas")
+    ap.add_argument("--out", default=None,
+                    help="manifest path stem (default autoresearch dir)")
+    ap.add_argument("--limit", type=int, default=0, help="smoke-test: first N symbols")
+    ap.add_argument("--no-volume", action="store_true",
+                    help="export _raw (OHLC only) instead of _OHLCV")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="reuse existing npy instead of re-querying DB")
+    ap.add_argument("--no-back-adjust", action="store_true",
+                    help="store raw unadjusted prices (default: total-return "
+                         "back-adjust corporate-action gaps)")
+    return ap.parse_args()
+
+
+def main():
+    args = parse_args()
+    back_adjust = not args.no_back_adjust
+    enable_volume = not args.no_volume
+    os.makedirs(args.datas_dir, exist_ok=True)
+    hp = build_hp(enable_volume)
+    loader = DataLoader(hp)
+
+    symbols = list_daily_symbols(loader)
+    if args.limit:
+        symbols = symbols[: args.limit]
+    print(f"universe: {len(symbols)} daily symbols  "
+          f"(suffix={'_OHLCV' if enable_volume else '_raw'}, "
+          f"back_adjust={back_adjust})", flush=True)
+
+    rows, basis = scan_symbols(
+        loader, symbols, datas_dir=args.datas_dir, enable_volume=enable_volume,
+        skip_existing=args.skip_existing, back_adjust=back_adjust,
+        train_end=pd.to_datetime(args.train_end))
+
+    man = pd.DataFrame(rows)
+    out_stem = args.out or os.path.join(
+        "autoresearch", "feature_diag", "tw_dist_stable", "universe_manifest")
+    os.makedirs(os.path.dirname(out_stem), exist_ok=True)
+    man.to_csv(out_stem + ".csv", index=False)
+
+    summary = build_summary(man, back_adjust=back_adjust,
+                            train_end=args.train_end, basis=basis)
     with open(out_stem + "_summary.json", "w") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
     print("\n=== manifest summary ===")
