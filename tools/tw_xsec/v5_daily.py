@@ -81,11 +81,19 @@ def _one(args):
 
 def build(start: str, workers: int) -> pd.DataFrame:
     from sqlalchemy import text
+    from modules.tw_price_basis import ACCEPT_RAW_OR_UNKNOWN, enforce_basis, select_list
     from tools.tw_xsec.common import get_engine, norm_symbol
-    raw = pd.read_sql(text("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
-                           "WHERE date >= :s ORDER BY symbol, date"),
-                      get_engine(), params={"s": start})
-    raw.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume"]
+    engine = get_engine()
+    raw = pd.read_sql(text("SELECT symbol,date,open,high,low,close,volume,"
+                           f"{select_list(engine, with_adj_close=False)} "
+                           "FROM tw_daily.bars WHERE date >= :s ORDER BY symbol, date"),
+                      engine, params={"s": start})
+    raw.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume",
+                   "price_basis"]
+    # V5 的特徵全是同軌內的比值／zscore，口徑不明不會讓它們錯，但會讓「這批特徵算在
+    # 什麼價上」無法回答——所以口徑分布跟著 artifact 一起落地（見下方 attrs）。
+    raw = enforce_basis(raw, accept=ACCEPT_RAW_OR_UNKNOWN, site="tw_xsec.v5_daily.build")
+    basis_meta = raw.attrs["price_basis"]
     raw["sym"] = raw.Symbol.map(norm_symbol)
     ex_syms = set(pd.read_pickle(os.path.join(PROJECT_ROOT, "Datas", "tw_xsec_exec.pkl")).sym.unique())
     jobs = [(s, g.drop(columns=["Symbol", "sym"]).reset_index(drop=True))
@@ -106,6 +114,7 @@ def build(start: str, workers: int) -> pd.DataFrame:
     long = pd.concat(parts).reset_index().set_index(["Date", "sym"]).sort_index()
     long.index.names = ["date", "sym"]
     long.attrs["known_at"] = "close_t_minus_1"
+    long.attrs["price_basis"] = basis_meta
     return long
 
 

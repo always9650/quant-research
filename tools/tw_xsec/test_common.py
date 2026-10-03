@@ -13,6 +13,8 @@ HH-253 LOW-3：`end` 分支原本只由 owner 與審核者各自以拋棄式 stu
      adj 軌的**水準**整段乘一個常數、**比值不變**
   5. 本檔自身的衛生：`pd.read_sql` 的行程級替換在離開 `read_sql_stub` 時就還原，
      不會汙染同一行程裡的其他測試（HH-257 LOW-2）
+  6. HH-290 價格口徑：查詢一定選得到 `price_basis`（欄位還不存在時代換 `NULL` 常數）、
+     `'adjusted'` 的列被擋下（否則 `back_adjust_ohlcv` 雙重還原）、口徑分布進 `meta`
 
 執行：uv run python tools/tw_xsec/test_common.py
 """
@@ -26,13 +28,26 @@ sys.path.insert(0, str(REPO_ROOT))
 import numpy as np                                # noqa: E402
 import pandas as pd                               # noqa: E402
 
+from modules import tw_price_basis as pb           # noqa: E402
 from tools.tw_xsec import common                  # noqa: E402
 
-# 1.5.0（`ebf4adf^`）的無右界查詢，逐字釘住。
-BASELINE_SQL = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
-                "WHERE date >= :s")
+# 1.5.0（`ebf4adf^`）的無右界查詢，逐字釘住；HH-290 起多一個 `price_basis`
+# （正式 DB 還沒加欄位，所以預設路徑讀到的是 `NULL::text` 那一支）。
+BASELINE_SQL = ("SELECT symbol,date,open,high,low,close,volume,"
+                "NULL::text AS price_basis "
+                "FROM tw_daily.bars WHERE date >= :s")
 
-SENTINEL_ENGINE = object()   # 只用來證明 get_engine() 不會被呼叫
+
+class SentinelEngine:
+    """只用來證明 get_engine() 不會被呼叫；`connect()` 炸掉＝探測不到口徑欄位。"""
+
+    url = "postgresql://u:***@sentinel:5432/netget_stocks"
+
+    def connect(self):
+        raise RuntimeError("測試不連 DB")
+
+
+SENTINEL_ENGINE = SentinelEngine()
 
 
 @contextlib.contextmanager
@@ -59,10 +74,11 @@ def read_sql_stub(monkey_frame):
         common.pd.read_sql = real_read_sql
 
 
-def raw_rows(symbol="2330.TW", split_at=None, n=8, start="2024-01-01"):
-    """n 根日 bar 的 raw 寬表列（欄序同 SQL：symbol,date,open,high,low,close,volume）。
+def raw_rows(symbol="2330.TW", split_at=None, n=8, start="2024-01-01", basis=None):
+    """n 根日 bar 的寬表列（欄序同 SQL：symbol,date,open,high,low,close,volume,price_basis）。
 
     `split_at` 給索引時，該根起 close 腰斬（-50% ⇒ 超過 0.105 門檻 ⇒ 被認成 corp action）。
+    `basis` 預設全 `None`＝正式 DB 現況（HH-132 之前的列口徑不明）。
     """
     dates = pd.bdate_range(start, periods=n)
     close = np.full(n, 100.0)
@@ -73,6 +89,7 @@ def raw_rows(symbol="2330.TW", split_at=None, n=8, start="2024-01-01"):
         "date": dates,
         "open": close, "high": close * 1.01, "low": close * 0.99, "close": close,
         "volume": np.full(n, 1_000_000.0),
+        "price_basis": [None] * n if basis is None else list(basis),
     })
 
 
@@ -154,6 +171,60 @@ def test_end_reanchors_back_adjust():
     print("ok  end 之後有 corp action：adj 水準 ×0.5、比值不變")
 
 
+def test_basis_distribution_lands_in_meta():
+    """口徑不明是現況，但必須在 `meta` 上留痕，不能被讀成「大概是 raw」。"""
+    with read_sql_stub(frame_bounded_by(raw_rows(n=4))):
+        p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
+
+    assert p.meta["price_basis"]["counts"] == {"unknown": 4}, p.meta["price_basis"]
+    assert p.meta["price_basis"]["accept"] == ["raw", "unknown"]
+    assert p.meta["price_basis"]["rows_dropped"] == 0
+    print("ok  口徑分布進 meta['price_basis']")
+
+
+def test_adjusted_rows_never_reach_back_adjust():
+    """已還原的列若進了 `back_adjust_ohlcv` 就是靜默雙重還原，所以在 loader 就擋掉。"""
+    rows = raw_rows(n=4, basis=["raw", "adjusted", "raw", None])
+    with read_sql_stub(frame_bounded_by(rows)):
+        p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
+
+    assert p.meta["n_rows"] == 3, p.meta
+    assert p.meta["price_basis"]["counts"]["adjusted"] == 1
+    assert p.meta["price_basis"]["rows_dropped"] == 1
+    assert rows["date"].iloc[1] not in p.raw_close.index
+    print("ok  'adjusted' 的列在 back_adjust 之前就被擋下")
+
+
+def test_accept_raw_only_fails_loudly_before_the_rebuild():
+    """要確認口徑的呼叫端拿到 `PriceBasisError`，不是一張空 panel。"""
+    with read_sql_stub(frame_bounded_by(raw_rows(n=4))):
+        try:
+            common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE,
+                                     accept_basis=pb.ACCEPT_RAW_ONLY)
+        except pb.PriceBasisError as exc:
+            assert "rebuild_tw_daily_raw.py" in str(exc), str(exc)
+        else:
+            raise AssertionError("全列口徑不明 + ACCEPT_RAW_ONLY 必須 raise")
+    print("ok  ACCEPT_RAW_ONLY 在重建完成前大聲失敗")
+
+
+def test_basis_select_switches_when_columns_exist():
+    """重建之後（欄位已存在）查詢要改選真欄位，欄序與欄名不變。"""
+    pb._columns_cache[str(SENTINEL_ENGINE.url)] = frozenset(
+        {"symbol", "date", "open", "high", "low", "close", "volume",
+         "adj_close", "price_basis"})
+    try:
+        with read_sql_stub(frame_bounded_by(raw_rows(n=4, basis=["raw"] * 4))) as calls:
+            p = common.load_daily_panels("2024-01-01", engine=SENTINEL_ENGINE)
+        assert calls[0]["sql"] == ("SELECT symbol,date,open,high,low,close,volume,"
+                                   "price_basis FROM tw_daily.bars "
+                                   "WHERE date >= :s"), repr(calls[0]["sql"])
+        assert p.meta["price_basis"]["counts"] == {"raw": 4}
+    finally:
+        pb._columns_cache.pop(str(SENTINEL_ENGINE.url), None)
+    print("ok  欄位存在時改選真欄位（adj_close 刻意不選：as-of 值）")
+
+
 def test_stub_does_not_leak():
     """替換是行程級的，所以還原也必須在 with 收尾，而不是留給呼叫端。"""
     real_read_sql = pd.read_sql
@@ -168,5 +239,9 @@ if __name__ == "__main__":
     test_end_appends_inclusive_bound()
     test_right_bound_row_survives()
     test_end_reanchors_back_adjust()
+    test_basis_distribution_lands_in_meta()
+    test_adjusted_rows_never_reach_back_adjust()
+    test_accept_raw_only_fails_loudly_before_the_rebuild()
+    test_basis_select_switches_when_columns_exist()
     test_stub_does_not_leak()
     print("\nall ok  tools/tw_xsec/test_common.py")

@@ -8,6 +8,62 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.6.0 — 2026-10-04
+
+`tw_daily.bars` 的價格口徑從**未宣告的假設**變成**明寫的讀數**（HH-290；上游 HH-132／
+NetGetStocks PR #6 已 merge 進 main）。上游加了 `price_basis`
+（`'raw'` ／ `'adjusted'` ／ `NULL` ＝不知道）與 `adj_close`（as-of 值）。
+
+本版**不改任何既有讀數**，改的是「讀到的是什麼價」有沒有被記下來。此前 repo 內對同一欄
+有兩個互相矛盾的斷言，而兩個都是猜的：`tools/tw_xsec/common.py` 的 `Panels.raw_close`
+把它當原始價、`tools/tw_tristate/common.py` 與 L-OP07 把它當還原價
+（「back-adjusted quotes」）、`build_universe.transfer_one` 的 docstring 又寫
+「TW daily prices are unadjusted」。正確答案是**逐列不同、而且舊列分辨不出來**。
+
+- **新增儀器**：`modules/tw_price_basis.py`（測試 `tests/test_tw_price_basis.py`）
+  - `select_list(engine)`：拼進 SELECT 的欄位片段。**正式 DB 目前還沒有這兩個欄位**
+    （2026-10-04 查 `information_schema`：只有 symbol/date/open/high/low/close/volume），
+    PR merge 後要等下一次擷取跑 `init_schema()` 才會出現。所以欄位不存在時代換成
+    `NULL::text AS price_basis`——欄名在加欄位前後一致，而「欄位不存在」與「舊列沒有口徑」
+    本來就是同一件事。直接 `SELECT price_basis` 會 `UndefinedColumn`、整條台股線即刻斷掉
+  - `enforce_basis(df, accept=…, site=…)`：`accept` **沒有預設值**，三種值各自收不收由
+    呼叫點明寫，`UNKNOWN`（NULL）算獨立的第三種。整個查詢都被擋下時 raise
+    `PriceBasisError`（訊息含補救路徑）**而不是回空表**——空表在下游會變成「這段期間沒有
+    資料」，正是這兩個欄位要消滅的那種靜默錯誤。口徑分布記進 `df.attrs['price_basis']`
+  - 拼錯的值（例 `'RAW'`）刻意**不正規化**：上游 CHECK 只收小寫兩值，拼錯的值必須被當成
+    「不是我接受的口徑」擋下，不是被我們洗乾淨
+- **受影響儀器**（三個價格 SQL 讀取點，全部改成明寫 `accept`，預設
+  `ACCEPT_RAW_OR_UNKNOWN` ＝收 `'raw'` 與 `NULL`、擋 `'adjusted'`）：
+  - `modules/load_data.py::get_tw_daily_kline` 多一個 `accept_basis` 參數；**回傳欄位不變**
+    （`price_basis` 只用來過濾、不往下傳），所以 `load_stocks()` 的 `keep_cols` 與既有 npy
+    cache 的欄位清單都不受影響
+  - `tools/tw_xsec/common.py::load_daily_panels` 多一個 `accept_basis`；`meta` 多一欄
+    `price_basis`（site／accept／counts／rows_dropped）。**`adj_close` 刻意不選**：它是
+    as-of 值（去重走 `ON CONFLICT DO NOTHING`、舊列永不更新，而每次除權息都會改寫該標的
+    整段歷史的還原價），所以 adj 軌仍由 `back_adjust_ohlcv` 從 `Close` 重算，與上游
+    `docs/DATABASE.md` §2 的建議一致
+  - `tools/tw_xsec/v5_daily.py::build` 同上；口徑分布寫進 `Datas/tw_xsec_v5_daily.pkl`
+    的 `attrs['price_basis']`
+  - `tools/feature_diagnostics/dist_stable/build_universe.py`：`list_daily_symbols` 只選
+    `symbol`、不是價格讀取點，不動；`main()` 的 summary json 多一欄 `price_basis_rows`
+    （`--skip-existing` 重用 npy 的計入 `reused_npy`，因為那一輪沒有重讀 DB）
+- **為什麼預設擋 `'adjusted'`**：`back_adjust_ohlcv` 以 `Close` 的跳空反推還原係數，餵它一條
+  已經還原過的序列就是靜默的雙重還原。上游擷取端不會寫出 `'adjusted'`，所以今天擋它零成本、
+  重建之後才有意義
+- **刻意不改**：`hygiene_mask()` 的 `raw_close >= 5` 與 `turnover = volume × close` 兩軸
+  （HH-101 裁決 Partial：價格門檻軸位移 ≤ 0.02 bps 已關閉，turnover 軸等建議卡 C-1 的外部
+  成交額來源）；`Panels.raw_*` 的欄名（17 處呼叫點與 31 條已結案 lesson 索引在上面，改名的
+  風險大於它誤導的程度，改以 docstring／`meta` 宣告）；`autoresearch/*/tools/` 的 campaign
+  一次性腳本（已結案紀錄，改了就不是當時跑的東西）；`tw_min.klines` 的讀取點（券商 API，
+  一直都是原始價，本來就安全）
+- **既有 artifact 是否需重產**：不需要。`Datas/tw_xsec_exec.pkl`、
+  `Datas/tw_strong_move_panels.pkl`、`Datas/tw_xsec_v5_daily.pkl`、
+  `Datas/{SYMBOL}_1day_OHLCV.npy` 的**數值逐位元不變**（正式 DB 還沒有這兩個欄位 → 全部列
+  都是 NULL → 預設 `accept` 一列不丟）。新增的只有口徑紀錄；重產只會多拿到那筆紀錄、不會改
+  讀數。使用者跑完上游 `scripts/rebuild_tw_daily_raw.py` 之後重產才會換到確認過的原始價，
+  那是另一件事（需要時由 HypothesisLead 排）
+- **可能失效的 lesson**：無。預設路徑的讀數不變，HH-101 已量測的池層曝險維持原裁決
+
 ## 1.5.1 — 2026-10-02
 
 `load_daily_panels` 取得 `end` 右界（HH-245，PR #37 殘餘 LOW-A）。HH-232 只把 `--end` 補到

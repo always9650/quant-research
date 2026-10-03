@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, text
 from typing import Dict, Any, Optional, List, Tuple
 from collections import Counter
 from modules.params import Hyperparameters
+from modules.tw_price_basis import ACCEPT_RAW_OR_UNKNOWN, enforce_basis, select_list
 
 
 @dataclass(frozen=True)
@@ -169,14 +170,32 @@ class DataLoader:
             self.engine = self._connect_db()
         return self.engine
 
-    def get_tw_daily_kline(self, engine: Engine, symbol: str) -> pd.DataFrame:
-        """從 `tw_daily.bars` 寬表取單一標的日線（symbol 為欄位，走主鍵）。"""
+    def get_tw_daily_kline(self, engine: Engine, symbol: str,
+                           accept_basis=ACCEPT_RAW_OR_UNKNOWN) -> pd.DataFrame:
+        """從 `tw_daily.bars` 寬表取單一標的日線（symbol 為欄位，走主鍵）。
+
+        OHLC 的口徑由 `price_basis` 決定，**不是** 必然的原始價（見
+        `modules/tw_price_basis.py`）。預設 `accept_basis` 收 `'raw'` 與 `NULL`
+        （口徑不明）、擋掉 `'adjusted'`：
+
+          * 收 `NULL` 是因為使用者還沒在正式環境跑重建，擋掉它等於整條台股日線訓練
+            線即刻斷掉；但它**不代表這些列是原始價**，分布記在
+            `df.attrs['price_basis']`，要確認口徑的呼叫端傳 `ACCEPT_RAW_ONLY`
+          * 擋掉 `'adjusted'` 是因為下游（`back_adjust_ohlcv`、還原係數）都假設拿到
+            的是原始價；已還原的序列再被還原一次是靜默的雙重還原
+
+        回傳欄位與 1.5.1 相同（`price_basis` 只用來過濾、不往下傳），所以
+        `load_stocks()` 的 `keep_cols` 與既有 npy cache 的欄位清單都不受影響。
+        """
         query = text(
             'SELECT date AS "Date", open AS "Open", high AS "High", '
-            'low AS "Low", close AS "Close", volume AS "Volume" '
+            'low AS "Low", close AS "Close", volume AS "Volume", '
+            f'{select_list(engine, with_adj_close=False)} '
             'FROM tw_daily.bars WHERE symbol = :symbol ORDER BY date'
         )
-        return pd.read_sql(query, engine, params={'symbol': symbol})
+        df = pd.read_sql(query, engine, params={'symbol': symbol})
+        return enforce_basis(df, accept=accept_basis,
+                             site='load_data.get_tw_daily_kline')
 
     def get_tw_stock_min_kline(self, engine: Engine, symbol: str) -> pd.DataFrame:
         """從 `tw_min.klines` 寬表取單一標的 1 分 K（symbol 為欄位，走主鍵）。"""
