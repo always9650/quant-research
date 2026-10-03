@@ -33,7 +33,8 @@ ADJ_CLOSE_COLUMN = "adj_close"
 
 #: 只接受已確認的原始價。重建跑完之前，這組在絕大多數區間會讀到空結果。
 ACCEPT_RAW_ONLY: tuple = (RAW,)
-#: 原始價 ＋ 口徑不明。`adjusted` 會被擋下——已還原的序列不可以再被 back-adjust 一次。
+#: 原始價 ＋ 口徑不明。`adjusted` 會讓 `enforce_basis` raise（不是逐列丟掉）——
+#: 已還原的序列不可以再被 back-adjust 一次，剩下的列也湊不出一條完整的 raw 序列。
 ACCEPT_RAW_OR_UNKNOWN: tuple = (RAW, UNKNOWN)
 
 
@@ -42,6 +43,23 @@ class PriceBasisError(RuntimeError):
 
 
 _columns_cache: dict = {}
+_probe_failures: set = set()
+
+
+def _announce_probe_failure(key: str, exc: Exception) -> None:
+    """探測失敗每個 (engine, 錯誤型別) 只印一行。
+
+    完全靜默的話，「探測不到欄位」與「欄位還沒加」在 run log 上長得一模一樣：
+    連線池耗盡／`information_schema` 權限不足／暫時性錯誤都會讓整批列被讀成
+    `unknown`，`ACCEPT_RAW_OR_UNKNOWN` 一列不丟——`'adjusted'` 就這樣通關了，
+    而那正是本模組要消滅的靜默。訊息刻意不含 URL（連線字串不進 log）。
+    """
+    fingerprint = (key, type(exc).__name__)
+    if fingerprint in _probe_failures:
+        return
+    _probe_failures.add(fingerprint)
+    print(f"[price_basis] 探測不到口徑欄位（{type(exc).__name__}: {exc}）："
+          "本輪一律當 unknown，不代表欄位還沒加", file=sys.stderr, flush=True)
 
 
 def columns_available(engine) -> bool:
@@ -50,17 +68,18 @@ def columns_available(engine) -> bool:
     PR merge 之後要等下一次擷取跑 `init_schema()` 欄位才會出現，所以讀取端必須同時
     能跑在加欄位前後——直接 `SELECT price_basis` 在加欄位前會 `UndefinedColumn`。
     """
-    try:
-        key = str(engine.url)   # 已遮蔽密碼，當 cache 鍵用；連線一律走傳進來的 engine
-        if key not in _columns_cache:
+    key = str(engine.url)   # 已遮蔽密碼，當 cache 鍵用；連線一律走傳進來的 engine
+    if key not in _columns_cache:
+        try:
             with engine.connect() as conn:
                 rows = conn.execute(text(
                     "SELECT column_name FROM information_schema.columns "
                     "WHERE table_schema = 'tw_daily' AND table_name = 'bars'"
                 )).fetchall()
-            _columns_cache[key] = frozenset(r[0] for r in rows)
-    except Exception:   # noqa: BLE001 -- 探測失敗就當成還沒加欄位，讓 SQL 自己報錯
-        return False
+        except Exception as exc:   # noqa: BLE001 -- 探測失敗就當成還沒加欄位，讓 SQL 自己報錯
+            _announce_probe_failure(key, exc)
+            return False
+        _columns_cache[key] = frozenset(r[0] for r in rows)
     return {BASIS_COLUMN, ADJ_CLOSE_COLUMN} <= _columns_cache[key]
 
 
@@ -122,22 +141,37 @@ def enforce_basis(df: pd.DataFrame, *, accept: Iterable, site: str,
     `accept` 必須明寫，`UNKNOWN`（NULL）要算一種值：三種值各自是接受還是拒絕，由
     呼叫點負責決定，本函式不給預設值。
 
-    整個查詢都被丟掉時 raise `PriceBasisError` 而不是回空表——空表會一路往下游變成
-    「這段期間沒有資料」，那正是這兩個欄位要消滅的那種靜默錯誤。
+    兩種情形 raise `PriceBasisError` 而不是回一張看起來正常的表：
+
+      * 整個查詢都被擋下——空表會一路往下游變成「這段期間沒有資料」
+      * 出現 `'adjusted'` 而 `accept` 不收它——已還原的列**不能用「丟掉」處理**：
+        剩下的序列不是一條完整的 raw 序列，而是中間被挖洞（或被截頭）的混口徑序列，
+        而 `get_tw_daily_kline` 的結果接著會被寫成 canonical npy，之後
+        `--skip-existing` 與 `load_stocks` 的 npy-first 永遠沿用那份殘缺 cache
+
+    兩者都是同一個理由：靜默的殘缺比大聲的失敗貴。
     """
     accept = tuple(accept)
     counts = summarize(df, column)
     _announce(site, counts, accept)
 
+    n_adjusted = counts.get(ADJUSTED, 0)
+    if n_adjusted and ADJUSTED not in accept:
+        raise PriceBasisError(
+            f"{site}: {n_adjusted} 列標為 '{ADJUSTED}'（分布 {counts}，accept="
+            f"{['unknown' if a is UNKNOWN else a for a in accept]}）。"
+            "已還原的列不能靠丟掉處理——剩下的序列會是被挖洞的混口徑序列，"
+            "而下游（back_adjust_ohlcv、還原係數）都假設拿到的是原始價。"
+            "改讀 tw_min.klines（券商 API，一直都是原始價），"
+            "或從 close（raw）＋公司行動自行重算還原序列。"
+        )
+
     if column in df.columns:
-        keep = _normalize(df[column]).isin(accept).to_numpy()
-        kept = df.loc[keep].drop(columns=[column])
-    else:   # 欄位不存在＝每一列都是 UNKNOWN
-        keep = None
-        if UNKNOWN not in accept:
-            kept = df.iloc[:0]
-        else:
-            kept = df
+        kept = df.loc[_normalize(df[column]).isin(accept).to_numpy()].drop(columns=[column])
+    elif UNKNOWN not in accept:   # 欄位不存在＝每一列都是 UNKNOWN
+        kept = df.iloc[:0]
+    else:
+        kept = df
 
     n_dropped = len(df) - len(kept)
     if len(df) and not len(kept):

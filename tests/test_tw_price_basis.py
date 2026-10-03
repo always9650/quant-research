@@ -6,11 +6,17 @@
   1. `select_list` 在欄位**不存在**時代換成 `NULL` 常數——欄位是 HH-132 PR merge 後
      下一次擷取才出現的，讀取端必須同時能跑在加欄位前後
   2. `NULL` 不是「大概是 raw」：它是獨立的第三種值，`accept` 要不要收它由呼叫點明寫
-  3. `'adjusted'` 被 `ACCEPT_RAW_OR_UNKNOWN` 擋下（下游會再 back-adjust 一次）
+  3. `'adjusted'` 被 `ACCEPT_RAW_OR_UNKNOWN` 擋下（下游會再 back-adjust 一次），
+     而且是 **raise** 不是逐列丟掉——丟掉只會留下一條挖了洞的混口徑序列（HH-302）
   4. 全部被擋下時 raise，而不是回空表——空表會在下游變成「這段期間沒有資料」
+
+另外釘住 HH-302 的 LOW-1：欄位探測失敗必須在 stderr 留一行，否則與「欄位還沒加」
+分辨不出來，整批列會被默默讀成 unknown。
 
 執行：uv run python tests/test_tw_price_basis.py
 """
+import contextlib
+import io
 import sys
 from pathlib import Path
 
@@ -55,13 +61,38 @@ def test_select_list_degrades_when_columns_absent():
 
 def test_select_list_uses_real_columns_when_present():
     e = FakeEngine("postgresql://u:***@h:5432/after_migration")
+    # 替換是行程級的，所以還原也必須由本測試負責（HH-257 LOW-2 建立的慣例）
     pb._columns_cache[str(e.url)] = frozenset(
         {"symbol", "date", "open", "high", "low", "close", "volume",
          "adj_close", "price_basis", "ingested_at"})
-    assert pb.columns_available(e) is True
-    assert pb.select_list(e) == "adj_close,price_basis"
-    assert pb.select_list(e, with_adj_close=False) == "price_basis"
+    try:
+        assert pb.columns_available(e) is True
+        assert pb.select_list(e) == "adj_close,price_basis"
+        assert pb.select_list(e, with_adj_close=False) == "price_basis"
+    finally:
+        pb._columns_cache.pop(str(e.url), None)
     print("ok  欄位存在：直接選真欄位")
+
+
+def test_probe_failure_is_announced_not_silent():
+    """探測失敗不能靜默：否則與「欄位還沒加」在 run log 上分辨不出來。
+
+    靜默回 False 的後果是整批列被讀成 unknown、`ACCEPT_RAW_OR_UNKNOWN` 一列不丟。
+    """
+    e = FakeEngine("postgresql://u:***@h:5432/probe_fails")
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(buf):
+            assert pb.columns_available(e) is False
+            assert pb.columns_available(e) is False   # 同一個錯誤只印一次
+    finally:
+        pb._probe_failures.discard((str(e.url), "RuntimeError"))
+
+    lines = [l for l in buf.getvalue().splitlines() if l.strip()]
+    assert len(lines) == 1, lines
+    assert "RuntimeError" in lines[0] and "unknown" in lines[0], lines[0]
+    assert "***" not in lines[0] and "5432" not in lines[0], "連線字串不該進 log"
+    print("ok  探測失敗印一行（每個錯誤型別一次），不印連線字串")
 
 
 def test_null_is_its_own_third_value():
@@ -81,12 +112,26 @@ def test_null_is_its_own_third_value():
     print("ok  NULL 是獨立的第三種值，收不收由 accept 決定")
 
 
-def test_adjusted_rows_are_rejected_by_default():
+def test_adjusted_rows_raise_instead_of_leaving_a_hole():
+    """`'adjusted'` 不能逐列丟掉：剩下的列不是一條完整的 raw 序列。
+
+    丟掉會讓時間序列中間被挖洞（口徑混用的標的還會被截頭），而結果接著被寫成
+    canonical npy，之後 `--skip-existing` 與 npy-first 永遠沿用那份殘缺 cache。
+    """
     df = bars(["raw", "adjusted", None])
-    out = pb.enforce_basis(df, accept=pb.ACCEPT_RAW_OR_UNKNOWN, site="t")
-    assert len(out) == 2, out
+    try:
+        pb.enforce_basis(df, accept=pb.ACCEPT_RAW_OR_UNKNOWN, site="t")
+    except pb.PriceBasisError as exc:
+        assert "tw_min.klines" in str(exc), str(exc)
+        assert "'adjusted'" in str(exc), str(exc)
+    else:
+        raise AssertionError("'adjusted' 出現且不被 accept 時必須 raise，不能只丟掉那幾列")
+
+    # 明寫收它的呼叫點照常拿到全部列（本函式不替呼叫點決定）
+    out = pb.enforce_basis(df, accept=(pb.RAW, pb.ADJUSTED, pb.UNKNOWN), site="t")
+    assert len(out) == 3, out
     assert out.attrs["price_basis"]["counts"]["adjusted"] == 1
-    print("ok  'adjusted' 被預設 accept 擋下（否則下游雙重還原）")
+    print("ok  'adjusted' 不被 accept → raise；明寫收它 → 照常通過")
 
 
 def test_misspelled_basis_is_not_cleaned_up():
@@ -130,8 +175,9 @@ def test_missing_column_counts_as_unknown():
 if __name__ == "__main__":
     test_select_list_degrades_when_columns_absent()
     test_select_list_uses_real_columns_when_present()
+    test_probe_failure_is_announced_not_silent()
     test_null_is_its_own_third_value()
-    test_adjusted_rows_are_rejected_by_default()
+    test_adjusted_rows_raise_instead_of_leaving_a_hole()
     test_misspelled_basis_is_not_cleaned_up()
     test_everything_dropped_raises()
     test_missing_column_counts_as_unknown()

@@ -182,7 +182,9 @@ class DataLoader:
             線即刻斷掉；但它**不代表這些列是原始價**，分布記在
             `df.attrs['price_basis']`，要確認口徑的呼叫端傳 `ACCEPT_RAW_ONLY`
           * 擋掉 `'adjusted'` 是因為下游（`back_adjust_ohlcv`、還原係數）都假設拿到
-            的是原始價；已還原的序列再被還原一次是靜默的雙重還原
+            的是原始價；已還原的序列再被還原一次是靜默的雙重還原。這種列出現時
+            `enforce_basis` 會 raise，**不是**把它們逐列丟掉——丟掉會把一條挖了洞的
+            混口徑序列寫進 canonical npy，之後的 npy-first 永遠沿用那份殘缺 cache
 
         回傳欄位與 1.5.1 相同（`price_basis` 只用來過濾、不往下傳），所以
         `load_stocks()` 的 `keep_cols` 與既有 npy cache 的欄位清單都不受影響。

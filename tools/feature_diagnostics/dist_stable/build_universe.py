@@ -22,10 +22,12 @@ Design notes
 * "raw OHLC" above is the *intent*, not a verified property: ``tw_daily.bars``
   tags each row's basis in ``price_basis`` and almost every historical row is
   still NULL = unknown (HH-132/HH-290). The summary json records the
-  distribution under ``price_basis_rows`` so a manifest can be dated against
-  the user's rebuild. See ``modules/tw_price_basis.py``.
-* ``np.load`` mmap is used on re-runs to avoid re-hitting the private cloud and
-  to keep memory flat (``--skip-existing``).
+  distribution under ``price_basis_rows`` (rows that reached the npy) plus
+  ``price_basis_rows_dropped`` and ``symbols_reused_npy``, so a manifest can be
+  dated against the user's rebuild. See ``modules/tw_price_basis.py``.
+* ``--skip-existing`` re-reads the npy instead of re-hitting the private cloud.
+  It cannot be memory-mapped: ``Date`` is a datetime, so ``to_numpy()`` always
+  writes an object array, and object dtype is not mmap-able.
 * Survivorship reality (verified 2026-06-30): ``tw_daily.bars`` holds only ~7
   delisted symbols → it is a survivor-biased snapshot. The campaign's
   composition-drift lever is therefore IPO left-truncation (late entry), the
@@ -165,15 +167,17 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
     carry visible ex-div/split gaps, which only makes sense on unadjusted input.
     But whether the input IS unadjusted is a per-row property of
     `tw_daily.bars.price_basis`, not a property of the table (HH-132/HH-290) —
-    `DataLoader.get_tw_daily_kline` rejects rows already marked `'adjusted'`
-    for exactly that reason, and NULL (unknown) rows still flow through here.
-    `main()` records the distribution in the manifest summary so an npy written
-    today can be told apart from one written after the user runs NetGetStocks
-    `scripts/rebuild_tw_daily_raw.py`.
+    `DataLoader.get_tw_daily_kline` RAISES on rows already marked `'adjusted'`
+    for exactly that reason (dropping them would leave a holed mixed-basis
+    series baked into the npy), while NULL (unknown) rows still flow through
+    here. `main()` records the distribution in the manifest summary so an npy
+    written today can be told apart from one written after the user runs
+    NetGetStocks `scripts/rebuild_tw_daily_raw.py`.
 
-    Returns (None, 0) if no data. Re-uses an existing npy (mmap) when
-    ``skip_existing`` (n_events reported as -1 since the gap was already removed
-    at write time).
+    Returns (None, 0) if no data. Re-uses an existing npy when ``skip_existing``
+    (n_events reported as -1 since the gap was already removed at write time);
+    that frame carries no basis record, which is why ``main()`` counts it as a
+    reused SYMBOL rather than as rows of any basis.
     """
     suffix = "_OHLCV" if enable_volume else "_raw"
     stem = f"{symbol.upper()}_1day{suffix}"
@@ -182,7 +186,10 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
 
     if skip_existing and os.path.exists(npy_path) and os.path.exists(txt_path):
         cols = [l.strip() for l in open(txt_path) if l.strip()]
-        arr = np.load(npy_path, allow_pickle=True, mmap_mode="r")
+        # 刻意不帶 mmap_mode：`Date` 是 datetime，所以 `to_numpy()` 寫出的一定是 object
+        # 陣列，而 object dtype 無法 memory-map（`np.load` 直接 ValueError）。帶著
+        # mmap_mode 的話這條 --skip-existing 分支從來沒有跑成功過（HH-302 測試發現）。
+        arr = np.load(npy_path, allow_pickle=True)
         df = pd.DataFrame(np.asarray(arr), columns=cols)
         df["Date"] = pd.to_datetime(df["Date"])
         return df, -1
@@ -242,6 +249,8 @@ def main():
     train_end = pd.to_datetime(args.train_end)
     rows = []
     basis_counts: dict = {}
+    basis_dropped: dict = {}
+    symbols_reused_npy = 0
     for i, sym in enumerate(symbols, 1):
         df, n_events = transfer_one(loader, sym, args.datas_dir, enable_volume,
                                     args.skip_existing, back_adjust)
@@ -249,11 +258,18 @@ def main():
             print(f"  [{i}/{len(symbols)}] {sym}: EMPTY, skipped", flush=True)
             continue
         # 從 npy 讀回來的（--skip-existing，或 load_stocks 自己找到既有 cache）沒有口徑
-        # 紀錄，所以它既不是 raw 也不是 unknown，而是「這一輪沒有重讀 DB」。
+        # 紀錄，所以它既不是 raw 也不是 unknown，而是「這一輪沒有重讀 DB」——那是**檔數**，
+        # 單位與列數不同，所以記在獨立的 symbols_reused_npy、不混進 price_basis_rows。
         read_basis = df.attrs.get("price_basis")
-        bucket = read_basis["counts"] if read_basis else {"reused_npy": 1}
-        for k, v in bucket.items():
-            basis_counts[k] = basis_counts.get(k, 0) + int(v)
+        if read_basis:
+            # counts 是過濾**前**的分布；被丟掉的列不在 npy 裡，分開記，
+            # 否則 price_basis_rows 會把不存在於 artifact 的列算進去。
+            accepted = set(read_basis["accept"])
+            for k, v in read_basis["counts"].items():
+                bucket = basis_counts if k in accepted else basis_dropped
+                bucket[k] = bucket.get(k, 0) + int(v)
+        else:
+            symbols_reused_npy += 1
         st = per_symbol_stats(df)
         board = "two" if sym.lower().endswith(".two") else (
             "tw" if sym.lower().endswith(".tw") else "other")
@@ -283,7 +299,9 @@ def main():
         "cagr_median": float(man["cagr"].median()),
         "vol_median": float(man["vol_annual"].median()),
         "back_adjust": back_adjust,
-        "price_basis_rows": basis_counts,
+        "price_basis_rows": basis_counts,              # 列數，只計進了 npy 的列
+        "price_basis_rows_dropped": basis_dropped,     # 列數，口徑不被接受而未進 npy
+        "symbols_reused_npy": symbols_reused_npy,      # 檔數，這一輪沒有重讀 DB
         "corp_actions_total": int(man["n_corp_actions"].clip(lower=0).sum()),
         "symbols_with_corp_action": int((man["n_corp_actions"] > 0).sum()),
         "train_end": args.train_end,
