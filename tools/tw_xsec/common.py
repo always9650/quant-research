@@ -8,6 +8,11 @@ Three invariants this module exists to enforce (design.md §7 red lines):
 2. **Dual-track prices.** Boards are ranked on RAW quotes (what an investor
    actually saw on the leaderboard); returns/labels use back-adjusted prices
    (total return). Mixing them turns every ex-dividend day into a fake crash.
+   HH-132/HH-290 caveat: `Panels.raw_*` is the DB column, whose basis is
+   `meta['price_basis']` -- `'raw'`, `'adjusted'`, or NULL = unknown. Until the
+   user runs NetGetStocks `scripts/rebuild_tw_daily_raw.py`, almost every
+   historical row is NULL, so "RAW quotes" is the track's INTENT, not a
+   verified property. See `modules/tw_price_basis.py`.
 3. **Time-window filtering by wall clock, never by row number.** tw_min.klines
    bars are NOT backfilled before ~2025, so `rn <= 30` is not "09:01-09:30".
    Also: `ts` carries Taipei wall-clock under a (wrong) UTC label -- never
@@ -28,6 +33,8 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from modules.tw_price_basis import (ACCEPT_RAW_OR_UNKNOWN, enforce_basis,  # noqa: E402
+                                    select_list)
 from tools.feature_diagnostics.dist_stable.build_universe import back_adjust_ohlcv  # noqa: E402
 
 # ── cost book (design.md §2 decision 7) ────────────────────────────────────
@@ -100,8 +107,28 @@ def norm_symbol(s) -> str:
 
 
 def load_daily_panels(start: str = "2015-01-01", engine=None,
-                      end: str | None = None) -> Panels:
+                      end: str | None = None,
+                      accept_basis=ACCEPT_RAW_OR_UNKNOWN) -> Panels:
     """Load tw_daily.bars and build both price tracks.
+
+    `raw_*` IS NOT VERIFIED RAW. Those panels carry the DB's `open`/`high`/
+    `low`/`close` as stored, and HH-132 established that the column's basis is
+    whatever `price_basis` says: `'raw'`, `'adjusted'`, or NULL = unknown.
+    NULL is the status quo for almost every historical row until the user runs
+    NetGetStocks `scripts/rebuild_tw_daily_raw.py`. The distribution actually
+    read is recorded in `meta['price_basis']`; the field name is the undeclared
+    assumption that produced bug (a) (`instrument_fixes.yaml` 2b3e341, L-OP07)
+    and it is kept only because 17 call sites and 31 closed lessons are indexed
+    on it. A caller that needs verified raw passes
+    `accept_basis=modules.tw_price_basis.ACCEPT_RAW_ONLY` and gets a loud
+    `PriceBasisError` instead.
+
+    `'adjusted'` rows are rejected by default: `back_adjust_ohlcv` below scales
+    earlier bars by the corporate-action gaps it finds in `Close`, so handing it
+    an already-adjusted series double-adjusts it silently. The adjusted track is
+    deliberately recomputed from `Close` rather than read from the DB's
+    `adj_close`, which is an as-of value (dedup is `ON CONFLICT DO NOTHING`, so
+    old rows keep the adjusted price that was true at `ingested_at`).
 
     `end` is an inclusive right-hand bound. Without it the read goes "to now"
     against the live DB, so every count derived from it -- including the ones a
@@ -129,14 +156,20 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     Take an absolute level off the adjusted track and it will move with `end`.
     """
     engine = engine or get_engine()
-    sql = ("SELECT symbol,date,open,high,low,close,volume FROM tw_daily.bars "
-           "WHERE date >= :s")
+    # `adj_close` 刻意不選：它是 as-of 值（寫入當時的還原價，之後的除權息不回填），
+    # 所以 adj 軌仍由 `back_adjust_ohlcv` 從 raw 重算，不讀那一欄。
+    sql = ("SELECT symbol,date,open,high,low,close,volume,"
+           f"{select_list(engine, with_adj_close=False)} "
+           "FROM tw_daily.bars WHERE date >= :s")
     params = {"s": start}
     if end is not None:
         sql += " AND date <= :e"
         params["e"] = end
     df = pd.read_sql(text(sql), engine, params=params)
-    df.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume"]
+    df.columns = ["Symbol", "Date", "Open", "High", "Low", "Close", "Volume",
+                  "price_basis"]
+    df = enforce_basis(df, accept=accept_basis, site="tw_xsec.load_daily_panels")
+    basis_meta = df.attrs["price_basis"]
     df["Date"] = pd.to_datetime(df["Date"])
     df["sym"] = df.Symbol.map(norm_symbol)
 
@@ -155,7 +188,8 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
         adj_close=pv(adj, "Close").replace(0, np.nan),
         adj_open=pv(adj, "Open").replace(0, np.nan),
         meta={"n_symbols": df.sym.nunique(), "n_rows": len(df),
-              "corp_action_events": n_events, "start": start, "end": end},
+              "corp_action_events": n_events, "start": start, "end": end,
+              "price_basis": basis_meta},
     )
 
 

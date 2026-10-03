@@ -19,6 +19,11 @@ Design notes
 ------------
 * DB access goes through ``DataLoader._get_engine()`` (python-dotenv) — never
   reads ``.env`` directly (saga rule).
+* "raw OHLC" above is the *intent*, not a verified property: ``tw_daily.bars``
+  tags each row's basis in ``price_basis`` and almost every historical row is
+  still NULL = unknown (HH-132/HH-290). The summary json records the
+  distribution under ``price_basis_rows`` so a manifest can be dated against
+  the user's rebuild. See ``modules/tw_price_basis.py``.
 * ``np.load`` mmap is used on re-runs to avoid re-hitting the private cloud and
   to keep memory flat (``--skip-existing``).
 * Survivorship reality (verified 2026-06-30): ``tw_daily.bars`` holds only ~7
@@ -156,10 +161,19 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
                  enable_volume: bool, skip_existing: bool, back_adjust: bool):
     """Materialize one symbol's canonical npy + return (frame, n_events).
 
-    The canonical store is total-return back-adjusted by default (TW daily prices
-    are unadjusted → 99% of symbols carry ex-div/split artifacts). Returns
-    (None, 0) if no data. Re-uses an existing npy (mmap) when ``skip_existing``
-    (n_events reported as -1 since the gap was already removed at write time).
+    The canonical store is total-return back-adjusted by default: 99% of symbols
+    carry visible ex-div/split gaps, which only makes sense on unadjusted input.
+    But whether the input IS unadjusted is a per-row property of
+    `tw_daily.bars.price_basis`, not a property of the table (HH-132/HH-290) —
+    `DataLoader.get_tw_daily_kline` rejects rows already marked `'adjusted'`
+    for exactly that reason, and NULL (unknown) rows still flow through here.
+    `main()` records the distribution in the manifest summary so an npy written
+    today can be told apart from one written after the user runs NetGetStocks
+    `scripts/rebuild_tw_daily_raw.py`.
+
+    Returns (None, 0) if no data. Re-uses an existing npy (mmap) when
+    ``skip_existing`` (n_events reported as -1 since the gap was already removed
+    at write time).
     """
     suffix = "_OHLCV" if enable_volume else "_raw"
     stem = f"{symbol.upper()}_1day{suffix}"
@@ -227,12 +241,19 @@ def main():
 
     train_end = pd.to_datetime(args.train_end)
     rows = []
+    basis_counts: dict = {}
     for i, sym in enumerate(symbols, 1):
         df, n_events = transfer_one(loader, sym, args.datas_dir, enable_volume,
                                     args.skip_existing, back_adjust)
         if df is None:
             print(f"  [{i}/{len(symbols)}] {sym}: EMPTY, skipped", flush=True)
             continue
+        # 從 npy 讀回來的（--skip-existing，或 load_stocks 自己找到既有 cache）沒有口徑
+        # 紀錄，所以它既不是 raw 也不是 unknown，而是「這一輪沒有重讀 DB」。
+        read_basis = df.attrs.get("price_basis")
+        bucket = read_basis["counts"] if read_basis else {"reused_npy": 1}
+        for k, v in bucket.items():
+            basis_counts[k] = basis_counts.get(k, 0) + int(v)
         st = per_symbol_stats(df)
         board = "two" if sym.lower().endswith(".two") else (
             "tw" if sym.lower().endswith(".tw") else "other")
@@ -262,6 +283,7 @@ def main():
         "cagr_median": float(man["cagr"].median()),
         "vol_median": float(man["vol_annual"].median()),
         "back_adjust": back_adjust,
+        "price_basis_rows": basis_counts,
         "corp_actions_total": int(man["n_corp_actions"].clip(lower=0).sum()),
         "symbols_with_corp_action": int((man["n_corp_actions"] > 0).sum()),
         "train_end": args.train_end,
