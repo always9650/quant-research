@@ -52,13 +52,20 @@ def _announce_probe_failure(key: str, exc: Exception) -> None:
     完全靜默的話，「探測不到欄位」與「欄位還沒加」在 run log 上長得一模一樣：
     連線池耗盡／`information_schema` 權限不足／暫時性錯誤都會讓整批列被讀成
     `unknown`，`ACCEPT_RAW_OR_UNKNOWN` 一列不丟——`'adjusted'` 就這樣通關了，
-    而那正是本模組要消滅的靜默。訊息刻意不含 URL（連線字串不進 log）。
+    而那正是本模組要消滅的靜默。
+
+    「一行」要靠 `splitlines()[0]` 取得，不是內插 `{exc}` 就有：真實 DBAPI 例外是
+    多行的（psycopg2 的 `OperationalError` 連 hint 與 sqlalche.me 連結共四行），
+    而第一行就帶原因，所以截斷不損診斷價值。本函式不內插 `engine.url`，但例外自己
+    的第一行**可能帶 host／port**（認證失敗還會帶 user 名）——那不是機密外洩
+    （psycopg2 不回顯密碼），但也不是「訊息不含連線資訊」。
     """
     fingerprint = (key, type(exc).__name__)
     if fingerprint in _probe_failures:
         return
     _probe_failures.add(fingerprint)
-    print(f"[price_basis] 探測不到口徑欄位（{type(exc).__name__}: {exc}）："
+    detail = next(iter(str(exc).splitlines()), "")
+    print(f"[price_basis] 探測不到口徑欄位（{type(exc).__name__}: {detail}）："
           "本輪一律當 unknown，不代表欄位還沒加", file=sys.stderr, flush=True)
 
 
@@ -150,6 +157,15 @@ def enforce_basis(df: pd.DataFrame, *, accept: Iterable, site: str,
         `--skip-existing` 與 `load_stocks` 的 npy-first 永遠沿用那份殘缺 cache
 
     兩者都是同一個理由：靜默的殘缺比大聲的失敗貴。
+
+    **只有 `'adjusted'` 吃這條 raise，NULL 與拼錯的值仍然逐列丟掉——這個不對稱是刻意的。**
+    「挖洞」的後果對三者一樣成立（下游 `back_adjust_ohlcv` 用相鄰兩根的報酬認公司行動，
+    被挖掉的列會讓不相鄰的兩根變相鄰、跨洞的價差被當成公司行動），界線在於**那一列是什麼**：
+    `'adjusted'` 是**另一個單位**的價格，無論收或丟，拼出來的序列必然跨過口徑斷點；
+    NULL 是「不知道」，而 `ACCEPT_RAW_ONLY` 的語意本來就是「只要已確認 raw 的列」——
+    逐列丟掉正是它的設計用途（重建完成前那條路多半是整批被擋下 → 走上面第一種 raise）。
+    拼錯的值同理（見 `_normalize`：不洗乾淨，但也不升級成 raise）。
+    要改這個不對稱得連既有呼叫點的宣告一起改，不是本函式單方面能決定的。
     """
     accept = tuple(accept)
     counts = summarize(df, column)

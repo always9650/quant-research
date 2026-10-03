@@ -31,11 +31,12 @@ from modules import tw_price_basis as pb          # noqa: E402
 class FakeEngine:
     """只有 `url`；`connect()` 直接炸掉＝探測不到欄位（模擬尚未加欄位的 DB）。"""
 
-    def __init__(self, url):
+    def __init__(self, url, exc: Exception = None):
         self.url = url
+        self.exc = exc or RuntimeError("no DB in tests")
 
     def connect(self):
-        raise RuntimeError("no DB in tests")
+        raise self.exc
 
 
 def bars(basis_values, with_column=True):
@@ -52,10 +53,15 @@ def bars(basis_values, with_column=True):
 
 def test_select_list_degrades_when_columns_absent():
     e = FakeEngine("postgresql://u:***@h:5432/netget_stocks")
-    assert pb.columns_available(e) is False
-    assert pb.select_list(e) == ("NULL::double precision AS adj_close,"
-                                 "NULL::text AS price_basis")
-    assert pb.select_list(e, with_adj_close=False) == "NULL::text AS price_basis"
+    # 探測失敗的指紋是行程級的，所以還原也由本測試負責（HH-257 LOW-2 建立的慣例）：
+    # 留著它，`test_probe_failure_is_announced_not_silent` 的「印幾行」就看執行順序
+    try:
+        assert pb.columns_available(e) is False
+        assert pb.select_list(e) == ("NULL::double precision AS adj_close,"
+                                     "NULL::text AS price_basis")
+        assert pb.select_list(e, with_adj_close=False) == "NULL::text AS price_basis"
+    finally:
+        pb._probe_failures.discard((str(e.url), "RuntimeError"))
     print("ok  欄位不存在：SELECT 代換成 NULL 常數，欄名不變")
 
 
@@ -78,8 +84,15 @@ def test_probe_failure_is_announced_not_silent():
     """探測失敗不能靜默：否則與「欄位還沒加」在 run log 上分辨不出來。
 
     靜默回 False 的後果是整批列被讀成 unknown、`ACCEPT_RAW_OR_UNKNOWN` 一列不丟。
+
+    例外刻意用**真實形狀**（psycopg2 `OperationalError` 實測是四行，見 HH-308 LOW-2）：
+    合成一個本來就只有一行的 `RuntimeError("no DB in tests")` 驗不到正規化有沒有發生。
     """
-    e = FakeEngine("postgresql://u:***@h:5432/probe_fails")
+    e = FakeEngine("postgresql://u:***@h:5432/probe_fails", exc=RuntimeError(
+        '(psycopg2.OperationalError) connection to server at "127.0.0.1", '
+        'port 59999 failed: Connection refused\n'
+        '\tIs the server running on that host and accepting TCP/IP connections?\n'
+        '\n(Background on this error at: https://sqlalche.me/e/20/e3q8)'))
     buf = io.StringIO()
     try:
         with contextlib.redirect_stderr(buf):
@@ -89,10 +102,13 @@ def test_probe_failure_is_announced_not_silent():
         pb._probe_failures.discard((str(e.url), "RuntimeError"))
 
     lines = [l for l in buf.getvalue().splitlines() if l.strip()]
-    assert len(lines) == 1, lines
+    assert len(lines) == 1, lines                    # 多行例外被正規化成一行
     assert "RuntimeError" in lines[0] and "unknown" in lines[0], lines[0]
-    assert "***" not in lines[0] and "5432" not in lines[0], "連線字串不該進 log"
-    print("ok  探測失敗印一行（每個錯誤型別一次），不印連線字串")
+    assert "Connection refused" in lines[0], lines[0]        # 第一行＝原因，保留
+    assert "TCP/IP" not in lines[0], lines[0]                # 後續行（hint／連結）截掉
+    # 本模組不內插 `engine.url`；例外自己帶的 host／port 不在它的控制範圍（LOW-2）
+    assert "***" not in lines[0] and "probe_fails" not in lines[0], lines[0]
+    print("ok  探測失敗印一行（多行例外被正規化），不內插 engine.url")
 
 
 def test_null_is_its_own_third_value():
