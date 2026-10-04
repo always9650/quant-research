@@ -59,7 +59,7 @@
 | chain_med / chain_mean / chain_q1 | maker-chain 會計下逐事件淨值（bps）的中位數 / 平均 / 第一四分位；q1 是看肥左尾的那一欄（L-TM01） | `l2_exec_pilot.py`、`btcusdt_1min_l2_exec/closure.md` |
 | med₄ | 四折中位數：先在每折內取中位數，再取四折的中位數。**它會把事件數最多的折去權重**（R-FB01：f1 佔 72% 事件卻只有 1/4 權重），與等權彙總可給出相反的號 | `btcusdt_1min_fbtime/reports/T1_brief.md` |
 | @mk2 / @tk10 | BTC 執行線的兩個成本檔：往返 2 bps（maker，主讀、樂觀端）/ 往返 10 bps（taker，壓力端） | `btcusdt_1min_frozen_test/report.md` L14 |
-| h_ref | K1 kill 條件的參照 break-even haircut：6.25%/yr（p = 1/8 年一次 FTX 級交易所信用／提領凍結事件 × LGD 50%）；`h* < h_ref` ⇒ kill | `well_carry1`／`well_carry2` design.md §6.3 |
+| h_ref | K1 kill 條件的參照 break-even haircut：6.25%/yr（p = 1/8 年一次 FTX 級交易所信用／提領凍結事件 × LGD 50%）；`h* < h_ref` ⇒ kill | `well_carry2/design.md` §6.3 |
 | band_binding（exit_band_binding） | P1 null 的出場排名帶咬合率：合格標的數 `> EXIT_MULT·k` 的 bar 佔比；非 0 代表隨機進場臂的出場仍部分由真實排名驅動，null 增量讀作下界 | `well_carry2/tools/wcr2_p1.py`、L-CR2-01 |
 
 ## BTC 執行線交叉索引（maker-chain 家族）

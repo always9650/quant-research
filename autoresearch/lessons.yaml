@@ -3399,7 +3399,7 @@
   legacy_dir: well_carry2
   universe: btc_4h_u9
   family: macro
-  claim: "funding carry 的跨幣排序訊號真實存在（X1_3 年化 +6.3413% 高於 random-3 200 抽的 max +6.3177%，經驗 p < 1/201）但集中於 top-1 並隨 k 單調稀釋（每單位在倉資本相對同 k null 的倍數 1.39× → 1.18× → 1.06× → 1.02×，記錄件 reports/wcr2_p1_scaling.tsv、200 抽）；在需要約 1/3 資本佔用的規模下（U9 top-3）排序增量僅 +6.1%（且因 null 保留排名出場帶而為下界），不足以補償放棄費率水位擇時所損失的一半年化"
+  claim: "funding carry 的跨幣排序訊號真實存在（X1_3 年化 +6.3413% 高於 random-3 200 抽的 max +6.3177%，經驗 p < 1/201）但集中於 top-1 並隨 k 單調稀釋（每單位在倉資本相對同 k null 的倍數 1.39× → 1.18× → 1.06× → 1.02×，記錄件 reports/wcr2_p1_scaling.tsv、200 抽）；在需要約 1/3 資本佔用的規模下（U9 top-3）排序增量僅 +6.1%（且因 null 保留排名出場帶而為下界），不足以補償放棄費率水位擇時所損失的一半年化。擋下來的是 P-1 與 P-3：凍結壓力後 parent Sharpe 7.57→2.23、top-3→0.9987（卡片 §5 的『不成立』條件 Sharpe<1.0 亦觸及）"
   verdict: GateFail
   class: cost_conditional
   attacked_assumption: "廣度（U9 橫斷面排序）可取代費率水位擇時，在可規模化的資本佔用（U9 top-3，~1/3 資本）下貢獻可比的 edge"
