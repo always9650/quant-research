@@ -3393,3 +3393,21 @@
   flips_if: null
   date: 2026-10-02
   links: {report: autoresearch/tw_xsec_gainer_track/reports/t2_report.md, design: autoresearch/tw_xsec_gainer_track/design.md}
+
+- id: L-CR2-01
+  campaign: BTC4H-MAC-002
+  legacy_dir: well_carry2
+  universe: btc_4h_u9
+  family: macro
+  claim: "funding carry 的跨幣排序訊號真實存在（X1_3 年化 +6.3413% 高於 random-3 200 抽的 max +6.3177%，經驗 p < 1/201）但集中於 top-1 並隨 k 單調稀釋（每單位在倉資本相對同 k null 的倍數 1.39× → 1.18× → 1.06× → 1.02×，記錄件 reports/wcr2_p1_scaling.tsv、200 抽）；在需要約 1/3 資本佔用的規模下（U9 top-3）排序增量僅 +6.1%（且因 null 保留排名出場帶而為下界），不足以補償放棄費率水位擇時所損失的一半年化"
+  verdict: GateFail
+  class: cost_conditional
+  attacked_assumption: "廣度（U9 橫斷面排序）可取代費率水位擇時，在可規模化的資本佔用（U9 top-3，~1/3 資本）下貢獻可比的 edge"
+  instruments: [wcr2_common.py, wcr2_k1.py, wcr2_p1.py, wcr2_p2.py]
+  cost_assumptions: {fee_bps_perp_maker: 2, fee_bps_perp_taker: 7, fee_bps_spot: 10, fee_bps_spot_bnb: 7.5, round_trip_main_bps: 24, venue: binance_perp}
+  platform_version: "1.5.0 (5c00c80)"
+  code_hash: 74143b7
+  invalidated_by: null
+  flips_if: "X1n_* 無遲滯臂的可行性——現貨腿成本降到 ≤ 2 bps/腿時重測該臂（其唯一死因是換手成本 −4.98%/yr）。明確不是『成本下降則橫斷面臂翻身』：成本對 cost_ann 完全線性，外推到現貨 2 bps/腿仍差 5.62pp、現貨全免費仍差 5.56pp，且離 P-1 的 +15.9% 更遠——成本軸已被本卡自身封死"
+  date: 2026-09-30
+  links: {design: autoresearch/well_carry2/design.md, closure: autoresearch/well_carry2/closure.md, t0: autoresearch/well_carry2/wcr2_results.tsv, t1: autoresearch/well_carry2/reports/brief.md, record: autoresearch/well_carry2/reports/wcr2_p1_scaling.tsv}

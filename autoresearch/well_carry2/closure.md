@@ -19,7 +19,7 @@
 > **本行的 spec／儀器 hash 以 `wcr2_results.tsv`（T0）的 `spec_hash` / `code_hash` 欄為準**——手寫會漂掉，
 > 上一版就是這樣停在一棵產不出現行報表的樹上（HH-146 M-1）。T0 記 `code_dirty=False`。
 > `data_manifest_hash` `f507be23a306…`｜host host-mac-a｜2026-09-30。零 RL、零訓練、**零 frozen 讀取**。
-> 假說卡：編排平台 HH-100，§7–§9 見本檔末。
+> 假說卡：編排平台 HH-100，§7–§9 見本檔末。代號（`band_binding`、`h_ref` 等）見 [GLOSSARY](../GLOSSARY.md)。
 
 ## 終態結論
 
