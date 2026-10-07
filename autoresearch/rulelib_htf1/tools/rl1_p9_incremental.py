@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 from tools.well_gen.rl1_common import load_4h, pnl, w1_daily, UNIVERSE9, REP, MAKER, DEV_END  # noqa: E402
 from tools.well_gen.rl1_p1_replay import basket, sh  # noqa: E402
 from tools.well_gen.rl1_p3_sweetspot import tsmom_pos, macd_pos, TS_HOURS, KS, BAR_H, STAT0  # noqa: E402
-from tools.well_gen.wf1_run import build_segments_full  # noqa: E402
+from tools.well_gen.wf1_run import arm_net, build_segments_full  # noqa: E402
 
 SEED = 20261007
 N_NULL = 400
@@ -45,12 +45,13 @@ def w1v2_nokeep_daily() -> pd.Series:
     與 `rl1_common.w1_daily` 同一條路徑（同段表、同 MAKER、同 floor("D") 聚合），只換部位式，
     所以兩個參照載體的讀數可以放在同一張表上。`w1v2` 還多一個 meta-keep 乘數（要訓練），
     而 keep 只會把某些段歸零 → 與本 shadow 的重疊只會更高，不會更低。
+
+    部位式與換手費直接向 `wf1_run.arm_net` 取，不自己複製一份：本格的全部價值在「口徑不自己複製」，
+    成本模型或 prev 定義日後若改，這裡要跟著凍結臂一起變、而不是安靜地偏離。
     """
     d = build_segments_full()
     d = d[d.ts + pd.Timedelta(hours=24) <= DEV_END].sort_values(["sym", "ts"])
-    pos = d.sig1 * (d.sig1 == d.sig7).astype(float) * d.vol_size
-    prev = pos.groupby(d.sym).shift(1).fillna(0.0)
-    net = pos * d.seg_fwd - (pos - prev).abs() * MAKER
+    net, _ = arm_net(d, use_size=True, use_agree=True, use_keep=False, cost=MAKER)
     return pd.Series(net.to_numpy(), index=d.ts.dt.floor("D").to_numpy()).groupby(level=0).mean().sort_index()
 
 
@@ -80,12 +81,16 @@ def tail_cooc(a: pd.Series, w: pd.Series) -> float:
 
 
 def rolling(a: pd.Series, w: pd.Series, fn) -> pd.Series:
-    """逐日起點的 ROLL_DAYS 日曆視窗；視窗內觀測 < 0.8×ROLL_DAYS 就跳過。"""
+    """逐日起點的 ROLL_DAYS 日曆視窗；**只收滿窗**（觀測數 == ROLL_DAYS）。
+
+    視窗化 null 的每一抽都恰好 ROLL_DAYS 日，所以這一側也必須滿窗，兩邊才是同一個視窗長度口徑。
+    放寬成 0.8×ROLL_DAYS 會讓尾端混進 73 個 292–364 日的截尾視窗（HH-383 LOW-3）。
+    """
     out = {}
     idx = a.index
     for t in idx:
         m = (idx >= t) & (idx < t + pd.Timedelta(days=ROLL_DAYS))
-        if m.sum() < int(0.8 * ROLL_DAYS):
+        if m.sum() < ROLL_DAYS:
             continue
         out[t] = fn(a[m], w[m])
     return pd.Series(out).sort_index()
@@ -169,6 +174,10 @@ def main() -> None:
         r_co = rolling(a, w, tail_cooc)
         blend = sh((a + w) / 2, "4h")
         n_tail = int((w <= w.quantile(Q)).sum())
+        # 刻度要用**實測**尾部日數，不是 round(ROLL_DAYS * Q)：quantile(Q) 在 ROLL_DAYS 個觀測上
+        # 圈到的是 19 日（不是 18），兩者給的格距差 1.11 vs 1.05（HH-383 LOW-4）。
+        wr = w.iloc[:ROLL_DAYS]
+        n_tail_roll = int((wr <= wr.quantile(Q)).sum())
         print(f"  [{ref_name}] resid {rs:+.3f} cooc {co:.2f} null_p95 {q(nrs, 95):+.3f}/{q(nco, 95):.2f} "
               f"[{time.time() - t0:.0f}s]", flush=True)
         return [f"## 參照載體 `{ref_name}`（同窗 Sharpe {sh(w, '4h'):+.4f}，對齊後 {len(a)} 日）",
@@ -184,7 +193,8 @@ def main() -> None:
                 "",
                 f"`resid_sharpe` 的 null 是單尾「越大越好」；`tail_cooc` 的 null 是單尾「越小越好」。",
                 f"全窗 {ref_name} 最差 5% 日共 {n_tail} 日 → 全窗 `tail_cooc` 的刻度 {1 / n_tail / Q:.4f}；",
-                f"{ROLL_DAYS} 日視窗只有約 {round(ROLL_DAYS * Q)} 個尾部日 → 刻度約 {1 / round(ROLL_DAYS * Q) / Q:.2f}，",
+                f"{ROLL_DAYS} 日視窗實測 {n_tail_roll} 個尾部日（`quantile({Q})` 在 {ROLL_DAYS} 個觀測上圈到的數量，"
+                f"滿窗皆同）→ 刻度 {1 / n_tail_roll / Q:.4f}，",
                 "也就是門檻只能放在這個間距的格點之間，寫到小數第二位是假精度。",
                 "",
                 f"### {ROLL_DAYS} 日視窗的 shift null（**門檻就是訂在這一列上**，n={N_NULL}）",
@@ -195,7 +205,7 @@ def main() -> None:
                 f"| `tail_cooc_vs_{ref_name}` | {q(wco, 5):.2f} | {q(wco, 25):.2f} | {q(wco, 50):.2f} | "
                 f"{q(wco, 75):.2f} | {q(wco, 95):.2f} |",
                 "",
-                f"### {ROLL_DAYS} 日視窗的抖動（dev 內逐日起點 n={len(r_rs)}）",
+                f"### {ROLL_DAYS} 日視窗的抖動（dev 內逐日起點、**滿窗** {ROLL_DAYS} 日 n={len(r_rs)}）",
                 "",
                 "| 量 | min | p05 | p25 | p50 | p75 | p95 | max |", "|---|---|---|---|---|---|---|---|",
                 f"| `resid_sharpe_vs_{ref_name}` | {r_rs.min():+.3f} | {q(r_rs, 5):+.3f} | {q(r_rs, 25):+.3f} | "
