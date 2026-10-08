@@ -15,7 +15,7 @@ platform_version: "<1.0.0 (1163c8f)"
 data_manifest_hash: null
 verdict: NoGo
 verdict_one_liner: econ 21/60、立案 0/60；S6 在 15min 判死的 TA 規則在高 TF 活但全部是 W1 同一個載體（趨勢/突破於 4h/1D 活），反轉在任何 TF 都不活，1W 兩格形式上獨立但為孤立峰
-lessons: [L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06]
+lessons: [L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06, L-RL1-07]
 trials: 60
 review_issue: null
 links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: rl1_results.tsv, t1: null}
