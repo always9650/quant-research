@@ -3062,6 +3062,21 @@
   date: 2026-09-15
   links: {closure: autoresearch/rulelib_htf1/closure.md}
 
+- id: L-RL1-07
+  campaign: BTC4H-LBL-011
+  legacy_dir: rulelib_htf1
+  universe: btc_4h_u9
+  family: label
+  claim: "（儀器）共現型獨立性統計量、且判準視窗長度遠短於 dev 全窗時，門檻要訂在同視窗長度的 shift null 上，不訂在全窗 null、更不訂在 1.0。全窗 null p95 3.96 與 365 日 null p95 6.32 差 1.6 倍，用全窗值當一年視窗的門檻會系統性把重疊載體判成獨立。適用範圍收窄到這兩個條件：resid_sharpe 這類非共現統計量、以及判準視窗與 dev 全窗相近的情形都未驗。附帶讀數：365 日視窗實測 19 個尾部日（quantile(0.05) 在 365 個觀測上圈到 19 日，非 round(365×0.05) 的 18）⇒ tail_cooc 刻度 1.05，門檻寫到小數第二位是假精度"
+  verdict: Refine
+  class: unclassified
+  platform_version: "<1.0.0 (4497e5a)"
+  code_hash: 4497e5a
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-07
+  links: {report: autoresearch/rulelib_htf1/reports/rl1_p9_incremental.md, closure: autoresearch/rulelib_htf1/closure.md}
+
 - id: L-S6M-01
   campaign: BTC15M-EXE-001
   legacy_dir: s6_maker1
