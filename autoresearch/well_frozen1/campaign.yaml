@@ -25,9 +25,16 @@ verdict_one_liner: frozen 窗 2024-12-11→2026-06-11 一次性監測讀取（�
 lessons: [L-WF1-01, L-WF1-02, L-WF1-03]
 trials: 54
 review_issue: null
+# P1 補格（2026-10-08，HH-459）：L-WF1-03 只說 R2 的監測量是事件段報酬的 rolling 讀數、
+# 沒給視窗長度與門檻，於是 ForwardLedger r2_conviction 的 criteria 一直是占位。補格把那兩個值
+# 算出來（N = 40 事件段、門檻 −2.6 事件段口徑、kill = 連續 2 個不重疊視窗），零新假說、
+# 零配方變更、零凍結接觸（校準集＝dev）。規則在 design_killrule.md 預註冊、commit 早於計算。
+# campaign 本體仍是 closed：補格不重開裁決，只補一個從未訂過的儀器設定。
+# 新寫的 L-WF1-04（儀器）尚未進 lessons.yaml，待 Librarian 歸檔，故 lessons 欄暫不加。
 links:
-  design: null
+  design: design_killrule.md
   tree: null
   closure: null
   t0: reports/wf1_read.md
   t1: null
+  supp: reports/wf1_p1_killrule.md
