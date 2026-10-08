@@ -99,7 +99,7 @@
 | BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | [well_carry2](well_carry2/) |
 | BTC4H-MIC-001 | confirmatory | closed | NoGo | 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘 | L-WC1-01 | 2026-09-08 | [well_clock1](well_clock1/) |
 | BTC4H-PTF-001 | confirmatory | closed | GateFail | W1×U9 容量座標收口 ＋ 密度洞補格（Track R/I/S） | L-WC1X-01 | 2026-09-09 | [well_cap1](well_cap1/) |
-| BTC4H-REG-001 | confirmatory | closed | Refine | well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決 | L-WF1-01, L-WF1-02, L-WF1-03 | 2026-09-01 | [well_frozen1](well_frozen1/) |
+| BTC4H-REG-001 | confirmatory | closed | Refine | well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決 | L-WF1-01, L-WF1-02, L-WF1-03, L-WF1-04, L-WF1-05 | 2026-09-01 | [well_frozen1](well_frozen1/) |
 | BTC4H-REP-001 | confirmatory | closed | NoGo | 北極星新井生成真獨立輪：美股軸移植／sizing-forecast／path-signature 全滅 | L-WG3-01, L-WG3-02, L-WG3-03 | 2026-08-31 | [well_gen3](well_gen3/) |
 | BTC4H-REP-002 | confirmatory | closed | GateFail | path/log-signature 編碼 × 4h 橫斷面／lead-lag 關係型標籤 | L-WG10-01 | 2026-09-07 | [well_gen10](well_gen10/) |
 | BTC4H-REP-003 | exploratory | closed | GateFail | W1 段級 meta-label × 1-min 殘差特徵 gate | L-W1R1-01 | 2026-09-15 | [w1_resid1](w1_resid1/) |
