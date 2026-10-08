@@ -117,6 +117,11 @@ def event_blocks(net: np.ndarray, is_event: np.ndarray) -> np.ndarray:
         return np.zeros(0)
     grp = np.searchsorted(ev, np.arange(len(net)), side="right") - 1
     m = grp >= 0
+    # 有覆蓋力的斷言（HH-461 LOW-1）：`Σu ≡ Σnet[m]` 由 bincount 的建構方式保證，所以
+    # 它只能否決別的候選歸集法、稽核不了這一支。真正要釘住的不變量是「分組對
+    # [第一個事件, T) 恰好是一次分割」——漏段或重複都會讓這一行當掉。
+    assert int(m.sum()) == len(net) - int(ev[0]), "歸集沒有覆蓋第一個事件之後的每一段"
+    assert abs(float(np.nansum(net[~m]))) < 1e-12, "第一個事件之前的段帶了非零 net"
     return np.bincount(grp[m], weights=np.nan_to_num(net[m]), minlength=len(ev))
 
 
@@ -128,15 +133,11 @@ def win_sharpe(u: np.ndarray, n: int, e_yr: float) -> np.ndarray:
 
 def derive_k() -> int:
     """§3：已發表 dev 逐年序列中沒有連續 j 個負值的最小 j。"""
-    signs = [DEV_YEARLY_PUB[y] < 0 for y in sorted(DEV_YEARLY_PUB)]
-    for j in range(1, len(signs) + 1):
-        run = best = 0
-        for neg in signs:
-            run = run + 1 if neg else 0
-            best = max(best, run)
-        if best < j:
-            return j
-    raise AssertionError("no feasible k")
+    run = longest = 0
+    for y in sorted(DEV_YEARLY_PUB):
+        run = run + 1 if DEV_YEARLY_PUB[y] < 0 else 0
+        longest = max(longest, run)
+    return longest + 1
 
 
 def kill_events(fails: list[bool], k: int) -> int:
@@ -198,14 +199,28 @@ def main() -> None:
     print(f"\n[C] 可行性測試 t(N) = {S_PUB}/√{e_yr:.1f}·√{N} = {t_stat:.3f}"
           f" {'≥' if t_stat >= T_CRIT else '<'} {T_CRIT} → 門檻取 {tail}")
 
-    offs = rng.integers(50, len(pooled_ts) - 50, size=N_NULL)
-    pool = []
+    # offset 必須小於**最短** alt 的陣列長度：np.roll 作用在各 alt 自己的陣列上，
+    # shift > len 時取模 ⇒ 每個 alt 的有效位移各不相同 ⇒ 退化成 31ee40a 要廢除的
+    # per-alt offset（HH-461 HIGH-1：原本 306/400 抽是這樣壞掉的）。
+    min_alt_len = min(len(sig) for _, sig, _ in rows)
+    offs = rng.integers(50, min_alt_len - 50, size=N_NULL)
+    assert offs.max() < min_alt_len, "offset 超過最短 alt 長度，np.roll 取模會退化成 per-alt offset"
+    pool, null_ev, dropped = [], [], 0
     for off in offs:
         nnet, napos = pooled_net(pooled_ts, rows, shift=int(off))
-        nu = event_blocks(nnet, napos > 0)
-        if len(nu) > N:
-            pool.append(win_sharpe(nu, N, e_yr))
+        nev = napos > 0
+        nu = event_blocks(nnet, nev)
+        if len(nu) <= N:
+            dropped += 1
+            continue
+        null_ev.append(int(nev.sum()))
+        pool.append(win_sharpe(nu, N, e_yr))
     null = np.concatenate(pool)
+    ev_density = float(np.mean(null_ev)) / n_ev
+    print(f"    offset ∈ [50, {min_alt_len - 50})（最短 alt {min_alt_len} 格）"
+          f"  丟棄複本 {dropped}")
+    print(f"    null 複本平均事件段 {np.mean(null_ev):.1f} vs 實測端 {n_ev}"
+          f"（{ev_density:.2f}×；circular wrap 的尾段對每個 alt 落在不同時刻，密度必然上升）")
     q = {p: float(np.quantile(null, p / 100.0)) for p in (5, 25, 50, 75, 95)}
     real_roll = win_sharpe(u, N, e_yr)
     print(f"    null：{N_NULL} 抽 → {len(null)} 個長度 {N} 的視窗"
@@ -214,7 +229,10 @@ def main() -> None:
           f"min {real_roll.min():+.3f}  p05 {np.quantile(real_roll, .05):+.3f}"
           f"  中位 {np.median(real_roll):+.3f}  max {real_roll.max():+.3f}")
 
-    thr = q[5] if tail == "p05" else q[95]
+    q_raw = q[5] if tail == "p05" else q[95]
+    # 回放與交付用**同一個數**：交付給 ForwardLedger 的是取整後的值，所以門檻的
+    # 稽核也必須用它，否則報告文字與程式用的數不是同一個（HH-461 LOW-3）。
+    thr = round(q_raw, 1)
 
     # ── D. dev 回放：不重疊視窗 + k 連續 ──────────────────────────────────────
     ev_ts = pooled_ts[np.flatnonzero(gate)]
@@ -227,7 +245,7 @@ def main() -> None:
                      "from": str(ev_ts[a].date()), "to": str(ev_ts[a + N - 1].date()),
                      "sharpe_ev": round(s_w, 3), "verdict": "FAIL" if fails[-1] else "PASS"})
     n_kill = kill_events(fails, k)
-    print(f"\n[D] dev 回放：{len(wins)} 個不重疊視窗（門檻 {thr:+.3f}）"
+    print(f"\n[D] dev 回放：{len(wins)} 個不重疊視窗（門檻 {thr:+.1f}，null {tail} 原值 {q_raw:+.3f}）"
           f"  FAIL {sum(fails)}  kill（連續 {k}） {n_kill}")
     print(pd.DataFrame(wins).to_string(index=False))
 
@@ -257,16 +275,16 @@ def main() -> None:
           f"（最差相位 {ph.fails.max()}）  kill 總計 {ph.kills.sum()}"
           f"（最差相位 {ph.kills.max()}）")
 
-    # D4. 門檻本身的抽樣不確定度：對 400 個 null 複本做 block bootstrap
-    by_draw = [w for w in pool]
+    # D4. 分位數本身的抽樣不確定度：對 null 複本做**複本層（cluster）bootstrap**
+    # ——重抽的單位是整個複本、不是視窗（同一複本內的視窗高度重疊、不獨立）。
     boot = []
     for _ in range(400):
-        pick = rng.integers(0, len(by_draw), size=len(by_draw))
-        boot.append(np.quantile(np.concatenate([by_draw[i] for i in pick]), 0.05
-                                if tail == "p05" else 0.95))
+        pick = rng.integers(0, len(pool), size=len(pool))
+        boot.append(np.quantile(np.concatenate([pool[i] for i in pick]),
+                                0.05 if tail == "p05" else 0.95))
     lo, hi = float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))
-    print(f"[D4] 門檻 {thr:+.3f} 的 bootstrap 95% 區間 [{lo:+.3f}, {hi:+.3f}]"
-          f" → 刻度只支撐小數第 1 位，回報值取 {round(thr, 1):+.1f}")
+    print(f"[D4] null {tail} = {q_raw:+.3f} 的 cluster bootstrap 95% 區間"
+          f" [{lo:+.3f}, {hi:+.3f}] → 刻度只支撐小數第 1 位，交付值取 {thr:+.1f}")
 
     facts = pd.DataFrame([
         ("n_pooled_seg", len(pooled_ts)), ("span_months", round(span_months, 1)),
@@ -280,10 +298,14 @@ def main() -> None:
         ("N", N), ("window_months", round(N / e, 2)), ("kill_months", round(k * N / e, 2)),
         ("t_stat", round(float(t_stat), 4)), ("threshold_tail", tail),
         ("n_null_draws", N_NULL), ("n_null_windows", len(null)),
+        ("null_offset_hi", int(min_alt_len - 50)), ("null_dropped_draws", dropped),
+        ("null_event_seg_mean", round(float(np.mean(null_ev)), 1)),
+        ("null_event_density_vs_real", round(ev_density, 3)),
         ("null_p05", round(q[5], 4)), ("null_p25", round(q[25], 4)),
         ("null_p50", round(q[50], 4)), ("null_p75", round(q[75], 4)),
         ("null_p95", round(q[95], 4)),
-        ("threshold", round(thr, 4)),
+        ("null_tail_raw", round(q_raw, 4)),
+        ("threshold", thr),
         ("real_roll_n", len(real_roll)), ("real_roll_min", round(float(real_roll.min()), 4)),
         ("real_roll_p50", round(float(np.median(real_roll)), 4)),
         ("real_roll_max", round(float(real_roll.max()), 4)),
@@ -291,8 +313,8 @@ def main() -> None:
         ("dev_windows", len(wins)), ("dev_fails", int(sum(fails))), ("dev_kills", n_kill),
         ("phase_fails_total", int(ph.fails.sum())), ("phase_fails_worst", int(ph.fails.max())),
         ("phase_kills_total", int(ph.kills.sum())), ("phase_kills_worst", int(ph.kills.max())),
-        ("threshold_boot_lo", round(lo, 4)), ("threshold_boot_hi", round(hi, 4)),
-        ("threshold_reported", round(thr, 1)),
+        ("null_tail_boot_lo", round(lo, 4)), ("null_tail_boot_hi", round(hi, 4)),
+        ("real_roll_margin_to_threshold", round(float(real_roll.min()) - thr, 4)),
     ], columns=["key", "value"])
     facts.to_csv(REP / "wf1_p1_killrule.tsv", sep="\t", index=False)
     ph.to_csv(REP / "wf1_p1_killrule_phase.tsv", sep="\t", index=False)
