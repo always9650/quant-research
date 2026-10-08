@@ -1154,6 +1154,36 @@
   date: 2026-08-31
   links: {report: autoresearch/well_frozen1/reports/wf1_read.md}
 
+- id: L-WF1-04
+  campaign: BTC4H-REG-001
+  legacy_dir: well_frozen1
+  universe: btc_4h_u9
+  family: regime
+  claim: "（儀器）事件條件化載體的 rolling 判準，門檻尾巴要由效應量可行性測試決定、不能照抄 dev 閘門 p95；配套：(a) 事件段口徑與年曆／pooled 段口徑不可同欄比較——已發表 √365 年化不匹配 pooled 序列自己的頻率（935 段/年，兩口徑差 1.60 倍）；(b) 事件段報酬須把出場成本歸回事件，否則系統性高估（錯誤歸集法實測 gap 0.1152，全 dev 事件段口徑 Sharpe 由 0.738 高估成 0.765，+3.7%）。延伸 L-RL1-07：「同視窗長度還不夠，尾巴也要選對」"
+  verdict: Refine
+  class: unclassified
+  platform_version: "<1.0.0 (c7b145e)"
+  code_hash: c7b145e
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-08
+  links: {report: autoresearch/well_frozen1/reports/wf1_p1_killrule.md}
+
+- id: L-WF1-05
+  campaign: BTC4H-REG-001
+  legacy_dir: well_frozen1
+  universe: btc_4h_u9
+  family: regime
+  claim: "（儀器，HH-461 審出）籃子型 shift null 要「全籃子共用 offset」時，offset 必須小於最短成員的序列長度——np.roll 作用在各成員自己的陣列上，shift > len 會取模，共用的意圖被悄悄換成 per-member offset（本例 400 抽裡 306 抽，76.5%）。後果可量：事件段密度 2.32×（聯集變密），null 帶偏窄使門檻偏緊（p05 −2.594 vs 正確的 −2.638）。偵測法：印出 null 複本的事件段密度與實測端的比值，偏離 1 太多即是此 bug；釘住法：assert offs.max() < min_j len(s_j)。附帶真相：即使 offset 真的共用，circular wrap 的尾段對各成員落在不同時刻，成員換倉格相位錯開時密度仍 >1（本例 1.50×），這是 circular shift 家族套在長度不齊序列上的固有性質，要消除得換不環繞的區塊重抽"
+  verdict: Refine
+  class: unclassified
+  platform_version: "<1.0.0 (c7b145e)"
+  code_hash: c7b145e
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-08
+  links: {report: autoresearch/well_frozen1/reports/wf1_p1_killrule.md}
+
 - id: L-WG3-01
   campaign: BTC4H-REP-001
   legacy_dir: well_gen3
