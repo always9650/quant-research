@@ -26,13 +26,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from modules.db import get_engine  # noqa: E402,F401  re-export（HH-705 移到 modules/）
 from modules.tw_price_basis import (ACCEPT_RAW_OR_UNKNOWN, enforce_basis,  # noqa: E402
                                     select_list)
 from tools.feature_diagnostics.dist_stable.build_universe import back_adjust_ohlcv  # noqa: E402
@@ -83,19 +83,6 @@ class Panels:
             & liq.ge(MIN_LIQ_TWD)
             & self.raw_return.notna()
         )
-
-
-def get_engine():
-    load_dotenv()
-    ip, port = os.getenv("psql_ip"), os.getenv("psql_port")
-    user, pw = os.getenv("psql_user"), os.getenv("psql_psword")
-    db = os.getenv("psql_db") or "netget_stocks"
-    if not all((ip, port, user, pw)):
-        raise RuntimeError(
-            "DB credentials missing. Provide psql_ip/psql_port/psql_user/psql_psword "
-            "via .env or the environment."
-        )
-    return create_engine(f"postgresql+psycopg2://{user}:{pw}@{ip}:{port}/{db}")
 
 
 def norm_symbol(s) -> str:
