@@ -21,8 +21,12 @@ split 日出現假翻倉），所以還原在這裡做：`factor = adj_close / c
     `close` 不能當成「真實成交價」用
   * as-of 的後果：某檔在兩次擷取之間發生 split，舊列停在舊尺度、新列在新尺度，
     兩邊各自的 factor 都 ≈ 1，還原序列會在擷取交界出現假跳空。
-    `check_asof_continuity` 在交界處擋下，而不是讓它變成一筆假翻倉
-    （目前全表同一批擷取，不會觸發；P4 排程續抓後才可能出現）
+    `check_asof_continuity` 在交界處擋下 ≥ 約 1.5 倍的跳空（2:1 以上的 split）
+    （目前每檔只有一批擷取，不會觸發；P4 排程續抓後才可能出現）。
+    **擋不到的**：3:2、5:4 這類小比例 split（|log| ≤ ln 1.5 ≈ 0.405，當天價格逆向就放過），
+    以及除息日落在新批次時舊列沒被往下調的股利（約 0.5～2% 的未還原跌幅）。
+    這兩種由上游在公司行動時重寫該檔歷史負責（HH-670 已開 [DataPlatform]）；
+    `tests/test_us_daily.py` 以 ratio=1.25 不 raise 釘住這個限制
 
 查詢一律帶 `close IS NOT NULL`：每檔另有一列 `date=2000-01-01` 的種子列（全 NULL）。
 """
@@ -35,7 +39,8 @@ import pandas as pd
 from sqlalchemy import bindparam, text
 
 RAW = "raw"
-#: 交界處還原日報酬超過此值即視為 as-of 斷點（2:1 split ＝ |log| 0.69；單日真實波動極少到 0.405）
+#: 交界處還原日報酬超過此值即視為 as-of 斷點。只擋 ≥ 約 1.5 倍的公司行動（2:1 split ＝ |log| 0.69）；
+#: 3:2／5:4 split 與跨批次股利**不擋**，由上游重寫歷史負責（見模組 docstring）
 ASOF_MAX_ABS_LOGRET = float(np.log(1.5))
 
 BAR_COLUMNS = ["symbol", "date", "open", "high", "low", "close", "volume",
@@ -92,6 +97,7 @@ def check_asof_continuity(bars: pd.DataFrame,
 
     同一批擷取內 split 已由 `adj_close` 吸收；跨批次則沒有——舊列的 as-of 值不會更新。
     交界處大跳空 ≈ 兩批之間發生了公司行動，該由上游重寫歷史，不是下游猜 split 比例。
+    這是**粗篩**：小比例 split 與跨批次股利落在門檻內，不會 raise（見模組 docstring）。
     """
     bad = []
     for sym, g in bars.sort_values(["symbol", "date"]).groupby("symbol", sort=False):

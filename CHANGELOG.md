@@ -25,7 +25,13 @@ NetGetStocks 是唯一呼叫資料源的程序）。**資料契約變更**：美
 - **對照（yfinance npy 路徑，2000-01-03～2026-06-15，25 檔）**：日期集合完全相同；日報酬 max |Δ| ≤ 2.3e-6；
   level 差為 as-of 錨點的常數倍（≤ 0.96%）；volume 中位比 1.0000。Alpaca pkl 路徑見 HH-670
 - **新增**：`tools/universal_probe/us_daily_compare.py`、`tests/test_us_daily.py`
-- **可能失效的 lesson**：無（重疊區間內日報酬差在 float 捨入等級；cae_* 的 TSMOM 只用報酬／比值）
+- **對照（Alpaca pkl 路徑，2018-12-03～2026-09-01，6 檔，HH-701）**：日期集合完全相同；日報酬**超出 1e-4 容差（6/6 檔）**，
+  每日 |Δ| 中位數 8e-6～2.5e-5，最大 SPY 2020-03-13 2.7e-2。三類：舊路徑單日收盤不同（成對反號，集中於 2020-03；
+  SPY／SMH／AAPL）、TSM ADR 配息還原逐年累積差（水位 −3.7e-2 → −3e-3）、QQQ 個別除息日還原量不同
+- **可能失效的 lesson**：yfinance 路徑（`cae_*`）無——重疊區間日報酬差在 float 捨入等級；
+  Alpaca 路徑（`tools/tw_xsec/g2_*`、`tools/tw_tristate/d004_theme.py`）**基準已變**（見上），`lessons.yaml` 目前無條目引用這些儀器；
+  以新路徑重跑的 g2／d004 讀數不得覆寫既有結論，是否重跑由使用者／ResearchReviewer 裁決（HH-670）
+- **已知限制**：`check_asof_continuity` 只擋 ≥ 約 1.5 倍的跨批次公司行動；3:2／5:4 split 與跨批次股利不擋（測試釘住），由上游重寫歷史負責
 
 ## 1.6.2 — 2026-10-04
 

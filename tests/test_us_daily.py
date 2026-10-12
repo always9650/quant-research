@@ -127,6 +127,24 @@ def test_split_between_ingest_batches_raises():
     print("ok  as-of 斷點 raise、無斷點的跨批次通過")
 
 
+def test_small_split_between_batches_is_documented_gap():
+    """已知限制（HH-700 MEDIUM-1）：5:4 split 跨批次落在 ln 1.5 門檻內，不 raise。
+
+    這不是期望的行為，是**文件化的缺口**：由上游在公司行動時重寫歷史負責。
+    哪天門檻或檢查方式改了、這條開始 raise，就要同步改模組 docstring。
+    """
+    rows, _ = _split_fixture(ratio=1.25, ingested_after=BATCH2)
+    ud.adjust_ohlc(ud.read_bars(["XYZ"], engine=_engine(rows)))      # 不 raise
+    rows, _ = _split_fixture(ratio=2.0, ingested_after=BATCH2)
+    try:
+        ud.adjust_ohlc(ud.read_bars(["XYZ"], engine=_engine(rows)))
+    except ud.UsDailyError:
+        pass
+    else:
+        raise AssertionError("2:1 split 跨批次必須 raise")
+    print("ok  as-of 粗篩：2:1 raise、5:4 不擋（文件化缺口）")
+
+
 def test_non_raw_basis_raises():
     rows = [_row("CCC", "2024-03-01", 100.0, 100.0), _row("CCC", "2024-03-04", 101.0, 101.0, basis="adjusted")]
     try:
@@ -188,6 +206,7 @@ if __name__ == "__main__":
     test_factor_is_adj_close_over_close()
     test_split_day_has_no_false_flip()
     test_split_between_ingest_batches_raises()
+    test_small_split_between_batches_is_documented_gap()
     test_non_raw_basis_raises()
     test_missing_symbol_raises()
     test_us_probe_fetch_keeps_old_pickle_shape()
