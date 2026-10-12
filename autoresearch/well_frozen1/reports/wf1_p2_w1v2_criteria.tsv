@@ -1,0 +1,25 @@
+block	item	n	value	note
+T0	pooled_keep_sharpe	4317	1.5303	pub 1.53
+T0	pooled_nokeep_sharpe	4317	1.463	pub 1.463
+T0	pooled_delta	4317	0.0673	pub +0.067
+T0	pooled_expo_keep	4317	0.5463	pub 0.546
+dev1p	keep_sharpe	1439	1.918	
+dev1p	nokeep_sharpe	1439	1.7185	
+dev1p	delta_dev	1439	0.1996	S_pub of §4
+dev1p	m_dev	1439	0.5556	median daily exposure
+dev1p	expo_mean_keep	1439	0.5348	
+dev1p	expo_mean_nokeep	1439	0.6603	
+dev1p	keep_rate_full	1439	0.81	
+dev1p	dropped_lookback_gap	1439	1263.0	all years
+dev1p	dropped_fwd_gap	1439	40.0	all years
+dev1p	nonoverlap_548	548	2.0	
+dev1p_yearly	delta_2021	365	0.297	keep 3.379 nokeep 3.082
+dev1p_yearly	delta_2022	365	0.2068	keep 1.200 nokeep 0.994
+dev1p_yearly	delta_2023	365	0.1593	keep 1.601 nokeep 1.442
+dev1p_yearly	delta_2024	344	0.0298	keep 1.517 nokeep 1.487
+frozen_optional	pooled_keep	1638	0.3801	pub 0.380 T0=PASS
+frozen_optional	pooled_nokeep	1638	0.2048	pub 0.205
+frozen_optional	1p_keep	546	0.1503	not in criteria
+frozen_optional	1p_nokeep	546	0.0817	not in criteria
+frozen_optional	1p_delta	546	0.0686	not in criteria
+frozen_optional	1p_expo_keep	546	0.5346	frozen pub 0.53 pooled
