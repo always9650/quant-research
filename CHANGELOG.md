@@ -8,6 +8,25 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.7.0 — 2026-10-12
+
+HH-670：美股日線改讀 NetGetStocks `us_daily.bars`，停止自抓 yfinance／Alpaca（架構硬規則：
+NetGetStocks 是唯一呼叫資料源的程序）。**資料契約變更**：美股日線的來源從「下游自抓」改為「讀庫＋下游還原」。
+
+- **新增模組**：`modules/us_daily.py`——`read_bars`（`close IS NOT NULL` 排除種子列）、
+  `adjust_ohlc`（`adj_close / close` 乘 OHLC，volume 原樣）、`check_asof_continuity`
+  （擷取批次交界的還原日報酬 |log| > ln 1.5 即 raise）、`close_panel`
+- **受影響儀器**：
+  - `tools/universal_probe/equity_fetch.py`：yfinance → `load_adjusted`；新增必填 `--end`、`--out-dir`
+  - `tools/tw_xsec/us_probe.py`：`fetch_alpaca_daily`（Alpaca `adjustment="all"`＋`Datas/us_daily.pkl` 快取）
+    → `fetch_us_daily`（無快取，同寬表形狀）；新增 `--us-end`。不再讀 `alpaca_key`／`alpaca_secret`
+  - 呼叫端跟著改名：`tools/tw_xsec/g2_probe.py`、`g2_feat_arms.py`、`g2_aprime_axes.py`、`g2_5_gate.py`；
+    `tools/tw_tristate/d004_theme.py` 不再讀 `Datas/us_daily.pkl`
+- **對照（yfinance npy 路徑，2000-01-03～2026-06-15，25 檔）**：日期集合完全相同；日報酬 max |Δ| ≤ 2.3e-6；
+  level 差為 as-of 錨點的常數倍（≤ 0.96%）；volume 中位比 1.0000。Alpaca pkl 路徑見 HH-670
+- **新增**：`tools/universal_probe/us_daily_compare.py`、`tests/test_us_daily.py`
+- **可能失效的 lesson**：無（重疊區間內日報酬差在 float 捨入等級；cae_* 的 TSMOM 只用報酬／比值）
+
 ## 1.6.2 — 2026-10-04
 
 PR #53（HH-302）殘餘 4 項 LOW 的追補（HH-308）。沒有新讀數，改的是**文件與程式的敘述

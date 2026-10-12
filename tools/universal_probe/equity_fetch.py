@@ -1,4 +1,4 @@
-"""cross_asset_equity Phase 0 — yfinance 美股日線下載 → universal npy（drop-in）。
+"""cross_asset_equity Phase 0 — 美股日線（NetGetStocks `us_daily.bars`）→ universal npy（drop-in）。
 
 目的：把固定廣集合美股科技股下載為與 crypto universal 完全同格式的日線 cache，
 供 tsmom_scan / loso_probe / g3_breadth 直接讀（load_close(SYMBOL, "1day")）。
@@ -8,23 +8,33 @@
   配對 {SYM}_1day.txt 六行欄名：Date/Open/High/Low/Close/Volume。
 
 關鍵協定：
-  - auto_adjust=True：分割/股利還原，避免 TSMOM 在 split 日出現假翻倉訊號。
+  - 全還原（等同舊 yfinance auto_adjust=True）：分割/股利還原，避免 TSMOM 在 split 日出現假翻倉訊號。
+    HH-670 起不再自抓 yfinance，改讀 `us_daily.bars` 並由 `modules/us_daily.py` 以
+    `adj_close / close` 還原 OHLC；Volume 為上游原樣（已含 split 還原）。
   - survivorship caveat：此為「今日存活集合」，未含已下市/被併購標的（SUNW/NT…）→ 偏誤未完全消除，
     僅以「贏家+輸家混裝（INTC/IBM/CSCO/ORCL/HPQ vs AAPL/NVDA…）」緩解，明記於 design.md。
   - 標的依上市時間動態進出池（下游 pooled 已 skipna 處理錯開起點）。
 
-執行：uv run python tools/universal_probe/equity_fetch.py
-輸出：Datas/universal/{SYM}_1day.npy + .txt；QA 摘要印 console。
+執行：uv run python tools/universal_probe/equity_fetch.py --end 2026-10-09 --out-dir <dir>
+輸出：<out-dir>/{SYM}_1day.npy + .txt；QA 摘要印 console。
+  `--end` 必帶（上游會續抓，不固定截止日就不可重現）；`--out-dir` 預設是 Datas/universal，
+  但本機鏡像只由 sync_mirror.py 寫入——正式更新 cache 走資料處理 job 寫 share，不要直接覆蓋鏡像。
 """
 from __future__ import annotations
 
+import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import yfinance as yf
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from modules.us_daily import load_adjusted  # noqa: E402
+
 DATA_DIR = REPO_ROOT / "Datas" / "universal"
 
 # 25 檔：20 檔 pre-2005 長歷史為主 + 5 檔較新補廣度（GOOGL/CRM 2004、AVGO 2009、META/NOW 2012）
@@ -40,7 +50,7 @@ COLS = ["Date", "Open", "High", "Low", "Close", "Volume"]
 
 
 def to_universal_npy(df: pd.DataFrame) -> np.ndarray:
-    """yfinance OHLCV DataFrame（DatetimeIndex）→ [N,6] epoch@00:00:00UTC + OHLCV。"""
+    """OHLCV DataFrame（DatetimeIndex）→ [N,6] epoch@00:00:00UTC + OHLCV。"""
     idx = pd.to_datetime(df.index).tz_localize(None).normalize()
     epoch = idx.astype("int64").to_numpy() // 1_000_000_000  # ns → s，當日 00:00:00 UTC
     out = np.column_stack([
@@ -54,17 +64,22 @@ def to_universal_npy(df: pd.DataFrame) -> np.ndarray:
     return out
 
 
-def fetch_one(symbol: str) -> dict:
-    raw = yf.download(symbol, start=START, auto_adjust=True, progress=False, multi_level_index=False)
-    if raw is None or len(raw) == 0:
+def to_ohlcv_frame(adjusted: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    """`modules.us_daily.load_adjusted` 長表 → 單檔 OHLCV（DatetimeIndex），清理規則同舊 yfinance 版。"""
+    g = adjusted[adjusted["symbol"] == symbol].set_index("date").sort_index()
+    raw = g.rename(columns=str.capitalize)[["Open", "High", "Low", "Close", "Volume"]].dropna()
+    return raw[(raw[["Open", "High", "Low", "Close"]] > 0).all(axis=1)]
+
+
+def fetch_one(symbol: str, adjusted: pd.DataFrame, out_dir: Path) -> dict:
+    raw = to_ohlcv_frame(adjusted, symbol)
+    if len(raw) == 0:
         return {"symbol": symbol, "ok": False, "reason": "empty"}
-    raw = raw[["Open", "High", "Low", "Close", "Volume"]].dropna()
-    raw = raw[(raw[["Open", "High", "Low", "Close"]] > 0).all(axis=1)]
     if len(raw) < 250:
         return {"symbol": symbol, "ok": False, "reason": f"too_short({len(raw)})"}
     arr = to_universal_npy(raw)
-    np.save(DATA_DIR / f"{symbol}_1day.npy", arr)
-    (DATA_DIR / f"{symbol}_1day.txt").write_text("\n".join(COLS) + "\n")
+    np.save(out_dir / f"{symbol}_1day.npy", arr)
+    (out_dir / f"{symbol}_1day.txt").write_text("\n".join(COLS) + "\n")
     # QA：缺口（交易日間隔中位數的倍數）、年數
     d = np.diff(arr[:, 0]) / 86400.0
     return {
@@ -78,10 +93,16 @@ def fetch_one(symbol: str) -> dict:
 
 
 def main() -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--end", required=True, help="含端點的截止日 YYYY-MM-DD")
+    ap.add_argument("--out-dir", type=Path, default=DATA_DIR)
+    a = ap.parse_args()
+    a.out_dir.mkdir(parents=True, exist_ok=True)
+    adjusted = load_adjusted(EQUITY_UNIVERSE, start=START, end=a.end)
     rows = []
     for sym in EQUITY_UNIVERSE:
-        r = fetch_one(sym)
+        r = fetch_one(sym, adjusted, a.out_dir)
         rows.append(r)
         tag = "OK " if r.get("ok") else "FAIL"
         if r.get("ok"):

@@ -55,10 +55,10 @@ from tools.tw_tristate.d001_flags import md                    # noqa: E402
 from tools.tw_tristate.d002_daytrade_share import _q           # noqa: E402
 from tools.tw_xsec.common import get_engine, norm_symbol, pool_mask  # noqa: E402
 from tools.tw_xsec.tw_industry import us_map                   # noqa: E402
-from tools.tw_xsec.us_probe import us_aligned                  # noqa: E402
+from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 YEARS = list(range(2019, 2027))
-US_PKL = os.path.join(PROJECT_ROOT, "Datas", "us_daily.pkl")
+US_SYMS = ["SOXX", "AAPL", "SPY"]                   # us_daily.bars (HH-670; was Datas/us_daily.pkl)
 OUT_PKL = os.path.join(PROJECT_ROOT, "Datas", "tw_us_prevnight.pkl")
 
 
@@ -232,14 +232,12 @@ def sec_crosschecks(db: dict, P: dict, universe: pd.Index, universe_mask: pd.Dat
 
 
 def sec_us(universe: pd.Index, idx: pd.DatetimeIndex, universe_mask: pd.DataFrame) -> str:
-    if not os.path.exists(US_PKL):
-        return f"(missing {US_PKL})"
-    us = pd.read_pickle(US_PKL)
+    us = fetch_us_daily(US_SYMS)
     ret = us.pct_change()
     prev = us_aligned(ret, idx, lag_sessions=1)          # prior US session, known at 09:00 Taipei
     m = us_map(list(universe))
     panel = pd.DataFrame(np.nan, index=idx, columns=universe)
-    for series in ("SOXX", "AAPL", "SPY"):
+    for series in US_SYMS:
         cols = m.index[m["us"] == series]
         if series in prev:
             panel.loc[:, cols] = np.repeat(prev[series].values[:, None], len(cols), axis=1)

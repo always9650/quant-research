@@ -37,7 +37,7 @@ from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa:
 from tools.tw_xsec.folds import dev_index, folds  # noqa: E402
 from tools.tw_xsec.g0_census import align  # noqa: E402
 from tools.tw_xsec.g1_baselines import flags  # noqa: E402
-from tools.tw_xsec.us_probe import fetch_alpaca_daily, us_aligned  # noqa: E402
+from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 ANN = 245
 C = PRIMARY_COST_BPS / 1e4
@@ -110,7 +110,7 @@ def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy",
     # interact it with the symbol-level columns (design §5.2.3)
     mkt = f["gap_open"].where(M).mean(axis=1)
     f["mkt_gap"] = pd.DataFrame({c: mkt for c in V.columns})
-    us = np.log(fetch_alpaca_daily(US_SYMS)).diff()
+    us = np.log(fetch_us_daily(US_SYMS)).diff()
     prior = us_aligned(us, V.index, 1)
     for s in ("SOXX", "SPY"):
         f[f"us_{s}"] = pd.DataFrame({c: prior[s] for c in V.columns})

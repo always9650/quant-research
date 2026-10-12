@@ -38,7 +38,7 @@ from tools.tw_xsec.g2_meta import (M_NOMINATE, N_GRID, ann, full_rotation, hgb, 
                                    load_all, nominate, simulate, sub)
 from tools.tw_xsec.g2_probe import hit_at  # noqa: E402
 from tools.tw_xsec.tw_industry import us_map  # noqa: E402
-from tools.tw_xsec.us_probe import fetch_alpaca_daily, us_aligned  # noqa: E402
+from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 US_SYMS = ["SPY", "QQQ", "SOXX", "SMH", "TSM", "AAPL"]
 GRP_CODE = {"other": 0, "semi": 1, "elec": 2, "fin": 3}
@@ -52,7 +52,7 @@ def industry_cols(long: pd.DataFrame, dates: pd.DatetimeIndex, permute_seed: int
         rng = np.random.default_rng(permute_seed)
         m = pd.DataFrame(m.to_numpy()[rng.permutation(len(m))], index=m.index,
                          columns=m.columns)
-    us = np.log(fetch_alpaca_daily(US_SYMS)).diff()
+    us = np.log(fetch_us_daily(US_SYMS)).diff()
     prior = us_aligned(us, dates, 1)                         # US[t-1]
     prior5 = us_aligned(us.rolling(5).sum(), dates, 1)
     d = long.index.get_level_values(0)
