@@ -20,7 +20,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from tools.universal_probe.tsmom_scan import UNIVERSE9, load_close  # noqa: E402
+from tools.universal_probe.tsmom_scan import UNIVERSE9, load_close
 
 DEV_END = pd.Timestamp("2024-12-11")
 L168, H = 42, 6
