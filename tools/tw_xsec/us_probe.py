@@ -26,64 +26,32 @@ import argparse
 import math
 import os
 import sys
-import time
 
 import numpy as np
 import pandas as pd
-import requests
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from modules.us_daily import close_panel, load_adjusted  # noqa: E402
 from tools.tw_xsec.common import (Panels, board_turnover_prev, get_engine,  # noqa: E402
                                   load_daily_panels, top_n_members)
 
 DEFAULT_SYMS = ["SPY", "QQQ", "SOXX", "SMH", "TSM"]
-CACHE = os.path.join("Datas", "us_daily.pkl")
 
 
-def fetch_alpaca_daily(syms, start="2018-12-01", end=None, cache=CACHE):
-    """Adjusted daily closes from Alpaca. Cached -- the probe is rerun often."""
-    if cache and os.path.exists(cache):
-        df = pd.read_pickle(cache)
-        if set(syms).issubset(df.columns):
-            return df[syms]
-    from dotenv import load_dotenv
-    load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
-    key, sec = os.getenv("alpaca_key"), os.getenv("alpaca_secret")
-    if not (key and sec):
-        raise RuntimeError("alpaca_key / alpaca_secret missing from .env")
-    # Alpaca's free tier refuses recent SIP data (403), so never ask for today.
-    end = end or (pd.Timestamp.today() - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-    headers = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}
-    rows, page = [], None
-    while True:
-        params = {"symbols": ",".join(syms), "timeframe": "1Day", "start": start,
-                  "end": end, "limit": 10000, "adjustment": "all"}
-        if page:
-            params["page_token"] = page
-        r = requests.get("https://data.alpaca.markets/v2/stocks/bars",
-                         headers=headers, params=params, timeout=60)
-        if r.status_code == 403:
-            raise RuntimeError(
-                "Alpaca returned 403. The free tier cannot serve recent SIP bars; "
-                f"retry with an earlier --end (requested end={end}).")
-        r.raise_for_status()
-        j = r.json()
-        for s, bars in (j.get("bars") or {}).items():
-            rows += [(s, b["t"][:10], b["c"]) for b in bars]
-        page = j.get("next_page_token")
-        if not page:
-            break
-        time.sleep(0.2)
-    df = pd.DataFrame(rows, columns=["sym", "d", "close"])
-    df["d"] = pd.to_datetime(df.d)
-    out = df.pivot_table(index="d", columns="sym", values="close")
-    if cache:
-        os.makedirs(os.path.dirname(cache), exist_ok=True)
-        out.to_pickle(cache)
-    return out
+def fetch_us_daily(syms, start="2018-12-01", end=None, engine=None):
+    """Adjusted daily closes from NetGetStocks `us_daily.bars` (HH-670).
+
+    Replaces the Alpaca fetch (`adjustment="all"`) and its `Datas/us_daily.pkl`
+    cache: NetGetStocks is the only process that talks to data vendors, and the
+    DB read is fast enough not to need a cache. Adjustment is
+    `adj_close / close` (`modules/us_daily.py`). Same wide shape as the old
+    pickle: index `d`, one column per symbol. Pass a fixed `end` for anything
+    that has to reproduce -- the table keeps growing once P4 schedules it.
+    """
+    return close_panel(load_adjusted(syms, start=start, end=end, engine=engine))[list(syms)]
 
 
 def us_aligned(us_ret: pd.DataFrame, tw_dates: pd.DatetimeIndex,
@@ -119,10 +87,11 @@ def main() -> None:
     ap.add_argument("--syms", default=",".join(DEFAULT_SYMS))
     ap.add_argument("--beta-ref", default="SOXX")
     ap.add_argument("--min-obs", type=int, default=250)
+    ap.add_argument("--us-end", default=None, help="inclusive US cutoff (fix it to reproduce)")
     a = ap.parse_args()
     syms = a.syms.split(",")
 
-    us = fetch_alpaca_daily(syms)
+    us = fetch_us_daily(syms, end=a.us_end)
     us_ret = np.log(us / us.shift(1))
     print(f"US daily: {us.shape} {us.index.min().date()}..{us.index.max().date()}")
 

@@ -78,7 +78,7 @@ from tools.tw_xsec.common import (LIMIT_UP_PCT, Panels, assert_no_lookahead,  # 
 from tools.tw_xsec.folds import dev_index, folds  # noqa: E402
 from tools.tw_xsec.g0_census import align  # noqa: E402
 from tools.tw_xsec.g2_probe import ANN, C, US_SYMS, econ, hit_at, stack  # noqa: E402
-from tools.tw_xsec.us_probe import fetch_alpaca_daily, us_aligned  # noqa: E402
+from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 KS = (1, 3, 5)
 INTRADAY_COLS = ("gap_open", "morn_drift", "mid_drift", "rs30", "nb30", "v30_z",
@@ -229,7 +229,7 @@ def build_axes(p: Panels, ex: dict, n_top: int, conv: str = "V",
         f["mkt_gap"] = pd.DataFrame({c: mkt for c in R.columns})
 
     if us is None:
-        us = np.log(fetch_alpaca_daily(US_SYMS)).diff()
+        us = np.log(fetch_us_daily(US_SYMS)).diff()
     prior = us_aligned(us, R.index, 1)          # prior US session: closed before 09:00 t
     for s in ("SOXX", "SPY"):
         f[f"us_{s}"] = pd.DataFrame({c: prior[s] for c in R.columns})
@@ -413,7 +413,7 @@ def main() -> None:
     if a.pool_def == "aprime" and "p1300" not in exd:
         raise SystemExit(f"{a.exec_pkl} has no p1300 column; use --pool-def legacy")
     p, ex = align(p_full, exd)
-    us = np.log(fetch_alpaca_daily(US_SYMS)).diff()
+    us = np.log(fetch_us_daily(US_SYMS)).diff()
     rng = np.random.default_rng(a.seed)
     KL = a.k_label
     print(f"exec={a.exec_pkl}  pool_def={a.pool_def}  K_label={KL}  draws={a.draws}  "

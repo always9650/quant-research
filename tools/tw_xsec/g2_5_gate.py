@@ -46,7 +46,7 @@ if PROJECT_ROOT not in sys.path:
 from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, assert_no_lookahead,  # noqa: E402
                                   board_turnover_prev, get_engine, load_daily_panels, pool_mask)
 from tools.tw_xsec.g0_census import align  # noqa: E402
-from tools.tw_xsec.us_probe import fetch_alpaca_daily, us_aligned  # noqa: E402
+from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 ANN = 245
 MIN_NAMES = 20
@@ -195,7 +195,7 @@ def features(p: Panels, ex: dict, V, W, M, arm: str, use_us: bool) -> pd.DataFra
         f["mkt_vol20"] = r1.shift(1).rolling(20).std()
     f["dow"] = V.index.dayofweek.to_numpy()
     if use_us:
-        us = fetch_alpaca_daily(US_SYMS)
+        us = fetch_us_daily(US_SYMS)
         ur = np.log(us / us.shift(1))
         # lag_sessions=1 = the session that closed 04:00 Taipei on day t, so it
         # is complete before either arm's decision moment (design §6.5).
