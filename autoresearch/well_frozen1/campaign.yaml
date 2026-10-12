@@ -30,6 +30,10 @@ review_issue: null
 # 算出來（N = 40 事件段、門檻 −2.6 事件段口徑、kill = 連續 2 個不重疊視窗），零新假說、
 # 零配方變更、零凍結接觸（校準集＝dev）。規則在 design_killrule.md 預註冊、commit 早於計算。
 # campaign 本體仍是 closed：補格不重開裁決，只補一個從未訂過的儀器設定。
+# P2 補格（2026-10-12，HH-702，判準卡 HH-472 v2）：W1v2 前向判準 C1（Δ keep−nokeep 濾網衰減線，
+# T1(n) = 單相位、同視窗長度 permuted-keep null p05，400 抽）與 C2（曝險帶寬 T2(n)）的門檻表。
+# 同樣零新假說、零配方變更；預註冊 design_w1v2_criteria.md（commit 94ff050）早於計算。
+# 報告 reports/wf1_p2_w1v2_criteria.md。
 links:
   design: design_killrule.md
   tree: null
