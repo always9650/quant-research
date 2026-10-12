@@ -25,7 +25,7 @@ split 日出現假翻倉），所以還原在這裡做：`factor = adj_close / c
     （目前每檔只有一批擷取，不會觸發；P4 排程續抓後才可能出現）。
     **擋不到的**：3:2、5:4 這類小比例 split（|log| ≤ ln 1.5 ≈ 0.405，當天價格逆向就放過），
     以及除息日落在新批次時舊列沒被往下調的股利（約 0.5～2% 的未還原跌幅）。
-    這兩種由上游在公司行動時重寫該檔歷史負責（HH-670 已開 [DataPlatform]）；
+    這兩種由上游在公司行動時重寫該檔歷史負責（已回報 HH-721 [DataPlatform]）；
     `tests/test_us_daily.py` 以 ratio=1.25 不 raise 釘住這個限制
 
 查詢一律帶 `close IS NOT NULL`：每檔另有一列 `date=2000-01-01` 的種子列（全 NULL）。
@@ -75,7 +75,7 @@ def read_bars(symbols: Sequence[str], start: str | None = None, end: str | None 
     `end` 請固定（上游 P4 前無排程，之後會續抓）；不帶就是「讀到哪算哪」，結果不可重現。
     """
     if engine is None:
-        from tools.tw_xsec.common import get_engine
+        from modules.db import get_engine
         engine = get_engine()
     params = {"syms": [s.upper() for s in symbols]}
     if start is not None:

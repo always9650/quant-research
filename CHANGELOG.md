@@ -8,6 +8,18 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.7.1 — 2026-10-12
+
+HH-705（2026-10-12 每日清掃：PR #65／#66 殘餘 LOW）。不改任何讀數，無 lesson 受影響。
+
+- **模組搬移**：`get_engine` 從 `tools/tw_xsec/common.py` 移到 `modules/db.py`，`modules/us_daily.py` 不再反向依賴 `tools/`；
+  `tools.tw_xsec.common.get_engine` 保留為 re-export，既有呼叫端不用改
+- `tools/universal_probe/equity_fetch.py`：`--out-dir` 改必填、拿掉 `Datas/universal` 預設（鏡像只由 `sync_mirror.py` 寫）
+- `tests/test_us_daily_compare.py`：`us_daily_compare.compare_one` 的 fixture 測試
+- `autoresearch/well_frozen1/tools/wf1_p2_w1v2_criteria.py`：`dev_fail_rate` 改對交付值 `T1(n)` 算（`T1 ≤ qv`，
+  舊值是上界；兩者皆 0%，TSV 不變）；C1 null 的 NaN keep 落點偏差實測後記入報告 §3.1（0.078% 格、keep 率 +0.015pp）
+- `CLAUDE.md`：已結案的 `g2_*`／`d004_theme.py` 以 `end=None` 讀美股列為例外（台股端同樣不帶 `end`）
+
 ## 1.7.0 — 2026-10-12
 
 HH-670：美股日線改讀 NetGetStocks `us_daily.bars`，停止自抓 yfinance／Alpaca（架構硬規則：

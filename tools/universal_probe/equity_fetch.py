@@ -17,8 +17,8 @@
 
 執行：uv run python tools/universal_probe/equity_fetch.py --end 2026-10-09 --out-dir <dir>
 輸出：<out-dir>/{SYM}_1day.npy + .txt；QA 摘要印 console。
-  `--end` 必帶（上游會續抓，不固定截止日就不可重現）；`--out-dir` 預設是 Datas/universal，
-  但本機鏡像只由 sync_mirror.py 寫入——正式更新 cache 走資料處理 job 寫 share，不要直接覆蓋鏡像。
+  `--end` 必帶（上游會續抓，不固定截止日就不可重現）；`--out-dir` 也必帶、沒有預設——
+  本機鏡像（Datas/universal）只由 sync_mirror.py 寫入，正式更新 cache 走資料處理 job 寫 share，不要直接覆蓋鏡像。
 """
 from __future__ import annotations
 
@@ -35,7 +35,6 @@ if str(REPO_ROOT) not in sys.path:
 
 from modules.us_daily import load_adjusted  # noqa: E402
 
-DATA_DIR = REPO_ROOT / "Datas" / "universal"
 
 # 25 檔：20 檔 pre-2005 長歷史為主 + 5 檔較新補廣度（GOOGL/CRM 2004、AVGO 2009、META/NOW 2012）
 # 贏家+輸家混裝控 survivorship（INTC/IBM/CSCO/ORCL/HPQ = 相對輸家）
@@ -96,7 +95,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--end", required=True, help="含端點的截止日 YYYY-MM-DD")
-    ap.add_argument("--out-dir", type=Path, default=DATA_DIR)
+    ap.add_argument("--out-dir", type=Path, required=True,
+                    help="輸出目錄；不要指向本機鏡像（鏡像只由 sync_mirror.py 寫）")
     a = ap.parse_args()
     a.out_dir.mkdir(parents=True, exist_ok=True)
     adjusted = load_adjusted(EQUITY_UNIVERSE, start=START, end=a.end)

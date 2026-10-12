@@ -264,6 +264,9 @@ def main():
     r_day = bk.day_idx
     K = np.full((D, len(UNIVERSE9)), np.nan)
     K[r_day, r_sym] = keep_real[wrow]
+    # 已知偏差（HH-705 實測，不改凍結的 null）：sig1==0 的格 keep 為 NaN（dev 窗 12951 格中 10 格），
+    # 位移後若落到有部位的格，Book.pos 的 nan_to_num 把它當 keep=1。每抽平均 6.6 格（max 10）／
+    # 有部位 8551 格 = 0.078%；真 keep 率 0.81，null 臂 keep 率偏高約 0.015 個百分點
     null_w = {n: [] for n in N_C1}
     offs = rng.integers(MARGIN, D - MARGIN + 1, size=N_NULL)
     rs5 = {n: roll_sharpe(b5, n) for n in N_C1}
@@ -290,7 +293,9 @@ def main():
         se = float(boots.std(ddof=1))
         thr, g = grid_round(qv, se, down=True)
         real_w = roll_sharpe(b8, n) - rs5[n]
-        fail_rate = float((real_w < qv).mean())
+        # 對交付值 T1(n)（=thr，向下取格，thr ≤ qv）算；HH-705 前是對未捨入的 qv，
+        # 而 {real_w < thr} ⊆ {real_w < qv}，當時對 qv 已是 0%，本次讀數不變
+        fail_rate = float((real_w < thr).mean())
         # 不重疊視窗（dev 起點切）
         non = [float(real_w[i * n]) for i in range(D // n)]
         c1.append({"n": n, "t_n": round(t_n, 3), "branch": branch, "null_p05": round(q05, 4),
