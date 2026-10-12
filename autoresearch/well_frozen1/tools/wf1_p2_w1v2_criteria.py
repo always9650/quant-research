@@ -17,6 +17,7 @@ HH-755（HH-719 裁決 d）加 `--grid anchor`：評估網格換成前向的逐�
 """
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -216,7 +217,6 @@ def keep_matches_index_grid(sp: pd.DataFrame, dk: pd.DataFrame, lo, hi) -> bool:
 
 
 def main():
-    import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", choices=["single", "anchor"], default="single")
     grid = ap.parse_args().grid

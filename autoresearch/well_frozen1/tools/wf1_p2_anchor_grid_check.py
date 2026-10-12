@@ -1,6 +1,6 @@
 """HH-755 開工前的結構查驗：錨點網格 vs 研究端索引網格（只看網格位置，不算任何報酬）。
 
-錨點時刻照抄 ForwardLedger `recipes/w1v2/recipe.py:REBALANCE_ANCHOR`。
+錨點時刻取自 `wf1_p2_w1v2_criteria.ANCHOR_HOUR`（ForwardLedger `recipes/w1v2/recipe.py:REBALANCE_ANCHOR` 的唯一抄錄點）。
 執行：uv run python autoresearch/well_frozen1/tools/wf1_p2_anchor_grid_check.py
 """
 from __future__ import annotations
@@ -15,11 +15,10 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from tools.universal_probe.tsmom_scan import UNIVERSE9, load_close  # noqa: E402
+from wf1_p2_w1v2_criteria import ANCHOR_HOUR  # noqa: E402
 
 L720, H = 180, 6
 META_START = pd.Timestamp("2021-01-01")
-ANCHOR_HOUR = {"AVAXUSDT": 4, "SOLUSDT": 4, "ADAUSDT": 16, "BNBUSDT": 16,
-               "BTCUSDT": 20, "DOGEUSDT": 20, "ETHUSDT": 20, "TRXUSDT": 20, "XRPUSDT": 20}
 
 for s in UNIVERSE9:
     c = load_close(s, "4hour")

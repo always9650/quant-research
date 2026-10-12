@@ -11,12 +11,13 @@
 輸入（讀取日由執行者從 ForwardLedger 匯出，本檔不碰 DB）：
 - `--segments`：`r2_conviction` v1 的已結算段，欄位 `symbol, ts, target_weight, net`
   （`settlement.settle_segments` 的輸出，含 `target_weight = 0` 的空手段）。例：
-  `ReadingSeries(conn, specs)._settle(spec, reading_day).segments.to_parquet(...)`
+  `ReadingSeries(conn, specs)._settle(spec, reading_day).segments.to_csv(..., index=False)`
 - `--btc-close`：BTC 的 4h 收盤，欄位 `ts, close`，左閉左標。例：
-  `r2_conviction.recipe.decision_bars(btcusdt 1min bars)[["ts", "close"]]`
+  `r2_conviction.recipe.decision_bars(btcusdt 1min bars)[["ts", "close"]].to_csv(..., index=False)`
+（本 repo 的環境沒有 parquet 引擎；要用 `.parquet` 輸入須 `uv run --with pyarrow`）
 
 執行：uv run python autoresearch/well_frozen1/tools/wf1_p3_r2_attribution.py \\
-        --segments seg.parquet --btc-close btc.parquet --reading 6m [--kill-date YYYY-MM-DD] --out-dir DIR
+        --segments seg.csv --btc-close btc.csv --reading 6m [--kill-date YYYY-MM-DD] --out-dir DIR
 輸出：DIR/wf1_p3_r2_attribution_<reading>.{json,md}
 """
 from __future__ import annotations
@@ -348,6 +349,8 @@ def main() -> None:
     ap.add_argument("--kill-date", default=None, help="R2 被 kill 的時點（ISO；只填日期 = 00:00 UTC）")
     ap.add_argument("--out-dir", type=Path, required=True)
     a = ap.parse_args()
+    if pd.Timestamp.now(tz="UTC") < READINGS[a.reading]:   # §4：讀取日前不得提早跑（防偷看）
+        raise SystemExit(f"{a.reading} 讀取日 {READINGS[a.reading].date()} 未到，不得提早讀")
 
     kill = None if a.kill_date is None else pd.Timestamp(a.kill_date, tz="UTC")
     btc = _load(a.btc_close)
