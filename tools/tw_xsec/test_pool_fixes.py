@@ -32,6 +32,7 @@ import pandas as pd                               # noqa: E402
 from modules import input_pin as ip               # noqa: E402
 from tools.tw_strong_move import common as sm     # noqa: E402
 from tools.tw_xsec import common as c             # noqa: E402
+from tools.tw_xsec import derive_min_close_panel as dmc  # noqa: E402
 from tools.tw_xsec.test_common import (SENTINEL_ENGINE, raw_rows,  # noqa: E402
                                        read_sql_stub)
 
@@ -238,6 +239,39 @@ def test_load_daily_panels_content_pin():
             raise AssertionError("內容變了應該 InputPinError")
         except ip.InputPinError:
             pass
+
+
+def test_derive_min_close_panel():
+    """合成長表 → derive：pivot 對；compare(new, new) 全等；pickled_sha256 對同物件穩定、對值變動敏感。"""
+    rng = np.random.default_rng(0)
+    d = pd.bdate_range("2024-01-01", periods=5)
+    long = pd.DataFrame([(day, s, *rng.uniform(10, 20, 2)) for day in d for s in ("1101", "2330")
+                         if not (day == d[2] and s == "2330")],
+                        columns=["d", "sym", "px_last", "px_first"])
+    new = dmc.derive(long)
+    assert set(new) == {"last", "first"} and new["last"].shape == (5, 2)
+    assert np.isnan(new["last"].loc[d[2], "2330"])                    # 缺列 → NaN，不補值
+    row = long[(long.d == d[0]) & (long.sym == "1101")].iloc[0]
+    assert new["first"].loc[d[0], "1101"] == row.px_first
+    rep = dmc.compare(new, new)
+    assert all(v["frame_equal"] and v["same_grid"] and v["max_abs_diff"] == 0 for v in rep.values())
+    assert dmc.pickled_sha256(new, 4) == dmc.pickled_sha256(dmc.derive(long), 4)
+    moved = {k: v.copy() for k, v in new.items()}
+    moved["last"].iloc[0, 0] += 1.0
+    assert dmc.pickled_sha256(moved, 4) != dmc.pickled_sha256(new, 4)
+    assert not dmc.compare(moved, new)["last"]["frame_equal"]
+
+
+def test_derive_min_close_panel_refuses_datas_out():
+    argv = sys.argv
+    try:
+        sys.argv = ["derive_min_close_panel.py", "--out", os.path.join(dmc.PROJECT_ROOT, "Datas", "x.pkl")]
+        dmc.main()
+        raise AssertionError("--out 指向 Datas/ 應該被拒")
+    except SystemExit as e:
+        assert e.code == 2
+    finally:
+        sys.argv = argv
 
 
 if __name__ == "__main__":

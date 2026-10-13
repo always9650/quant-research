@@ -77,6 +77,10 @@ def main() -> None:
     ap.add_argument("--compare", default=None, help="existing tw_min_close_panel.pkl")
     ap.add_argument("--out", default=None, help="write the derived panel here")
     a = ap.parse_args()
+    if a.out:
+        datas = os.path.realpath(os.path.join(PROJECT_ROOT, "Datas"))
+        if os.path.commonpath([os.path.realpath(a.out), datas]) == datas:
+            ap.error(f"--out must not point into the Datas/ mirror ({datas}); that is sync_mirror.py's job")
 
     exec_pin = None if a.exec_sha256 == "none" else a.exec_sha256
     exec_sha = verify_file(a.exec, exec_pin)

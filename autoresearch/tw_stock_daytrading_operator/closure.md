@@ -21,7 +21,7 @@ L-OP02（鎖死尾部每年致命）、L-OP03（路線 B 不可宣稱）、L-OP0
 - 唯一乾淨面 = 2026-09-03 之後前向；若要前向量測空方，只剩「路線 B + 零滑價假設 + 借得到券」三個條件同時成立的 gap k=10，每日快照鎖死率與券差費率一併存。
 - 停放：管線 T1 修法（拿掉閘門全進 T2 為首選；修完重做同輸入重跑 + 位移兩對照，判準 0.6 不變）；43 部無字幕 ASR；chips.daily 每日 cron（NetGetStocks）。
 - **跨 campaign 資料稽核（L-OP07）**：`tw_xsec.common.locked_at_1300` 與 `hygiene_mask` 的 `raw_close ≥ 5` 都拿還原價當 raw。
-  > **更正（2026-10-13，HH-776，依復現審查 #7）**：舊寫法「aprime 池 2019–2022 多剔 4–6% 名字」的歸因不成立。`≥5` 軸已由 HH-101 量到 ≤ 0.02 bps（兩池差 0.018% 名字）；位移主要來自 turnover 軸與 lock 軸，turnover 由 HH-775 量測、零參數規則位移 ≤ 0.03 bps，lock 軸對 ML 臂的影響仍未定（HH-830）。tw_xsec / strong_move / board_pool 皆已結案 NoGo，方向性影響待評估後再決定是否重跑；修法 = 前收改 `Datas/tw_min_close_panel.pkl`。
+  > **更正（2026-10-13，HH-776，依復現審查 #7）**：舊寫法「aprime 池 2019–2022 多剔 4–6% 名字」的歸因不成立。`≥5` 軸已由 HH-101 量到 ≤ 0.02 bps（兩池差 0.018% 名字）；位移主要來自 lock 軸（locked_at_1300 的 9.5% 門檻）；turnover 軸對 E3／E5 的位移 ≤ 0.03 bps（HH-775），lock 軸對 ML 臂的影響仍未定（HH-830）。tw_xsec / strong_move / board_pool 皆已結案 NoGo，方向性影響待評估後再決定是否重跑；修法 = 前收改 `Datas/tw_min_close_panel.pkl`。
 - 資料：`Datas/tw_daytrade_borrow_fee.pkl` 可續補（`fetch_daytrade_borrow_fee.py --start YYYY-MM`）；`TWT93U`/`MI_MARGN` 融券代理仍未接。
 
 ## 工具
