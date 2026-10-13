@@ -57,3 +57,43 @@ joint 期 2018-01-01 →（crypto 有意義介入起點）。兩種切法當 abl
 - RL reward 需多次迭代調整（用戶提醒）。
 - survivorship：池仍為今日存活集合，隨機子集只破「記憶特定贏家」不破「池本身偏誤」。
 - 模型 ∥ 對照：supervised（GBDT/XGB 預測下期風險調整報酬 → 配權）∥ RL（PPO），並行對照。
+
+## 前向凍結裁決紀錄（HH-774，append-only）
+
+> 只追加、不改寫。每筆寫明日期與 issue；本節 commit 早於第一筆**凍結配方**重訓讀數。
+
+### F1 — D1 W2 tilt（HistGBR，Path B 軟權重 tilt）凍結設定（2026-10-13，HH-786）
+
+**研究讀數（對帳目標）**：`cae_alloc_012_frozen_test_v3.tsv` 的 PRIMARY 列（W=48、τ=1.5，test ≥ 2024-01，7 折 rolling，`closure.md:22`）：
+tilt Sharpe **+0.6453**、等權 +0.5165、Δ **+0.1288**、fold 勝率 71%（5/7）。報告只有合計，沒有逐折值。
+
+**輸入出處（本節 commit 之前已做，屬輸入驗證、不是凍結讀數，照實記錄）**：
+- 研究讀的 `autoresearch/cross_asset_alloc/_a1_samples_v3.pkl`（gitignored 的 campaign 內快取，2026-06-16）**不在分享上**（MANIFEST 4443 筆無此檔），也不在草稿 §11.3。
+- 它的來源是分享上的 `universal.npz`（pack，`file_sha256` `b514ab01…`，2026-09-14 打包；34 標的 `universal/<sym>_1day.{npy,txt}`，資料尾 equity 2026-06-15／crypto 2026-06-11，與 06-16 建檔時相同）。`sync_mirror --only universal.npz` 與 `--check --only universal.npz` 皆 0 missing／0 mismatch。
+- 以研究碼（`alloc_a1_rl_proxy.get_samples('v3')`，V3 processor 109 特徵＋3 個橫斷面 rank）在鏡像上重建 → 跑 `alloc_b1_frozen.run(W=48, τ=1.5)` **當年配方逐字**：tilt +0.645271184272648／等權 +0.5165101519509623／Δ +0.12876103232168568／7 折／勝率 71.43%，**與 TSV 逐位元相同**。所以重建產物可當快照輸入（`sha256: null` ＋ `rebuilt_from`，F2 記 sha）。
+- 這一步跑的是研究配方、不是凍結配方；凍結配方與它的差別只有下表「determinism」一列，預期讀數相同——容差因此**不依觀測值**定，依研究自己的 noise floor 定（見下）。
+
+| 項 | 凍結值 | 理由 |
+|---|---|---|
+| 模型 | `HistGradientBoostingRegressor(max_depth=3, max_iter=200, learning_rate=0.05, min_samples_leaf=40, l2_regularization=1.0, random_state=0, early_stopping=False)` | 研究配方（`alloc_b1_frozen.py:51`）＋顯式關 early-stop |
+| 樹數 | **200**（`max_iter`） | 研究 `early_stopping='auto'` 只在 n > 10000 時啟動；各折訓練列 767～870 → 研究實際就是 200 棵，`n_iter_` 在 F2 驗 |
+| seed | `random_state=0` | 研究值 |
+| determinism | `early_stopping=False`、環境 `OMP_NUM_THREADS=4` | HGB 沒有 `deterministic` 參數（母 issue 約定） |
+| 函式庫 | scikit-learn **1.8.0**（S1 pin；重建逐位元復現證明與當年同行為） | HH-695：1.9.1 vs 1.8.0 差 14% |
+| target | `fwd_radj`（方向化前瞻 H=20 bar 風險調整報酬） | 研究值 |
+| 特徵 | V3 processor 109 欄（`proc.get_feature_columns()` 順序）＋ `rank_mom`／`rank_absmom`／`rank_vol`，共 112；rolling z-score（窗＝`max(window_sizes)`，causal） | 研究 `feat_cols + XS` |
+| 列序 | `make_feature_samples` 的 (rebalance date, 標的) 產生序，未打亂 | 重建碼決定、可重現 |
+| 配置 | 候選集內分數 z-score → `softmax(z/τ)`，τ=1.5；方向固定＝TSMOM L=120／H=20（equity long_only 且 mom>0 才合格、crypto long_short）；成本 crypto 2 bps／equity 10 bps | 研究冠軍配方 |
+| 前向訓練窗 | 最後 **48** 個有 label 的 rebalance：**2023-10-22 → 2026-05-19**（796 列）。2026-06-08 那一期沒有 H=20 的前瞻 label，剔除 | 研究協定「每折只用其前 W=48 個 rebalance」；前向第一折就是緊接資料尾的那一折 |
+| 重訓頻率 | **rolling：每 V=6 個 rebalance（6×H=20 union bar ≈ 120 曆日）重訓一次，每次用最近 48 個有 label 的 rebalance** | 母 issue「依研究的 rolling 協定寫死」；凍結的是**配方**，本段存的模型是協定下的第一個模型 |
+| 特徵碼 pin | `code_hash` 涵蓋 `alloc_a1_rl_proxy.py`、`alloc_a1_features.py`、`alloc_a1_supervised.py`、`alloc_b1_supervised.py`、`alloc_b1_frozen.py`、`alloc_stage0.py`、`tsmom_scan.py`、`modules/processors/realtime_dataprocessor_v3.py`、`modules/params.py`、本段 entrypoint | 草稿 §4「特徵碼 pin 缺」 |
+
+**關於 2024-01 之後的 test 面**：前向模型的訓練窗含 2024-01～2026-05，也就是當年 frozen test 期。這與研究協定一致（test 第 2～7 折本來就用 2024+ 的資料訓練），test 面已在 cae_012 讀過一次、不再做新裁決；本段對它只做對帳。若 HH-774 要求前向模型不得含 test 期資料，替代方案是改凍結 test 第 1 折的訓練窗（2021-05-25 → 2023-12-21）——那就不是研究協定下的前向模型，本段不採。
+
+**凍結對帳**：當年面＝test ≥ 2024-01 的 7 折 rolling，同 fold、同成本、同 τ。每折以凍結配方在該折前 48 個 rebalance 擬合，讀該折的 **tilt Sharpe**（6 個 rebalance ≈ 120 日，`alloc_a1_supervised.sharpe`，年化 252）。等權腿與模型無關，所以逐折 tilt 差＝逐折 Δ 差。
+「研究讀數」逐折欄＝當年配方逐字在重建產物上的逐折 tilt Sharpe（合計已與 TSV 逐位元相同，逐折是同一份計算）。
+讀回的前向模型只驗 `n_iter_`、主要超參數與特徵數（同 E1／E3／E5a：前向模型的窗在 test 第 7 折之後，對帳驗的是配方）。
+
+**對帳容差（tilt Sharpe）**：逐折 |差| ≤ **0.30**、|中位差| ≤ **0.10**、|Q1 差| ≤ **0.10**；另列合計 tilt Sharpe 與 Δ（只列）。
+依據：研究的 GO 門檻是 Δ > noise floor **0.10**（cae_012 判定式）。凍結造成的中位／Q1 移動不得超過這個 floor；
+單折只有 ~120 日，取 3 倍 floor。
