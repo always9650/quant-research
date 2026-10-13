@@ -8,7 +8,10 @@
   2. 三個修正旗標各自只換一項，且與原始量測腳本的定義一致：
      `turnover_raw`＝TWD-DAT-002 `s5_turnover_term.pool(px_turn=px_last)`（fixT）、
      `floor_raw_prev`＝`s3_displacement.pool_variant(prev=True)`（fixB）、
-     `lock_same_track`＝TWD-LBL-005 `s1_track_displacement.locked(den=px_last.shift(1))`
+     `lock_same_track`＝TWD-LBL-005 `s1_track_displacement.locked(den=px_last.shift(1))`，
+     **但 t-1 取 tw_daily 網格**（先 reindex 到 `raw_close` 再 shift，與 s3／s5 同）；s1 在 1min 網格 shift，
+     在 exec-only 日（有 1min bar、tw_daily 無列）的次日兩者不同——真實資料 2019-01～2026-09 共 6 天、97 個 locked 格（HH-789）。
+     合成資料兩網格相同所以逐位相等；`test_lock_same_track_skips_exec_only_day` 釘住現行網格
   3. 防呆：缺 `px_last` → KeyError；未知旗標 → ValueError；`lock_same_track` 配 legacy → ValueError
   4. `modules/input_pin.py`：檔案 pin（全長／前綴／`"frozen"`／過短）、內容雜湊與列序無關
   5. `load_daily_panels` 的 `meta['content_sha256']` 與 `expect_content_sha256`
@@ -109,6 +112,31 @@ def test_each_fix_matches_reference():
         got = c.pool_mask(p, ex, "aprime", fixes=fixes)
         assert got.equals(ref_pool(p, ex, fl, tu, den)), fixes
         assert not got.equals(c.pool_mask(p, ex, "aprime")), f"{fixes} 在合成資料上沒有作用"
+
+
+def test_lock_same_track_skips_exec_only_day():
+    """px_last 多一個 raw_close 沒有的日期 D：t-1 跳過 D（tw_daily 網格），不同於 s1 的 1min 網格。"""
+    p, ex = synth(5)
+    idx = p.raw_close.index
+    k = next(i for i in range(30, len(idx)) if idx[i].dayofweek == 0)   # 週一，D＝前一個週日
+    d = idx[k] - pd.Timedelta(days=1)
+    prev_px = ex["px_last"].loc[idx[k - 1]]
+    p1300, hi1300 = ex["p1300"].copy(), ex["hi1300"].copy()
+    p1300.loc[idx[k]] = hi1300.loc[idx[k]] = prev_px     # 對 tw_daily t-1 漲 0%：不鎖
+    px_full = pd.concat([ex["px_last"], (prev_px / 1.2).to_frame(d).T]).sort_index()
+    ex2 = {**ex, "p1300": p1300, "hi1300": hi1300, "px_last": px_full}   # 對 D 漲 20%：s1 會鎖
+
+    prev = c.same_track_prev_close(p, ex2)
+    assert prev.index.equals(idx) and prev.loc[idx[k]].equals(prev_px)
+    got = c.locked_at_1300(p, ex2, same_track=True)
+    assert not got.loc[idx[k]].any()
+    up_s1 = p1300 / px_full.shift(1).reindex(idx) - 1.0
+    s1 = (up_s1.ge(c.LIMIT_UP_PCT) & p1300.ge(hi1300 * 0.999)).fillna(False)
+    assert s1.loc[idx[k]].sum() == prev_px.notna().sum() > 0
+    differ = got.ne(s1).any(axis=1)
+    assert list(differ[differ].index) == [idx[k]]
+    assert c.pool_mask(p, ex2, "aprime", fixes=("lock_same_track",)).equals(
+        ref_pool(p, ex2, p.raw_close, p.raw_close, px_full.reindex(idx).shift(1)))
 
 
 def test_same_track_signals_and_board():

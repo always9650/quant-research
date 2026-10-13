@@ -16,7 +16,9 @@ HH-775（H1～H5 復現審查 finding #2 #5 #6 #12）：TWD-DAT-002 與 TWD-LBL-
 
 - `tools/tw_xsec/common.py`：`pool_mask(..., fixes=)`，`POOL_FIXES` 三項各換一項到 1min 軌 `px_last`（口徑確定為 raw）：
   `turnover_raw`（成交額＝volume × px_last(t)，TWD-DAT-002 fixT／C-5）、`floor_raw_prev`（`≥5` 讀 px_last(t-1)，fixB／L-OP07）、
-  `lock_same_track`（`locked_at_1300` 分母 px_last(t-1)，TWD-LBL-005 §9(b)）。`Panels.hygiene_mask(px_turn=, px_floor=)`、
+  `lock_same_track`（`locked_at_1300` 分母 px_last(t-1)，TWD-LBL-005 §9(b)）。兩個 t-1 都取 **tw_daily 交易日網格**
+  （先 reindex 到 `raw_close` 再 shift，與 s3／s5 同）；`lock_same_track` 因此**不與 s1 逐位相等**：s1 在 1min 網格 shift，
+  在 6 個 exec-only 日（有 1min bar、tw_daily 無列）的次日不同，2019-01～2026-09 共 97 個 locked 格（HH-789）。`Panels.hygiene_mask(px_turn=, px_floor=)`、
   `locked_at_1300(same_track=)`、`board_change_intraday(prev_close=)`；新 helper `px_last_aligned`／`same_track_prev_close`／`attach_px_last`。
   未涵蓋：hygiene 的 `raw_return.notna()`（TWD-DAT-002 C-3）、`g2_aprime_axes.py:109` `unbuyable_flag`
 - `tools/tw_strong_move/common.py`：`signals(..., same_track=True)` 只改 `gain1300` 分母為 px_last(t-1)（finding #6）；

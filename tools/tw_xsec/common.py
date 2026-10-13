@@ -315,6 +315,7 @@ LIMIT_UP_PCT = 0.095
 #   "turnover_raw"    liq = median20(volume(t) * px_last(t))   TWD-DAT-002 fixT (C-5)
 #   "floor_raw_prev"  `>= 5` reads px_last(t-1)                TWD-DAT-002 fixB (L-OP07)
 #   "lock_same_track" locked_at_1300 over px_last(t-1)         TWD-LBL-005 §9(b)
+# t-1 is always the previous tw_daily row (see `same_track_prev_close`).
 # Not covered: `raw_return.notna()` in the hygiene floor (TWD-DAT-002 C-3).
 POOL_FIXES = ("turnover_raw", "floor_raw_prev", "lock_same_track")
 
@@ -337,7 +338,13 @@ def px_last_aligned(p: Panels, ex: dict) -> pd.DataFrame:
 
 
 def same_track_prev_close(p: Panels, ex: dict) -> pd.DataFrame:
-    """Previous close on the 1min track = px_last(t-1), the TWD-LBL-005 denominator."""
+    """Previous close on the 1min track = px_last(t-1), the TWD-LBL-005 denominator.
+
+    t-1 is the previous day on `p.raw_close`'s (tw_daily) grid: px_last is reindexed
+    first, then shifted -- the same t-1 as `floor_raw_prev` and TWD-DAT-002 s3/s5.
+    TWD-LBL-005 `s1_track_displacement.py` shifts on the 1min grid instead, so the
+    two differ on the day after an exec-only date (1min bars, no tw_daily row):
+    6 such dates in 2019-01..2026-09, 97 locked cells (HH-789)."""
     return px_last_aligned(p, ex).shift(1)
 
 
