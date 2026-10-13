@@ -89,7 +89,12 @@ def verify_file(path: str, expected: str | None) -> str:
 
 
 def frame_sha256(df: pd.DataFrame, sort_by: list[str]) -> str:
-    """Order-independent content hash of a long frame (row order from SQL is not stable)."""
+    """Order-independent content hash of a long frame (row order from SQL is not stable).
+
+    Built on `pd.util.hash_pandas_object`, whose output is not promised stable across pandas
+    releases: a content pin is only comparable under the pandas version (uv.lock) that produced it.
+    A pin mismatch right after a pandas upgrade means "re-pin", not "the data changed".
+    """
     d = df.sort_values(sort_by, kind="mergesort").reset_index(drop=True)
     h = hashlib.sha256()
     h.update(",".join(map(str, d.columns)).encode())

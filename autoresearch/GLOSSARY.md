@@ -82,8 +82,8 @@
 | aprime（A′ 池） | Study A′ 的台股可交易池：衛生篩（上市／價格 ≥ 5 元／20 日中位成交額 ≥ 2,000 萬）再加三道執行可行性條件（pm 窗 VWAP 齊備、過去 20 日 bar 完備、非 13:00 鎖死）後的每日名單 | `tw_pool_exposure_calib/reports/t1_brief.md` |
 | HD002 | handbook_dl 的隔夜 LightGBM 臂（HH-775 E3 的位移量測對象） | `hh775_pool_fix_displacement/reports/t1_brief.md` |
 | W004 | 台股微結構的監督式上界臂 | `tw_stock_microstructure/reports/w004_supervised_bound.md` |
-| T001 | tristate 的 gainer-1300 rank1-10 參考臂 | `hh775_pool_fix_displacement/reports/t1_brief.md`、`tw_stock_tristate/design.md` |
-| xboard100 | 標的定義：明日進交易所漲幅榜 top-100 且 13:00 可買 | `tw_xsec_gainer_track/design.md`（P2） |
+| T001 | tristate 的 A1 隔日沖 handbook 載體任務（四池臂全死）；HH-775 E5b 引用其非預註冊參考臂 gainer-1300 rank1-10 | `tw_stock_tristate/design.md`（2026-09-16 T001 條）、`hh775_pool_fix_displacement/reports/t1_brief.md` |
+| xboard100 | 標的定義：明日進交易所（衛生名單內）漲幅榜 top-100 且 13:00 可買 | `tw_stock_xsec_daily/design.md` §5.10.3（定義處）；`tw_xsec_gainer_track/design.md`（P2）引用 |
 | 隔夜腿 / 日內腿 | 隔日沖（買 13:00–13:25 VWAP → 賣隔日 09:01–09:15 VWAP）/ 當沖（τ 買 → 13:00–13:25 賣） | `tw_stock_tristate/design.md` |
 | τ（tau） | 決策時點：當沖 09:30 / 10:00，隔日沖 13:00 | 同上 |
 | vwap_cNN | 5 分 bin 的 VWAP：c01 = 09:01–09:05 … c10 = 13:00–13:25 窗（`待確認` 對應表） | tristate §0 |
