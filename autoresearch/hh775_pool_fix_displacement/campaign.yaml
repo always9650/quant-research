@@ -14,8 +14,8 @@ impl_issue: HH-790
 platform_version: "1.8.0 (395ae57, PR #71 fix/shared-pool-flags 未 merge)"
 data_manifest_hash: per-trial（見 t0/*.json 的 data_manifest_hash；全部輸入過 modules.input_pin FROZEN_E_GROUP_SHA256）
 verdict: null            # exploratory：只記錄、不改任何既有 verdict；重開與否由 ResearchReviewer 另案裁決
-verdict_one_liner: 修正池對 E1 的 rank 讀數位移 −2.75（+49.6 → +46.8，在 ±4 refit 雜訊內），單項 lock_same_track −12.8；E3/E5 只換 turnover 軸位移 ≤ 0.03 bps；TWD-LBL-005 P2 同軌 hit@1 1.16×（凍結 ≥ 1.30×）未命中
+verdict_one_liner: 修正池對 E1 的 rank 讀數位移 −2.75（+49.6 → +46.8）；單項 −12.8～+0.3，單種子 refit 雜訊下界 ±16，全部不可分離；E3/E5 只換 turnover 軸位移 ≤ 0.03 bps；TWD-LBL-005 P2 同軌 hit@1 1.16×（凍結 ≥ 1.30×）未命中
 lessons: []              # exploratory 不進 lessons.yaml
 trials: 14
-review_issue: null
+review_issue: HH-800
 links: {design: null, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: null}
