@@ -1548,7 +1548,7 @@
   class: unclassified
   attacked_assumption: null
   instruments: [gbdt_topq_probe.py, gbdt_topq_gate.py]
-  cost_assumptions: {fee_bps_rt: 14, funding_bps_h: 0.02, venue: binance_perp}
+  cost_assumptions: {fee_bps_maker_rt: 2, fee_bps_taker_rt: 10, venue: binance_perp, note: "cost_model §1（2026-09-24 落地）規定 maker 2 只是上限、不是預設；本 lesson 早於該規定，其 gate 未用 taker 口徑重算。"}
   platform_version: "<1.0.0 (42b6b77)"
   code_hash: 42b6b77
   invalidated_by: null

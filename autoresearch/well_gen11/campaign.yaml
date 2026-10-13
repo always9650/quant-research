@@ -3,7 +3,7 @@ legacy_dir: well_gen11
 title: 多 horizon 符號投票取代 agree720
 universe: btc_4h_u9
 family: horizon
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

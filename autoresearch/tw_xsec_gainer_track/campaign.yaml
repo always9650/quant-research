@@ -14,7 +14,7 @@ hypothesis_issue: HH-102
 platform_version: "1.5.0 (d8d8a33)"
 data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
 verdict: Converge
-verdict_one_liner: L-TWX06 是乾淨的 NoGo，但 2b3e341 的 invalidated_by 指錯對象；13:00 榜換同軌後位移 +29.17 bps（p1300 榜），主臂仍過不了 binding 的 circular-roll null（名次 2/21, p=0.095）
+verdict_one_liner: L-TWX06 是乾淨的 NoGo，但 2b3e341 的 invalidated_by 指錯對象；13:00 榜換同軌後位移 +29.17 bps（p1300 榜），主臂仍過不了 binding 的 circular-roll null（名次 2/21, p=0.095）；P2 hit@1 已補測、未命中（HH-790：1.16× < 1.30×）
 lessons: [L-GTK01, L-GTK02, L-GTK03, L-GTK04]
 trials: 10
 review_issue: HH-230

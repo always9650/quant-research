@@ -3,7 +3,7 @@ legacy_dir: tw_stock_microstructure
 title: 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界
 universe: tw_intraday
 family: microstructure
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

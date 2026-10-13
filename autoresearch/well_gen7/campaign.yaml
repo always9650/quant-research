@@ -3,7 +3,7 @@ legacy_dir: well_gen7
 title: vol 狀態 label × W1 sizing／棄權：FOMC 日曆棄權為唯一過 gate
 universe: btc_4h_u9
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

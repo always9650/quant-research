@@ -3,7 +3,7 @@ legacy_dir: crypto_universal
 title: 跨幣種 TSMOM 4H 通用訊號（saga 首個 OOS 淨正載體，Phase A）
 universe: btc_4h_u9
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

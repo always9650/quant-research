@@ -4,6 +4,8 @@
 > `data_manifest_hash` `f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc`
 > host host-mac-a｜design 凍結於 `7ecac97`（**早於第一筆結果**，DoD 1）
 
+> **補註（2026-10-13，HH-776／HH-780）**：池修正已由 HH-775 量測：零參數規則的位移 ≤ 0.03 bps；lock 軸對 ML 臂的影響仍未定（HH-830）。
+
 ---
 
 ## 0. 執行摘要

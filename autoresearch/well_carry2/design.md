@@ -164,3 +164,9 @@ X1_3 過 gate（＝「持倉成本結構」立成獨立研究線）需**同時**
 `K1`（Kill 先算）→ `P1` 橫斷面臂 + random-k null → `P2` 壓力 + 獨立性 + 集中度 → report → **STOP**。
 每 Phase 落盤。工具 `autoresearch/well_carry2/tools/wcr2_*.py`（campaign 內一次性腳本；
 import `tools/well_gen/wcr1_common.py` 與 `wf1_run.py`，不改動它們）。
+
+---
+
+## Errata（2026-10-13，HH-776／HH-780；凍結區外，不改任何 verdict）
+
+卡片 K1 的原文是「全部庫存 haircut」，字面上等於 100% 損失，一定會觸發。design 在凍結前把它改寫成 break-even h* 對比機率加權的 h_ref（6.25%/yr），這是對卡片判準的重新表述。GateFail 在兩種讀法下都成立。卡片 §5「壓力後 Sharpe < 1.0」已經觸及（0.9987），closure 已揭露。

@@ -3,7 +3,7 @@ legacy_dir: tw_stock_tristate
 title: 台股日頻三態（多／空／觀望）標籤：出場紀律與日層擇日再檢定
 universe: tw_daily
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null
