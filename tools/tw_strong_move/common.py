@@ -18,7 +18,11 @@ Conventions inherited verbatim (design.md §7 red lines):
     The only cross-track spot in this package is `fwd_ret`'s
     `.fillna(ac.shift(-H))` exit fallback, which fires on 0.033% of pool cells
   * pool = `pool_mask(p, ex, "aprime")` (hygiene + 20-day bar completeness +
-    not locked at the 13:00 snapshot); 0050 benchmark legs are UNMASKED (L-TWX08)
+    not locked at the 13:00 snapshot); 0050 benchmark legs are UNMASKED (L-TWX08).
+    `pool_mask(..., fixes=POOL_FIXES)` is the HH-775 corrected pool (opt-in)
+  * `gain1300` divides the 1min `p1300` by tw_daily `raw_close(t-1)` -- a second
+    cross-track spot (TWD-LBL-005). Kept as the default so G1/G4 reproduce;
+    `signals(..., same_track=True)` divides by px_last(t-1) instead (HH-775 #6)
 """
 from __future__ import annotations
 
@@ -32,8 +36,10 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, get_engine,  # noqa: E402,F401
-                                  load_daily_panels, pool_mask)
+from modules.input_pin import verify_file  # noqa: E402
+from tools.tw_xsec.common import (POOL_FIXES, PRIMARY_COST_BPS, Panels,  # noqa: E402,F401
+                                  attach_px_last, get_engine, load_daily_panels,
+                                  pool_mask, same_track_prev_close)
 
 ANN = 245
 MIN_NAMES = 20
@@ -44,7 +50,15 @@ DEFAULT_CACHE = os.path.join(PROJECT_ROOT, "Datas", "tw_strong_move_panels.pkl")
 
 
 def load_panels(exec_pkl: str = DEFAULT_EXEC, cache: str | None = DEFAULT_CACHE,
-                start: str = "2015-01-01") -> tuple[Panels, dict]:
+                start: str = "2015-01-01",
+                cache_sha256: str | None = None) -> tuple[Panels, dict]:
+    """`cache_sha256` pins the cache file (full/prefix hex, or `"frozen"` = the
+    E-group value in `modules.input_pin`); a pinned cache that is missing raises
+    instead of silently rebuilding from the live DB (HH-775 #12)."""
+    if cache_sha256 is not None:
+        if not (cache and os.path.exists(cache)):
+            raise FileNotFoundError(f"cache pinned ({cache_sha256}) but not found: {cache}")
+        verify_file(cache, cache_sha256)
     if cache and os.path.exists(cache):
         return pd.read_pickle(cache)
     from tools.tw_xsec.build_exec import to_panels
@@ -63,12 +77,16 @@ def fwd_ret(buy: pd.DataFrame, ac: pd.DataFrame, H: int) -> pd.DataFrame:
     return buy.shift(-H).fillna(ac.shift(-H)) / buy - 1.0
 
 
-def signals(p: Panels, ex: dict) -> dict[str, pd.DataFrame]:
-    """Zero-parameter carriers, all legal for a pm buy on day t."""
+def signals(p: Panels, ex: dict, same_track: bool = False) -> dict[str, pd.DataFrame]:
+    """Zero-parameter carriers, all legal for a pm buy on day t.
+
+    `same_track=True` changes only `gain1300`'s denominator to px_last(t-1)
+    (needs `ex['px_last']`, see `attach_px_last`); every other carrier is unchanged."""
     ac = p.adj_close
     c1 = ac.shift(1)
+    den = same_track_prev_close(p, ex) if same_track else p.raw_close.shift(1)
     return {
-        "gain1300": ex["p1300"] / p.raw_close.shift(1) - 1.0,        # known 13:00(t)
+        "gain1300": ex["p1300"] / den - 1.0,                          # known 13:00(t)
         "mom5":      c1 / ac.shift(6) - 1.0,                          # close(t-1)
         "mom20":     c1 / ac.shift(21) - 1.0,
         "mom60":     c1 / ac.shift(61) - 1.0,
