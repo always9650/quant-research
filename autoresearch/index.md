@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-10-08 從 95 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-10-13 從 97 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -110,12 +110,13 @@
 |---|---|---|---|---|---|---|---|
 | XASSET-PTF-003 | confirmatory | closed | Converge | 三口井獨立性與疊加（meta-campaign，跨井 meta 層，無自身 RL config） | L-ES-01, L-ES-02, L-ES-03 | 2026-08-31 | [edge_stack](edge_stack/) |
 
-### tw_daily（8）
+### tw_daily（9）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
 | TWD-DAT-001 | confirmatory | closed | NoGo | 台股日頻「榜單池」資料源作為選股條件的邊際資訊量檢定 | L-BP01, L-BP02, L-BP03, L-BP04, L-BP05, L-BP06 | 2026-09-10 | [tw_stock_board_pool](tw_stock_board_pool/) |
 | TWD-DAT-002 | confirmatory | closed | GREY | 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson 的 aprime 池動了多少 | L-DAT01, L-DAT02, L-DAT03, L-DAT04, L-DAT05 | 2026-10-02 | [tw_pool_exposure_calib](tw_pool_exposure_calib/) |
+| TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
 | TWD-LBL-001 | confirmatory | closed | Noise | 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後 | L-HD01 | 2026-09-21 | [tw_stock_handbook_dl](tw_stock_handbook_dl/) |
 | TWD-LBL-002 | confirmatory | closed | NoGo | 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定 | L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09, L-TWX10 | 2026-09-07 | [tw_stock_xsec_daily](tw_stock_xsec_daily/) |
 | TWD-LBL-003 | confirmatory | closed | Converge | 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定 | L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16 | 2026-09-09 | [tw_stock_strong_move](tw_stock_strong_move/) |
@@ -129,6 +130,12 @@
 |---|---|---|---|---|---|---|---|
 | TWI-EXE-001 | confirmatory | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
 | TWI-MIC-001 | confirmatory | closed | NoGo | 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界 | L-MIC01, L-MIC02, L-MIC03 | 2026-09-17 | [tw_stock_microstructure](tw_stock_microstructure/) |
+
+### tw_min（1）
+
+| id | stage | status | verdict | title | lessons | closed | legacy_dir |
+|---|---|---|---|---|---|---|---|
+| TWI-EXE-002 | exploratory | closed | — | 台股 E 組隔夜腿的替代執行量測：集合競價 vs 窗內 VWAP、tick 制損益兩平、TWAP 殘差 | — | 2026-10-13 | [tw_exec_auction](tw_exec_auction/) |
 
 ### xasset_34（2）
 
@@ -146,10 +153,11 @@
 
 ## 進行中 / 暫停
 
-### active + paused（2）
+### active + paused（3）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
+| TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
 | BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | [well_carry2](well_carry2/) |
 
