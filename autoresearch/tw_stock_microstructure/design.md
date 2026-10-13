@@ -214,3 +214,58 @@ exec cache 止於 2026-09-04（panels 至 09-15 但池 idx 止於 09-03）、str
 - **2026-09-17 W004（W4 監督式上界）**：`tools/tw_microstructure/w4_supervised_bound.py` 落地（§5.2 實作；purge 41 為幾何允許最大值、DEV 自 2019-01-02 起）；判準 (2) 的「四折 Q1 > 隨機 k p50 對應折」實作為 ≥ 3/4 折過。讀數（inner-val，exploratory）：**日內腿 GateFail**——precision 0.076 vs junk 0.029 過、但 net@43.5 中位 −91.5 vs 隨機 k p50 −59.8（4/4 折更差；gross 本身 −38 ~ −81 < 池 −20.7），分類器買最高波動名字，L-TSM02 於一日腿重現 → 日內腿 ML 軸關閉。**隔夜腿過門檻**——precision 0.093（4.2×）、gross +65.8 vs 池 +30.6、net@58.5 +31.3 / −14.8 / +3.3 / +9.4（中位 +6.3、Q1 +3.3）> 隨機 −28.6 且過滾動 p95（4/4）、net@38.0 中位 +26.9；但帶滑價 4/4 負（−35 ~ −71）、2022 / 2024 為負、對 0050 24h 2/4 → 與 L-TWX01 同格子、不開新臂、不寫 edge。P-W4-01 命中、02 未命中（更差而非介於）、03 部分（Q1 +3.3 > 0）、04 命中、05 部分。詳見 [reports/w004_supervised_bound.md](reports/w004_supervised_bound.md)。
 - **2026-09-17 W002（W2 Layer 1 特徵地圖）**：`tools/feature_diagnostics/tw_layer1.py` 落地（§5.1 實作）；實作補記兩項：(i) 新增 `entry_overlap` 旗標——特徵算在 target 進場 VWAP 同一視窗者（`pos_c01` / `rs_c01` / `v_c01_ratio` / `gap_0915` 對 c01 進場、`ret_0915_1000` / `cumv_c03_ratio` 對 c03 進場）其 IC 含機械項，過門檻者改標 `strong_test_overlap`、不進 W4；(ii) 池條件特徵（attention / in_list / disposal）在衛生池內為常數、無 IC。讀數：267 格、strong_test 107（P-W2-05 未命中）；鏡像結構（同一 t−1 波動／散戶家族在 intra −0.11~−0.14、over +0.12~+0.15、四折四象限全同號、h24 ≈ −0.03）；`has_fut` 反面；衛生池 20/60 日動能對 h5/h20 弱反轉（P-W2-03 反向）；純資訊類盤後資料全 no_power。W4 特徵集 = strong_test − overlap − locked_*。詳見 [reports/w002_tw_layer1.md](reports/w002_tw_layer1.md)。
 - **2026-09-17 W001（W1 個股期清點）**：NetGetStocks `futures.daily`（TAIFEX futDataDown、94 個月份 0 失敗、3,537,392 列）、`futures.stock_contracts`（stockLists 320 + `getFutcontract.do` 每月抽樣補 31 張已下市，**唯一能回歷史的契約清單**，unit 依名稱推得）、`futures.margin_snapshot` 落地，cron 23:20。§2.2 三端點 + getFutcontract 全部 `verified`。**凍結 kill 觸發**：`mean N(t)` 6.3 / 10.4 / 9.0 / 6.7 / 6.6 / 8.8 / 8.8 / 17.5（2019→2026），8/8 年 < 20 → 個股期路徑關閉、記 L-MIC01、不做任何回測。補記事實：漂移十分位與掛牌覆蓋率**單調反向**（D1 有合約 2.5–20%、D10 48–84%）、股期市場本身在長大（有合約 201→272、≥100 口 110→205、2024 起成交量放大）、收盤最後報價價差 p50 40–55 bps（13:45 最後報價、非日內實測）、基差 p50 0 ~ +32 bps 分佈寬（p10/p90 ±45–130）。P-W1-01/02 命中、03 反向、04 部分。詳見 [reports/w001_futures_census.md](reports/w001_futures_census.md)。
+
+## 前向凍結裁決紀錄（HH-774，append-only）
+
+> 只追加、不改寫。每筆寫明日期與 issue；本節 commit 早於第一筆重建／重訓讀數。
+
+### F1 — E5a W004 隔夜腿（LightGBM，q=2% 尾部分類，k=10）凍結設定（2026-10-13，HH-785）
+
+**研究讀數（對帳目標）**：`reports/w004_supervised_bound.tsv` 的 `over`／`main` 列（inner-val 四折，seed 0，early-stop 50，`n_jobs=-1`）：
+
+| 量 | 折 1 / 2 / 3 / 4 | 中位 | Q1（`np.percentile(…, 25)`） |
+|---|---|---:|---:|
+| **net@38.0（判準）** | +51.82 / +5.68 / +23.83 / +29.86 | +26.85 | +19.29 |
+| net@58.5（只列、不判） | +31.32 / −14.82 / +3.33 / +9.36 | +6.35 | −1.21 |
+| best_iter | 119 / 77 / 62 / 63 | 70 | — |
+
+以 net@38.0 為判準：母 issue 與草稿 §6′ 的前向條件就是「38.0 成本檔＋零滑價」（報告 §6）。
+
+| 項 | 凍結值 | 理由 |
+|---|---|---|
+| 模型 | `LGBMClassifier(**LGB_PARAMS)`（`w4_supervised_bound.py` 逐字：binary、lr 0.05、num_leaves 31、max_depth 5、min_child_samples 200、subsample 0.8／freq 1、colsample 0.8、λ 1.0），`n_estimators = n_trees` | 研究配方 |
+| 樹數 | **70**＝四折 best_iter 中位 70（.5 進位規則，同 E1／E3） | 前向沒有 inner-val 可停 |
+| seed | 0 | 研究只跑 seed 0 |
+| determinism | `deterministic=True`、`force_row_wise=True`、`n_jobs=4`，環境 `OMP_NUM_THREADS=4` | 研究 `n_jobs=-1`、執行機器未記錄 → 非決定性；凍結版要逐位元可重現（同 E3） |
+| 函式庫 | lightgbm 4.7.0（W004 commit 895de4d 的 `uv.lock` 即此版） | S1 pin |
+| label | 池相對報酬 ≥ 當日池 98 百分位（q=2%） | 研究主臂 |
+| 特徵 | `strong_test.tsv` 中 target=`over`、flag=`strong_test` 的特徵，扣 `locked_1300_up`／`locked_am_up`（研究 28 欄）；池內逐日 rank-pct；列序＝`stack_all` 的 (date, sym) 排序，含 NaN 的列剔除 | 研究 `feature_lists()`＋`rank_in_pool`＋`stack_all` |
+| 前向訓練窗 | DEV 最後 **495** 天（＝研究 inner-train 長度），**剔除 DEV 最後一天 2024-12-31**（label 用 t+1 的 vwap_c01）：`dev[-496:-1]` = **2022-12-12 → 2024-12-30** | 研究讀數的模型都在 495 天 inner-train 上擬合；不碰 DEV 之後的面（2025–26 已花） |
+| 重訓頻率 | none（單次凍結；前向期間模型固定，重訓另開 issue） | 研究沒有重訓協定 |
+| 特徵碼 pin | `code_hash` 涵蓋 `tw_layer1.py`、`w4_supervised_bound.py`、`tw_tristate/common.py`、`tw_tristate/handbook_pool.py`、`tw_strong_move/common.py`、`tw_xsec/{common,folds}.py`、`strong_test.tsv`、本段 entrypoint；895de4d 之後只有 `tw_xsec/common.py` 變過（`load_daily_panels` 的 price_basis 契約），W004 的 `adj` 走 `tw_strong_move_panels.pkl` 快取、不讀 `tw_daily` | 草稿 §4「特徵碼 pin 缺」 |
+
+**近似重建（特徵沒有當年快取）**：`forward_freeze_e5a.py rebuild` 以研究碼現算，產物 `tw_e5a_over_stack.pkl`（DEV 列的 rank 特徵＋label，及 R／slip／ok 面板）記 sha 進快照。
+
+- 快取輸入（草稿 §11.3 sha）：`tw_tristate_pools.pkl` `0a32d57b…`、`tw_tristate_panels.pkl` `fd2315a9…`、`tw_strong_move_panels.pkl` `47848904…`、`tw_us_prevnight.pkl` `ed5310f3…`、`tw_industry.pkl` `061e4550…`。
+- DB 現況（重建當天）：`margin.daily`（fin_util／dfin5／short_ratio／sbl_ratio）、`flags.{disposal,attention,daytrade_list}`、`theme.monthly_revenue`（rev_yoy）、`futures.daily`＋`stock_contracts`（has_fut）、`theme.news`。這些表 09-17 之後若有回補，特徵就和當年不同——這是重建差距的唯一來源（快取輸入與碼都對得上）。
+
+**儀器復現＝重建差距（先於凍結對帳，判準一併凍結）**：在重建產物上跑**當年配方逐字**（early-stop 50、seed 0、`n_jobs=-1`）→ 逐折 net@38 對研究讀數。
+**重建容差**：逐折 |差| ≤ **15**、|中位差| ≤ **6**、|Q1 差| ≤ **6**；另列 best_iter 與 net@58.5（不判）。
+
+**凍結對帳**：同 fold（inner-train 擬合 → inner-val 打分；inner-val 只留池 ≥ 30 檔的日子）、同成本檔（38.0，零滑價）、同 k=10，凍結配方（70 棵、deterministic、4 執行緒）。
+前向模型的訓練窗涵蓋折 4 的 inner-val 之後，對四折都是不同窗，所以對帳驗**配方**；讀回的前向模型只驗 `current_iteration()` 與主要超參數（同 E1／E3）。
+**對帳容差（net@38，bps／日）**：逐折 |差| ≤ **15**、|中位差| ≤ **6**、|Q1 差| ≤ **6**。依據：研究 fixed-tree 200 棵臂對 ES 的逐折差 −5.9 / +4.1 / +0.4 / +3.7（@58.5），樹數本身會移動 ~6 bps；與 E3 同值。
+
+**判可用＝重建容差與對帳容差都過。** 任一不過＝不可用，如實記錄，不改容差、不調樹數。
+
+**前向會計（研究沒寫死的參數，草稿 §4；只約束 ForwardLedger，不進對帳）**：
+
+| 參數 | 凍結值 |
+|---|---|
+| 池 | `hygiene(t−1) ∧ ¬locked_1300_up(t)`，且 13:00 有成交；研究用當日全日量的 `hygiene(t)`（盤中不可知），前向改**前一日的 hygiene 成員資格**。對帳仍用研究的 `hygiene(t)`，`hygiene(t−1)` 的差另列一欄（不判） |
+| 池內不足 | 池 < 30 檔 → 當日不交易（研究 inner-val 的 `ok.sum ≥ 30` 規則）；池 ≥ 30 一律取 top 10 |
+| 可買性 | 只有研究的條件：13:00 未鎖漲停（`¬locked_1300_up`）。不加 E5b 的「漲幅 ≥ −7%」 |
+| 13:00–13:25 鎖漲停買不到 | 選中名字在 13:00–13:25 窗內鎖漲停、vwap_c10 買單成交不到 → 記「未成交」：該格不計報酬、不計成本、不遞補第 11 名；當日均值只對成交格取，另記未成交率 |
+| 1 張最低手續費 | 每檔 1 張。38.0 檔＝手續費 0.1425%×0.28（每邊 3.99 bps）×2＋證交稅 30 bps；前向每邊手續費＝`max(20 元, 0.0399% × 成交金額)`，兩欄並記：`net@38`（研究可比）與 `net@38_minfee`（實付） |
+| 隨機 k 對照 | ForwardLedger 每日固定 seed 抽 200 組重算 p95（草稿 §11 1-d）；本段不補 |
+| 即時資料 | 13:00 決策需要 13:00 前的 1 分 K（券商 API）；快取 22:10 後才更新，不能當前向輸入 |
