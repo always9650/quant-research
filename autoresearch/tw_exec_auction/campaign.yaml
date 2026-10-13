@@ -1,0 +1,22 @@
+id: TWI-EXE-002
+legacy_dir: tw_exec_auction
+title: 台股 E 組隔夜腿的替代執行量測：集合競價 vs 窗內 VWAP、tick 制損益兩平、TWAP 殘差
+universe: tw_min
+family: execution
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-10-13
+closed: 2026-10-13
+parent: [TWD-LBL-004, TWI-MIC-001, TWD-LBL-001, TWI-EXE-001]
+hypothesis_issue: HH-781
+platform_version: "1.7.1"
+data_manifest_hash: f507be23a3063df787f76ff88f3f415fc641d099fc8a803090631790dc9188bc
+verdict: null            # exploratory：不裁決；是否升 confirmatory 交使用者／HypothesisLead
+verdict_one_liner: 收盤集合競價進場對 VWAP 近乎無偏（中位 −3.4 bps）且免窗內滑價；開盤集合競價出場對動能籃子吃掉 24 bps 開盤後漂移；tick 制兩平下五項全為薄正（+5～+12 bps）
+lessons: []              # exploratory 不進 lessons.yaml
+trials: 3
+review_issue: null
+links: {design: design.md, t0: reports/t0_results.tsv, t1: reports/t1_brief.md, raw: reports/auction_vs_vwap.json,
+        tool: tools/auction_vs_vwap.py}
