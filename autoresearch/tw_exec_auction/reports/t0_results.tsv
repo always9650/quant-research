@@ -1,0 +1,89 @@
+trial	subject	metric	unit	fold_med	fold_q1	folds	code_hash	data_manifest_hash	platform_version
+T1-basket	E5b gainer-1300 rank1-10	vwap->vwap (research)	bps gross (fold-mean, DEV TEST 4 folds)	64.31	56.6	31.3/72.1/72.0/56.6	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	close->vwap	bps gross (fold-mean, DEV TEST 4 folds)	68.28	62.03	42.2/74.5/77.3/62.0	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	vwap->open	bps gross (fold-mean, DEV TEST 4 folds)	40.08	38.64	20.7/55.5/41.5/38.6	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	close->open (auction both)	bps gross (fold-mean, DEV TEST 4 folds)	45.37	43.99	31.6/57.8/46.8/44.0	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	close->open excl. close-at-LU	bps gross (fold-mean, DEV TEST 4 folds)	40.4	37.91	28.7/53.3/42.9/37.9	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	slip_full	bps gross (fold-mean, DEV TEST 4 folds)	48.82	47.14	47.1/46.7/50.5/52.0	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	slip_entry	bps gross (fold-mean, DEV TEST 4 folds)	15.25	14.85	16.8/14.7/14.8/15.7	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	slip_exit	bps gross (fold-mean, DEV TEST 4 folds)	33.8	31.95	30.3/32.0/35.7/36.3	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	tick_rt	bps gross (fold-mean, DEV TEST 4 folds)	21.54	21.43	21.4/21.1/22.0/21.7	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	twap_rt	bps gross (fold-mean, DEV TEST 4 folds)	-8.87	-10.17	-6.1/-7.6/-10.2/-11.7	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	close_locked_up_share	share	0.093			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	open_locked_dn_share	share	0.0024			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	twap_rt_daysd	bps	13.0945			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E5b gainer-1300 rank1-10	names_per_day	names	9.94			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	vwap->vwap (research)	bps gross (fold-mean, DEV TEST 4 folds)	47.63	47.63	20.1/67.9/47.6/47.6	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	close->vwap	bps gross (fold-mean, DEV TEST 4 folds)	52.23	51.39	16.1/62.1/51.4/53.1	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	vwap->open	bps gross (fold-mean, DEV TEST 4 folds)	36.73	33.59	27.4/49.4/33.6/39.9	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	close->open (auction both)	bps gross (fold-mean, DEV TEST 4 folds)	40.47	37.28	23.5/43.7/37.3/45.1	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	close->open excl. close-at-LU	bps gross (fold-mean, DEV TEST 4 folds)	32.59	32.04	20.4/32.0/33.1/34.3	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	slip_full	bps gross (fold-mean, DEV TEST 4 folds)	42.98	42.69	38.9/42.7/43.6/43.3	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	slip_entry	bps gross (fold-mean, DEV TEST 4 folds)	12.57	12.29	13.0/12.3/12.8/11.9	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	slip_exit	bps gross (fold-mean, DEV TEST 4 folds)	30.56	30.4	25.9/30.4/30.7/31.3	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	tick_rt	bps gross (fold-mean, DEV TEST 4 folds)	22.8	21.78	21.3/21.8/23.9/23.8	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	twap_rt	bps gross (fold-mean, DEV TEST 4 folds)	-4.44	-4.65	-3.1/-4.2/-4.6/-7.0	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	close_locked_up_share	share	0.126			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	open_locked_dn_share	share	0.0012			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	twap_rt_daysd	bps	19.0925			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	E4 arm1 amp x S	names_per_day	names	4.79			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	vwap->vwap (research)	bps gross (fold-mean, DEV TEST 4 folds)	29.89	28.8	11.3/33.9/31.0/28.8	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	close->vwap	bps gross (fold-mean, DEV TEST 4 folds)	32.54	31.66	15.7/35.3/33.4/31.7	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	vwap->open	bps gross (fold-mean, DEV TEST 4 folds)	25.8	24.57	11.4/31.0/27.0/24.6	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	close->open (auction both)	bps gross (fold-mean, DEV TEST 4 folds)	28.43	27.4	15.8/32.4/29.5/27.4	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	close->open excl. close-at-LU	bps gross (fold-mean, DEV TEST 4 folds)	28.18	27.1	15.6/32.2/29.3/27.1	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	slip_full	bps gross (fold-mean, DEV TEST 4 folds)	29.88	29.3	30.5/27.7/29.3/32.8	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	slip_entry	bps gross (fold-mean, DEV TEST 4 folds)	9.71	9.29	10.8/9.0/9.3/10.1	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	slip_exit	bps gross (fold-mean, DEV TEST 4 folds)	19.85	19.68	19.7/18.7/20.0/22.7	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	tick_rt	bps gross (fold-mean, DEV TEST 4 folds)	21.25	21.05	21.0/20.4/21.5/21.5	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	twap_rt	bps gross (fold-mean, DEV TEST 4 folds)	-3.4	-3.68	-1.8/-3.1/-3.7/-5.1	7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	close_locked_up_share	share	0.0045			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	open_locked_dn_share	share	0.0006			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	twap_rt_daysd	bps	5.7294			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T1-basket	pool: hygiene & ~lock1300 (E5a/E3 pool, equal-weight)	names_per_day	names	227.35			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.mean	bps	-1.357			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.median	bps	-3.375			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.sd	bps	45.514			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.mad	bps	22.935			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.p5	bps	-66.179			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	close_auction_vs_vwap_c10.p95	bps	69.309			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.mean	bps	-1.376			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.median	bps	1.21			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.sd	bps	90.011			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.mad	bps	43.95			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.p5	bps	-146.088			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_auction_vs_vwap_c01.p95	bps	131.709			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.mean	bps	-0.109			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.median	bps	0.371			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.sd	bps	11.338			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.mad	bps	3.563			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.p5	bps	-15.522			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c10.p95	bps	13.773			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.mean	bps	-3.418			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.median	bps	-1.987			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.sd	bps	18.437			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.mad	bps	7.895			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.p5	bps	-32.85			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	twap_vs_vwap_c01.p95	bps	21.303			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).mean	bps	10.446			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).median	bps	8.695			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).sd	bps	7.568			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).mad	bps	8.695			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).p5	bps	3.642			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c10 (0.5 rs).p95	bps	23.153			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).mean	bps	20.785			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).median	bps	16.966			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).sd	bps	14.647			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).mad	bps	16.966			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).p5	bps	6.091			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	model_slip_leg_c01 (0.5 rs).p95	bps	48.626			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_delay.n_cells	share	325759			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_delay.bin0_empty_share (no print 09:01-09:05)	share	6e-05			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_delay.bin0_lt5_share (>=1 empty minute 09:01-09:05)	share	0.11285			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	open_delay.bin0_le2_and_bin1_full_share	share	0.0021			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T0-universe	pool hygiene&~lock1300 DEV	px_last_eq_px_c10_share	share	0.2972			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T2-e6	E6 route B gap top-10 DEV cells	n_cells	bps/share	14307			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T2-e6	E6 route B gap top-10 DEV cells	tick_rt_bps_mean	bps/share	21.392			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T2-e6	E6 route B gap top-10 DEV cells	cover_at_close_minus_vwpc_bps_mean (short: negative = better)	bps/share	-3.5612			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T2-e6	E6 route B gap top-10 DEV cells	cover_at_close_minus_vwpc_bps_median	bps/share	0.0			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
+T2-e6	E6 route B gap top-10 DEV cells	close_is_lu_share	bps/share	0.2024			7bb930bdda1a0f83	f507be23a3063df7	1.7.1
