@@ -3,7 +3,7 @@ legacy_dir: tw_stock_strong_move
 title: 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定
 universe: tw_daily
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

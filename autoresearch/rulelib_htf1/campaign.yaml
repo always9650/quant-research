@@ -3,7 +3,7 @@ legacy_dir: rulelib_htf1
 title: 規則庫高 TF replay：趨勢/突破/反轉 × 4h/1D/1W × U9
 universe: btc_4h_u9
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

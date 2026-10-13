@@ -3,7 +3,7 @@ legacy_dir: tw_stock_xsec_daily
 title: 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定
 universe: tw_daily
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

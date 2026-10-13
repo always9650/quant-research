@@ -3,7 +3,7 @@ legacy_dir: tw_stock_daytrading_operator
 title: 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定
 universe: tw_intraday
 family: execution
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

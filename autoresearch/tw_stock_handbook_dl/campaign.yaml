@@ -3,7 +3,7 @@ legacy_dir: tw_stock_handbook_dl
 title: 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後
 universe: tw_daily
 family: label
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null

@@ -3,7 +3,7 @@ legacy_dir: well_carry1
 title: Funding carry／基差井：方向不可行、現貨對沖收益候選
 universe: btc_4h_u9
 family: macro
-stage: confirmatory
+stage: forward
 status: closed
 owner: RLHF_Quant
 role: null
