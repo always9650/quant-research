@@ -105,7 +105,9 @@ def attach_adjust_factor(exec_df: pd.DataFrame, engine=None) -> pd.DataFrame:
     return out
 
 
-def to_panels(exec_df: pd.DataFrame) -> dict:
+def to_panels(exec_df: pd.DataFrame, extra: tuple[str, ...] = ()) -> dict:
+    """`extra` adds columns beyond the default set (e.g. `("px_last",)` for the
+    HH-775 pool fixes); the default set is unchanged so existing caches match."""
     pw = lambda c: exec_df.pivot_table(index="d", columns="sym", values=c)  # noqa: E731
     # `ppc`/`p15` are RAW (unadjusted) window means -- the buyability audit in
     # g1_baselines compares them against the RAW daily high/low, so they must
@@ -114,7 +116,7 @@ def to_panels(exec_df: pd.DataFrame) -> dict:
             ("vw30", "vw15", "vwpc", "p30_a", "p15_a", "ppc_a",
              "rs30", "rs15", "rspc", "v_day", "v30", "nb30",
              "ppc", "p15", "vpc", "v15", "fac", "pmid", "pmid_a", "vmid",
-             "p1300", "hi1300", "lo1300")}
+             "p1300", "hi1300", "lo1300") + tuple(extra)}
 
 
 def main() -> None:

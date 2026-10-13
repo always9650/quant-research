@@ -8,6 +8,28 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.8.0 — 2026-10-13
+
+HH-775（H1～H5 復現審查 finding #2 #5 #6 #12）：TWD-DAT-002 與 TWD-LBL-005 的修正池／同軌分母**以旗標落地共用碼**。
+**預設行為逐位不變**（`tools/tw_xsec/test_pool_fixes.py` 對 fa658da 公式逐位比對），所以既有凍結讀數與 lesson 不受影響；
+修正版只在呼叫端明寫旗標時生效。是否改預設、是否重開任何 campaign 由 ResearchReviewer 另案裁決。
+
+- `tools/tw_xsec/common.py`：`pool_mask(..., fixes=)`，`POOL_FIXES` 三項各換一項到 1min 軌 `px_last`（口徑確定為 raw）：
+  `turnover_raw`（成交額＝volume × px_last(t)，TWD-DAT-002 fixT／C-5）、`floor_raw_prev`（`≥5` 讀 px_last(t-1)，fixB／L-OP07）、
+  `lock_same_track`（`locked_at_1300` 分母 px_last(t-1)，TWD-LBL-005 §9(b)）。兩個 t-1 都取 **tw_daily 交易日網格**
+  （先 reindex 到 `raw_close` 再 shift，與 s3／s5 同）；`lock_same_track` 因此**不與 s1 逐位相等**：s1 在 1min 網格 shift，
+  在 6 個 exec-only 日（有 1min bar、tw_daily 無列）的次日不同，2019-01～2026-09 共 97 個 locked 格（HH-789）。`Panels.hygiene_mask(px_turn=, px_floor=)`、
+  `locked_at_1300(same_track=)`、`board_change_intraday(prev_close=)`；新 helper `px_last_aligned`／`same_track_prev_close`／`attach_px_last`。
+  未涵蓋：hygiene 的 `raw_return.notna()`（TWD-DAT-002 C-3）、`g2_aprime_axes.py:109` `unbuyable_flag`
+- `tools/tw_strong_move/common.py`：`signals(..., same_track=True)` 只改 `gain1300` 分母為 px_last(t-1)（finding #6）；
+  `load_panels(..., cache_sha256=)` 快取 pin，pin 了卻找不到快取時 raise，不再默默從 live DB 重建
+- `tools/tw_xsec/build_exec.py`：`to_panels(exec_df, extra=())`，預設鍵不變
+- **新增模組** `modules/input_pin.py`（finding #12）：`verify_file`（全長／≥12 hex 前綴／`"frozen"`）、`frame_sha256`、
+  `FROZEN_E_GROUP_SHA256`（E 組 20 個快取，hub 草稿 §11.3）。`load_daily_panels` 多記 `meta['content_sha256']`
+  （symbol/date/OHLCV 排序後雜湊），`expect_content_sha256=` 不符即 `InputPinError`——`rebuild_tw_daily_raw.py` 改寫歷史列時凍結讀數會大聲失敗
+- **新增** `tools/tw_xsec/derive_min_close_panel.py`（finding #5）：由 `tw_xsec_exec.pkl` 的 `px_last`／`px_first` 重導出
+  `tw_min_close_panel.pkl`；2026-10-13 對分享上的檔案實測 **sha256 逐位相同**（a0f70b2e…，pickle protocol 5），值與 NaN 樣式全等
+
 ## 1.7.1 — 2026-10-12
 
 HH-705（2026-10-12 每日清掃：PR #65／#66 殘餘 LOW）。不改任何讀數，無 lesson 受影響。

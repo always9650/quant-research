@@ -33,6 +33,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from modules.db import get_engine  # noqa: E402,F401  re-export（HH-705 移到 modules/）
+from modules.input_pin import frame_sha256, verify_content, verify_file  # noqa: E402
 from modules.tw_price_basis import (ACCEPT_RAW_OR_UNKNOWN, enforce_basis,  # noqa: E402
                                     select_list)
 from tools.feature_diagnostics.dist_stable.build_universe import back_adjust_ohlcv  # noqa: E402
@@ -68,6 +69,8 @@ class Panels:
 
     @property
     def turnover(self) -> pd.DataFrame:
+        # tw_daily close, basis NULL = unknown (HH-132). Kept verbatim: every frozen
+        # reading was produced on it. The raw-track version is `hygiene_mask(px_turn=)`.
         return self.volume * self.raw_close
 
     @property
@@ -75,11 +78,21 @@ class Panels:
         """Simple close-to-close return on RAW quotes = what the board shows."""
         return self.raw_close / self.raw_close.shift(1) - 1.0
 
-    def hygiene_mask(self) -> pd.DataFrame:
-        liq = self.turnover.rolling(LIQ_WINDOW).median()
+    def hygiene_mask(self, px_turn: pd.DataFrame | None = None,
+                     px_floor: pd.DataFrame | None = None) -> pd.DataFrame:
+        """Hygiene floor. Defaults reproduce the published pool bit for bit.
+
+        `px_turn`  -- price panel the turnover term multiplies volume by
+                      (None = `raw_close`, i.e. `self.turnover`).
+        `px_floor` -- price panel the `>= MIN_PRICE` term reads (None = `raw_close`).
+        Both must already be aligned to `raw_close`; `pool_mask(fixes=)` builds them.
+        """
+        turn = self.turnover if px_turn is None else self.volume * px_turn
+        floor = self.raw_close if px_floor is None else px_floor
+        liq = turn.rolling(LIQ_WINDOW).median()
         return (
             self.volume.gt(0)
-            & self.raw_close.ge(MIN_PRICE)
+            & floor.ge(MIN_PRICE)
             & liq.ge(MIN_LIQ_TWD)
             & self.raw_return.notna()
         )
@@ -95,7 +108,8 @@ def norm_symbol(s) -> str:
 
 def load_daily_panels(start: str = "2015-01-01", engine=None,
                       end: str | None = None,
-                      accept_basis=ACCEPT_RAW_OR_UNKNOWN) -> Panels:
+                      accept_basis=ACCEPT_RAW_OR_UNKNOWN,
+                      expect_content_sha256: str | None = None) -> Panels:
     """Load tw_daily.bars and build both price tracks.
 
     `raw_*` IS NOT VERIFIED RAW. Those panels carry the DB's `open`/`high`/
@@ -145,6 +159,13 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
         something `end` introduces -- see `tools/tw_strong_move/common.py`.
 
     Take an absolute level off the adjusted track and it will move with `end`.
+
+    `end` bounds the read but does not pin its CONTENT: one run of
+    `rebuild_tw_daily_raw.py` rewrites historical `close` and every pool built
+    on it moves with no commit here (HH-775 #12). `meta['content_sha256']` is a
+    hash of the symbol/date/OHLCV rows read (after `enforce_basis`, sorted); record
+    it in T0, and pass it back as `expect_content_sha256` (full or >= 12-hex
+    prefix) to make a re-run raise `modules.input_pin.InputPinError` instead.
     """
     engine = engine or get_engine()
     # `adj_close` 刻意不選：它是 as-of 值（寫入當時的還原價，之後的除權息不回填），
@@ -162,6 +183,15 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
     df = enforce_basis(df, accept=accept_basis, site="tw_xsec.load_daily_panels")
     basis_meta = df.attrs["price_basis"]
     df["Date"] = pd.to_datetime(df["Date"])
+    # basis labels are already in meta (and dropped by enforce_basis); the pin is
+    # over what the pool is computed from: symbol, date, OHLCV.
+    content_sha = frame_sha256(
+        df[["Symbol", "Date", "Open", "High", "Low", "Close", "Volume"]]
+        .astype({"Symbol": str, "Open": "float64", "High": "float64",
+                 "Low": "float64", "Close": "float64", "Volume": "float64"}),
+        ["Symbol", "Date"])
+    verify_content(content_sha, expect_content_sha256,
+                   f"tw_daily.bars start={start} end={end}")
     df["sym"] = df.Symbol.map(norm_symbol)
 
     parts, n_events = [], 0
@@ -180,7 +210,7 @@ def load_daily_panels(start: str = "2015-01-01", engine=None,
         adj_open=pv(adj, "Open").replace(0, np.nan),
         meta={"n_symbols": df.sym.nunique(), "n_rows": len(df),
               "corp_action_events": n_events, "start": start, "end": end,
-              "price_basis": basis_meta},
+              "price_basis": basis_meta, "content_sha256": content_sha},
     )
 
 
@@ -246,9 +276,15 @@ def board_change_prev(p: Panels) -> pd.DataFrame:
     return s
 
 
-def board_change_intraday(p: Panels, preclose_raw: pd.DataFrame) -> pd.DataFrame:
-    """Percent-change as of 13:00 of day t (needs the 1min pre-close panel)."""
-    s = preclose_raw / p.raw_close.shift(1) - 1.0
+def board_change_intraday(p: Panels, preclose_raw: pd.DataFrame,
+                          prev_close: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Percent-change as of 13:00 of day t (needs the 1min pre-close panel).
+
+    Default denominator is tw_daily `raw_close(t-1)` -- a different price track
+    from the 1min numerator (TWD-LBL-005). Pass `prev_close=same_track_prev_close(p, ex)`
+    for the same-track version; the default is kept so frozen readings reproduce."""
+    den = p.raw_close.shift(1) if prev_close is None else prev_close
+    s = preclose_raw / den - 1.0
     s.attrs["known_at"] = "intraday_1300_t"
     return s
 
@@ -272,6 +308,17 @@ POOL_DEFS = ("legacy", "aprime")
 COMPLETE_DAYS = 20
 LIMIT_UP_PCT = 0.095
 
+# ── opt-in pool corrections (HH-775; defaults reproduce every frozen reading) ──
+# Each fix re-sources ONE term onto `px_last`, the 1min track's last print of the
+# day (`build_exec.py`; == `Datas/tw_min_close_panel.pkl["last"]`), whose basis is
+# raw by construction -- unlike tw_daily close, whose basis is NULL = unknown.
+#   "turnover_raw"    liq = median20(volume(t) * px_last(t))   TWD-DAT-002 fixT (C-5)
+#   "floor_raw_prev"  `>= 5` reads px_last(t-1)                TWD-DAT-002 fixB (L-OP07)
+#   "lock_same_track" locked_at_1300 over px_last(t-1)         TWD-LBL-005 §9(b)
+# t-1 is always the previous tw_daily row (see `same_track_prev_close`).
+# Not covered: `raw_return.notna()` in the hygiene floor (TWD-DAT-002 C-3).
+POOL_FIXES = ("turnover_raw", "floor_raw_prev", "lock_same_track")
+
 
 def bar_complete_mask(ex: dict, days: int = COMPLETE_DAYS) -> pd.DataFrame:
     """True on (t, sym) iff the name printed 1min bars on each of the last
@@ -281,24 +328,79 @@ def bar_complete_mask(ex: dict, days: int = COMPLETE_DAYS) -> pd.DataFrame:
     return has.rolling(days, min_periods=days).sum().ge(days)
 
 
-def locked_at_1300(p: Panels, ex: dict) -> pd.DataFrame:
+def px_last_aligned(p: Panels, ex: dict) -> pd.DataFrame:
+    """`ex['px_last']` on `p.raw_close`'s grid; see `attach_px_last` for how to get it."""
+    if "px_last" not in ex:
+        raise KeyError("ex has no 'px_last' (to_panels() leaves it out by default); "
+                       "use tools.tw_xsec.common.attach_px_last(ex, p, ...) or "
+                       "to_panels(exec_df, extra=('px_last',))")
+    return ex["px_last"].reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+
+
+def same_track_prev_close(p: Panels, ex: dict) -> pd.DataFrame:
+    """Previous close on the 1min track = px_last(t-1), the TWD-LBL-005 denominator.
+
+    t-1 is the previous day on `p.raw_close`'s (tw_daily) grid: px_last is reindexed
+    first, then shifted -- the same t-1 as `floor_raw_prev` and TWD-DAT-002 s3/s5.
+    TWD-LBL-005 `s1_track_displacement.py` shifts on the 1min grid instead, so the
+    two differ on the day after an exec-only date (1min bars, no tw_daily row):
+    6 such dates in 2019-01..2026-09, 97 locked cells (HH-789)."""
+    return px_last_aligned(p, ex).shift(1)
+
+
+def attach_px_last(ex: dict, p: Panels, source=None,
+                   sha256: str | None = None) -> dict:
+    """Copy of `ex` with `px_last` added, aligned to `p`.
+
+    `source` is the raw exec frame (`Datas/tw_xsec_exec.pkl` already loaded), or a
+    path to `tw_min_close_panel.pkl` (default `Datas/`), optionally pinned by
+    `sha256` (`"frozen"` = the E-group value, see `modules.input_pin`)."""
+    if source is None:
+        source = os.path.join(PROJECT_ROOT, "Datas", "tw_min_close_panel.pkl")
+    if isinstance(source, pd.DataFrame):
+        last = source.pivot_table(index="d", columns="sym", values="px_last")
+    else:
+        verify_file(source, sha256)
+        last = pd.read_pickle(source)["last"]
+    out = dict(ex)
+    out["px_last"] = last.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+    return out
+
+
+def locked_at_1300(p: Panels, ex: dict, same_track: bool = False) -> pd.DataFrame:
     """§5.8.2: last print at or before 13:00 sits at the ceiling.
 
     Decidable at the decision point: uses only p1300 / hi1300 (RAW, day t up to
     13:00) and close(t-1). "At the ceiling" = up >= 9.5% vs close(t-1) and the
-    print equals the session high so far (within one tick of rounding)."""
-    up = ex["p1300"] / p.raw_close.shift(1) - 1.0
+    print equals the session high so far (within one tick of rounding).
+
+    Default denominator is tw_daily `raw_close(t-1)` (cross-track, kept for
+    reproduction); `same_track=True` uses px_last(t-1) (TWD-LBL-005 §9(b))."""
+    den = same_track_prev_close(p, ex) if same_track else p.raw_close.shift(1)
+    up = ex["p1300"] / den - 1.0
     return (up.ge(LIMIT_UP_PCT) & ex["p1300"].ge(ex["hi1300"] * 0.999)).fillna(False)
 
 
-def pool_mask(p: Panels, ex: dict, pool_def: str = "legacy") -> pd.DataFrame:
-    """Tradable-universe mask shared by every board builder in the campaign."""
+def pool_mask(p: Panels, ex: dict, pool_def: str = "legacy",
+              fixes: tuple[str, ...] | list[str] = ()) -> pd.DataFrame:
+    """Tradable-universe mask shared by every board builder in the campaign.
+
+    `fixes` (subset of `POOL_FIXES`) turns on the HH-775 corrections; any fix
+    needs `ex['px_last']`. `fixes=()` is the published pool, unchanged."""
     if pool_def not in POOL_DEFS:
         raise ValueError(f"pool_def must be one of {POOL_DEFS}, got {pool_def!r}")
-    ok = (p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna()
-          & ex["vwpc"].notna())
+    bad = set(fixes) - set(POOL_FIXES)
+    if bad:
+        raise ValueError(f"unknown fixes {sorted(bad)}; allowed {POOL_FIXES}")
+    if "lock_same_track" in fixes and pool_def != "aprime":
+        raise ValueError("lock_same_track only applies to pool_def='aprime'")
+    px = px_last_aligned(p, ex) if fixes else None
+    ok = (p.hygiene_mask(px_turn=px if "turnover_raw" in fixes else None,
+                         px_floor=px.shift(1) if "floor_raw_prev" in fixes else None)
+          & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna())
     if pool_def == "aprime":
-        ok = ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex)
+        ok = ok & bar_complete_mask(ex) & ~locked_at_1300(
+            p, ex, same_track="lock_same_track" in fixes)
     return ok
 
 
