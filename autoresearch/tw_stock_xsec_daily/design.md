@@ -736,3 +736,42 @@ caveat，**把它做成可測變數**：
 
 **Study B 不是 Study A 的延伸而是重跑**：同一套預註冊協定、同一組預測、獨立的
 results 列。A/B 差異本身是一個讀數（universe 偏誤的量級），無論正負都寫入 closure。
+
+## 前向凍結裁決紀錄（HH-774，append-only）
+
+> 只追加、不改寫。每筆寫明日期與 issue；本節 commit 早於第一筆重訓／復現讀數。
+
+### F1 — E1 N100k5 rank-ize、續抱 f=0（HGB）凍結設定（2026-10-13，HH-783）
+
+**研究讀數（對帳目標）**：`reports/study_a_prime.md` §7.1 `rank` N=100 列——inner-val 續抱 f=0、k=5、@58.5（`g2_meta.simulate`，all-True act），
+逐折 +77.8 / +21.3 / +17.5 / +88.7，中位 +49.6、Q1 +20.3（ann %）。注意這是 **inner-val** 讀數（草稿 §1 寫成「TEST 中位」是筆誤；TEST 面已於 g2_meta §E 花掉）。
+當年 run：`g2_aprime_overfit.py --pool-def aprime`，程式碼 b708762（報告完成 commit；`g2_aprime_overfit.py` 自 86fee7f 未變）。
+
+| 項 | 凍結值 | 理由 |
+|---|---|---|
+| 模型 | `HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, min_samples_leaf=100, l2_regularization=1.0, random_state=0, early_stopping=False, max_iter=n_trees)` | Phase 0 arm-3 超參數逐字；唯一改動是關掉 `early_stopping='auto'`（當年 >10000 列即啟用、隨機 10% 列驗證） |
+| 特徵 | `g2_probe.build()` 27 欄（b708762 版），逐日橫斷面百分位 rank（`g2_aprime_overfit.rankize`，`mkt_gap`／`us_SOXX`／`us_SPY` 不 rank） | 研究配方 |
+| 池 | `--pool-def aprime`，b708762 的 `tools/tw_xsec`（舊 turnover 軸）；**不用現行共用碼** | 草稿 §10 結論 |
+| label | window（V = vw15(t+1)/vwpc(t)），K_label=10，N=100 | 研究配方 |
+| `n_trees` | **規則**：取「當年配方逐字復現」（見下）在 N=100 rank 四折的實際 `n_iter_` 中位數，`floor(中位 + 0.5)`；四折全到 200 上限則為 200。解出的值另起一筆 F2 追加後才訓練 | 當年 200 只是上限、實際棵數由隨機列早停決定且未記錄；以當年實際棵數凍結最接近研究模型。規則先於任何讀數寫定，`n_iter_` 不是對帳指標 |
+| 前向訓練窗 | DEV 內 label 不觸及 FROZEN 的最後 515 個交易日（＝inner-train 長度 `TRAIN_LEN − PURGE − TEST_LEN`）；截至 DEV 倒數第二天（DEV 最後一天的 V label 用到 2025-01-02 → FROZEN，剔除） | 與研究每折 inner-train 同長，樹數規則在這個樣本量上才成立；不碰 FROZEN 面 |
+| 重訓頻率 | 不重訓（單次凍結；前向期間模型固定，要重訓另開 issue） | 前向要驗的是凍結模型本身 |
+| seed／決定性 | `random_state=0`；`OMP_NUM_THREADS=4`；`early_stopping=False`；列序＝stack 的 (date, sym) 排序 | HGB 沒有 deterministic 參數（HH-695 keep-gate） |
+| 函式庫 | scikit-learn 1.8.0（`uv.lock` 自 6870927 起；HH-782 查證） | — |
+| 輸入 | `Datas/tw_xsec_exec.pkl`（sha `9b6f5b19…`）、`Datas/us_daily.pkl`（sha `ebadd242…`，b708762 的 `us_probe` 讀這份 Alpaca 快取）、`tw_daily.bars`（DB，限 `date ≤ 2026-09-04`）→ 重建 `tw_xsec_aprime_stack.pkl`，重建後 sha 記進 F2 | 當年 stack 兩台都沒有（草稿 §6′）。當年 `load_daily_panels` 不帶 `end`、讀到 run 當下；2026-09-07 15:30（台北）前 DB 最新一天是 09-04。`end` 在 back-adjust 之前套用（與現行 loader 同語意）。2026-10-13 查 `tw_daily.bars`：`price_basis` 全為 NULL（未經 `rebuild_tw_daily_raw.py`） |
+
+**儀器復現（先於對帳）**：在重建的 stack 上以**當年配方逐字**（`make_hgb()`，`early_stopping='auto'`、`max_iter=200`）跑 N=100 rank 四折，
+逐折 hold f=0 與研究讀數比：|差| ≤ 0.1 pp（報告取到 0.1）全過才算 stack 重建成功。**不過 → E1 判「不可用（儀器未復現）」**，
+不管下一步對帳結果，也不改重建方式湊數（要改先開 `role:research_engineer` 子 issue 證明 bug）。
+
+**對帳（凍結配方）**：每折以凍結配方（固定 `n_trees`、不早停）在該折 rank-ize 的 inner-train 上重擬、在 inner-val 上算 hold f=0 k=5 @58.5，
+與研究逐折讀數比。前向模型本身訓練在 DEV 尾段、對四折的 inner-val 都是樣本內，不能直接拿來打分——對帳只驗「配方」，
+並檢查讀回的前向模型 `get_params()` 與凍結配方一致、`n_iter_ == n_trees`。
+
+| 容差項 | 值 | 理由 |
+|---|---|---|
+| `median_abs` | 10.0 pp | §7.2 的 junk 臂帶寬 ±10 pp：pipeline 改動對噪音臂的效果量級 |
+| `q1_abs` | 10.0 pp | 同上 |
+| `per_fold_abs` | 25.0 pp | 2.5 倍 junk 帶寬；§7.2 的 pipeline 改動在單折上動到 ±67 pp，單折只擋極端偏移 |
+
+不可用＝如實記錄，不改判準、不調參湊數（HH-774）。
