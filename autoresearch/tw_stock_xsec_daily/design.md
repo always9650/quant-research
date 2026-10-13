@@ -775,3 +775,14 @@ results 列。A/B 差異本身是一個讀數（universe 偏誤的量級），�
 | `per_fold_abs` | 25.0 pp | 2.5 倍 junk 帶寬；§7.2 的 pipeline 改動在單折上動到 ±67 pp，單折只擋極端偏移 |
 
 不可用＝如實記錄，不改判準、不調參湊數（HH-774）。
+
+### F2 — E1 stack 重建、儀器復現與 `n_trees` 解值（2026-10-13，HH-783）
+
+- **stack 重建**：`forward_freeze_e1.py rebuild`（b708762 的 detached worktree，`tw_daily.bars` 3,267,099 列、最新 2026-09-04）→
+  `tw_xsec_aprime_stack.pkl` sha256 `59b14e8d24f439cbb1d5506faf34a493c5e6b56ac73f60ee63dc7d1a7d02157d`；N=100 DEV 1433 天 2019-01-29..2024-12-31、143,300 列、27 欄。
+  當年 `us_probe` 頂層 `import requests`（只在 US 快取不在時才連 Alpaca），現行 venv 沒有 → 以空模組代替，並先 assert `Datas/us_daily.pkl` 存在
+- **儀器復現（F1 判準 |差| ≤ 0.1 pp）：PASS**——逐折 +77.8405 / +21.2964 / +17.4566 / +88.7330 vs 研究 +77.8 / +21.3 / +17.5 / +88.7（|差| ≤ 0.044）。
+  當年實際 `n_iter_` 79 / 146 / 105 / 153
+- **`n_trees` 解值（F1 規則）**：中位 125.5 → `floor(125.5 + 0.5)` = **126**
+- **前向訓練窗**：2022-11-14 → 2024-12-30（515 天，DEV 最後一天 2024-12-31 剔除）
+- 以上只是 F1 規則的代入，不改任何判準；本筆 commit 早於凍結配方的第一筆重訓／對帳讀數
