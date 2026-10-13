@@ -1,0 +1,227 @@
+{
+ "campaign_id": "hh775_pool_fix_displacement",
+ "trial": "E1",
+ "variant": "turnover_raw",
+ "fixes": [
+  "turnover_raw"
+ ],
+ "metric": "hold_f0_median_ann_pct_k5_innerval (rank, N=100, model arm, @58.5bps)",
+ "value": 49.9112,
+ "value_q1": 34.0766,
+ "rank": {
+  "median": 49.91120845354324,
+  "q1": 34.076616579409155,
+  "per_fold": [
+   62.1251,
+   23.2146,
+   37.6973,
+   78.1529
+  ],
+  "auc_iv": [
+   0.69546,
+   0.70303,
+   0.67677,
+   0.67649
+  ],
+  "auc_tr": [
+   0.72695,
+   0.73419,
+   0.72412,
+   0.71941
+  ],
+  "rot": [
+   0.6617,
+   0.6446,
+   0.6594,
+   0.6514
+  ],
+  "n_iter": [
+   79,
+   154,
+   141,
+   156
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "base_check": {
+  "median": 29.125777662721585,
+  "q1": 10.19553475957552,
+  "per_fold": [
+   66.6585,
+   -24.1328,
+   21.6383,
+   36.6132
+  ],
+  "auc_iv": [
+   0.68438,
+   0.70181,
+   0.67513,
+   0.67108
+  ],
+  "auc_tr": [
+   0.7255,
+   0.72195,
+   0.72904,
+   0.72081
+  ],
+  "rot": [
+   0.6594,
+   0.6194,
+   0.6777,
+   0.7051
+  ],
+  "n_iter": [
+   100,
+   108,
+   189,
+   156
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "N": 100,
+ "k": 5,
+ "pool_def": "aprime",
+ "dev_days": 1433,
+ "dev_range": [
+  "2019-01-29",
+  "2024-12-31"
+ ],
+ "rows_long": 143300,
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "us_daily.pkl": "ebadd24270853c8dd3d0efdea2a90696f11219aa0cd4f1de8646e415c78458da",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.8.0",
+ "assumptions": {
+  "tw_daily_end": "2026-09-04",
+  "tw_daily_start": "2015-01-01",
+  "us_source": "pinned Datas/us_daily.pkl (pre-HH-670)",
+  "px_last_source": "exec frame"
+ },
+ "code_hash": "74c49dc7cc007e228a837ac5be1702f3b5e273573b41ae4fedaab8d6bfef3347",
+ "wrapper_sha256": "2db0ec7c6f09d7ba34d09fbcb5b8104e76a56a576c1827d398234dd56cf4ad61",
+ "git_head": "395ae57adfbee6b1238695e816cc583e64770df3",
+ "timestamp": "2026-10-13T09:21:39.706855+00:00",
+ "delta_vs_old": 0.3427,
+ "period": {
+  "surface": "inner-val, 4 folds (already spent)",
+  "windows": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "pool_change_ratio": 0.029253292430341162,
+ "pool_change": {
+  "aprime_pool_mask": {
+   "old_symdays": 409424,
+   "new_symdays": 419657,
+   "only_old": 872,
+   "only_new": 11105,
+   "symdiff": 11977,
+   "ratio": 0.029253292430341162,
+   "per_year": {
+    "2021": {
+     "old_symdays": 94974,
+     "symdiff": 4115,
+     "ratio": 0.04332764756670247
+    },
+    "2022": {
+     "old_symdays": 133554,
+     "symdiff": 5003,
+     "ratio": 0.03746050286775387
+    },
+    "2023": {
+     "old_symdays": 150783,
+     "symdiff": 2529,
+     "ratio": 0.016772447822367243
+    },
+    "2024": {
+     "old_symdays": 30113,
+     "symdiff": 330,
+     "ratio": 0.010958722146581211
+    }
+   }
+  },
+  "N100_members": {
+   "old_symdays": 70000,
+   "new_symdays": 70000,
+   "only_old": 29,
+   "only_new": 29,
+   "symdiff": 58,
+   "ratio": 0.0008285714285714286,
+   "per_year": {
+    "2021": {
+     "old_symdays": 16900,
+     "symdiff": 24,
+     "ratio": 0.0014201183431952662
+    },
+    "2022": {
+     "old_symdays": 24600,
+     "symdiff": 28,
+     "ratio": 0.0011382113821138211
+    },
+    "2023": {
+     "old_symdays": 23900,
+     "symdiff": 6,
+     "ratio": 0.00025104602510460253
+    },
+    "2024": {
+     "old_symdays": 4600,
+     "symdiff": 0,
+     "ratio": 0.0
+    }
+   }
+  },
+  "surface": "union of the old variant's 4 inner-val windows"
+ },
+ "elapsed_s": 12.8
+}

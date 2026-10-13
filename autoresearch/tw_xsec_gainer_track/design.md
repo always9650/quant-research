@@ -200,3 +200,4 @@ Rev 3 之後更直接：主臂連 binding 的 roll null 都過不了（名次 2/
 2. **§0.3 凍結的 null 協定**（1000 draws ＋ circular-roll 20 offsets）在 Rev 1 只跑了前者的 200 draws 版。
    Rev 2 補跑完整協定；**Rev 3 再把 roll 的面收進 DEV** 並改報名次而非 `obs > p95`。
    判準、折界、成本檔、offsets、draws、seed 全程未動。結果見 T2 §3.4.2。
+3. **P2 補測（HH-790，HH-800 裁定附註）**：HH-790 補測 hit@1：same 1.16×（end=2026-09-04；敏感度 1.27／1.21），P2 由『阻塞』改記為**未命中（已測）**；此指標隨 DB 讀取終點擺動可達 0.18，cross 錨點本身在 end=none 時就有 1.30，P2 的門檻相對噪音是病態的。L-TWX06 NoGo 與本卡裁決不變。

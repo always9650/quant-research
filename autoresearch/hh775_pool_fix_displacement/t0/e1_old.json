@@ -1,0 +1,239 @@
+{
+ "campaign_id": "hh775_pool_fix_displacement",
+ "trial": "E1",
+ "variant": "old",
+ "fixes": [],
+ "metric": "hold_f0_median_ann_pct_k5_innerval (rank, N=100, model arm, @58.5bps)",
+ "value": 49.5685,
+ "value_q1": 20.3365,
+ "rank": {
+  "median": 49.56846104716336,
+  "q1": 20.336456563193067,
+  "per_fold": [
+   77.8405,
+   21.2964,
+   17.4566,
+   88.733
+  ],
+  "auc_iv": [
+   0.69524,
+   0.7033,
+   0.67507,
+   0.67689
+  ],
+  "auc_tr": [
+   0.72647,
+   0.7329,
+   0.71949,
+   0.71859
+  ],
+  "rot": [
+   0.6697,
+   0.6469,
+   0.6754,
+   0.6606
+  ],
+  "n_iter": [
+   79,
+   146,
+   105,
+   153
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "base_check": {
+  "median": 44.06233456454606,
+  "q1": 30.633845869926247,
+  "per_fold": [
+   63.1802,
+   2.2241,
+   40.1038,
+   48.0209
+  ],
+  "auc_iv": [
+   0.68457,
+   0.70154,
+   0.67406,
+   0.67107
+  ],
+  "auc_tr": [
+   0.72733,
+   0.72512,
+   0.7195,
+   0.71633
+  ],
+  "rot": [
+   0.6549,
+   0.6114,
+   0.6811,
+   0.7074
+  ],
+  "n_iter": [
+   116,
+   132,
+   125,
+   132
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "N": 100,
+ "k": 5,
+ "pool_def": "aprime",
+ "dev_days": 1433,
+ "dev_range": [
+  "2019-01-29",
+  "2024-12-31"
+ ],
+ "rows_long": 143300,
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "us_daily.pkl": "ebadd24270853c8dd3d0efdea2a90696f11219aa0cd4f1de8646e415c78458da",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.8.0",
+ "assumptions": {
+  "tw_daily_end": "2026-09-04",
+  "tw_daily_start": "2015-01-01",
+  "us_source": "pinned Datas/us_daily.pkl (pre-HH-670)",
+  "px_last_source": "exec frame"
+ },
+ "code_hash": "74c49dc7cc007e228a837ac5be1702f3b5e273573b41ae4fedaab8d6bfef3347",
+ "wrapper_sha256": "2db0ec7c6f09d7ba34d09fbcb5b8104e76a56a576c1827d398234dd56cf4ad61",
+ "git_head": "395ae57adfbee6b1238695e816cc583e64770df3",
+ "timestamp": "2026-10-13T09:21:13.151950+00:00",
+ "delta_vs_old": 0.0,
+ "reproduces": {
+  "rank": true,
+  "base": true,
+  "reference": {
+   "rank": 49.6,
+   "base": 44.1,
+   "rank_per_fold": [
+    77.8,
+    21.3,
+    17.5,
+    88.7
+   ]
+  }
+ },
+ "period": {
+  "surface": "inner-val, 4 folds (already spent)",
+  "windows": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "pool_change_ratio": 0.0,
+ "pool_change": {
+  "aprime_pool_mask": {
+   "old_symdays": 409424,
+   "new_symdays": 409424,
+   "only_old": 0,
+   "only_new": 0,
+   "symdiff": 0,
+   "ratio": 0.0,
+   "per_year": {
+    "2021": {
+     "old_symdays": 94974,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2022": {
+     "old_symdays": 133554,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2023": {
+     "old_symdays": 150783,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2024": {
+     "old_symdays": 30113,
+     "symdiff": 0,
+     "ratio": 0.0
+    }
+   }
+  },
+  "N100_members": {
+   "old_symdays": 70000,
+   "new_symdays": 70000,
+   "only_old": 0,
+   "only_new": 0,
+   "symdiff": 0,
+   "ratio": 0.0,
+   "per_year": {
+    "2021": {
+     "old_symdays": 16900,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2022": {
+     "old_symdays": 24600,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2023": {
+     "old_symdays": 23900,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2024": {
+     "old_symdays": 4600,
+     "symdiff": 0,
+     "ratio": 0.0
+    }
+   }
+  },
+  "surface": "union of the old variant's 4 inner-val windows"
+ },
+ "elapsed_s": 12.1
+}
