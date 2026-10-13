@@ -1,0 +1,227 @@
+{
+ "campaign_id": "hh775_pool_fix_displacement",
+ "trial": "E1",
+ "variant": "floor_raw_prev",
+ "fixes": [
+  "floor_raw_prev"
+ ],
+ "metric": "hold_f0_median_ann_pct_k5_innerval (rank, N=100, model arm, @58.5bps)",
+ "value": 45.6013,
+ "value_q1": 14.9252,
+ "rank": {
+  "median": 45.60132118879662,
+  "q1": 14.925210735607509,
+  "per_fold": [
+   82.4073,
+   0.9664,
+   19.5781,
+   71.6245
+  ],
+  "auc_iv": [
+   0.69536,
+   0.70313,
+   0.67552,
+   0.67697
+  ],
+  "auc_tr": [
+   0.72453,
+   0.73392,
+   0.71982,
+   0.71813
+  ],
+  "rot": [
+   0.6686,
+   0.6526,
+   0.6743,
+   0.664
+  ],
+  "n_iter": [
+   67,
+   157,
+   105,
+   149
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "base_check": {
+  "median": 27.699106536933947,
+  "q1": 20.0239298930882,
+  "per_fold": [
+   53.1474,
+   4.9434,
+   25.0508,
+   30.3474
+  ],
+  "auc_iv": [
+   0.68426,
+   0.70097,
+   0.67482,
+   0.6705
+  ],
+  "auc_tr": [
+   0.72638,
+   0.72493,
+   0.72179,
+   0.71466
+  ],
+  "rot": [
+   0.6537,
+   0.6297,
+   0.6789,
+   0.7143
+  ],
+  "n_iter": [
+   111,
+   139,
+   144,
+   122
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "N": 100,
+ "k": 5,
+ "pool_def": "aprime",
+ "dev_days": 1433,
+ "dev_range": [
+  "2019-01-29",
+  "2024-12-31"
+ ],
+ "rows_long": 143300,
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "us_daily.pkl": "ebadd24270853c8dd3d0efdea2a90696f11219aa0cd4f1de8646e415c78458da",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.8.0",
+ "assumptions": {
+  "tw_daily_end": "2026-09-04",
+  "tw_daily_start": "2015-01-01",
+  "us_source": "pinned Datas/us_daily.pkl (pre-HH-670)",
+  "px_last_source": "exec frame"
+ },
+ "code_hash": "74c49dc7cc007e228a837ac5be1702f3b5e273573b41ae4fedaab8d6bfef3347",
+ "wrapper_sha256": "2db0ec7c6f09d7ba34d09fbcb5b8104e76a56a576c1827d398234dd56cf4ad61",
+ "git_head": "395ae57adfbee6b1238695e816cc583e64770df3",
+ "timestamp": "2026-10-13T09:21:52.074428+00:00",
+ "delta_vs_old": -3.9671,
+ "period": {
+  "surface": "inner-val, 4 folds (already spent)",
+  "windows": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "pool_change_ratio": 5.129157059674079e-05,
+ "pool_change": {
+  "aprime_pool_mask": {
+   "old_symdays": 409424,
+   "new_symdays": 409441,
+   "only_old": 2,
+   "only_new": 19,
+   "symdiff": 21,
+   "ratio": 5.129157059674079e-05,
+   "per_year": {
+    "2021": {
+     "old_symdays": 94974,
+     "symdiff": 15,
+     "ratio": 0.00015793796196853876
+    },
+    "2022": {
+     "old_symdays": 133554,
+     "symdiff": 1,
+     "ratio": 7.4876080087455266e-06
+    },
+    "2023": {
+     "old_symdays": 150783,
+     "symdiff": 2,
+     "ratio": 1.3264094758692956e-05
+    },
+    "2024": {
+     "old_symdays": 30113,
+     "symdiff": 3,
+     "ratio": 9.962474678710192e-05
+    }
+   }
+  },
+  "N100_members": {
+   "old_symdays": 70000,
+   "new_symdays": 70000,
+   "only_old": 0,
+   "only_new": 0,
+   "symdiff": 0,
+   "ratio": 0.0,
+   "per_year": {
+    "2021": {
+     "old_symdays": 16900,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2022": {
+     "old_symdays": 24600,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2023": {
+     "old_symdays": 23900,
+     "symdiff": 0,
+     "ratio": 0.0
+    },
+    "2024": {
+     "old_symdays": 4600,
+     "symdiff": 0,
+     "ratio": 0.0
+    }
+   }
+  },
+  "surface": "union of the old variant's 4 inner-val windows"
+ },
+ "elapsed_s": 12.4
+}
