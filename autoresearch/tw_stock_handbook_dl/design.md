@@ -277,3 +277,44 @@ label ∈ {尾部 q=2%（W4 錨）, 三分類 ±38.0, 迴歸 net, 多任務 μ/�
 
 - **2026-09-19/21 P4（HD012–HD015，當沖腿；HD016/017 未跑）**：`tools/tw_handbook_dl/run_p4.py`（train / seq / reeval / audit / gate 模式）、`train_seq.Rows(cache_tau="13:00")` 截 13:00 序列快取至 τ 已知的 6 / 12 bin、`anchor_w4 --legs intra1000`（W4 配方在 `intraday_1000` 腿重跑 = HD013 錨，TSV 列 `HD000-intra1000`：net@43.5 −89.8 / IC −0.151；scores pkl 改為合併寫入）、`legs`/`panel` 加 `intraday_*_c09` 腿（未用）。讀數（TEST 面四折中位，全部 valid 面板）：**HD012** τ=09:30 A 66 欄 × cls43.5 → rank-IC **−0.121**（IR −0.65；seeds −0.122/−0.121/−0.121）< junk p95 +0.006、net@43.5 **−64.6**（Q1 −73.1）輸隨機 K p95 −53.7 / 同 f 棄權 p95 −48.6 / roll −48.6、帶滑價 −107.7、vol20 rank 0.817、pseudo 同號 −76.5 → GateFail；**HD013** τ=10:00 A 68 欄 → IC **−0.109**、net **−71.8**（Q1 −76.1）、帶滑價 −112.1、pseudo −43.2 → GateFail；**P4 gate FAIL**（兩 τ 皆反向、`run_p4 --gate` rc=1，鏈於 HD014 前 STOP）。使用者裁決：仍跑 B 層 HD014/HD015 只判路徑增量、跳過 HD016/017。**HD014** τ=09:30 Transformer 6 bin ⊕ A → IC −0.140 / net −78.8 / top-5 −82.0（vs A −0.121 / −64.6 / −72.5）；**HD015** τ=10:00 12 bin → IC −0.131 / net −69.5（seeds 離散 15.9）/ top-5 −86.2（vs −0.109 / −71.8 / −71.7）；兩者 junk（A + 同日置換序列）p95 IC −0.133 / −0.120 ≈ 主臂、去 B embedding 只動 +0.006 / +0.010、去 A 後 IC 不變（−0.093 / −0.115）→ 路徑增量 ≤ 0.01 IC 且往更負，**B 與 A 在日內腿為同一訊號的兩種表徵** → 兩者 Noise。**P4 結論（當沖腿）：W4 日內腿的反向排序（L-MIC03）在 HD002 配方（A 層 × 三分類 × θ 校準棄權）與 B 層序列編碼器上全部重現——分數對 P(net > +43.5) 是校準的（ECE 0.013、p̂ 0.45 箱實現 0.47–0.49）且 MI 過 null，但 p̂ 最高處 E[net] 最負（動作子集 gross = 池均值、勝率 0.33–0.37）：三分類「大贏」class 在當沖腿是離散度偵測器；同一組鏡像特徵（amp30 / us_prevnight / amp_tau）隔夜 +28.5、日內 −65～−79；τ 09:30 → 10:00 只讓反向縮 0.012、淨值不變；handbook 條件族 gain < 6%（6–12 bin 內多數狀態特徵未定義）。審計：最低手續費線（1/3/10 張）與可買性（池剔 0.5–0.8%、動作子集距漲停中位 29–38 tick）皆非牆；進場窗 rs 池層面 c03 27.1 / c04 22.5 bps（比隔夜 c01 低），動作子集 1.7–1.9 倍。當沖多方腿在本 campaign 的所有表徵層與 label 下無可做多的動作子集；隔夜腿參照仍為 HD002。** 預註冊對照：P-HD-04 兩項未命中且方向更差（勝率 0.33–0.36、net −65～−72）；P-HD-05 命中（B 未贏，且路徑增量 ≈ 0）；P-HD-06 第 10–13 次未命中（0.81–0.86）；P-HD-09 命中（MI 0.006–0.008）。**方法補記（不改 §3–§6）**：(a) 日內 cls43.5 的 LightGBM ES 幾乎不觸發（best_iter 599 / 358 / 334 / 470 與 600 / 591 / 591 / 594）：`class_weight="balanced"` 多分類在雜訊特徵上 val multi_logloss 仍單調下降（截距校正；以合成隨機特徵驗證 600 棵仍未停），主臂與 20 個 junk fit 都跑滿 600 棵 → 10.4 / 11.3 h/trial（隔夜 3.5 h）；使用者 2026-09-19 裁決照凍結協定不縮 junk；不影響 junk p95 的意義（+0.006 / +0.008，與 P1 同量級）；(b) 反向 A 層上階 2 的算術判準（B 贏 A = IC 更高）語意反轉，B 變體改讀「路徑增量的絕對值與方向」，junk（置換序列）臂與 drop_B / drop_A 拆解仍可歸因；(c) MI 階 1 旗標為「過」而 IC 反向：MI 不帶方向，階 1 以「junk p95 < 主臂 rank-IC」擋下（P1 補記 (a) 的補充）；(d) 名字層讀數（unseen−seen、Study B Δ）在四個當沖 trial 符號不一（−23.7～+37.8），動作子集 150–226 筆，不作結論；(e) 反向 IC ≈ +0.12 的「−分數」排序是新格子（當沖放空腿：借券、跌停不可賣、成本未建模），非預註冊、本 campaign 不跑，記 open thread（L-MIC03 同型）。估時累計 P4 ≈ 23.5 h（HD012 10.4、anchor 0.5、HD013 11.3、HD014 0.3、HD015 0.4）。詳見 reports/hd_012–015.md、hd_p4_audit_intraday_{0930,1000}_tables.md、hd_000_anchor_intra1000_tables.md。
 - （2026-09-21）P4 合併後（`tw-daily` 54fdfc6）使用者裁決：**P5 live-forward 標記待執行、暫不執行**；campaign 歷史面到此為止（隔夜參照 HD002、forward 並列候選 HD011、當沖腿無候選），closure 待 forward 決定後才寫。
+
+## 前向凍結裁決紀錄（HH-774，append-only）
+
+> 只追加、不改寫。每筆寫明日期與 issue；本節 commit 早於第一筆重訓／復現讀數。
+
+### F1 — E3a HD002／E3b HD011（LightGBM，cls38，A 層 79 欄）凍結設定（2026-10-13，HH-784）
+
+**研究讀數（對帳目標）**：TEST 面四折 net@38（bps／筆，θ 棄權，`panel.evaluate`），取各 trial 的**回報 seed**（三 seeds 中位）：
+
+| model | 出處 | 回報 seed | 逐折 net@38 | 中位／Q1 | 四折 best_iter（回報 seed） |
+|---|---|---|---|---|---|
+| `e3a_hd002` | `reports/hd_002.md` §1，`run_p1.py --trial HD002` | 2 | +24.8 / +41.7 / +22.7 / +32.3 | +28.5 / +24.8 | 94 / 43 / 89 / 76 |
+| `e3b_hd011` | `reports/hd_011.md` §1，`run_p3.py --trial HD011` | 1 | +38.5 / +40.2 / +22.8 / +28.0 | +33.2 / +28.0 | 79 / 42 / 167 / 182 |
+
+best_iter 取自分享上的 `tw_hd_HD002_scores.pkl`（`e92ceca5…`）／`tw_hd_HD011_scores.pkl`（`1d3182a9…`）的 `FoldScores.n_epoch`（研究當年的產物，不是重訓讀數）。
+兩者只差 label：HD011 的三分類門檻套在 `R − slip − 38`（slip = W4 模型 0.5·(rs_c10 + rs_c01(t+1))），評估面板仍是 `R − 38`。
+
+| 項 | 凍結值 | 理由 |
+|---|---|---|
+| 模型 | `LGBMClassifier(objective="multiclass", num_class=3, class_weight="balanced", **LGB_BASE)`，`n_estimators = n_trees` | `train_gbdt.py` 的 `LGB_BASE` 逐字（lr 0.05、num_leaves 31、max_depth 5、min_child_samples 200、subsample 0.8／freq 1、colsample 0.8、λ 1.0） |
+| 樹數規則 | `n_trees` = 回報 seed 四折 best_iter 的中位，四捨五入（.5 進位）→ **HD002 83（82.5）、HD011 123** | 研究的 TEST 讀數＝inner-val early-stop 停點 → TRAIN 以同樹數重擬；前向沒有 inner-val 可停，取四折停點的中位（與 E1 F1 同規則） |
+| seed | 回報 seed（HD002 2、HD011 1） | 對帳目標就是這個 seed 的讀數 |
+| determinism | `deterministic=True`、`force_row_wise=True`、`n_jobs=4`，環境 `OMP_NUM_THREADS=4` | 研究為 `n_jobs=-1`（host-cuda 6 核）；凍結版必須逐位元可重現（S1 已測 `model.txt` 位元組可重現） |
+| 函式庫 | lightgbm 4.7.0（`uv.lock` e95e6b5 起，研究 09-18／09-19 時即此版） | S1 pin |
+| 前向訓練窗 | DEV 最後 **711** 天（＝研究 TRAIN 面長度），**剔除 DEV 最後一天 2024-12-31**（隔夜腿 label 用 t+1 的 vwap_c01＝2025-01-02，屬 DEV 之外）：`G.dev[-712:-1]` | 研究 TEST 讀數的模型就是在 711 天 TRAIN 上擬合的；不碰 DEV 之後的面 |
+| 名字 hold-out | 照研究：sha1(sym) mod 5 == 0 的 20% 名字不進訓練 | 配方的一部分；改了就不是研究那個模型 |
+| 重訓頻率 | none（單次凍結；前向期間模型固定，重訓另開 issue） | 研究沒有重訓協定 |
+| 特徵碼 pin | `tw_hd_features_1300.pkl` `7beb57cf…` 的 `A` 鍵 79 欄（欄序照快取），由 `features_a.py`（`tools/tw_handbook_dl/`）產；不重算 | 研究讀的就是這份快取；重算會帶入 DB 現況 |
+| 輸入 | `tw_hd_features_1300.pkl` `7beb57cf…`、`tw_tristate_pools.pkl` `0a32d57b…`、`tw_tristate_panels.pkl` `fd2315a9…`（cp 面板，119 鍵、`CP_KEYS` 全在 → 不需 `tw_tristate_exec.pkl`）、`tw_min_close_panel.pkl` `a0f70b2e…`（可買性的前收） | 草稿 §11.3 sha；`load_all` 另讀的 `tw_strong_move_panels.pkl` 只供 `adj`（HD 路徑不用），不進快照 |
+
+**對帳協定**：與研究 TEST 讀數同 fold、同成本檔（`leg.net(38)`）、同 θ 規則（inner-val isotonic → `theta_for_frequency(k_max)`）。
+前向模型的訓練窗涵蓋四折 TEST 面（樣本內），所以對帳驗的是**配方**：每折以凍結配方在 inner-train 擬合 → inner-val 打分（定 θ）、在 TRAIN 擬合 → TEST 打分，
+跑 `panel.evaluate`；讀回的前向模型只驗參數與樹數（同 E1）。Study B 名單（`tw_xsec_backfill_symbols_batch1.json`）不進快照，只影響 `studyb_delta` 欄，對 net@38 無影響。
+
+**對帳容差（net@38，bps／筆）**：逐折 |差| ≤ **15**、|中位差| ≤ **6**、|Q1 差| ≤ **6**；三項全過＝可用。
+依據：研究三 seeds 中位的離散 0.9（HD002）／3.2（HD011）；研究 fixed-epoch 200 棵（不 ES）臂 +29.1（HD002，差 +0.6）／+23.9（HD011，差 −9.3）——
+樹數本身就能移動 ~9 bps，6 bps 約為研究中位的 20%（與 E1 的 10／49.6 同比例），且 HD002 中位若掉 6 仍高於 roll null p95（+19.6）。
+
+**儀器復現（先於對帳，判準一併凍結）**：
+1. 研究分數重評：分享上的 scores pkl（回報 seed）餵進現行 `panel.evaluate` → 逐折 net@38 與報告 |差| ≤ 0.05（報告取一位小數）。驗腿、池、成本與評估碼。
+2. 當年配方逐字重訓：`train_gbdt.fit`（early-stop 50、`n_jobs` 固定 6 模擬 host-cuda）、回報 seed → 四折 best_iter 與 pkl 相同、逐折 net@38 |差| ≤ 1.0。跨機器（x86 → arm64）浮點可能有差；不過就如實記錄，**不影響 F1 已定的 n_trees**（規則取研究當年的停點）。
