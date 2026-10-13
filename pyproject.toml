@@ -6,7 +6,8 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "gymnasium==1.2.1",
-    "lightgbm>=4.7.0",
+    # 前向凍結（tools/forward_freeze，HH-774）重現需要研究當年的版本：釘死，升版＝重跑對帳
+    "lightgbm==4.7.0",
     "numpy==2.2.4",
     "optuna==4.2.0",
     "pandas==2.2.3",
@@ -15,12 +16,18 @@ dependencies = [
     "pyyaml>=6.0.3",
     "pywavelets==1.8.0",
     "sb3-contrib==2.7.1",
-    "scikit-learn>=1.4",
+    "scikit-learn==1.8.0",
     "scipy==1.15.1",
     "setuptools>=70.0.0,<71",
+    "skops==0.16.0",
     "stable-baselines3==2.7.1",
     "standard-imghdr>=3.13.0",
     "tensorboard==2.19.0",
     "torch==2.6.0",
     "tqdm==4.67.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
 ]
