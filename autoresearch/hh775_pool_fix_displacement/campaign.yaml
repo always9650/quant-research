@@ -1,9 +1,10 @@
-id: hh775_pool_fix_displacement
+id: TWD-DAT-003
+legacy_dir: hh775_pool_fix_displacement
 title: HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測
 universe: tw_daily
-family: pool
+family: data
 stage: exploratory
-status: in_review
+status: active
 owner: RLHF_Quant
 role: null
 opened: 2026-10-13
@@ -11,7 +12,7 @@ closed: null
 parent: [TWD-LBL-005, HH-775]
 hypothesis_issue: HH-775
 impl_issue: HH-790
-platform_version: "1.8.0 (395ae57, PR #71 fix/shared-pool-flags 未 merge)"
+platform_version: "1.8.0 (T0 產於 395ae57；程式碼樹與 main 的 2c66181 相同，PR #71 已 merge 為 30e39c3)"
 data_manifest_hash: per-trial（見 t0/*.json 的 data_manifest_hash；全部輸入過 modules.input_pin FROZEN_E_GROUP_SHA256）
 verdict: null            # exploratory：只記錄、不改任何既有 verdict；重開與否由 ResearchReviewer 另案裁決
 verdict_one_liner: 修正池對 E1 的 rank 讀數位移 −2.75（+49.6 → +46.8）；單項 −12.8～+0.3，單種子 refit 雜訊下界 ±16，全部不可分離；E3/E5 只換 turnover 軸位移 ≤ 0.03 bps；TWD-LBL-005 P2 同軌 hit@1 1.16×（凍結 ≥ 1.30×）未命中
