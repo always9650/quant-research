@@ -8,6 +8,18 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.8.1 — 2026-10-14
+
+HH-797（2026-10-13 每日清掃，PR #71／#74 殘餘 finding）。讀數與既有 lesson 不受影響。
+
+- `tools/forward_freeze/registry.py`：`register_model` 先比 checks 與凍結容差的鍵集合（多出鍵 → `FreezeRejected`，不再 `KeyError`）；
+  新增 `check_dvc_rev`：`dvc_rev` 必須解析成 repo 內的 commit，且該 commit 的 `data/forward_freeze/<model>/snapshot.json`
+  的 `data_manifest_hash` 等於訓練時；tag 記解析後的完整 sha
+- `tools/forward_freeze/snapshot.py`：`source` 改記 `share:<資料根之下的路徑>`／`rebuilt:<repo 相對路徑或檔名>`；
+  `d1_w2_tilt`、`e5a_w004_over` 兩份 snapshot.json 同步改寫（`source` 不進任何雜湊，`data_manifest_hash` 不變）
+- `tools/tw_xsec/derive_min_close_panel.py`：`--out` 落在 `Datas/` 鏡像時拒絕
+- `modules/input_pin.py`：`frame_sha256` docstring 註明 content pin 綁定 pandas 版本（行為不變）
+
 ## 1.8.0 — 2026-10-13
 
 HH-775（H1～H5 復現審查 finding #2 #5 #6 #12）：TWD-DAT-002 與 TWD-LBL-005 的修正池／同軌分母**以旗標落地共用碼**。
