@@ -1,0 +1,105 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TWX03",
+ "tier": "T1",
+ "pool_def": "hygiene-only (presumed; unverified)",
+ "reading_def": "G0 §4.2 pooled gainer-board OO (o->o) P(>0) %, 2015-2026 -- no generating script (R7)",
+ "published": 43.7,
+ "print_precision": 0.1,
+ "m": 6.3,
+ "m_unit": "pp（對 50%）",
+ "signal_def": "OO 口徑 P(>0) < 50% 且 mean − median > 0（右偏、多數在虧）；GAP 口徑 P(>0) > 50%（整體位移）。任一不成立即翻",
+ "old": null,
+ "k1": {
+  "reproduced": false,
+  "diff": null,
+  "tol": 0.05,
+  "probe": {
+   "targets": {
+    "n_10k": 20.6,
+    "OO_P>0": 43.7,
+    "OO_mean": -2.7,
+    "OO_median": -22.81,
+    "GAP_P>0": 56.6,
+    "GAP_mean": 32.89,
+    "GAP_median": 26.63
+   },
+   "candidates": {
+    "chg_close_t|lockdrop=False": {
+     "GAP_n": 229061,
+     "GAP_P>0": 57.26,
+     "GAP_mean": 54.01,
+     "GAP_median": 31.8,
+     "GAP_skew": 0.84,
+     "OO_n": 228299,
+     "OO_P>0": 44.17,
+     "OO_mean": 0.44,
+     "OO_median": -22.28,
+     "OO_skew": 0.65
+    },
+    "chg_close_t|lockdrop=True": {
+     "GAP_n": 229032,
+     "GAP_P>0": 55.51,
+     "GAP_mean": 33.27,
+     "GAP_median": 25.25,
+     "GAP_skew": -0.03,
+     "OO_n": 228276,
+     "OO_P>0": 43.97,
+     "OO_mean": -1.21,
+     "OO_median": -21.32,
+     "OO_skew": 0.68
+    },
+    "chg_close_t-1|lockdrop=False": {
+     "GAP_n": 229070,
+     "GAP_P>0": 56.38,
+     "GAP_mean": 38.1,
+     "GAP_median": 27.17,
+     "GAP_skew": 0.31,
+     "OO_n": 228343,
+     "OO_P>0": 45.89,
+     "OO_mean": 6.13,
+     "OO_median": 0.0,
+     "OO_skew": 0.57
+    },
+    "chg_close_t-1|lockdrop=True": {
+     "GAP_n": 229043,
+     "GAP_P>0": 55.54,
+     "GAP_mean": 27.6,
+     "GAP_median": 24.1,
+     "GAP_skew": -0.49,
+     "OO_n": 228319,
+     "OO_P>0": 45.84,
+     "OO_mean": 5.88,
+     "OO_median": 0.0,
+     "OO_skew": 0.58
+    }
+   },
+   "matches": []
+  }
+ },
+ "variants": {
+  "full": null,
+  "turnover_raw": null,
+  "floor_raw_prev": null,
+  "lock_same_track": null
+ },
+ "delta": null,
+ "signal_old": null,
+ "signal_full": null,
+ "flipped": null,
+ "grade": "無法重現",
+ "k2": null,
+ "notes": "R7: no generating script (g0_census.py::section_d computes a different reading). Time-boxed probe of 4 plausible daily-track recipes did not reproduce n/P(>0)/mean/median to print precision; no Δ.",
+ "code_hash": "ff6f8bfa1864775d439e4f670d9605141d99500fe594d3dfad9fc5841116d5c6",
+ "wrapper_sha256": "c927f5015dbfa270c4cb1530ae1a6531d128146f0442c2eb34e1ef69652042e2",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_xsec_exec_20260904_studyA.pkl": "8bff4730657272170e35a2d826badbd441a2ea8577e8d47775102152ef35d051",
+  "tw_daily.bars[2015-01-01..2026-08-27]": "b9a33d2592be974178f48780a5b0c14658fa24a7a5af5b34ba7783d1f01b359e",
+  "tw_xsec_backfill_symbols_batch1.json": "972bbd8c6790575315402c8f176d7b3e2f4fde971536acdb4afe652e35bb6a47"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 20.5,
+ "generated_at": "2026-10-14T03:37:32.743177+00:00"
+}

@@ -1,0 +1,151 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TSM11",
+ "tier": "T1",
+ "pool_def": "am_pool",
+ "reading_def": "gap k=10 short-side net (43.5 bps day-trade cost + slippage), four-fold median, %/yr (= bps x 2.45; g3 §3 short_net_ann_pct)",
+ "published": -46.9,
+ "print_precision": 0.1,
+ "old": -46.8702,
+ "k1": {
+  "diff": 0.029800000000001603,
+  "tol": 0.05,
+  "reproduced": true
+ },
+ "variants": {
+  "full": -50.8711,
+  "turnover_raw": -50.5766,
+  "floor_raw_prev": -47.1647,
+  "lock_same_track": null
+ },
+ "delta": {
+  "full": -4.0009000000000015,
+  "turnover_raw": -3.706400000000002,
+  "floor_raw_prev": -0.2945000000000064,
+  "lock_same_track": null
+ },
+ "delta_def": "reading(full) - reading(old)",
+ "m": 46.9,
+ "m_unit": "%/yr（= bps/場 × 2.45）",
+ "signal_def": "gap k=10 short_noslip58_bps > 0 and short_net58_bps < 0; all 12 cells short_net58_bps < 0; all 12 cells long gross_fold_med_bps < 0. Any failure under full = flip",
+ "signal_old": true,
+ "signal_full": true,
+ "flipped": false,
+ "grade": "穩",
+ "k2": null,
+ "detail": {
+  "old": {
+   "reading": -46.8702,
+   "short_net58_bps": -19.1307,
+   "short_noslip58_bps": 42.914,
+   "short_noslip_ann_pct": 105.1393,
+   "gross_fold_med_bps": -86.414,
+   "net58_fold_med_bps": -191.9586,
+   "max_short_net58_12cells": -19.1307,
+   "max_long_gross_fold_med_12cells": -17.7364,
+   "signal_parts": {
+    "gap_k10_short_noslip_gt0": true,
+    "gap_k10_short_net_lt0": true,
+    "all12_short_net_lt0": true,
+    "all12_long_gross_lt0": true
+   },
+   "signal": true
+  },
+  "full": {
+   "reading": -50.8711,
+   "short_net58_bps": -20.7637,
+   "short_noslip58_bps": 41.1766,
+   "short_noslip_ann_pct": 100.88267000000002,
+   "gross_fold_med_bps": -84.6766,
+   "net58_fold_med_bps": -190.1169,
+   "max_short_net58_12cells": -20.7637,
+   "max_long_gross_fold_med_12cells": -17.8322,
+   "signal_parts": {
+    "gap_k10_short_noslip_gt0": true,
+    "gap_k10_short_net_lt0": true,
+    "all12_short_net_lt0": true,
+    "all12_long_gross_lt0": true
+   },
+   "signal": true
+  },
+  "turnover_raw": {
+   "reading": -50.5766,
+   "short_net58_bps": -20.6435,
+   "short_noslip58_bps": 41.2841,
+   "short_noslip_ann_pct": 101.146045,
+   "gross_fold_med_bps": -84.7841,
+   "net58_fold_med_bps": -190.2117,
+   "max_short_net58_12cells": -20.6435,
+   "max_long_gross_fold_med_12cells": -17.8233,
+   "signal_parts": {
+    "gap_k10_short_noslip_gt0": true,
+    "gap_k10_short_net_lt0": true,
+    "all12_short_net_lt0": true,
+    "all12_long_gross_lt0": true
+   },
+   "signal": true
+  },
+  "floor_raw_prev": {
+   "reading": -47.1647,
+   "short_net58_bps": -19.2509,
+   "short_noslip58_bps": 42.8065,
+   "short_noslip_ann_pct": 104.87592499999998,
+   "gross_fold_med_bps": -86.3065,
+   "net58_fold_med_bps": -191.8638,
+   "max_short_net58_12cells": -19.2509,
+   "max_long_gross_fold_med_12cells": -17.7502,
+   "signal_parts": {
+    "gap_k10_short_noslip_gt0": true,
+    "gap_k10_short_net_lt0": true,
+    "all12_short_net_lt0": true,
+    "all12_long_gross_lt0": true
+   },
+   "signal": true
+  }
+ },
+ "notes": "Deterministic (§3 uses no rng). am_pool is g3's inline hygiene copy (R2); wrapper runs g3.main() verbatim with g3.am_pool / g3.load swapped in-process. lock_same_track n/a. dev_days (>=20 names) are pool-determined and recomputed per variant. No 0050 leg -> K2 n/a.",
+ "code_hash": "8779b76f34cb42289aa19f5dbbeff6f7c1463d970a5a790df9bbcb6a2753362d",
+ "wrapper_sha256": "35d9916cbb8575aa5a8d8bb64a68cf0d0ddd77e3594500c2f73a36bcb51cffbf",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "g3_script_sha256": "919f660cf3495182d72079fe2095fb1ed3e36793000fee1a3b4faf7b1b9b73d7",
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 73.6,
+ "generated_at": "2026-10-14T03:34:15.812580+00:00",
+ "recipe": "tools/tw_strong_move/g3_intraday_census.py::main (report_commit a36a314), --draws 200 --seed 0, pool = s1_census.am_pool(fixes=F)",
+ "scratch_outputs": "~/.cache/twd_dat005/s2_g3",
+ "pool_symdays_all_years": {
+  "old": 1097971,
+  "full": 1125333,
+  "turnover_raw": 1125240,
+  "floor_raw_prev": 1098023
+ },
+ "dev_days_by_variant": {
+  "old": [
+   "2019-01-29",
+   "2024-12-31",
+   1433
+  ],
+  "full": [
+   "2019-01-29",
+   "2024-12-31",
+   1433
+  ],
+  "turnover_raw": [
+   "2019-01-29",
+   "2024-12-31",
+   1433
+  ],
+  "floor_raw_prev": [
+   "2019-01-29",
+   "2024-12-31",
+   1433
+  ]
+ },
+ "old_tsv_equal_published": true,
+ "old_tsv_max_abs_diff_vs_published": 0.0
+}

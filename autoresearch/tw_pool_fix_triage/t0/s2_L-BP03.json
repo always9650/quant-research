@@ -1,0 +1,158 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-BP03",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "reading_def": "min over calendar years of aprime&~ETF chips coverage (g0_chips.py §2, G0 gate value) vs 0.95",
+ "published": 0.9872,
+ "published_full_precision": 0.9871514315669484,
+ "print_precision": 0.0001,
+ "old": {
+  "min_year": 0.9871514315669484,
+  "all_period": 0.9949893819704352,
+  "by_year": {
+   "2019": 0.9952,
+   "2020": 0.9954,
+   "2021": 0.9872,
+   "2022": 0.9911,
+   "2023": 0.9944,
+   "2024": 0.9972,
+   "2025": 0.9997,
+   "2026": 1.0
+  }
+ },
+ "k1": {
+  "reproduced": true,
+  "diff": -4.856843305156566e-05,
+  "tol": 5e-05,
+  "old_vs_full_precision_tsv": 0.0,
+  "aux_all_period_published": 0.995
+ },
+ "variants": {
+  "full": {
+   "min_year": 0.986164248897391,
+   "all_period": 0.9945310462724191,
+   "by_year": {
+    "2019": 0.9937,
+    "2020": 0.9947,
+    "2021": 0.9862,
+    "2022": 0.991,
+    "2023": 0.9943,
+    "2024": 0.9971,
+    "2025": 0.9997,
+    "2026": 1.0
+   }
+  },
+  "turnover_raw": {
+   "min_year": 0.986141492642763,
+   "all_period": 0.9945551236268283,
+   "by_year": {
+    "2019": 0.9937,
+    "2020": 0.9947,
+    "2021": 0.9861,
+    "2022": 0.9909,
+    "2023": 0.9943,
+    "2024": 0.9971,
+    "2025": 0.9997,
+    "2026": 1.0
+   }
+  },
+  "floor_raw_prev": {
+   "min_year": 0.9871534202435645,
+   "all_period": 0.9949895800584722,
+   "by_year": {
+    "2019": 0.9952,
+    "2020": 0.9954,
+    "2021": 0.9872,
+    "2022": 0.9911,
+    "2023": 0.9944,
+    "2024": 0.9972,
+    "2025": 0.9997,
+    "2026": 1.0
+   }
+  },
+  "lock_same_track": {
+   "min_year": 0.987185405140995,
+   "all_period": 0.9949795711519791,
+   "by_year": {
+    "2019": 0.9952,
+    "2020": 0.9954,
+    "2021": 0.9872,
+    "2022": 0.9912,
+    "2023": 0.9945,
+    "2024": 0.9972,
+    "2025": 0.9997,
+    "2026": 1.0
+   }
+  }
+ },
+ "delta": {
+  "full": -0.0009871826695574404,
+  "turnover_raw": -0.0010099389241854384,
+  "floor_raw_prev": 1.9886766160492897e-06,
+  "lock_same_track": 3.397357404655299e-05
+ },
+ "signal_old": true,
+ "signal_full": true,
+ "m": 0.0372,
+ "m_unit": "覆蓋率（比例）",
+ "signal_def": "full 池下全期覆蓋率 ≥ 0.95（且 G0 gate：逐年最低 ≥ 0.95）；不成立 → 翻",
+ "delta_def": null,
+ "grade": "穩",
+ "flipped": false,
+ "k2": null,
+ "notes": [
+  "Run through the recipe's original main() in-process; pool injected via functools.partial(common.pool_mask, fixes=F) on the script module and tools.tw_xsec.common (call count recorded); F=() asserted bit-equal to the original pool_mask(p, ex, 'aprime'); & ~ETF is the script's own.",
+  "Inputs: recipe panel cache Datas/tw_strong_move_panels.pkl (not s1_census.load_inputs' DB rebuild) so K1 follows the original path; ex['px_last'] attached from tw_xsec_exec.pkl (s1 pattern). DB tables read live (no pin exists); content hashes in data_manifest_hash.",
+  "Script-level round() shadowed by identity so tsv values are full precision; K1 compares to the printed value.",
+  "Singles reported only, not graded (design §7.6).",
+  "K2: no 0050 leg in this reading → k2 null."
+ ],
+ "recipe": {
+  "script": "tools/tw_board_pool/g0_chips.py:main §2（原報告 commit 9f5cccd）",
+  "cli": "uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl",
+  "wrapper_argv": [
+   "--cache",
+   "~/workdir/RLHF_Quant/Datas/tw_strong_move_panels.pkl"
+  ],
+  "pool_mask_calls": {
+   "old": 1,
+   "full": 1,
+   "turnover_raw": 1,
+   "floor_raw_prev": 1,
+   "lock_same_track": 1
+  }
+ },
+ "code_hash": "d49d01d7efaee39d64ce1807b5bc5d6827d08316a553e5f9180672da8ca8ed5a",
+ "wrapper_sha256": "d3369c3de90d09347c911c3fbd9ce97bbdec87ac79fc2715aaa65b4cef84688b",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl(px_last)": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "px_last_nonnull_cells": 2142195,
+  "db": {
+   "load_chips": {
+    "sha": "7e001c9699e2d2e3636a93929badd6e085b3988cf48b4ceaf24296ab5df2b1aa",
+    "shape": [
+     3484955,
+     21
+    ],
+    "range": [
+     "2019-01-02",
+     "2026-09-07"
+    ]
+   }
+  }
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 92.50361394882202,
+ "runtime_s_per_variant": {
+  "old": 27.42185878753662,
+  "full": 16.165392875671387,
+  "turnover_raw": 15.77243709564209,
+  "floor_raw_prev": 15.88994312286377,
+  "lock_same_track": 15.929057121276855
+ },
+ "generated_at": "2026-10-14T03:51:30.120378+00:00"
+}

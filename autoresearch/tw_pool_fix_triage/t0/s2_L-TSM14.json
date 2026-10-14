@@ -1,0 +1,258 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 254.6,
+ "runtime_s_per_variant": {
+  "old": 50.6,
+  "full": 50.9,
+  "turnover_raw": 50.5,
+  "floor_raw_prev": 50.1,
+  "lock_same_track": 50.6
+ },
+ "scratch_logs": {
+  "old": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_old.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_old.log"
+  },
+  "full": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_full.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_full.log"
+  },
+  "turnover_raw": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_turnover_raw.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_turnover_raw.log"
+  },
+  "floor_raw_prev": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_floor_raw_prev.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_floor_raw_prev.log"
+  },
+  "lock_same_track": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_lock_same_track.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_lock_same_track.log"
+  }
+ },
+ "code_hash": "cfc6a002281d020a7c74c64a1ef553b21308e2f3d341055b31b2a0957a69aede",
+ "wrapper_sha256": {
+  "s2_g4.py": "cc0437797eca33f0f30edb4ade8bee41b01697f797d1d71e0845f061998f7344",
+  "s2_g1rules.py": "6331bac2cd79b1b7cd4db9d47b855e153bae33464a6c288ccaa836dfb4639a84"
+ },
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "lesson": "L-TSM14",
+ "reading_def": "DEV leg: g1_rules main cell mom20 k=10 H=20 sticky+slip 58.5, fold f3 net - fold-3 circular-roll p95 (pp/yr); delta_def (A_f3_new-roll95_f3_new)-(A_f3_old-roll95_f3_old)",
+ "published": {
+  "f3_net": 30.4,
+  "f3_roll95": 26.8,
+  "margin": 3.6
+ },
+ "print_precision": 0.1,
+ "old": 3.565510495551141,
+ "old_parts": {
+  "f3_net": 30.352705401601877,
+  "f3_roll95": 26.787194906050736
+ },
+ "k1": {
+  "reproduced": true,
+  "diff": {
+   "f3_net": -0.047294598398121224,
+   "f3_roll95": -0.012805093949264545,
+   "f3_margin_vs_3.6": -0.0344895044488589
+  },
+  "tol": 0.05,
+  "all_folds_vs_log": {
+   "folds_old": [
+    -5.8815829728838125,
+    43.50983660211674,
+    30.352705401601877,
+    38.410168220126
+   ],
+   "folds_pub": [
+    -5.9,
+    43.5,
+    30.4,
+    38.4
+   ],
+   "roll95_old": [
+    -20.84529163641411,
+    33.6540548010997,
+    26.787194906050736,
+    1.6275986773909743
+   ],
+   "roll95_pub": [
+    -20.8,
+    33.7,
+    26.8,
+    1.6
+   ]
+  }
+ },
+ "variants": {
+  "full": 4.297079393572652,
+  "turnover_raw": 3.6002226752547024,
+  "floor_raw_prev": 3.565510495551141,
+  "lock_same_track": 4.19854311396157
+ },
+ "variant_parts": {
+  "old": {
+   "folds": [
+    -5.8815829728838125,
+    43.50983660211674,
+    30.352705401601877,
+    38.410168220126
+   ],
+   "roll95": [
+    -20.84529163641411,
+    33.6540548010997,
+    26.787194906050736,
+    1.6275986773909743
+   ],
+   "margin": [
+    14.963708663530298,
+    9.855781801017045,
+    3.565510495551141,
+    36.78256954273503
+   ]
+  },
+  "full": {
+   "folds": [
+    -2.868308519206492,
+    43.21777417903023,
+    30.994860694865412,
+    37.812578562546975
+   ],
+   "roll95": [
+    -18.241387419555757,
+    33.479032773855536,
+    26.69778130129276,
+    1.5724931534859248
+   ],
+   "margin": [
+    15.373078900349265,
+    9.738741405174693,
+    4.297079393572652,
+    36.24008540906105
+   ]
+  },
+  "turnover_raw": {
+   "folds": [
+    -4.122859106209743,
+    43.44156839992818,
+    30.31873156320112,
+    38.18315365047674
+   ],
+   "roll95": [
+    -18.88589886352174,
+    33.38044215150445,
+    26.718508887946417,
+    1.6171650982286834
+   ],
+   "margin": [
+    14.763039757311995,
+    10.061126248423733,
+    3.6002226752547024,
+    36.56598855224806
+   ]
+  },
+  "floor_raw_prev": {
+   "folds": [
+    -5.8815829728838125,
+    43.50983660211674,
+    30.352705401601877,
+    38.410168220126
+   ],
+   "roll95": [
+    -20.84529163641411,
+    33.6540548010997,
+    26.787194906050736,
+    1.6275986773909743
+   ],
+   "margin": [
+    14.963708663530298,
+    9.855781801017045,
+    3.565510495551141,
+    36.78256954273503
+   ]
+  },
+  "lock_same_track": {
+   "folds": [
+    -4.34748330868633,
+    43.36558713798433,
+    31.02883453326617,
+    38.03959313219624
+   ],
+   "roll95": [
+    -20.36284832925542,
+    34.24233849049022,
+    26.8302914193046,
+    1.5829267326482157
+   ],
+   "margin": [
+    16.015365020569092,
+    9.123248647494108,
+    4.19854311396157,
+    36.45666639954802
+   ]
+  }
+ },
+ "delta": {
+  "full": 0.7315688980215107,
+  "turnover_raw": 0.03471217970356122,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": 0.6330326184104287
+ },
+ "m": 3.6,
+ "m_unit": "pp/yr",
+ "signal_def": "DEV four folds all ss58_f_i > roll95_f_i (folds_gt_roll==4) and FROZEN A.net < A.roll95 (beats_roll False); any change under full = flip",
+ "signal_old": {
+  "dev_folds_gt_roll": 4,
+  "dev_all_four": true,
+  "frozen_beats_roll": false,
+  "holds": true
+ },
+ "signal_full": {
+  "dev_folds_gt_roll": 4,
+  "dev_all_four": true,
+  "frozen_beats_roll": false,
+  "holds": true
+ },
+ "flipped": false,
+ "grade": "穩",
+ "k2": null,
+ "frozen_leg": {
+  "def": "g4 frozen arm A: roll95 - A.net (pp/yr); aux m 198.7, delta_def (roll95_new-A_new)-(roll95_old-A_old)",
+  "published": {
+   "A_net": 117.2,
+   "roll95": 315.9,
+   "margin": 198.7
+  },
+  "old": 198.7153479173523,
+  "k1": {
+   "reproduced": true,
+   "diff": 0.01534791735230101,
+   "tol": 0.05
+  },
+  "variants": {
+   "full": 198.29489782290494,
+   "turnover_raw": 198.4258772077875,
+   "floor_raw_prev": 198.7153479173523,
+   "lock_same_track": 198.58436853246968
+  },
+  "delta": {
+   "full": -0.4204500944473466,
+   "turnover_raw": -0.2894707095647959,
+   "floor_raw_prev": 0.0,
+   "lock_same_track": -0.13097938488260752
+  },
+  "m": 198.7,
+  "m_unit": "pp/yr",
+  "grade_aux_only": "穩"
+ },
+ "notes": "DEV leg = g1_rules.main run on the main cell only (HS=(20,), KS=(10,) patched in the g1 module): fold nets and the circular-roll null are deterministic (no rng), so the off-cell grid cannot move them; roll95 per fold read at full precision via a numpy pass-through proxy. The FROZEN leg (registry aux, m 198.7) is reported, graded only as aux; FROZEN roll null is deterministic. R8: no random null enters this reading or its signal; the g1 null95 (rng) is not used.",
+ "generated_at": "2026-10-14T03:36:33.242213+00:00"
+}

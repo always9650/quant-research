@@ -1,0 +1,88 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TWX01",
+ "tier": "T1",
+ "pool_def": "legacy (hygiene_mask inline, g0_census.py:55)",
+ "reading_def": "g0_census.section_a: turnover@close(t-1) top-100 (hygiene ∩ vw30/vw15/vwpc) EW, W convention (buy 09:01-30, sell 13:00-25 same day) gross mean bps/day",
+ "published": -25.45,
+ "print_precision": 0.01,
+ "m": 25.45,
+ "m_unit": "bps/day",
+ "signal_def": "W 口徑（純日內段）池 EW gross 平均 < 0 且 V 口徑（隔夜段）池 EW gross 平均 > 0；任一變號即翻",
+ "old": -25.459099682763572,
+ "k1": {
+  "reproduced": false,
+  "diff": -0.009099682763572758,
+  "tol": 0.005,
+  "sample": [
+   1852,
+   408,
+   "2019-01-02",
+   "2026-08-27"
+  ],
+  "sample_published": "1852 days 2019-01-29..2026-08-26, 408 symbols"
+ },
+ "variants": {
+  "full": -25.5085388533978,
+  "turnover_raw": -25.50382482799761,
+  "floor_raw_prev": -25.466761628322736,
+  "lock_same_track": null
+ },
+ "signal_old": true,
+ "delta": null,
+ "signal_full": true,
+ "flipped": null,
+ "grade": "無法重現",
+ "k2": null,
+ "notes": "lock_same_track n/a (hygiene pool has no lock term). signal value = (W<0 and V>0). aux V-leg per pool: {\"old\": 34.171, \"full\": 34.1609, \"turnover_raw\": 34.1574, \"floor_raw_prev\": 34.1726}. G0 sample rebuilt: studyA exec (8bff4730) + tw_daily end 2026-08-27 + 7191bf7 norm_symbol; px_last from the studyA frame. K1 diagnosis (G0 sample): days 1852 / symbols 408 / section-E rows 180,007 all equal the report, but every section-A cell sits 0.01-0.05 bps off the published table (e.g. turnover U 8.86 vs 8.91, V 34.17 vs 34.21, W -25.46 vs -25.45, X 9.23 vs 9.28; t-stats equal to print precision) -- systematic input drift, not a recipe difference: tw_daily (2015..2026-08-27) now has 1,470 symbols / 3,258,340 rows vs 1,443 / 3,204,608 at G0, ingested_at is NULL so the G0-time state cannot be selected, and the G0-time exec cache (built 2026-08-31) no longer exists; the studyA cache is a later rebuild (to 2026-09-03, after 1min backfill batch 1). K1 fails by |diff| just above tol; variants are recorded for information only -- no Δ, no grade (brief §2).",
+ "code_hash": "ff6f8bfa1864775d439e4f670d9605141d99500fe594d3dfad9fc5841116d5c6",
+ "wrapper_sha256": "c927f5015dbfa270c4cb1530ae1a6531d128146f0442c2eb34e1ef69652042e2",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_xsec_exec_20260904_studyA.pkl": "8bff4730657272170e35a2d826badbd441a2ea8577e8d47775102152ef35d051",
+  "tw_daily.bars[2015-01-01..2026-08-27]": "b9a33d2592be974178f48780a5b0c14658fa24a7a5af5b34ba7783d1f01b359e",
+  "tw_xsec_backfill_symbols_batch1.json": "972bbd8c6790575315402c8f176d7b3e2f4fde971536acdb4afe652e35bb6a47"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 20.5,
+ "generated_at": "2026-10-14T03:37:32.743177+00:00",
+ "readings_detail": {
+  "old": {
+   "W_mean_bps": -25.459099682763572,
+   "W_t": -11.4955441466549,
+   "W_days": 1813,
+   "V_mean_bps": 34.17095051681367,
+   "V_t": 12.96517621473297,
+   "V_days": 1810,
+   "printed_W": "W  buy 0901-0930(t) sell 1300-1325(t)  : n~ 99.5 base= -25.46 t=-11.50 pos_day=0.409 sd_xs= 183.6 IC_need=0.183"
+  },
+  "full": {
+   "W_mean_bps": -25.5085388533978,
+   "W_t": -11.51540967547687,
+   "W_days": 1813,
+   "V_mean_bps": 34.160857395691956,
+   "V_t": 12.964598239675501,
+   "V_days": 1810,
+   "printed_W": "W  buy 0901-0930(t) sell 1300-1325(t)  : n~ 99.5 base= -25.51 t=-11.52 pos_day=0.411 sd_xs= 183.7 IC_need=0.183"
+  },
+  "turnover_raw": {
+   "W_mean_bps": -25.50382482799761,
+   "W_t": -11.513927847388656,
+   "W_days": 1813,
+   "V_mean_bps": 34.15744066184551,
+   "V_t": 12.963883453026892,
+   "V_days": 1810,
+   "printed_W": "W  buy 0901-0930(t) sell 1300-1325(t)  : n~ 99.5 base= -25.50 t=-11.51 pos_day=0.411 sd_xs= 183.6 IC_need=0.183"
+  },
+  "floor_raw_prev": {
+   "W_mean_bps": -25.466761628322736,
+   "W_t": -11.497577020193207,
+   "W_days": 1813,
+   "V_mean_bps": 34.17261116616664,
+   "V_t": 12.965028118942648,
+   "V_days": 1810,
+   "printed_W": "W  buy 0901-0930(t) sell 1300-1325(t)  : n~ 99.5 base= -25.47 t=-11.50 pos_day=0.409 sd_xs= 183.7 IC_need=0.183"
+  }
+ }
+}

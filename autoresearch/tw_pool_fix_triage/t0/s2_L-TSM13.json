@@ -1,0 +1,177 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 254.6,
+ "runtime_s_per_variant": {
+  "old": 50.6,
+  "full": 50.9,
+  "turnover_raw": 50.5,
+  "floor_raw_prev": 50.1,
+  "lock_same_track": 50.6
+ },
+ "scratch_logs": {
+  "old": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_old.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_old.log"
+  },
+  "full": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_full.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_full.log"
+  },
+  "turnover_raw": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_turnover_raw.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_turnover_raw.log"
+  },
+  "floor_raw_prev": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_floor_raw_prev.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_floor_raw_prev.log"
+  },
+  "lock_same_track": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_lock_same_track.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_lock_same_track.log"
+  }
+ },
+ "code_hash": "cfc6a002281d020a7c74c64a1ef553b21308e2f3d341055b31b2a0957a69aede",
+ "wrapper_sha256": {
+  "s2_g4.py": "cc0437797eca33f0f30edb4ade8bee41b01697f797d1d71e0845f061998f7344",
+  "s2_g1rules.py": "6331bac2cd79b1b7cd4db9d47b855e153bae33464a6c288ccaa836dfb4639a84"
+ },
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "lesson": "L-TSM13",
+ "reading_def": "g4_frozen --span frozen arm A rel = A.net - b0050 (pp/yr; 0050 UNMASKED); delta_def (A_new-0050_new)-(A_old-0050_old)",
+ "published": 65.4,
+ "published_tsv": 65.3891,
+ "print_precision": 0.1,
+ "old": 65.38905726351813,
+ "k1": {
+  "reproduced": true,
+  "diff": -0.010942736481879933,
+  "tol": 0.05
+ },
+ "variants": {
+  "full": 65.54732384477386,
+  "turnover_raw": 65.38905726351813,
+  "floor_raw_prev": 65.38905726351813,
+  "lock_same_track": 65.54732384477386
+ },
+ "delta": {
+  "full": 0.1582665812557309,
+  "turnover_raw": 0.0,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": 0.1582665812557309
+ },
+ "m": 65.4,
+ "m_unit": "pp/yr",
+ "signal_def": "A.net>0 and A.net>A.null95 and A.rel>0; plus A_frozen/A_DEV>1 (A_DEV = g1_rules main-cell mom20 four-fold median ss58_med, same pool)",
+ "signal_old": {
+  "A_net_gt_0": true,
+  "A_beats_null": true,
+  "A_rel_gt_0": true,
+  "A_frozen_over_A_dev": 3.40887504618385,
+  "A_frozen_over_A_dev_gt_1": true,
+  "holds": true
+ },
+ "signal_full": {
+  "A_net_gt_0": true,
+  "A_beats_null": true,
+  "A_rel_gt_0": true,
+  "A_frozen_over_A_dev": 3.4112674398099725,
+  "A_frozen_over_A_dev_gt_1": true,
+  "holds": true
+ },
+ "flipped": false,
+ "grade": "穩",
+ "k2": {
+  "criterion": "0050 leg (whole frozen window + 4 sub-windows, g4:97-98) bit-identical old vs full (design §7.5 K2)",
+  "old": {
+   "all": 51.812964732982806,
+   "sub": [
+    -14.380736161643332,
+    69.92469986534948,
+    71.30370788742026,
+    82.85093540664768
+   ]
+  },
+  "full": {
+   "identical": true,
+   "all": 51.812964732982806,
+   "sub": [
+    -14.380736161643332,
+    69.92469986534948,
+    71.30370788742026,
+    82.85093540664768
+   ]
+  },
+  "turnover_raw": {
+   "identical": true,
+   "all": 51.812964732982806,
+   "sub": [
+    -14.380736161643332,
+    69.92469986534948,
+    71.30370788742026,
+    82.85093540664768
+   ]
+  },
+  "floor_raw_prev": {
+   "identical": true,
+   "all": 51.812964732982806,
+   "sub": [
+    -14.380736161643332,
+    69.92469986534948,
+    71.30370788742026,
+    82.85093540664768
+   ]
+  },
+  "lock_same_track": {
+   "identical": true,
+   "all": 51.812964732982806,
+   "sub": [
+    -14.380736161643332,
+    69.92469986534948,
+    71.30370788742026,
+    82.85093540664768
+   ]
+  },
+  "pass": true
+ },
+ "aux": {
+  "A_net": {
+   "old": 117.20202199650093,
+   "full": 117.36028857775666,
+   "turnover_raw": 117.20202199650093,
+   "floor_raw_prev": 117.20202199650093,
+   "lock_same_track": 117.36028857775666
+  },
+  "A_null95": {
+   "old": 25.19864600868348,
+   "full": 25.12428190215616,
+   "turnover_raw": 25.05308239740518,
+   "floor_raw_prev": 25.19864600868348,
+   "lock_same_track": 25.20626290087283
+  },
+  "A_net_minus_null95": {
+   "old": 92.00337598781745,
+   "full": 92.2360066756005,
+   "turnover_raw": 92.14893959909575,
+   "floor_raw_prev": 92.00337598781745,
+   "lock_same_track": 92.15402567688383
+  },
+  "delta_A_minus_null95_full": 0.2326306877830575,
+  "A_dev_ss58_med": {
+   "old": 34.38143681086394,
+   "full": 34.40371962870619,
+   "turnover_raw": 34.25094260683893,
+   "floor_raw_prev": 34.38143681086394,
+   "lock_same_track": 34.534213832731204
+  }
+ },
+ "notes": "R8: g4_frozen main() re-seeds default_rng(0) each run; the random-10 null (null95, subs_gt_null) shares that rng with the arm-A block bootstrap and the other arms, whose draw counts depend on the pool -> null-based Δ includes MC re-draw, not only pool displacement. The reading itself (A.net, b0050) is deterministic; only the A_beats_null leg of the signal is MC-dependent.",
+ "generated_at": "2026-10-14T03:36:33.242213+00:00"
+}

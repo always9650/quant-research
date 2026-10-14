@@ -1,0 +1,117 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-BP02",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "reading_def": "mean daily Spearman IC of foreign_net(t)/median20(volume) vs open(t+1)→close(t+1), on aprime&~ETF cells (g0_chips.py §4); threshold 0",
+ "published": -0.0043,
+ "published_full_precision": -0.004256492605349221,
+ "print_precision": 0.0001,
+ "old": {
+  "ic_intraday": -0.0042564926053492,
+  "ic_pm": -0.005084856158079,
+  "ic_close_close": 0.0383884112579817,
+  "ic_overnight": 0.1054017118735895
+ },
+ "k1": {
+  "reproduced": true,
+  "diff": 4.350739465079981e-05,
+  "tol": 5e-05,
+  "old_vs_full_precision_tsv": 2.0816681711721685e-17
+ },
+ "variants": {
+  "full": {
+   "ic_intraday": -0.0030211021956772,
+   "ic_pm": -0.0043962505230619,
+   "ic_close_close": 0.0383157512812279,
+   "ic_overnight": 0.1021367880033874
+  },
+  "turnover_raw": {
+   "ic_intraday": -0.003430378387632,
+   "ic_pm": -0.0044845547213584,
+   "ic_close_close": 0.0390887396952416,
+   "ic_overnight": 0.1049293976809829
+  },
+  "floor_raw_prev": {
+   "ic_intraday": -0.0042423846835732,
+   "ic_pm": -0.0050685770131517,
+   "ic_close_close": 0.0384041770850526,
+   "ic_overnight": 0.1054158563996615
+  },
+  "lock_same_track": {
+   "ic_intraday": -0.0038607249452948,
+   "ic_pm": -0.005031100204882,
+   "ic_close_close": 0.0376425548653739,
+   "ic_overnight": 0.102681602502338
+  }
+ },
+ "delta": {
+  "full": 0.0012353904096720002,
+  "turnover_raw": 0.0008261142177172004,
+  "floor_raw_prev": 1.4107921776000329e-05,
+  "lock_same_track": 0.0003957676600544
+ },
+ "signal_old": true,
+ "signal_full": true,
+ "m": 0.0043,
+ "m_unit": "rank IC",
+ "signal_def": "full 池下 IC(open(t+1)→close(t+1)) < 0 且 IC(pmVWAP(t+1)→pmVWAP(t+2)) < 0；任一 ≥ 0 → 翻",
+ "delta_def": null,
+ "grade": "動搖",
+ "flipped": false,
+ "k2": null,
+ "notes": [
+  "Run through the recipe's original main() in-process; pool injected via functools.partial(common.pool_mask, fixes=F) on the script module and tools.tw_xsec.common (call count recorded); F=() asserted bit-equal to the original pool_mask(p, ex, 'aprime'); & ~ETF is the script's own.",
+  "Inputs: recipe panel cache Datas/tw_strong_move_panels.pkl (not s1_census.load_inputs' DB rebuild) so K1 follows the original path; ex['px_last'] attached from tw_xsec_exec.pkl (s1 pattern). DB tables read live (no pin exists); content hashes in data_manifest_hash.",
+  "Script-level round() shadowed by identity so tsv values are full precision; K1 compares to the printed value.",
+  "Singles reported only, not graded (design §7.6).",
+  "K2: no 0050 leg in this reading → k2 null."
+ ],
+ "recipe": {
+  "script": "tools/tw_board_pool/g0_chips.py:main（§2 建池、§4 timing；原報告 commit 9f5cccd）",
+  "cli": "uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl（g0_chips.md:111）",
+  "wrapper_argv": [
+   "--cache",
+   "~/workdir/RLHF_Quant/Datas/tw_strong_move_panels.pkl"
+  ],
+  "pool_mask_calls": {
+   "old": 1,
+   "full": 1,
+   "turnover_raw": 1,
+   "floor_raw_prev": 1,
+   "lock_same_track": 1
+  }
+ },
+ "code_hash": "d49d01d7efaee39d64ce1807b5bc5d6827d08316a553e5f9180672da8ca8ed5a",
+ "wrapper_sha256": "d3369c3de90d09347c911c3fbd9ce97bbdec87ac79fc2715aaa65b4cef84688b",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl(px_last)": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "px_last_nonnull_cells": 2142195,
+  "db": {
+   "load_chips": {
+    "sha": "7e001c9699e2d2e3636a93929badd6e085b3988cf48b4ceaf24296ab5df2b1aa",
+    "shape": [
+     3484955,
+     21
+    ],
+    "range": [
+     "2019-01-02",
+     "2026-09-07"
+    ]
+   }
+  }
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 92.50361394882202,
+ "runtime_s_per_variant": {
+  "old": 27.42185878753662,
+  "full": 16.165392875671387,
+  "turnover_raw": 15.77243709564209,
+  "floor_raw_prev": 15.88994312286377,
+  "lock_same_track": 15.929057121276855
+ },
+ "generated_at": "2026-10-14T03:51:30.120025+00:00"
+}

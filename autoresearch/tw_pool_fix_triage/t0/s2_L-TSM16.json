@@ -1,0 +1,210 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 254.6,
+ "runtime_s_per_variant": {
+  "old": 50.6,
+  "full": 50.9,
+  "turnover_raw": 50.5,
+  "floor_raw_prev": 50.1,
+  "lock_same_track": 50.6
+ },
+ "scratch_logs": {
+  "old": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_old.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_old.log"
+  },
+  "full": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_full.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_full.log"
+  },
+  "turnover_raw": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_turnover_raw.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_turnover_raw.log"
+  },
+  "floor_raw_prev": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_floor_raw_prev.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_floor_raw_prev.log"
+  },
+  "lock_same_track": {
+   "g4": "~/.cache/twd_dat005/s2_g4/g4_frozen_lock_same_track.log",
+   "g1": "~/.cache/twd_dat005/s2_g4/g1_rules_main_lock_same_track.log"
+  }
+ },
+ "code_hash": "cfc6a002281d020a7c74c64a1ef553b21308e2f3d341055b31b2a0957a69aede",
+ "wrapper_sha256": {
+  "s2_g4.py": "cc0437797eca33f0f30edb4ade8bee41b01697f797d1d71e0845f061998f7344",
+  "s2_g1rules.py": "6331bac2cd79b1b7cd4db9d47b855e153bae33464a6c288ccaa836dfb4639a84"
+ },
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "lesson": "L-TSM16",
+ "reading_def": "g4_frozen --span frozen: |C.maxdd| - |A.maxdd|/2 (maxDD pp); P-FZ-04 second half; delta_def (|C|_new-|A|_new/2)-(|C|_old-|A|_old/2)",
+ "published": {
+  "C_maxdd": -22.3,
+  "A_maxdd": -42.1,
+  "A_half": -21.05,
+  "reading": 1.25
+ },
+ "print_precision": 0.1,
+ "old": 1.3088978977729617,
+ "k1": {
+  "reproduced": true,
+  "diff": {
+   "A_maxdd": 0.03282022277321062,
+   "C_maxdd": -0.04248778638635642,
+   "A_maxdd_vs_tsv": 2.022277320889998e-05,
+   "C_maxdd_vs_tsv": 1.2213613644007637e-05,
+   "reading_vs_1.25": 0.05889789777296173
+  },
+  "tol": 0.05
+ },
+ "variants": {
+  "full": 1.3088978977729546,
+  "turnover_raw": 1.3088978977729617,
+  "floor_raw_prev": 1.3088978977729617,
+  "lock_same_track": 1.3088978977729546
+ },
+ "variant_parts": {
+  "old": {
+   "A_maxdd": -42.06717977722679,
+   "C_maxdd": -22.342487786386357,
+   "A_net": 117.20202199650093,
+   "B_net": 183.84148896906774,
+   "C_net": 72.95810372656429,
+   "A_underwater": 108,
+   "C_underwater": 235,
+   "C_subs_gt_null": 1,
+   "C_null95_sub_med": 33.40175783602706,
+   "C_s1_s4": [
+    257.35825336338337,
+    5.303892764951297,
+    27.90200559451293,
+    2.0475005806178266
+   ]
+  },
+  "full": {
+   "A_maxdd": -42.067179777226805,
+   "C_maxdd": -22.342487786386357,
+   "A_net": 117.36028857775666,
+   "B_net": 183.4262280232883,
+   "C_net": 73.01333060242979,
+   "A_underwater": 108,
+   "C_underwater": 233,
+   "C_subs_gt_null": 1,
+   "C_null95_sub_med": 33.24479894138581,
+   "C_s1_s4": [
+    257.35825336338337,
+    5.525407157159005,
+    27.90200559451293,
+    2.0475005806178266
+   ]
+  },
+  "turnover_raw": {
+   "A_maxdd": -42.06717977722679,
+   "C_maxdd": -22.342487786386357,
+   "A_net": 117.20202199650093,
+   "B_net": 183.7157912663673,
+   "C_net": 72.95810372656429,
+   "A_underwater": 108,
+   "C_underwater": 235,
+   "C_subs_gt_null": 1,
+   "C_null95_sub_med": 33.24479894138581,
+   "C_s1_s4": [
+    257.35825336338337,
+    5.303892764951297,
+    27.90200559451293,
+    2.0475005806178266
+   ]
+  },
+  "floor_raw_prev": {
+   "A_maxdd": -42.06717977722679,
+   "C_maxdd": -22.342487786386357,
+   "A_net": 117.20202199650093,
+   "B_net": 183.84148896906774,
+   "C_net": 72.95810372656429,
+   "A_underwater": 108,
+   "C_underwater": 235,
+   "C_subs_gt_null": 1,
+   "C_null95_sub_med": 33.40175783602706,
+   "C_s1_s4": [
+    257.35825336338337,
+    5.303892764951297,
+    27.90200559451293,
+    2.0475005806178266
+   ]
+  },
+  "lock_same_track": {
+   "A_maxdd": -42.067179777226805,
+   "C_maxdd": -22.342487786386357,
+   "A_net": 117.36028857775666,
+   "B_net": 183.5519257259887,
+   "C_net": 73.01333060242979,
+   "A_underwater": 108,
+   "C_underwater": 233,
+   "C_subs_gt_null": 1,
+   "C_null95_sub_med": 33.40175783602706,
+   "C_s1_s4": [
+    257.35825336338337,
+    5.525407157159005,
+    27.90200559451293,
+    2.0475005806178266
+   ]
+  }
+ },
+ "delta": {
+  "full": -7.105427357601002e-15,
+  "turnover_raw": 0.0,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": -7.105427357601002e-15
+ },
+ "m": 1.25,
+ "m_unit": "pp (maxDD 百分點)",
+ "k2": null,
+ "signal_def": "g4_frozen.py:210-218 p1==True and p2==p3==p4==False under full; any change = flip",
+ "signal_old": {
+  "p1": true,
+  "p2": false,
+  "p3": false,
+  "p4": false
+ },
+ "signal_full": {
+  "p1": true,
+  "p2": false,
+  "p3": false,
+  "p4": false
+ },
+ "flipped": false,
+ "grade": "穩",
+ "aux": {
+  "p1_A_minus_null95": {
+   "old": 92.00337598781745,
+   "full": 92.2360066756005,
+   "turnover_raw": 92.14893959909575,
+   "floor_raw_prev": 92.00337598781745,
+   "lock_same_track": 92.15402567688383
+  },
+  "p2_A_minus_40": {
+   "old": 77.20202199650093,
+   "full": 77.36028857775666,
+   "turnover_raw": 77.20202199650093,
+   "floor_raw_prev": 77.20202199650093,
+   "lock_same_track": 77.36028857775666
+  },
+  "p3_absBA_minus_25": {
+   "old": 41.63946697256681,
+   "full": 41.06593944553164,
+   "turnover_raw": 41.51376926986636,
+   "floor_raw_prev": 41.63946697256681,
+   "lock_same_track": 41.19163714823203
+  }
+ },
+ "notes": "Same reading and same g4 run as L-TSM15 (computed once). R8: g4_frozen main() re-seeds default_rng(0) each run; the random-10 null (null95, subs_gt_null) shares that rng with the arm-A block bootstrap and the other arms, whose draw counts depend on the pool -> null-based Δ includes MC re-draw, not only pool displacement. Affects only p1 (A.beats_null).",
+ "generated_at": "2026-10-14T03:36:33.242213+00:00"
+}
