@@ -18,6 +18,7 @@
 | Config 檔案 | `configs/{CONFIG}.yaml` |
 | Branch | `research/<UNIVERSE>-<FAMILY>-<seq>` |
 | Platform | `PLATFORM_VERSION`；`data_manifest_hash` |
+| 資料版本 | `data_artifacts_hash`；逐檔 `data_artifacts`（path ＋ sha256，見 `principles/data_contracts.md` §4.3） |
 
 ### 訓練命令
 

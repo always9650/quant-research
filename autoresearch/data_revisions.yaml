@@ -1,0 +1,106 @@
+# Datas/ 正本換版紀錄（data_contracts.md §4.4；2026-10-14 起，HH-923）
+#
+# 一條 = MANIFEST 裡一個 path 的「內容身分」改變（換版 swap）、打包檔重寫但成員不變（repack）、
+# 或條目自 MANIFEST 拿掉但檔案還在 share（delist）。只追加、不改舊條目；更正以新條目 supersedes 指回。
+#
+# 欄位：
+#   id            R-<YYYY-MM-DD>-<nn>
+#   kind          swap | repack | delist
+#   date          生效日（台北）
+#   issue         執行這次 apply 的 issue
+#   decided_by    裁決者（swap 必須是使用者；agent 不得自行換正本）；事後補登寫「未記錄」
+#   reason        為什麼換
+#   artifacts     [{path, old_sha256, new_sha256}]——打包檔的 sha 指「內容身分」（成員身分），另附 file_sha256
+#   old_retrieval 舊版怎麼取回：share 後綴檔（含是否仍在 MANIFEST）／DVC（.dvc 路徑）／forward_freeze 快照／暫存
+#                 durable: false = 只有單機暫存，必須另開工作歸檔
+#   readers       已知讀過舊版的 campaign（盤點來源見 issue）；read_sha 讀不出來一律「未記錄」，不猜
+#
+# 比較兩個研究是否讀同一份資料：用各自 campaign.yaml / T0 的 data_artifacts（逐檔 sha），不要用整體 data_manifest_hash。
+
+revisions:
+  - id: R-2026-09-30-01
+    kind: swap
+    date: 2026-09-30
+    issue: HH-108
+    decided_by: 未記錄（HH-108 以 SQL 重產；本條為 HH-923 事後補登）
+    reason: BTCUSDT 1min 由私有雲 SQL 重產（host-cuda），取代 host-mac-a 2026-06-11 版
+    artifacts:
+      - path: BTCUSDT_1min_OHLCV.npy
+        old_sha256: 4e9d41e73d210a3a443f78a87e1c959317fb1fb598be13b19f3452604bf59c48   # host-mac-a，built 2026-06-11，305,541,134 B
+        new_sha256: f733ebf0866fbce983702fcd9e9295a94fe6b7f51d3509af492d1dc4847fbf08   # host-cuda，built 2026-09-30，267,037,644 B
+    old_retrieval:
+      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.host-mac-a.npy, in_manifest: true, durable: true}     # HH-878 起
+      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.to20260611.npy, in_manifest: false, durable: true}  # HH-878 自 MANIFEST 拿掉，檔仍在
+    readers: &pre_0930_readers
+      # 2026-09-30 01:16Z 前開跑的 BTC/U9 1min OHLCV 讀者。data_manifest_hash 全為 null、未逐檔記 sha → 一律「未記錄」。
+      # 注意：HH-92／HH-96（2026-09-29 前）host-cuda 的鏡像是 symlink，實際讀到 27036bba（host-mac-b 版），所以
+      # 「時間在此區間」不足以推定讀的是 4e9d41e7——還要看 host。
+      - {campaign: btcusdt_1min_kronos_embed, read_sha: 未記錄}
+      - {campaign: btcusdt_1min_kronos_forecast, read_sha: 未記錄}
+      - {campaign: btcusdt_1min_ppo_actionadv, read_sha: 未記錄}
+      - {campaign: crypto_1min_gbdt_wf_pool, read_sha: 未記錄}
+      - {campaign: crypto_universal, read_sha: 未記錄, note: "uni_003（2026-06-11）以 SQL 重建 9 標的 {S}_1min_OHLCV.npy，推測即 4e9d41e7 的來源"}
+      - {campaign: feature_diag, read_sha: 未記錄, note: "最早 2026-05-13，早於 4e9d41e7 建檔日；可能是更早的未登記版本"}
+      - {campaign: w1_resid1, read_sha: 未記錄}
+      - {campaign: well_bcretest1, read_sha: 未記錄}
+      - {campaign: well_clock1, read_sha: 未記錄, note: "design 寫資料到 2026-06-11，與 4e9d41e7 的範圍一致（未驗 sha）"}
+      - {campaign: well_trendsess1, read_sha: 未記錄, note: "經 wsat1_cache npz；npz 的 src_sha256 欄若當時已存在，可由快取本身追認"}
+      - {campaign: rulelib_htf1, read_sha: 未記錄, note: "2026-09-15..10-13，跨 R-2026-09-30-01 前後兩版"}
+
+  - id: R-2026-10-14-01
+    kind: swap
+    date: 2026-10-14
+    issue: HH-878
+    decided_by: 使用者（HH-923 描述：以 27036bba 為正本）
+    reason: >-
+      併入 universal_ext_20261013_v2.npz 時跑 reconcile.py --prefer-host host-mac-b,host-cuda --apply，
+      host-mac-b／host-cuda 版勝出。apply 前 MANIFEST 記的 f733ebf0 不在任何 _incoming/，被覆蓋而無告警
+      （→ data_contracts.md §4.5 的 apply 前檢查）
+    artifacts:
+      - path: BTCUSDT_1min_OHLCV.npy
+        old_sha256: f733ebf0866fbce983702fcd9e9295a94fe6b7f51d3509af492d1dc4847fbf08   # host-cuda，built 2026-09-30
+        new_sha256: 27036bbab51ff784db72938aef90d54eef2417b8c0d1cb1d475be36b052e6138   # host-mac-b，built 2026-09-23；與舊版同為 267,037,644 B
+    old_retrieval:
+      # 兩份都只是單機暫存，durable: false——歸檔前不得 sync host-mac-a 鏡像，否則少一份
+      - {form: host_backup, host: host-cuda, path: "~/jobs/hh-878/BTCUSDT_1min_OHLCV.mirror-backup.npy", durable: false}
+      - {form: host_mirror, host: host-mac-a, path: "$HOME/.cache/rlhf/Datas/BTCUSDT_1min_OHLCV.npy", durable: false, note: "鏡像 MANIFEST 仍是 f507be23；下一次 --ensure 會覆寫"}
+    readers:
+      # 2026-09-30 .. 2026-10-14 期間讀過 BTCUSDT_1min_OHLCV.npy 的 campaign
+      - {campaign: rulelib_htf1, read_sha: 未記錄}
+      - {campaign: crypto_universal, read_sha: 未記錄, note: "campaign 期間到 2026-10-13；BTC 1min 段是否在此期間重讀未記錄"}
+
+  - id: R-2026-10-14-02
+    kind: repack
+    date: 2026-10-14
+    issue: HH-878
+    decided_by: 使用者（隨 HH-878 apply）
+    reason: reconcile --apply 重寫打包檔；成員路徑與成員 sha 不變 → 內容身分（sha256）不變，只有 file_sha256 變
+    artifacts:
+      - {path: universal.npz, sha256: 5d93842d019330fb9dbe4f1879d964fe1d267fcb1c6938955a67c1ab066a9064, old_file_sha256: b514ab01c8370c908e27fc54e13894073d60eee570bb16105340e3a5c72d8795, new_file_sha256: 見 share MANIFEST}
+      - {path: external/pit_universe.npz, sha256: cb76eb41ff72660c1948b0cfff5a449f6bbf936b602ff9bcaea873b2d50a675b, old_file_sha256: c9bed6bc3836ea8ec8bd29c624616acb2dde59cd0a3ab93231854b11d2ae28a9, new_file_sha256: 見 share MANIFEST}
+      - {path: external/_m1_tmp.npz, sha256: e5999b550b3800b1b9dc95258a2dd38a34e0f8ccaf772b4542231b568af3a9b9, old_file_sha256: 0d3631f2e8981531e8d8f03455f1af3d3ed074b325a34e0cffce01bcac66f36e, new_file_sha256: 見 share MANIFEST}
+      - {path: yt_work/subs.npz, sha256: 5a9d339d36468a2715ceb254185ea7992d44e461bf2edb76aba2ed18c70bee6a, old_file_sha256: 89e9fbe1bed80a2b14476b07629d1955fae51fa597fe23e3ba78b820b9bcf4de, new_file_sha256: 見 share MANIFEST}
+    old_retrieval:
+      - {form: forward_freeze, path: data/forward_freeze/d1_w2_tilt/, note: "快照帶舊打包檔 b514ab01 的扁平副本（DVC）"}
+    readers:
+      # 讀成員的研究不受影響（成員 sha 不變）。快照以打包檔位元組 sha 計 data_manifest_hash 的會受影響：
+      - {campaign: cross_asset_alloc, read_sha: "universal.npz file b514ab01（forward_freeze d1_w2_tilt 快照）", note: "快照自帶副本，已登記／待登記模型不受影響；但從現行 share 重建快照會得到不同的 data_manifest_hash"}
+      - {campaign: well_carry2, read_sha: "data_manifest_hash f507be23（整體 hash，未逐檔）", note: "讀成員；成員不變。整體 hash 現為 17ea9337，按 §4 字面比對會拒跑"}
+      - {campaign: well_frozen1, read_sha: "data_manifest_hash f507be23（整體 hash，未逐檔）", note: "同上"}
+
+  - id: R-2026-10-14-03
+    kind: delist
+    date: 2026-10-14
+    issue: HH-878
+    decided_by: 使用者（HH-923 描述：不放回 MANIFEST）
+    reason: reconcile --apply 以 _incoming 重建 MANIFEST，未在任何 staging 的舊切片條目被拿掉；檔案仍在 share
+    artifacts:
+      - {path: BTCUSDT_1min_OHLCV.to20260611.npy, sha256: 4e9d41e73d210a3a443f78a87e1c959317fb1fb598be13b19f3452604bf59c48}
+      - {path: BTCUSDT_1min_OHLCV.to20260611.txt, sha256: bc587c855743e37df68eca611209cacfc8ae50e09a5feb99d676e34b4f4dbe91}
+      - {path: BTCUSDT_1min_raw.pre-hh108.npy, sha256: 5adbfe122a77f7be058435c28cee74986b8e89058818d8ff96763f43ff3e55ea}
+      - {path: BTCUSDT_1min_raw.pre-hh108.txt, sha256: 5e54d7b1e8fcc1c4ce84bc888df37bae854bf0ce1aa093dc8bb1d92916d1ba5e}
+      - {path: BTCUSDT_1min_v5.pre-hh108.npy, sha256: 18cfd1eff87053653c01b464bfb44e52b08d1fabafc6a1cfd69ea4e1873cf95f}
+      - {path: BTCUSDT_1min_v5.pre-hh108.txt, sha256: df61e922019944714d7dd5dc61d6892b9ff06f100171269cc0a8ad55ec90dd63}
+    old_retrieval:
+      - {form: share_unlisted, path: "同名檔仍在 share 的 Datas/", in_manifest: false, durable: true, note: "要讀時先以本表 sha 驗檔；sync_mirror 不會同步未登記檔"}
+    readers: []
