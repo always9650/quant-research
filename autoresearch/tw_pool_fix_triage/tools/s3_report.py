@@ -68,7 +68,40 @@ SPEC = {
         k1=lambda r: [(r["reading"]["pc_med"], 14.8, 0.1), (r["reading"]["carrier_med"], 15.3, 0.1)],
         signal="positive_control median net <= carrier_mom20 median net (X <= 0)",
         holds=lambda X, recs: X <= 0),
+    "L-TWX06": dict(
+        m=0.18, unit="× (hit@1 multiple)", proba="L-TWX06",
+        X=lambda r: r["decisive"],
+        k1=lambda r: [(r["decisive"], 1.12, 0.01)],
+        signal="xboard100 inner-val hit@1 multiple < 1.30× (X < 1.30)",
+        holds=lambda X, recs: X < 1.30),
+    "L-TWX07": dict(
+        m=0.8, unit="pp (ann %)", proba="L-TWX07",
+        X=lambda r: r["decisive"],
+        k1=lambda r: [(r["decisive"], -0.8, 0.1)],
+        signal="no hedge arm with seed-median ΔQ1 > 0 and Δmed >= -15.6, and no rank-ize N=60/N=100 "
+               "seed-median per-fold Δ all >= 0",
+        holds=lambda X, recs: not _twx07_flip(recs)),
+    "L-TWX05": dict(
+        m=0.0471, unit="AUC", proba="L-TWX05",
+        X=lambda r: r["decisive"],
+        k1=lambda r: [(r["reading"]["auc_Ap_med"], 0.6793, 0.0001), (r["reading"]["auc_A_med"], 0.7332, 0.0001)],
+        signal="AUC_A(408) - AUC_A' > 0.0068 (A four-fold IQR)",
+        holds=lambda X, recs: X > 0.0068),
 }
+
+
+def _twx07_flip(recs: list[dict]) -> bool:
+    """L-TWX07 registry signal on seed medians (one rec = a single seed)."""
+    sig = [r["signal"] for r in recs]
+    for arm in sig[0]["hedge_arms"]:
+        dq1 = float(np.median([s["hedge_arms"][arm]["dq1"] for s in sig]))
+        dmed = float(np.median([s["hedge_arms"][arm]["dmed"] for s in sig]))
+        if dq1 > 0 and dmed >= -15.6:
+            return True
+    for n in sig[0]["rank_minus_base"]:
+        if (np.median([s["rank_minus_base"][n] for s in sig], axis=0) >= 0).all():
+            return True
+    return False
 
 
 def load(lesson: str, arm: str) -> dict[int, dict]:
@@ -134,11 +167,6 @@ def grade_lesson(lesson: str, sp: dict) -> dict:
 
 
 def main() -> None:
-    try:
-        from s3_xsec import SPEC as XSEC_SPEC          # L-TWX05/06/07 operands live with their wrapper
-        SPEC.update(XSEC_SPEC)
-    except ImportError:
-        pass
     out = {L: grade_lesson(L, sp) for L, sp in SPEC.items()}
     rec = {"campaign_id": CAMPAIGN, "stage": "S3", "lessons": out,
            "generated_at": dt.datetime.now(dt.timezone.utc).isoformat()}
