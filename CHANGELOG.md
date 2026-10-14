@@ -8,6 +8,15 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.10.0 — 2026-10-14
+
+- `tools/forward_freeze`：config 新增選填 `reconcile.reference`（`median`／`q1`），研究讀數是種子分布時，
+  中位／Q1 對帳的中心改用分布統計量，逐折研究讀數只用於 `per_fold_abs`。reference 與容差一樣寫進 `freeze.json`、
+  `reconcile.json` 與 MLflow tag `reference`，訓練後改動 `reconcile`／`register` 皆拒絕。沒有 reference 的 config 行為不變；
+  HH-890 之前訓練的 `freeze.json` 沒有這欄，視同空（HH-890）
+- `configs/forward_freeze/e1_xsec_n100k5_fixpool.yaml`＋`autoresearch/tw_stock_xsec_daily/tools/forward_freeze_e1_fixpool.py`：
+  E1 修正池重凍結（TWD-DAT-004 D3，錨點 +52.6）。舊池 `e1_xsec_n100k5` 不註冊、不改
+
 ## 1.9.0 — 2026-10-14
 
 HH-872（使用者 2026-10-14 裁決 HH-774 Q2）：前向凍結的訓練窗吃進 campaign frozen test 期改成**機械檢查**，不靠記得。
