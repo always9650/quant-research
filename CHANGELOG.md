@@ -8,6 +8,15 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.10.1 — 2026-10-14
+
+- `tools/forward_freeze/snapshot.py`：快照副本去掉執行位（含冪等分支沿用的舊副本）。分享上的檔帶 `-rwxrw-r--`，
+  原本 `copystat` 照抄，`dvc add` 會在 `.dvc` 多寫 `isexec: true`、與 snapshot 產生的 `.dvc` 出現 diff（md5 不變）。
+  快照內容與 sha 不變，受影響儀器只有 `snapshot`；無 lesson 受影響（HH-919）
+- 根 `.gitignore`：放行 `.dvc/.gitignore` 與 `data/forward_freeze/*/.gitignore`（第 1 行忽略所有 `.gitignore`，PR #83 只能 `-f`）
+- `tools/forward_freeze/README.md` 第 4、5 步：`mlops.env` 只有 `MLOPS_S3_ENDPOINT`，`MLFLOW_S3_ENDPOINT_URL` 要自行導出；
+  `dvc add` 前 `chmod a-x`；remote 已由 `.dvc/config` 版控
+
 ## 1.10.0 — 2026-10-14
 
 - `tools/forward_freeze`：config 新增選填 `reconcile.reference`（`median`／`q1`），研究讀數是種子分布時，
