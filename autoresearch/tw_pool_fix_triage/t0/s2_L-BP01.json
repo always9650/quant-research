@@ -1,0 +1,882 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-BP01",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "mc_probe": {
+  "full": {
+   "aprime": {
+    "days": [
+     1433,
+     1433
+    ],
+    "n_day": [
+     556.089323098395,
+     585.2330774598744
+    ],
+    "d_null_p95": -0.19598020207853573
+   },
+   "pub_turnover": {
+    "days": [
+     1329,
+     1329
+    ],
+    "n_day": [
+     86.43717080511662,
+     87.97441685477803
+    ],
+    "d_null_p95": -0.09626723724334596
+   },
+   "pub_gain": {
+    "days": [
+     1229,
+     1247
+    ],
+    "n_day": [
+     39.85516680227827,
+     40.56936647955092
+    ],
+    "d_null_p95": 1.1617336317923979
+   },
+   "pub_pricediff": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     80.80930930930931,
+     82.55405405405405
+    ],
+    "d_null_p95": 0.0783237258229974
+   },
+   "pub_price": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     75.86411411411412,
+     78.57432432432432
+    ],
+    "d_null_p95": 0.7322675087466486
+   },
+   "pub_volume": {
+    "days": [
+     1312,
+     1312
+    ],
+    "n_day": [
+     76.55259146341463,
+     78.5251524390244
+    ],
+    "d_null_p95": -0.027467940237185573
+   },
+   "pub_loss": {
+    "days": [
+     1215,
+     1233
+    ],
+    "n_day": [
+     41.69300411522634,
+     42.356853203568534
+    ],
+    "d_null_p95": -1.7428997289852113
+   },
+   "LEAK_gain_shift0": {
+    "days": [
+     1151,
+     1184
+    ],
+    "n_day": [
+     34.50390964378801,
+     35.84375
+    ],
+    "d_null_p95": -1.1206216488465373
+   },
+   "pub_union4": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     145.27027027027026,
+     148.8355855855856
+    ],
+    "d_null_p95": 0.3925202273153019
+   }
+  },
+  "turnover_raw": {
+   "aprime": {
+    "days": [
+     1433,
+     1433
+    ],
+    "n_day": [
+     556.089323098395,
+     573.5387299371947
+    ],
+    "d_null_p95": -0.21548682162699784
+   },
+   "pub_turnover": {
+    "days": [
+     1329,
+     1329
+    ],
+    "n_day": [
+     86.43717080511662,
+     86.47328818660647
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_gain": {
+    "days": [
+     1229,
+     1247
+    ],
+    "n_day": [
+     39.85516680227827,
+     40.3279871692061
+    ],
+    "d_null_p95": 0.9896342372576257
+   },
+   "pub_pricediff": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     80.80930930930931,
+     81.35135135135135
+    ],
+    "d_null_p95": 0.38383151775050095
+   },
+   "pub_price": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     75.86411411411412,
+     76.87237237237237
+    ],
+    "d_null_p95": 0.5324206211719371
+   },
+   "pub_volume": {
+    "days": [
+     1312,
+     1312
+    ],
+    "n_day": [
+     76.55259146341463,
+     76.66920731707317
+    ],
+    "d_null_p95": -0.04932320523797529
+   },
+   "pub_loss": {
+    "days": [
+     1215,
+     1224
+    ],
+    "n_day": [
+     41.69300411522634,
+     42.00898692810458
+    ],
+    "d_null_p95": -1.2356765770055986
+   },
+   "LEAK_gain_shift0": {
+    "days": [
+     1151,
+     1172
+    ],
+    "n_day": [
+     34.50390964378801,
+     34.891638225255974
+    ],
+    "d_null_p95": -0.5519368012734702
+   },
+   "pub_union4": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     145.27027027027026,
+     146.43618618618618
+    ],
+    "d_null_p95": 0.5738593070222429
+   }
+  },
+  "floor_raw_prev": {
+   "aprime": {
+    "days": [
+     1433,
+     1433
+    ],
+    "n_day": [
+     556.089323098395,
+     556.1179344033496
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_turnover": {
+    "days": [
+     1329,
+     1329
+    ],
+    "n_day": [
+     86.43717080511662,
+     86.44920993227991
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_gain": {
+    "days": [
+     1229,
+     1229
+    ],
+    "n_day": [
+     39.85516680227827,
+     39.866558177379986
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_pricediff": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     80.80930930930931,
+     80.80930930930931
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_price": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     75.86411411411412,
+     75.86411411411412
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_volume": {
+    "days": [
+     1312,
+     1312
+    ],
+    "n_day": [
+     76.55259146341463,
+     76.5891768292683
+    ],
+    "d_null_p95": 0.0
+   },
+   "pub_loss": {
+    "days": [
+     1215,
+     1216
+    ],
+    "n_day": [
+     41.69300411522634,
+     41.68174342105263
+    ],
+    "d_null_p95": -1.4042410571098678
+   },
+   "LEAK_gain_shift0": {
+    "days": [
+     1151,
+     1151
+    ],
+    "n_day": [
+     34.50390964378801,
+     34.50825369244136
+    ],
+    "d_null_p95": -0.46298801825597025
+   },
+   "pub_union4": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     145.27027027027026,
+     145.28903903903904
+    ],
+    "d_null_p95": 1.7179533573043955
+   }
+  },
+  "lock_same_track": {
+   "aprime": {
+    "days": [
+     1433,
+     1433
+    ],
+    "n_day": [
+     556.089323098395,
+     566.5743196092114
+    ],
+    "d_null_p95": -0.0563951790139523
+   },
+   "pub_turnover": {
+    "days": [
+     1329,
+     1329
+    ],
+    "n_day": [
+     86.43717080511662,
+     87.9255079006772
+    ],
+    "d_null_p95": -0.09626723724334596
+   },
+   "pub_gain": {
+    "days": [
+     1229,
+     1234
+    ],
+    "n_day": [
+     39.85516680227827,
+     39.96272285251216
+    ],
+    "d_null_p95": 0.47666875237700523
+   },
+   "pub_pricediff": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     80.80930930930931,
+     81.98198198198199
+    ],
+    "d_null_p95": 0.47819884438516524
+   },
+   "pub_price": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     75.86411411411412,
+     77.42942942942943
+    ],
+    "d_null_p95": 0.0005093319352624803
+   },
+   "pub_volume": {
+    "days": [
+     1312,
+     1312
+    ],
+    "n_day": [
+     76.55259146341463,
+     78.35594512195122
+    ],
+    "d_null_p95": 0.12444679544884352
+   },
+   "pub_loss": {
+    "days": [
+     1215,
+     1223
+    ],
+    "n_day": [
+     41.69300411522634,
+     42.01962387571545
+    ],
+    "d_null_p95": -1.144158275240649
+   },
+   "LEAK_gain_shift0": {
+    "days": [
+     1151,
+     1157
+    ],
+    "n_day": [
+     34.50390964378801,
+     35.42869490060502
+    ],
+    "d_null_p95": -1.0568070509404386
+   },
+   "pub_union4": {
+    "days": [
+     1332,
+     1332
+    ],
+    "n_day": [
+     145.27027027027026,
+     147.58408408408408
+    ],
+    "d_null_p95": 0.8409606130849063
+   }
+  }
+ },
+ "reading_def": "null_p95[pub_volume] (recon.py random-k null, k=10, 200 draws, seed 0; median over 4 DEV folds of the per-fold p95), comparison = null_p95[pub_volume] − null_p95[aprime]",
+ "published": 12.3,
+ "published_comparator": {
+  "null_p95_aprime": 10.2,
+  "comparison": 2.1
+ },
+ "print_precision": 0.1,
+ "old": {
+  "null_p95_pub_volume": 12.257359921760472,
+  "null_p95_aprime": 10.187667334721256,
+  "comparison": 2.0696925870392153,
+  "per_pool": {
+   "aprime": {
+    "days": 1433,
+    "n_day": 556.089323098395,
+    "car_med": 34.38143681086394,
+    "null_p95": 10.187667334721256
+   },
+   "pub_turnover": {
+    "days": 1329,
+    "n_day": 86.43717080511662,
+    "car_med": 17.441138689776974,
+    "null_p95": 15.4282780007265
+   },
+   "pub_gain": {
+    "days": 1229,
+    "n_day": 39.85516680227827,
+    "car_med": 23.661558680923186,
+    "null_p95": 21.449643467388185
+   },
+   "pub_pricediff": {
+    "days": 1332,
+    "n_day": 80.80930930930931,
+    "car_med": 19.19112218351878,
+    "null_p95": 19.865074510498474
+   },
+   "pub_price": {
+    "days": 1332,
+    "n_day": 75.86411411411412,
+    "car_med": 19.174057134411303,
+    "null_p95": 15.62481911646573
+   },
+   "pub_volume": {
+    "days": 1312,
+    "n_day": 76.55259146341463,
+    "car_med": 21.35758159581673,
+    "null_p95": 12.257359921760472
+   },
+   "pub_loss": {
+    "days": 1215,
+    "n_day": 41.69300411522634,
+    "car_med": 31.20499568095118,
+    "null_p95": 25.675813367297728
+   },
+   "LEAK_gain_shift0": {
+    "days": 1151,
+    "n_day": 34.50390964378801,
+    "car_med": 28.5845263135342,
+    "null_p95": 26.8974378406361
+   },
+   "pub_union4": {
+    "days": 1332,
+    "n_day": 145.27027027027026,
+    "car_med": 28.83492084581477,
+    "null_p95": 18.784855668426623
+   }
+  }
+ },
+ "k1": {
+  "reproduced": true,
+  "diff": -0.04264007823952909,
+  "tol": 0.05,
+  "pub_volume": {
+   "reproduced": true,
+   "diff": -0.04264007823952909,
+   "tol": 0.05
+  },
+  "aprime_null": {
+   "reproduced": true,
+   "diff": -0.012332665278742994,
+   "tol": 0.05
+  },
+  "signal_old_matches_published": true
+ },
+ "variants": {
+  "full": {
+   "null_p95_pub_volume": 12.229891981523286,
+   "null_p95_aprime": 9.99168713264272,
+   "comparison": 2.2382048488805655,
+   "per_pool": {
+    "aprime": {
+     "days": 1433,
+     "n_day": 585.2330774598744,
+     "car_med": 34.40371962870619,
+     "null_p95": 9.99168713264272
+    },
+    "pub_turnover": {
+     "days": 1329,
+     "n_day": 87.97441685477803,
+     "car_med": 16.50377413326114,
+     "null_p95": 15.332010763483154
+    },
+    "pub_gain": {
+     "days": 1247,
+     "n_day": 40.56936647955092,
+     "car_med": 23.648912636505052,
+     "null_p95": 22.611377099180583
+    },
+    "pub_pricediff": {
+     "days": 1332,
+     "n_day": 82.55405405405405,
+     "car_med": 18.248001157793443,
+     "null_p95": 19.94339823632147
+    },
+    "pub_price": {
+     "days": 1332,
+     "n_day": 78.57432432432432,
+     "car_med": 17.639125845556837,
+     "null_p95": 16.35708662521238
+    },
+    "pub_volume": {
+     "days": 1312,
+     "n_day": 78.5251524390244,
+     "car_med": 21.550947449034364,
+     "null_p95": 12.229891981523286
+    },
+    "pub_loss": {
+     "days": 1233,
+     "n_day": 42.356853203568534,
+     "car_med": 30.294310536381506,
+     "null_p95": 23.932913638312517
+    },
+    "LEAK_gain_shift0": {
+     "days": 1184,
+     "n_day": 35.84375,
+     "car_med": 27.54041142461352,
+     "null_p95": 25.776816191789564
+    },
+    "pub_union4": {
+     "days": 1332,
+     "n_day": 148.8355855855856,
+     "car_med": 28.545659831571943,
+     "null_p95": 19.177375895741925
+    }
+   }
+  },
+  "turnover_raw": {
+   "null_p95_pub_volume": 12.208036716522496,
+   "null_p95_aprime": 9.972180513094258,
+   "comparison": 2.235856203428238,
+   "per_pool": {
+    "aprime": {
+     "days": 1433,
+     "n_day": 573.5387299371947,
+     "car_med": 34.25094260683893,
+     "null_p95": 9.972180513094258
+    },
+    "pub_turnover": {
+     "days": 1329,
+     "n_day": 86.47328818660647,
+     "car_med": 17.441138689776974,
+     "null_p95": 15.4282780007265
+    },
+    "pub_gain": {
+     "days": 1247,
+     "n_day": 40.3279871692061,
+     "car_med": 23.63900102477675,
+     "null_p95": 22.43927770464581
+    },
+    "pub_pricediff": {
+     "days": 1332,
+     "n_day": 81.35135135135135,
+     "car_med": 19.19112218351878,
+     "null_p95": 20.248906028248975
+    },
+    "pub_price": {
+     "days": 1332,
+     "n_day": 76.87237237237237,
+     "car_med": 18.937915136442054,
+     "null_p95": 16.157239737637667
+    },
+    "pub_volume": {
+     "days": 1312,
+     "n_day": 76.66920731707317,
+     "car_med": 21.35758159581673,
+     "null_p95": 12.208036716522496
+    },
+    "pub_loss": {
+     "days": 1224,
+     "n_day": 42.00898692810458,
+     "car_med": 30.879301688057645,
+     "null_p95": 24.44013679029213
+    },
+    "LEAK_gain_shift0": {
+     "days": 1172,
+     "n_day": 34.891638225255974,
+     "car_med": 27.987139161874666,
+     "null_p95": 26.34550103936263
+    },
+    "pub_union4": {
+     "days": 1332,
+     "n_day": 146.43618618618618,
+     "car_med": 28.83064153990574,
+     "null_p95": 19.358714975448866
+    }
+   }
+  },
+  "floor_raw_prev": {
+   "null_p95_pub_volume": 12.257359921760472,
+   "null_p95_aprime": 10.187667334721256,
+   "comparison": 2.0696925870392153,
+   "per_pool": {
+    "aprime": {
+     "days": 1433,
+     "n_day": 556.1179344033496,
+     "car_med": 34.38143681086394,
+     "null_p95": 10.187667334721256
+    },
+    "pub_turnover": {
+     "days": 1329,
+     "n_day": 86.44920993227991,
+     "car_med": 17.441138689776974,
+     "null_p95": 15.4282780007265
+    },
+    "pub_gain": {
+     "days": 1229,
+     "n_day": 39.866558177379986,
+     "car_med": 23.661558680923186,
+     "null_p95": 21.449643467388185
+    },
+    "pub_pricediff": {
+     "days": 1332,
+     "n_day": 80.80930930930931,
+     "car_med": 19.19112218351878,
+     "null_p95": 19.865074510498474
+    },
+    "pub_price": {
+     "days": 1332,
+     "n_day": 75.86411411411412,
+     "car_med": 19.174057134411303,
+     "null_p95": 15.62481911646573
+    },
+    "pub_volume": {
+     "days": 1312,
+     "n_day": 76.5891768292683,
+     "car_med": 21.35758159581673,
+     "null_p95": 12.257359921760472
+    },
+    "pub_loss": {
+     "days": 1216,
+     "n_day": 41.68174342105263,
+     "car_med": 31.20499568095118,
+     "null_p95": 24.27157231018786
+    },
+    "LEAK_gain_shift0": {
+     "days": 1151,
+     "n_day": 34.50825369244136,
+     "car_med": 28.5845263135342,
+     "null_p95": 26.43444982238013
+    },
+    "pub_union4": {
+     "days": 1332,
+     "n_day": 145.28903903903904,
+     "car_med": 28.83492084581477,
+     "null_p95": 20.50280902573102
+    }
+   }
+  },
+  "lock_same_track": {
+   "null_p95_pub_volume": 12.381806717209315,
+   "null_p95_aprime": 10.131272155707304,
+   "comparison": 2.250534561502011,
+   "per_pool": {
+    "aprime": {
+     "days": 1433,
+     "n_day": 566.5743196092114,
+     "car_med": 34.534213832731204,
+     "null_p95": 10.131272155707304
+    },
+    "pub_turnover": {
+     "days": 1329,
+     "n_day": 87.9255079006772,
+     "car_med": 16.50377413326114,
+     "null_p95": 15.332010763483154
+    },
+    "pub_gain": {
+     "days": 1234,
+     "n_day": 39.96272285251216,
+     "car_med": 23.803844057649147,
+     "null_p95": 21.92631221976519
+    },
+    "pub_pricediff": {
+     "days": 1332,
+     "n_day": 81.98198198198199,
+     "car_med": 18.248001157793443,
+     "null_p95": 20.34327335488364
+    },
+    "pub_price": {
+     "days": 1332,
+     "n_day": 77.42942942942943,
+     "car_med": 17.87526784352609,
+     "null_p95": 15.625328448400992
+    },
+    "pub_volume": {
+     "days": 1312,
+     "n_day": 78.35594512195122,
+     "car_med": 21.550947449034364,
+     "null_p95": 12.381806717209315
+    },
+    "pub_loss": {
+     "days": 1223,
+     "n_day": 42.01962387571545,
+     "car_med": 30.9462211287876,
+     "null_p95": 24.53165509205708
+    },
+    "LEAK_gain_shift0": {
+     "days": 1157,
+     "n_day": 35.42869490060502,
+     "car_med": 28.044265566318423,
+     "null_p95": 25.840630789695663
+    },
+    "pub_union4": {
+     "days": 1332,
+     "n_day": 147.58408408408408,
+     "car_med": 28.60420705605412,
+     "null_p95": 19.62581628151153
+    }
+   }
+  }
+ },
+ "delta": {
+  "full": 0.16851226184135015,
+  "turnover_raw": 0.16616361638902255,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": 0.18084197446279582
+ },
+ "signal_old": {
+  "holds": true,
+  "conds": {
+   "pub_turnover": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_gain": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_pricediff": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_price": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_volume": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_loss": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   }
+  }
+ },
+ "signal_full": {
+  "holds": true,
+  "conds": {
+   "pub_turnover": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_gain": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_pricediff": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_price": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_volume": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   },
+   "pub_loss": {
+    "null_up": true,
+    "car_down": true,
+    "gap_shrinks": true
+   }
+  }
+ },
+ "m": 2.1,
+ "m_unit": "pp/yr（%/yr 淨額）",
+ "signal_def": "對 6 個公布榜池 b ∈ {pub_turnover, pub_gain, pub_pricediff, pub_price, pub_volume, pub_loss}（recon.tsv 的列）全部成立： (i) null_p95(b) > null_p95(aprime)；(ii) car_med(b) < car_med(aprime)；(iii) car_med(b) − null_p95(b) < car_med(aprime) − null_p95(aprime)。 full 池下任一 b 任一條不成立 → 翻。",
+ "delta_def": "(null_p95[pub_volume]_new − null_p95[aprime]_new) − (null_p95[pub_volume]_old − null_p95[aprime]_old)；兩腿都受池影響（所有榜池皆 & aprime_s）",
+ "grade": "穩",
+ "flipped": false,
+ "k2": null,
+ "notes": [
+  "R8: rng=default_rng(0) shared across pools in order aprime→pub_turnover→…→pub_volume→pub_loss→LEAK_gain_shift0→pub_union4; under a fixed pool every pool's dev_ok day count and pool size change, so pub_volume's null draws come from a shifted rng stream: Δ includes Monte Carlo resampling, not only the pool effect. The aprime null is drawn first (stream start identical) but its pool changes, so it moves too; delta_def subtracts both legs as written.",
+  "MC scale (report only, no extra seeds per K4): floor_raw_prev barely moves any pool, yet null p95 moved for: pub_loss days 1215→1216 n_day 41.69→41.68 Δnull -1.40, LEAK_gain_shift0 days 1151→1151 n_day 34.50→34.51 Δnull -0.46, pub_union4 days 1332→1332 n_day 145.27→145.29 Δnull +1.72 -- a ±1-day dev_ok change shifts the shared rng stream for every later pool, so the null legs' MC component is of order 1 pp/yr (cf. m = 2.1); the 穩 grade rests on one draw of that noise. Per-variant pool day counts in mc_probe.",
+  "Run through the recipe's original main() in-process; pool injected via functools.partial(common.pool_mask, fixes=F) on the script module and tools.tw_xsec.common (call count recorded); F=() asserted bit-equal to the original pool_mask(p, ex, 'aprime'); & ~ETF is the script's own.",
+  "Inputs: recipe panel cache Datas/tw_strong_move_panels.pkl (not s1_census.load_inputs' DB rebuild) so K1 follows the original path; ex['px_last'] attached from tw_xsec_exec.pkl (s1 pattern). DB tables read live (no pin exists); content hashes in data_manifest_hash.",
+  "Script-level round() shadowed by identity so tsv values are full precision; K1 compares to the printed value.",
+  "Singles reported only, not graded (design §7.6).",
+  "K2: no 0050 leg in this reading → k2 null."
+ ],
+ "recipe": {
+  "script": "tools/tw_board_pool/recon.py:main（原報告 commit 63604ce；工具自 63604ce 起未改）",
+  "cli": "uv run python -m tools.tw_board_pool.recon --cache Datas/tw_strong_move_panels.pkl --tripwire --out autoresearch/tw_stock_board_pool/reports/recon.tsv（recon.md:138-140）；預設 --n-top 100 --draws 200 --seed 0",
+  "wrapper_argv": [
+   "--cache",
+   "~/workdir/RLHF_Quant/Datas/tw_strong_move_panels.pkl",
+   "--tripwire"
+  ],
+  "pool_mask_calls": {
+   "old": 1,
+   "full": 1,
+   "turnover_raw": 1,
+   "floor_raw_prev": 1,
+   "lock_same_track": 1
+  }
+ },
+ "code_hash": "d49d01d7efaee39d64ce1807b5bc5d6827d08316a553e5f9180672da8ca8ed5a",
+ "wrapper_sha256": "d3369c3de90d09347c911c3fbd9ce97bbdec87ac79fc2715aaa65b4cef84688b",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl(px_last)": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "px_last_nonnull_cells": 2142195,
+  "db": {
+   "load_published": {
+    "sha": "eea10c8fdb3f67699c3b19a428defa74a592f86fd09a23da888048c6d6e4d8d1",
+    "shape": [
+     1022400,
+     6
+    ],
+    "range": [
+     "2018-12-07",
+     "2026-08-31"
+    ]
+   }
+  }
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 204.5912458896637,
+ "runtime_s_per_variant": {
+  "old": 41.951812982559204,
+  "full": 40.544310092926025,
+  "turnover_raw": 40.33441376686096,
+  "floor_raw_prev": 40.1543128490448,
+  "lock_same_track": 40.235498905181885
+ },
+ "generated_at": "2026-10-14T03:51:30.119258+00:00"
+}

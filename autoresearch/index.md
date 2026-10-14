@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-10-14 從 98 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-10-14 從 99 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -110,7 +110,7 @@
 |---|---|---|---|---|---|---|---|
 | XASSET-PTF-003 | confirmatory | closed | Converge | 三口井獨立性與疊加（meta-campaign，跨井 meta 層，無自身 RL config） | L-ES-01, L-ES-02, L-ES-03 | 2026-08-31 | [edge_stack](edge_stack/) |
 
-### tw_daily（10）
+### tw_daily（11）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
@@ -118,6 +118,7 @@
 | TWD-DAT-002 | confirmatory | closed | GREY | 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson 的 aprime 池動了多少 | L-DAT01, L-DAT02, L-DAT03, L-DAT04, L-DAT05 | 2026-10-02 | [tw_pool_exposure_calib](tw_pool_exposure_calib/) |
 | TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
 | TWD-DAT-004 | exploratory | closed | — | E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池 | — | 2026-10-14 | [hh830_e1_seed_noise](hh830_e1_seed_noise/) |
+| TWD-DAT-005 | exploratory | closed | — | C-2：31（+1）條台股 lesson 池修正（lock＋turnover）位移分流 | — | 2026-10-14 | [tw_pool_fix_triage](tw_pool_fix_triage/) |
 | TWD-LBL-001 | forward | closed | Noise | 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後 | L-HD01 | 2026-09-21 | [tw_stock_handbook_dl](tw_stock_handbook_dl/) |
 | TWD-LBL-002 | forward | closed | NoGo | 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定 | L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09, L-TWX10 | 2026-09-07 | [tw_stock_xsec_daily](tw_stock_xsec_daily/) |
 | TWD-LBL-003 | forward | closed | Converge | 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定 | L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16 | 2026-09-09 | [tw_stock_strong_move](tw_stock_strong_move/) |

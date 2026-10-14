@@ -1,0 +1,93 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TWX04",
+ "tier": "T1",
+ "pool_def": "legacy (hygiene_mask inline without vw30, g0_census.py:121)",
+ "reading_def": "g0_census.section_e [proxy fidelity]: median over days of Spearman(V label, adj_open(t+1)/adj_close(t)-1) on turnover@c(t-1) top-100 (hygiene ∩ vwpc/vw15), days with >=20 names",
+ "published": 0.662,
+ "print_precision": 0.001,
+ "m": 0.0047,
+ "m_unit": "rank corr",
+ "signal_def": "逐日 rank corr 中位數 ≤ 2/3（⇔ IC_need 惡化 ≥ 50%，因 IC_need_proxy = IC_need / ρ）；> 0.6667 即翻",
+ "old": 0.6623740128326896,
+ "k1": {
+  "reproduced": true,
+  "diff": 0.0003740128326895631,
+  "tol": 0.0005,
+  "sample": [
+   1852,
+   408,
+   "2019-01-02",
+   "2026-08-27"
+  ],
+  "sample_published": "1852 days 2019-01-29..2026-08-26, 408 symbols"
+ },
+ "variants": {
+  "full": 0.6620763298704128,
+  "turnover_raw": 0.6620763298704128,
+  "floor_raw_prev": 0.6623740128326896,
+  "lock_same_track": null
+ },
+ "signal_old": true,
+ "delta": {
+  "full": -0.0002976829622768351,
+  "turnover_raw": -0.0002976829622768351,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": null
+ },
+ "signal_full": true,
+ "flipped": false,
+ "grade": "穩",
+ "k2": null,
+ "notes": "lock_same_track n/a. signal value = (median <= 2/3). Same G0 sample rebuild as L-TWX01 (sample rows 180,007 = published exactly; pearson 0.786 and p10 0.493 match; mean_bias +3.67 vs published +3.68). K1 diagnosis (G0 sample): days 1852 / symbols 408 / section-E rows 180,007 all equal the report, but every section-A cell sits 0.01-0.05 bps off the published table (e.g. turnover U 8.86 vs 8.91, V 34.17 vs 34.21, W -25.46 vs -25.45, X 9.23 vs 9.28; t-stats equal to print precision) -- systematic input drift, not a recipe difference: tw_daily (2015..2026-08-27) now has 1,470 symbols / 3,258,340 rows vs 1,443 / 3,204,608 at G0, ingested_at is NULL so the G0-time state cannot be selected, and the G0-time exec cache (built 2026-08-31) no longer exists; the studyA cache is a later rebuild (to 2026-09-03, after 1min backfill batch 1).",
+ "code_hash": "ff6f8bfa1864775d439e4f670d9605141d99500fe594d3dfad9fc5841116d5c6",
+ "wrapper_sha256": "c927f5015dbfa270c4cb1530ae1a6531d128146f0442c2eb34e1ef69652042e2",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_xsec_exec_20260904_studyA.pkl": "8bff4730657272170e35a2d826badbd441a2ea8577e8d47775102152ef35d051",
+  "tw_daily.bars[2015-01-01..2026-08-27]": "b9a33d2592be974178f48780a5b0c14658fa24a7a5af5b34ba7783d1f01b359e",
+  "tw_xsec_backfill_symbols_batch1.json": "972bbd8c6790575315402c8f176d7b3e2f4fde971536acdb4afe652e35bb6a47"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 20.5,
+ "generated_at": "2026-10-14T03:37:32.743177+00:00",
+ "readings_detail": {
+  "old": {
+   "rank_corr_median": 0.6623740128326896,
+   "p10": 0.4930959469349919,
+   "pearson": 0.7859584333235642,
+   "n": 180005,
+   "mean_bias_bps": 3.6711056834334133,
+   "printed": "[proxy fidelity] n=180,005 pearson=0.7860 per-day rank corr median=0.662 p10=0.493 mean_bias=+3.67bps",
+   "sample": "sample: 1810 days x ~99 names = 180,007 rows  2019-01-29..2026-08-26"
+  },
+  "full": {
+   "rank_corr_median": 0.6620763298704128,
+   "p10": 0.4927014468249986,
+   "pearson": 0.7860572347909435,
+   "n": 180014,
+   "mean_bias_bps": 3.6546245316424515,
+   "printed": "[proxy fidelity] n=180,014 pearson=0.7861 per-day rank corr median=0.662 p10=0.493 mean_bias=+3.65bps",
+   "sample": "sample: 1810 days x ~99 names = 180,016 rows  2019-01-29..2026-08-26"
+  },
+  "turnover_raw": {
+   "rank_corr_median": 0.6620763298704128,
+   "p10": 0.49264453870483,
+   "pearson": 0.7858295724902481,
+   "n": 180013,
+   "mean_bias_bps": 3.6609211615138864,
+   "printed": "[proxy fidelity] n=180,013 pearson=0.7858 per-day rank corr median=0.662 p10=0.493 mean_bias=+3.66bps",
+   "sample": "sample: 1810 days x ~99 names = 180,015 rows  2019-01-29..2026-08-26"
+  },
+  "floor_raw_prev": {
+   "rank_corr_median": 0.6623740128326896,
+   "p10": 0.4934412298764303,
+   "pearson": 0.7861907257703684,
+   "n": 180006,
+   "mean_bias_bps": 3.6633273228721017,
+   "printed": "[proxy fidelity] n=180,006 pearson=0.7862 per-day rank corr median=0.662 p10=0.493 mean_bias=+3.66bps",
+   "sample": "sample: 1810 days x ~99 names = 180,008 rows  2019-01-29..2026-08-26"
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S1",
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "assumptions": {
+  "tw_daily_start": "2015-01-01",
+  "tw_daily_end": "2026-09-04",
+  "px_last_source": "exec frame (attach_px_last)"
+ },
+ "code_hash": "4f29d3d3f10ad325be4ed16fa857551b5d8b568db1d0331b54a7dd240fc95678",
+ "wrapper_sha256": "82f475debc44d943df7d642318b0683357d7f641a14afc151f6a4c84d4e05b33",
+ "git_head": "23118a59c326c6b222227110079a1c0b688fdaab",
+ "trial": "K3",
+ "criterion": "aprime 2019 locked_at_1300 flags old/new >= 2 (design.md §7.5 K3)",
+ "reference": {
+  "old": 21337,
+  "false_pos": 20284,
+  "source": "L-TWX10 / TWD-LBL-005"
+ },
+ "all_cells": {
+  "old": 21337,
+  "new": 1203,
+  "ratio_old_over_new": 17.736492103075644
+ },
+ "aprime_prelock_cells": {
+  "old": 4118,
+  "new": 384,
+  "ratio_old_over_new": 10.723958333333334
+ },
+ "pass": true,
+ "timestamp": "2026-10-14T03:02:32.536884+00:00"
+}

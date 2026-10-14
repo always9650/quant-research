@@ -1,0 +1,239 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TSM07",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "print_precision": 0.1,
+ "k2": {
+  "definition": "0050 leg = ma60 gate series (0050 adj close / 60d mean - 1, UNMASKED); must be bit-identical across pools",
+  "ma60_sha256": {
+   "old": "6fe1606742b97db23c96baf2921bb9ca8629f1a32d92bffdee2236601344295d",
+   "full": "6fe1606742b97db23c96baf2921bb9ca8629f1a32d92bffdee2236601344295d",
+   "turnover_raw": "6fe1606742b97db23c96baf2921bb9ca8629f1a32d92bffdee2236601344295d",
+   "floor_raw_prev": "6fe1606742b97db23c96baf2921bb9ca8629f1a32d92bffdee2236601344295d",
+   "lock_same_track": "6fe1606742b97db23c96baf2921bb9ca8629f1a32d92bffdee2236601344295d"
+  },
+  "bench_0050_adj_sha256": {
+   "old": "d32d7b5aebd638e075836a2a99d27f196454d24e164416d533407d04f14768b8",
+   "full": "d32d7b5aebd638e075836a2a99d27f196454d24e164416d533407d04f14768b8",
+   "turnover_raw": "d32d7b5aebd638e075836a2a99d27f196454d24e164416d533407d04f14768b8",
+   "floor_raw_prev": "d32d7b5aebd638e075836a2a99d27f196454d24e164416d533407d04f14768b8",
+   "lock_same_track": "d32d7b5aebd638e075836a2a99d27f196454d24e164416d533407d04f14768b8"
+  },
+  "bit_identical_old_full": true,
+  "bit_identical_all": true,
+  "f_trade_ma60_note": "per-fold f of the ma60 cells is pool-dependent only through day_ok (>= 20 names); identical old/full: True"
+ },
+ "old_vs_published_tsv": {
+  "max_abs_diff_4dp": {
+   "f_trade": 0.0,
+   "med": 0.0,
+   "q1": 9.999999999976694e-05,
+   "med_ex4": 9.999999999976694e-05,
+   "f1": 0.00010000000000331966,
+   "f2": 0.0,
+   "f3": 0.0,
+   "f4": 0.0,
+   "maxdd": 0.00010000000000331966,
+   "underwater": 0.0,
+   "book_ann": 0.0,
+   "q1_bps": 0.0,
+   "q2_bps": 0.0,
+   "q3_bps": 0.0,
+   "q4_bps": 0.0,
+   "q5_bps": 0.0,
+   "spearman": 0.0,
+   "rnd_maxdd_med": 0.0,
+   "rnd_maxdd_p05": 0.0,
+   "scaled_maxdd": 0.0,
+   "scaled_uw": 0.0,
+   "scaled_ann": 0.0,
+   "folds_gt_base": 0.0
+  },
+  "all_match": true
+ },
+ "cell": [
+  "mom60",
+  "ma60",
+  0.05
+ ],
+ "reading_def": "mom60 x ma60 tau=+0.05 (f~0.13): gate maxDD vs random-f maxDD median, %",
+ "published": [
+  -10.4,
+  -7.3
+ ],
+ "old": -3.0605339999999996,
+ "old_pair": [
+  -10.355886,
+  -7.295352
+ ],
+ "k1": {
+  "reproduced": true,
+  "diff": [
+   0.04411400000000043,
+   0.004647999999999541
+  ],
+  "tol": 0.05,
+  "components": [
+   "gate",
+   "comparator"
+  ]
+ },
+ "variants": {
+  "full": -2.8565739999999993,
+  "turnover_raw": -3.1145059999999996,
+  "floor_raw_prev": -3.0605339999999996,
+  "lock_same_track": -2.8026089999999995
+ },
+ "variant_pairs": {
+  "old": [
+   -10.355886,
+   -7.295352
+  ],
+  "full": [
+   -10.108156,
+   -7.251582
+  ],
+  "turnover_raw": [
+   -10.355886,
+   -7.24138
+  ],
+  "floor_raw_prev": [
+   -10.355886,
+   -7.295352
+  ],
+  "lock_same_track": [
+   -10.108156,
+   -7.305547
+  ]
+ },
+ "delta": {
+  "full": 0.20396000000000036,
+  "turnover_raw": -0.05397199999999991,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": 0.2579250000000002
+ },
+ "delta_def": "(gateDD_new - rndDD_new) - (gateDD_old - rndDD_old), mom60 x ma60 tau=+0.05",
+ "m": 3.1,
+ "m_unit": "pp maxDD",
+ "signal_def": "f=0.13 cell, both carriers: gate maxDD deeper than random-f median AND than scaled line; either fails -> flip",
+ "signal_old": {
+  "holds": true,
+  "mom20": {
+   "maxdd": -14.380852,
+   "rnd_maxdd_med": -6.83054,
+   "scaled_maxdd": -5.514541,
+   "f_trade": 0.127143,
+   "deeper_than_rnd": true,
+   "deeper_than_scaled": true
+  },
+  "mom60": {
+   "maxdd": -10.355886,
+   "rnd_maxdd_med": -7.295352,
+   "scaled_maxdd": -6.666349,
+   "f_trade": 0.127143,
+   "deeper_than_rnd": true,
+   "deeper_than_scaled": true
+  }
+ },
+ "signal_full": {
+  "holds": true,
+  "mom20": {
+   "maxdd": -14.43603,
+   "rnd_maxdd_med": -6.647195,
+   "scaled_maxdd": -5.282884,
+   "f_trade": 0.127143,
+   "deeper_than_rnd": true,
+   "deeper_than_scaled": true
+  },
+  "mom60": {
+   "maxdd": -10.108156,
+   "rnd_maxdd_med": -7.251582,
+   "scaled_maxdd": -6.490108,
+   "f_trade": 0.127143,
+   "deeper_than_rnd": true,
+   "deeper_than_scaled": true
+  }
+ },
+ "signal_singles": {
+  "turnover_raw": {
+   "holds": true,
+   "mom20": {
+    "maxdd": -14.384144,
+    "rnd_maxdd_med": -6.735908,
+    "scaled_maxdd": -5.500182,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   },
+   "mom60": {
+    "maxdd": -10.355886,
+    "rnd_maxdd_med": -7.24138,
+    "scaled_maxdd": -6.700084,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   }
+  },
+  "floor_raw_prev": {
+   "holds": true,
+   "mom20": {
+    "maxdd": -14.380852,
+    "rnd_maxdd_med": -6.83054,
+    "scaled_maxdd": -5.514541,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   },
+   "mom60": {
+    "maxdd": -10.355886,
+    "rnd_maxdd_med": -7.295352,
+    "scaled_maxdd": -6.666349,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   }
+  },
+  "lock_same_track": {
+   "holds": true,
+   "mom20": {
+    "maxdd": -14.43274,
+    "rnd_maxdd_med": -6.813045,
+    "scaled_maxdd": -5.279475,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   },
+   "mom60": {
+    "maxdd": -10.108156,
+    "rnd_maxdd_med": -7.305547,
+    "scaled_maxdd": -6.462444,
+    "f_trade": 0.127143,
+    "deeper_than_rnd": true,
+    "deeper_than_scaled": true
+   }
+  }
+ },
+ "flipped": false,
+ "grade": "穩",
+ "notes": "R8: random-f null rerun with the original seed 0 / 200 draws, rng stream unchanged; the pool change moves the block_boot draw count (non-NaN days) and the per-draw books, so delta includes Monte-Carlo resampling of the 50-draw random-f maxDD median. Runtime cut (bit-identical): draws 50..199 consume rng but skip econ (feed gate_pass only); roll null skipped (rng-free, gate_pass only). Old run matched the published TSV on all checked columns at 4 dp: True. 7.7x = 1/f identity is aux (pool enters only via f).",
+ "code_hash": "62fedb7e7815a12cd5d6623fddaa3cfa98e5cd6bbb79a5aa52c788ac6dd7ba85",
+ "wrapper_sha256": "ae675801836b953c40e20b0ea6674c55066635b2220157957f1425ed02a143fb",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "script_sha256": {
+  "g2_tail_clf": "7dd4e5d0b370487683b800b0b5f5ee01648721b5ab298277dedb7a361be85ec9",
+  "g2_5_market_gate": "e8924cc009e0d6344a048274f05ab341435cf901a020778dfbc339887994cd4d",
+  "g1_rules": "5421f7380a17aa7da48e05f605693703814a9b78b7e1945de620191d9e04ed15",
+  "tw_strong_move_common": "c679d47c977c9f1eb3d59ee8d11e471f75154b35f4d4eaa12426152a8cba000c",
+  "tw_xsec_common": "fe2a9de71c21cde01ab0183bae78acaa779609a16684c503ea101089149fe3ce",
+  "s1_k1_feasibility": "535bc9dc7bf2d67f8a0af087c8ca42c322f475d1391803e9892fe05f3f56e86f"
+ },
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 0.0,
+ "generated_at": "2026-10-14T04:17:27.512356+00:00"
+}

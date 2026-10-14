@@ -1,0 +1,101 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-TWX02",
+ "tier": "T1",
+ "pool_def": "aprime (g1_baselines.py:82 pool_mask)",
+ "reading_def": "g1_baselines section_a: chg@close(t-1) x V, rank#1, as-quoted, net bps/day @58.5 (stats(rule_series(universe(..., 'aprime'), k=1)))",
+ "published": -2.28,
+ "print_precision": 0.01,
+ "m": 2.28,
+ "m_unit": "bps/day",
+ "signal_def": "aprime 池下 chg@close(t-1)×V rank#1 as-quoted net@58.5 ≤ 0（池層剔除後漲幅榜幻影邊際不存在）；修正池下轉 > 0 即翻",
+ "old": -2.2794063124500417,
+ "k1": {
+  "reproduced": true,
+  "diff": 0.000593687549958144,
+  "tol": 0.005,
+  "sample": [
+   1857,
+   1189,
+   "2019-01-02",
+   "2026-09-03"
+  ],
+  "sample_published": "1857 days x 1189, 2019-01-02..2026-09-03"
+ },
+ "variants": {
+  "full": -15.597883004577763,
+  "turnover_raw": -13.277624520582265,
+  "floor_raw_prev": -1.8812249128395204,
+  "lock_same_track": -5.117266591189088
+ },
+ "signal_old": true,
+ "delta": {
+  "full": -13.318476692127721,
+  "turnover_raw": -10.998218208132222,
+  "floor_raw_prev": 0.39818139961052124,
+  "lock_same_track": -2.837860278739046
+ },
+ "signal_full": true,
+ "flipped": false,
+ "grade": "翻",
+ "k2": null,
+ "notes": "signal value = (net <= 0). Inputs = s1_census.load_inputs (tw_daily end 2026-09-04 pinned, exec 9b6f5b19). aux per pool: buyable-only net / unbuyable % / keep days in readings_detail. universe() keep (>=20 pool names) recomputed per pool, as the original does. Grade is by magnitude only (|Δ| >= m): the signal does not flip -- full moves rank#1 net further BELOW zero, i.e. in the direction that strengthens the claim; S4 should say so.",
+ "code_hash": "ff6f8bfa1864775d439e4f670d9605141d99500fe594d3dfad9fc5841116d5c6",
+ "wrapper_sha256": "c927f5015dbfa270c4cb1530ae1a6531d128146f0442c2eb34e1ef69652042e2",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 5.9,
+ "generated_at": "2026-10-14T03:37:12.012824+00:00",
+ "readings_detail": {
+  "old": {
+   "net_bps": -2.2794063124500417,
+   "gross_bps": 56.22059368754995,
+   "t": -0.12854264949145844,
+   "days": 1816,
+   "keep_days": 1816,
+   "buyable_only_net_bps": -2.114074865237619,
+   "unbuyable_pct": 1.486784140969163
+  },
+  "full": {
+   "net_bps": -15.597883004577763,
+   "gross_bps": 42.902116995422226,
+   "t": -0.8394840925712281,
+   "days": 1816,
+   "keep_days": 1816,
+   "buyable_only_net_bps": -15.99970340232666,
+   "unbuyable_pct": 1.9273127753303965
+  },
+  "turnover_raw": {
+   "net_bps": -13.277624520582265,
+   "gross_bps": 45.22237547941773,
+   "t": -0.7145310545265146,
+   "days": 1816,
+   "keep_days": 1816,
+   "buyable_only_net_bps": -13.69520719408042,
+   "unbuyable_pct": 1.7621145374449338
+  },
+  "floor_raw_prev": {
+   "net_bps": -1.8812249128395204,
+   "gross_bps": 56.618775087160465,
+   "t": -0.10603899836939842,
+   "days": 1816,
+   "keep_days": 1816,
+   "buyable_only_net_bps": -1.7158934656270979,
+   "unbuyable_pct": 1.486784140969163
+  },
+  "lock_same_track": {
+   "net_bps": -5.117266591189088,
+   "gross_bps": 53.3827334088109,
+   "t": -0.288931607500111,
+   "days": 1816,
+   "keep_days": 1816,
+   "buyable_only_net_bps": -4.829993925110706,
+   "unbuyable_pct": 1.6519823788546255
+  }
+ }
+}

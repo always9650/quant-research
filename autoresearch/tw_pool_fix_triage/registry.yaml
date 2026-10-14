@@ -1,0 +1,1798 @@
+campaign: TWD-DAT-005
+stage: S1
+frozen_rule: m 與 m_unit／signal 於本檔 commit 後不得改（design.md §0 S1、§7.2、K4）
+rulings: 'RLHF_Quant 對 S1 草稿疑義的裁定（2026-10-14，早於任何修正池讀數；裁定本身與 m 一併凍結）：
+
+  R1 T0→T1 改判一律機械執行（design §7.2）：L-TSM07、L-TSM08、L-TSM16 的讀數腳本經 pool_mask(''aprime'') → T1；方法性 claim 是否因此「翻」由 S2 依 signal 判，不在 S1 退回 T0。
+
+  R2 L-TSM09／10／11 的 am_pool（g3_intraday_census.py:88-97）是 hygiene 的 inline 複製、不呼叫 common 的三個函式，但 turnover/floor 兩項語意相同 → 維持 T1，fixes 由 campaign
+  wrapper 重建 am_pool 套用（pool_def_s1: am_pool）；lock_same_track n/a（09:30 濾網本為 exec 同軌）。
+
+  R3 L-TWX10 維持 T0：決定性讀數 95.1% 為全 universe 旗標計數，不乘池（即 K3 本身）；Jaccard 0.082 經 inline 舊式 hygiene，列 aux 不判。
+
+  R4 L-BP03 決定性讀數取 G0 門檻實際判讀的逐年最低 0.9872（m=0.0372），claim 引用的 0.9950 列 aux（§7.2「取 m 最小」）。
+
+  R5 L-TWX04 m 照字面（「惡化 50%」→ rank corr ≤ 2/3，m=0.0047）登錄，不另立號誌；m 過窄是 lesson 文字的問題，S2 照 D1 判。
+
+  R6 L-TWX05 維持 T2、AUC 為決定性讀數（卡片預分流）；比較對象 A(408) 為 legacy 池，delta_def 對比較差計（§7.2），池半句（Δ+6.90 對 IQR 3.88）列 aux。
+
+  R7 L-TWX03 無產生腳本（G0 §4.2 非 g0_census.py 輸出）：登錄照常，S2 若找不到重現路徑即記 K1「無法重現」；池籍以 common hygiene_mask 量（2015–2018 無 px_last，修正池在該段為空，S1 照實報）。
+
+  R8 隨機 null 共用 rng 的條（L-BP01、L-TSM05/07/08、L-TSM13–16）：S2 照原腳本 seed 原樣跑，不改亂數設計（K4：不加格、不改配方）；Δ 含 MC 重抽成分一事在 S2 讀數旁註明。
+
+  R9 S1 的 surface_spec 是日曆區間近似（各 campaign 的 DEV／折邊界取草稿登錄的日期；折窗相鄰，聯集即區間），pool_def_s1 為 S1 量池籍所用的池；aprime/legacy 用 common.pool_mask(fixes=)，hygiene
+  用 common.hygiene_mask(px_turn=, px_floor=)，am_pool 由 wrapper 重建。池籍為逐格計數，邊界差數日對比率影響可忽略。
+
+  R10 卡片未列優先序的 L-TWX05–07 依草稿補判（05→4、06→1、07→1）；L-TWX02 維持卡片第 4 層。
+
+  '
+group_notes: {}
+lessons:
+- lesson: L-TWX01
+  tier: T1
+  retier_reason: null
+  claim: TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望
+  reading:
+    value: -25.45
+    text: 成交額@c(t-1) top-100 池 EW，W 口徑（09:01-30 買 → 當日 13:00-25 賣，純日內段）gross −25.45 bps/day（t −11.50）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:56
+    print_precision: 0.01
+  aux_readings:
+  - text: 同池 V 口徑（隔夜段）gross +34.21 bps/day（t 12.98）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:53
+    m: 34.21
+    m_unit: bps/day
+  - text: G0 §1 日線 2015–2026 N=100：gap（c→o）+32.6、intraday（o→c）−37.6 bps——探索讀數，無腳本（g0_census.md:244 明言未工具化）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:26-28
+    m: 32.6
+    m_unit: bps/day
+  - text: A′ G1 池 EW 隔夜 gross +41.10 bps/day（aprime，pooled 2019-01-02..2026-09-03）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:47
+    m: 41.1
+    m_unit: bps/day
+  - text: A′ 續抱會計 N=60 k=5 W-leg median −14.1 %/yr（HGB selector，T2 性質，逐折有正值 +2.0／−2.7）；closure 寫的 −12～−32 %/yr 範圍出處未逐一核對
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:189
+    m: 14.1
+    m_unit: '%/yr'
+  - text: A′ g2_meta §C 池 EW（零參數）：pool o/n 逐折 +135.5/+21.2/+102.8/+117.2 vs pool EW 24h −77.1/−100.9/+13.7/−13.9（N=60，ann %，inner-val）——日內段（24h−o/n）四折皆負
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:159-165
+    m: null
+    m_unit: '%/yr'
+  surface: G0 未分級全期：2019-01-29..2026-08-26（1852 天，408 檔固定樣本；含 FROZEN 2025-01-01..2026-08-26 段）
+  pool_def: legacy
+  code_path:
+    script: tools/tw_xsec/g0_census.py::section_a
+    via_pool_mask: false
+    evidence: g0_census.py:55 `ok = p.hygiene_mask() & vw30 & vw15 & vwpc`（直接呼叫 Panels.hygiene_mask， 與 pool_mask(p, ex, "legacy") 逐項等價，common.py:398-400）；g0_census.py:66
+      top_n_members(board_turnover_prev, ok, 100, slot)。 不經 locked_at_1300。
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: n/a
+  k: null
+  m: 25.45
+  m_unit: bps/day
+  signal: W 口徑（純日內段）池 EW gross 平均 < 0 且 V 口徑（隔夜段）池 EW gross 平均 > 0；任一變號即翻
+  delta_def: null
+  priority: 2
+  recipe:
+    script: tools/tw_xsec/g0_census.py::section_a（conventions() 的 W／V 兩列）
+    cli: uv run python tools/tw_xsec/g0_census.py --exec <Study A 408 exec pkl> --sections A --n-top 100 --start 2015-01-01
+    pool_line: tools/tw_xsec/g0_census.py:55
+    params:
+      pool_def: legacy
+      N: 100
+      k: null
+      H: W=同日 09:01-30→13:00-25；V=13:00-25→次日 09:01-15
+      cost: gross（無成本）
+    report_commit: 7191bf7
+    selection: 成交額@close(t-1) 榜在 hygiene∩三窗口 notna 下的前 100 名，全池等權；W 為 am slot、V 為 pm slot；無方向篩選
+    wrapper_fix: 把 :55 換成 pool_mask(p, ex, 'legacy', fixes=…)（或 hygiene_mask(px_turn=px_last, px_floor=px_last.shift(1))）；需 attach_px_last
+    caveats: K1 逐位重現需 408 檔 exec 快取與 tw_daily 截止 2026-08-27 前後的樣本；現行 Datas/tw_xsec_exec.pkl 是 1,189 檔，跑出的是另一個 universe。study_a_prime.md:380 提到
+      Datas/tw_xsec_exec_20260904_studyA.pkl，但 G0（08-31）是否用同一份未證——TODO
+  pool_def_s1: legacy
+  surface_spec:
+    g0_all: 2019-01-29..2026-08-26
+- lesson: L-TWX02
+  tier: T1
+  retier_reason: null
+  claim: 鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除
+  reading:
+    value: -2.28
+    text: A′（aprime 池，13:00 鎖漲停在池層剔除）漲幅榜 chg@c(t-1) × V rank#1 as-quoted net@58.5 = −2.28 bps/day（A(408) legacy 同格 +16.05；buyable-only −2.11）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:53
+    print_precision: 0.01
+  aux_readings:
+  - text: 成交額 rank#1 pm 買入窗 unbuyable 率 A′ 0.33% vs A 1.55%（comparator 為 Study A legacy，另一 universe）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:79
+    m: 1.22
+    m_unit: pp
+  - text: 漲幅榜 rank#1 unbuyable A′ 1.49% vs A 14.13%；as-quoted→buyable A′ −2.28→−2.11（差 0.17）vs A +16.05→−23.78
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:81
+    m: 12.64
+    m_unit: pp
+  - text: sealed 漲停 55.2% 於 09:30 後才觸頂（1min 2023+，抽樣 1,573）——探索讀數，無腳本、不經池（T0 性質）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:37
+    m: 5.2
+    m_unit: pp（對 50%）
+  - text: 開盤鎖只攔住買入窗鎖死的 53%、盤中均價鎖攔 78%（DEV 實測，出處腳本 TODO）
+    source: autoresearch/tw_stock_xsec_daily/design.md:446-447
+    m: null
+    m_unit: null
+  surface: G1 pooled 全期 2019-01-02..2026-09-03（1857 天 × 1,189 檔；含 FROZEN 段，G1 未分級）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_xsec/g1_baselines.py::section_a（as-quoted）＋section_h（buyable-only／unbuyable 率）
+    via_pool_mask: true
+    evidence: g1_baselines.py:82 `ok = pool_mask(p, ex, pool_def) & Y.notna()`（universe()，所有 section 共用）； pool_mask(aprime) 經 hygiene_mask＋bar_complete_mask＋~locked_at_1300（common.py:398-404）。
+      section_h 另用 flags()（g1_baselines.py:366-367：raw_return≥9.5% & ppc≥raw_high×0.999，日線軌 raw_high 對 1min ppc， 不在 POOL_FIXES 內）與 flags()["locked_1300"]＝locked_at_1300(p,
+      ex)（:374，預設跨軌；section_h 未使用此旗標）。
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 1
+  m: 2.28
+  m_unit: bps/day
+  signal: aprime 池下 chg@close(t-1)×V rank#1 as-quoted net@58.5 ≤ 0（池層剔除後漲幅榜幻影邊際不存在）；修正池下轉 > 0 即翻
+  delta_def: null
+  priority: 4
+  recipe:
+    script: tools/tw_xsec/g1_baselines.py::section_a（chg × V，RULES 的 rank#1）
+    cli: uv run python tools/tw_xsec/g1_baselines.py --exec Datas/tw_xsec_exec.pkl --draws 1000 --pool-def aprime --sections AH
+    pool_line: tools/tw_xsec/g1_baselines.py:82
+    params:
+      pool_def: aprime
+      N: 100
+      k: 1
+      H: V：13:00-25(t) 買 → 09:01-15(t+1) 賣
+      cost: 58.5 bps 來回（47.1／38.0 並報）
+    report_commit: study_a_prime.md 標 830e4cb／86fee7f／fb1d83b（工具），report 2026-09-07
+    selection: 前一日漲幅榜（raw_close(t-1)/raw_close(t-2)−1）在 aprime 池∩V 有值內的第 1 名，每日全旋轉；as-quoted＝不管 unbuyable
+    wrapper_fix: universe() 的 pool_mask 傳 fixes=POOL_FIXES；須 attach_px_last(ex, p, source=exec_df)
+    caveats: universe() 的 keep＝池內名字數≥MIN_NAMES，修正池可能改變可評估日集合（N4 同型）
+  pool_def_s1: aprime
+  surface_spec:
+    g1_all: 2019-01-02..2026-08-31
+- lesson: L-TWX03
+  tier: T1
+  retier_reason: null
+  claim: 橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀
+  reading:
+    value: 43.7
+    text: 漲幅榜 pooled 橫斷面（2015–2026，20.6 萬筆）OO（o→o）口徑 P(>0) = 43.7%（mean −2.70 ≫ median −22.81，skew +0.67）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:101
+    print_precision: 0.1
+  aux_readings:
+  - text: GAP（c→o）P(>0) 56.6%（隔夜段分布整體右移）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:101
+    m: 6.6
+    m_unit: pp（對 50%）
+  - text: OO mean − median = −2.70 − (−22.81) = +20.11 bps；skew +0.67（右偏）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:97-100
+    m: 0.67
+    m_unit: skew（對 0）
+  - text: GAP mean +32.89 ≈ median +26.63 ≈ trim +33.22；skew −0.17
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:97-100
+    m: null
+    m_unit: bps
+  surface: 日線 2015–2026 全期 pooled（含 FROZEN 2025-01-01..2026-08 段）；確切起訖 TODO
+  pool_def: hygiene-only（推定；TODO 確認）
+  code_path:
+    script: TODO：找不到產生 §4.2 的腳本
+    via_pool_mask: unknown
+    evidence: g0_census.md:244-246 寫「§3–§7 由 g0_census.py 複現」，但 g0_census.py::section_d（:98-116，479059a 起即如此） 算的是 V 口徑×成交額榜×exec 快取（2019+），不是
+      §4.2 的漲幅榜日線 GAP／OO 2015–2026。 §4.2 的樣本跨 2015–2018（exec 快取無資料），不可能經 pool_mask（需 vw30/vw15/vwpc）； 若經池，只能是 Panels.hygiene_mask()（推定，未證）。
+  fixes_applicable:
+    turnover_raw: yes（僅 2019+；2015–2018 無 px_last，見 N3）
+    floor_raw_prev: yes（僅 2019+；同上）
+    lock_same_track: n/a
+  k: null
+  m: 6.3
+  m_unit: pp（對 50%）
+  signal: OO 口徑 P(>0) < 50% 且 mean − median > 0（右偏、多數在虧）；GAP 口徑 P(>0) > 50%（整體位移）。任一不成立即翻
+  delta_def: null
+  priority: 1
+  recipe:
+    script: TODO（無）
+    cli: TODO
+    pool_line: TODO
+    params:
+      pool_def: 推定 hygiene-only
+      N: 推定 100（同 §1）
+      k: null
+      H: GAP=close(t)→open(t+1)；OO=open(t+1)→open(t+2)（推定，TODO）
+      cost: gross
+    report_commit: 7191bf7
+    selection: 推定：漲幅榜（board_change_prev）top-100、剔除鎖死漲停（日線 locked_limit_up？），pooled 所有 (日, 名字) 的報酬分布；TODO
+    wrapper_fix: 需先重建腳本；建議 S2 記為 K1「無法重現」除非找到出處
+    caveats: 'lessons.yaml 已標 invalidated_by: f33da26（norm_symbol 408 bug）'
+  pool_def_s1: hygiene
+  surface_spec:
+    daily_all: 2015-01-01..2026-08-31
+- lesson: L-TWX04
+  tier: T1
+  retier_reason: null
+  claim: 執行價 proxy 均值無偏不代表排序可用：逐日 rank corr 0.662 即讓 IC_need 惡化 50%
+  reading:
+    value: 0.662
+    text: 日線 proxy（adj_open(t+1)/adj_close(t)−1）對 V 口徑 label 的逐日橫斷面 Spearman 中位數 0.662（p10 0.493；pearson 0.786；mean 偏差 +3.68 bps）→ IC_need 0.064
+      → ~0.097
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:157-158
+    print_precision: 0.001
+  aux_readings:
+  - text: mean 偏差 +3.68 bps（『均值無偏』那半句）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:158
+    m: null
+    m_unit: bps
+  - text: IC_need 0.064 → ~0.097（=0.064/0.662）
+    source: autoresearch/tw_stock_xsec_daily/reports/g0_census.md:158
+    m: 0.001
+    m_unit: IC（對 0.064×1.5=0.096）
+  surface: G0 未分級全期 2019-01-29..2026-08-26（180,007 筆，408 檔；含 FROZEN 段）
+  pool_def: legacy（inline：hygiene_mask()＋vwpc／vw15 notna，少 vw30 一項）
+  code_path:
+    script: tools/tw_xsec/g0_census.py::section_e
+    via_pool_mask: false
+    evidence: g0_census.py:121 `ok = p.hygiene_mask() & vwpc.notna() & vw15.notna()`；:122 top_n_members(board_turnover_prev, ok, 100, "pm")； :153-157
+      proxy fidelity（Spearman by day）。直接呼叫 hygiene_mask，不經 locked_at_1300。
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: n/a
+  k: null
+  m: 0.0047
+  m_unit: rank corr
+  signal: 逐日 rank corr 中位數 ≤ 2/3（⇔ IC_need 惡化 ≥ 50%，因 IC_need_proxy = IC_need / ρ）；> 0.6667 即翻
+  delta_def: null
+  priority: 4
+  recipe:
+    script: tools/tw_xsec/g0_census.py::section_e（[proxy fidelity] 那一行）
+    cli: uv run python tools/tw_xsec/g0_census.py --exec <Study A 408 exec pkl> --sections E --n-top 100
+    pool_line: tools/tw_xsec/g0_census.py:121
+    params:
+      pool_def: legacy（無 vw30）
+      N: 100
+      k: null
+      H: V：13:00-25(t)→09:01-15(t+1)；proxy：close(t)→open(t+1) 日線還原
+      cost: n/a
+    report_commit: 7191bf7
+    selection: 成交額@c(t-1) 前 100 名；保留池內 ≥20 名的日子（:125-126）；每日 Spearman(Y, Yp) 取中位
+    wrapper_fix: 同 L-TWX01：:121 改傳 px_turn／px_floor
+    caveats: 'K1 需 408 檔快取（同 L-TWX01）；lessons.yaml 已標 invalidated_by: f33da26。m 取字面『50%』門檻，極窄（見回覆疑義）'
+  pool_def_s1: legacy
+  surface_spec:
+    g0_all: 2019-01-29..2026-08-26
+- lesson: L-TWX05
+  tier: T2
+  retier_reason: null
+  claim: universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法
+  reading:
+    value: 0.6793
+    text: Phase 0 arm-3（window K=10，N=100，HGB）inner-val 四折 AUC median：A′（aprime，1,189 檔）0.6793 vs A(408) 0.7332；Δ −0.0539，A 四折 IQR 0.0068（≈8×IQR
+      → 顯著）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:118
+    print_precision: 0.0001
+  aux_readings:
+  - text: 池半句：G1 池 EW 隔夜 gross A′ +41.10 vs A +34.20，Δ +6.90 vs 借用 IQR 3.88 → m 3.02 bps/day（T1、零參數、pooled 全期含 FROZEN；P-TWX-24 前半）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:15
+    m: 3.02
+    m_unit: bps/day
+  - text: 隨機選股 null k=1 net A′ −17.66 vs A −24.36（Δ +6.70，無門檻）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:18
+    m: null
+    m_unit: bps/day
+  - text: hit@1 buyable A′ 0.257 vs A 0.251（『hit@k 不變』）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:22
+    m: null
+    m_unit: hit rate
+  surface: inner-val 四折 2021-05-04..2024-03-15（A′ 幾何，N5）；模型 fit 在各折 inner-train—— A′ inner-train 聯集 dev[1..1040]≈2019-01-30..2023-05-25（fold1≈2019-01-30..2021-03-26
+    … fold4≈2021-04-15..2023-05-25；確切日期 TODO，見 N5）； 比較對象 A(408) 為 legacy 池同幾何（inner-train 2019-01-29..2023-05-25，inner-val 2021-05-03..2024-03-15）
+  pool_def: aprime（A′ 臂）；比較對象 A(408) 為 legacy
+  code_path:
+    script: tools/tw_xsec/g2_probe.py::main（2×2 label 消融）
+    via_pool_mask: true
+    evidence: g2_probe.py:63 `ok = pool_mask(p, ex, pool_def)`（build()，X 與 label 兩側共用）；:191-193 dev 由 M.sum≥20 決定（N4）； :198-200 HGB(depth3, 200
+      iters, lr .05, leaf 100, l2 1.0, random_state=0；sklearn 預設 early_stopping='auto'，n>10k 即開，隨機切 10% 驗證集)； :212 fit 於 dev[fd.inner_train]。flags()["unbuyable"]（:189）只進
+      hit@k／econ，不進 AUC。
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: yes（A′ 臂）；A(408) legacy 臂 n/a
+  k: null
+  m: 0.0471
+  m_unit: AUC
+  signal: AUC_A(408) − AUC_A′ > A(408) 四折 IQR 0.0068（A 顯著高於 A′）；差距縮到 ≤ IQR 或變號即翻
+  delta_def: (AUC_A_new − AUC_A′_new) − (AUC_A_old − AUC_A′_old)；A_new＝legacy＋{turnover_raw, floor_raw_prev}，A′_new＝aprime＋POOL_FIXES；m＝0.0539
+    − 0.0068，以原發表值計
+  priority: 4
+  recipe:
+    script: tools/tw_xsec/g2_probe.py::main（ylab=window, K_label=10 那一格）
+    cli: uv run python tools/tw_xsec/g2_probe.py --exec Datas/tw_xsec_exec.pkl --pool-def aprime --hit-buyable（A 臂：--pool-def legacy --exec Datas/tw_xsec_exec_20260904_studyA.pkl）
+    pool_line: tools/tw_xsec/g2_probe.py:63
+    params:
+      pool_def: aprime / legacy
+      N: 100
+      k: null
+      H: label=window：V 口徑報酬當日池內前 10
+      cost: n/a（AUC）
+      K_label: 10
+      features: 27
+      model: HGB random_state=0
+    report_commit: 830e4cb／86fee7f／fb1d83b（工具）；report study_a_prime.md 2026-09-07
+    selection: 非選股讀數：(日, 池內名字) 二元分類 AUC，y=V 報酬當日池內排名 ≤10
+    wrapper_fix: build() 的 pool_mask 傳 fixes；dev／folds 釘舊池幾何（N4）；US 特徵需 Datas/us_daily.pkl（fetch_us_daily）
+    caveats: A(408) 臂要不要一起換池（delta_def）或凍結於發表值，待裁斷（回覆疑義 Q4）；池半句是 T1，可在 S2 便宜先跑
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-05-04..2024-03-15
+    inner_train: 2019-01-30..2023-05-25
+- lesson: L-TWX06
+  tier: T2
+  retier_reason: null
+  claim: 「明天誰上交易所漲幅榜」在可交易口徑下不可預測（hit@1 1.12×，xboard100 AUC 0.594）；label 必須是可執行窗口的相對報酬。（其餘為 HH-230 證據說明與 L-TWX10 拆分註記）
+  reading:
+    value: 1.12
+    text: §5.10.3 label 軸 xboard100（明日交易所漲幅榜 top-100 ∧ 13:00 可買）inner-val hit@1 倍數 1.12×（hit@1 .237 ÷ 正例率 .211；junk 0.90×）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:214
+    print_precision: 0.01
+  aux_readings:
+  - text: xboard100 AUC median 0.5942（Q1 0.5918）vs roll-null p95 0.557（高 0.037）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:214,216
+    m: 0.037
+    m_unit: AUC
+  - text: 同格 window label hit@1 2.57×（P-TWX-25：xboard100 倍數低於 window，差 1.45×）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:212
+    m: 1.45
+    m_unit: ×
+  - text: HH-790 lock 單項（same 臂）單種子 1.16× < 1.30×
+    source: autoresearch/tw_xsec_gainer_track/campaign.yaml:17
+    m: null
+    m_unit: ×
+  surface: inner-val 四折 2021-05-04..2024-03-15（A′ 幾何，N5；g2_aprime_axes 由 common_dev 自行重算 dev）； 模型 fit 在各折 inner-train，聯集 ≈2019-01-30..2023-05-25（確切日期
+    TODO，N5）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_xsec/g2_aprime_axes.py::main（section L）
+    via_pool_mask: true
+    evidence: g2_aprime_axes.py:173 `ok = pool_mask(p, ex, pool_def)`（build_axes，V 口徑）； label 側另有兩處：:153 `locked_at_1300(p, ex)`（xboard100 的 13:00
+      可買項，預設跨軌——lock_same_track 也要打到這裡）、 :147 `p_full.hygiene_mask()`（交易所榜母體＝全 tw_daily 衛生名單，t+1）；:288-289 HGB random_state=0；:298 fit 於 inner_train；
+      :373-374 common_dev 由 M.sum≥min(20,N) 決定 dev（N4）。
+  fixes_applicable:
+    turnover_raw: yes（pool_mask）；交易所榜 p_full.hygiene_mask() 建議 n/a（全 tw_daily 名單無 px_last，套上會把非 1min 名字全清掉，N3 同型）
+    floor_raw_prev: yes（pool_mask）；交易所榜同上 n/a
+    lock_same_track: yes（pool_mask 與 xboard100_label:153 兩處）
+  k: 1
+  m: 0.18
+  m_unit: ×（hit@1 倍數）
+  signal: xboard100 hit@1 倍數 < 1.30×（TWD-LBL-005 P2 門檻，L-TWX06 claim 內文已引用）；≥ 1.30× 即翻
+  delta_def: null
+  priority: 1
+  recipe:
+    script: tools/tw_xsec/g2_aprime_axes.py::run_cell(ylab='xboard100')
+    cli: uv run python tools/tw_xsec/g2_aprime_axes.py --exec Datas/tw_xsec_exec.pkl --pool-def aprime --draws 200 --sections L
+    pool_line: tools/tw_xsec/g2_aprime_axes.py:173（label 側 :147、:153）
+    params:
+      pool_def: aprime
+      N: 100
+      k: 1
+      H: label：t+1 交易所 raw 收盤對收盤漲幅 top-100 ∧ t 日 13:00 可買
+      cost: n/a（hit 率）
+      K_label: 10
+      seed: 42
+    report_commit: 830e4cb／86fee7f／fb1d83b（工具）；report study_a_prime.md 2026-09-07
+    selection: HGB 分數在 buyable（~unb）名字中取 top-1，命中＝落在 xboard100 正例
+    wrapper_fix: build_axes 的 pool_mask 傳 fixes；xboard100_label 的 locked_at_1300 傳 same_track=True；rng 共用序列（junk、rand null 依序取亂數）只跑 section L
+      以維持原序
+    caveats: 需 Datas/us_daily.pkl（pre-HH-670，ebadd242…）；TWD-LBL-005 曾因此阻塞（t2_report.md:436）
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-05-04..2024-03-15
+    inner_train: 2019-01-30..2023-05-25
+- lesson: L-TWX07
+  tier: T2
+  retier_reason: null
+  claim: 橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據
+  reading:
+    value: -0.8
+    text: 預註冊格 N=60 k=5，續抱 f=0：hedge-intraday／β̂ 的 ΔQ1（對 unhedged）= −0.8 pp（Q1 −11.4 vs −10.6；Δmed −1.6）——四個對沖臂中最靠近 §5.10.8 主判準（ΔQ1>0）的一臂
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:322
+    print_precision: 0.1
+  aux_readings:
+  - text: hedge-intraday／β=1 ΔQ1 −1.0（Δmed −2.5）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:321
+    m: 1.0
+    m_unit: pp（ann %）
+  - text: hedge-24h／β=1 ΔQ1 −3.5、Δmed −21.9（> 容許 −15.6）；P-TWX-29[1] fold 2 −12.6 vs −10（差 2.6）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:323,337
+    m: 3.5
+    m_unit: pp（ann %）
+  - text: rank-ize 逐折重洗：N=100 rank−base 逐折 +14.6／+19.1／−22.6／+40.7（fold3 為唯一負折）；N=60 −66.8／+51.3／+62.3／−26.7
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:266,268,271,273,295
+    m: 22.6
+    m_unit: pp（ann %）
+  surface: inner-val 四折 2021-05-04..2024-03-15（A′ 幾何，N5）；selector fit 在各折 inner-train， 聯集 ≈2019-01-30..2023-05-25（確切日期 TODO，N5）；β̂ 為 60 日 rolling
+    日線 beta（adj_close，不經池）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_xsec/g2_aprime_hedge.py::run（rank-ize 輔讀數：tools/tw_xsec/g2_aprime_overfit.py）
+    via_pool_mask: true
+    evidence: g2_aprime_hedge.py:136 `ok = pool_mask(p, ex, pool_def)`（W_all 日內腿）；:143 g2_probe.build(p, ex, N, pool_def) → g2_probe.py:63 pool_mask；:145
+      dev 由 M.sum≥20 決定（N4）；:293-295 fit_s1 於 inner_train（g2_meta.py:61-64 HGB random_state=0）。 0050 對沖腿 :140-141、:146-148 不套池（L-TWX08）。rank-ize
+      經 g2_meta.load_all（g2_meta.py:202 pool_mask）。
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 5
+  m: 0.8
+  m_unit: pp（ann %）
+  signal: §5.10.8 判準於預註冊格 N=60 k=5：四個對沖臂（intraday／24h × β=1／β̂）中任一臂 ΔQ1 > 0 且 Δmed ≥ −15.6 pp （對沖成本＋0050 隔夜溢價容許值）→ 翻；或 rank-ize 對 base 的逐折 Δ 在
+    N=60 或 N=100 四折全 ≥ 0 → 翻
+  delta_def: ΔQ1 = Q1(hedged_new) − Q1(unhedged_new) 對比 Q1(hedged_old) − Q1(unhedged_old)；兩臂同一組選股、配對差
+  priority: 1
+  recipe:
+    script: tools/tw_xsec/g2_aprime_hedge.py::run＋criteria（rank-ize：g2_aprime_overfit.py cfg=rank）
+    cli: uv run python tools/tw_xsec/g2_aprime_hedge.py --exec Datas/tw_xsec_exec.pkl --pool-def aprime --draws 100（seed 42）
+    pool_line: tools/tw_xsec/g2_aprime_hedge.py:136（＋g2_probe.py:63 經 :143）
+    params:
+      pool_def: aprime
+      N: 60
+      k: 5
+      H: 續抱會計 f=0（g2_meta.simulate：再提名者續抱、承擔日內腿 W）
+      cost: 58.5 bps；對沖腿 0.5 bps/side
+      M_nominate: 10
+      K_label: 10
+      beta_window: 60
+    report_commit: 830e4cb／86fee7f／fb1d83b（工具）；report study_a_prime.md 2026-09-07
+    selection: HGB p1（window K=10）每日提名 top-10 buyable → slot 持有 k=5、再提名者不換；對沖臂在同一組持倉上疊 0050 腿
+    wrapper_fix: load_all_x 的 pool_mask 與 build 傳 fixes；**不可重用 --cache**（load_all_x 只檢查 pool_def 字串、g2_meta.load_all 完全不檢查，舊池快取會被靜默沿用）；dev／folds
+      釘舊池幾何（N4）
+    caveats: ΔQ1 是 4 折取 25 分位的差，m=0.8 遠小於 HH-830 量到的單種子雜訊；但兩臂共用同一 fit，配對差的種子雜訊應遠小於水準值——S3 需量 σ_seed(ΔQ1)
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-05-04..2024-03-15
+    inner_train: 2019-01-30..2023-05-25
+- lesson: L-TWX08
+  tier: T0
+  retier_reason: null
+  claim: 池定義規則（20 日完備）會把 ETF 基準也遮掉：基準腿永遠用未遮罩資料；任何新工具先 sanity-check 0050 逐折數字與前一輪相同
+  reading:
+    value: null
+    text: 0050 基準腿逐折（inner-val）o/n +11.7／−34.4／+17.8／+25.5、24h +10.5／−48.1／+33.8／+25.7（修正後）；污染版 fold-1 24h −16.8（0050 在 DEV 2 天無 1min → 被 bar_complete_mask
+      遮 40 天）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:152-153,176
+    print_precision: 0.1
+  aux_readings:
+  - text: G1 0050 B&H +11.31 bps/day（24h）、同窗 +8.61（未遮罩）
+    source: autoresearch/tw_stock_xsec_daily/reports/study_a_prime.md:70-71
+    m: null
+    m_unit: bps/day
+  surface: inner-val 四折 2021-05-04..2024-03-15（A′）；G1 0050 為 pooled 全期
+  pool_def: none
+  code_path:
+    script: tools/tw_xsec/g2_meta.py::load_all／section_c；tools/tw_xsec/g2_aprime_hedge.py::load_all_x；tools/tw_xsec/g1_baselines.py::section_c
+    via_pool_mask: false
+    evidence: 基準腿明文繞過池：g2_meta.py:204-221（V_raw／W_raw 的 0050 欄覆寫 pool-masked 的 Vd／Wd）、 g2_aprime_hedge.py:140-141、146-148（leg0050 與 Vd/Wd[MKT]
+      用未遮罩值）、g1_baselines.py:219-224（adj_close 與 ex 窗口直接取 0050）。 claim 描述的「被遮掉」現象來自 bar_complete_mask（common.py:323-328），不屬 POOL_FIXES。 但基準腿的評估日集合＝pool
+      決定的 dev（g2_meta.py:214-216），故修正池若移動 fold 幾何，0050 逐折數字會變（N4）——那是幾何位移不是遮罩。
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: null
+  m_unit: null
+  signal: T0 不判；作為 K2 不變量：換池前後 0050 逐折 o/n／24h 逐位相等（需先把 dev／folds 釘在舊池幾何）
+  delta_def: null
+  priority: null
+  recipe:
+    script: g2_meta.py::section_c（--sections C）
+    cli: uv run python tools/tw_xsec/g2_meta.py --exec Datas/tw_xsec_exec.pkl --sections CD --draws 100 --pool-def aprime --cache <新路徑>
+    pool_line: n/a（0050 腿 g2_meta.py:219-221 覆寫為未遮罩）
+    params:
+      pool_def: none
+      N: 60／100（只影響 dev）
+      k: null
+      H: o/n＝V 窗；24h＝(1+W)(1+V)−1
+      cost: 無
+    report_commit: fb1d83b（基準腿修正）
+    selection: 無選股
+    caveats: turnover_raw 在 legacy 池會隱含 20 日完備（N2），等於把 L-TWX08 的遮罩機制帶進 legacy 池——基準腿仍繞過，不受影響，但凡把 pool_mask(legacy, fixes) 套到 ETF 的新工具要再檢一次
+- lesson: L-TWX09
+  tier: T0
+  retier_reason: null
+  claim: 四個 TEST 面被具名花掉後，同資料跨度上的任何新 label / 新 campaign 都是 in-sample（洩漏走研究者，不走模型）；乾淨 hold-out 只剩前向
+  reading:
+    value: null
+    text: 程序性：§5.7 具名消費四個 TEST 面；§5.7.5 消費後紀律；folds.py 的 FROZEN 封存與『QUARANTINED』註記
+    source: autoresearch/tw_stock_xsec_daily/design.md:436-440
+    print_precision: null
+  aux_readings: []
+  surface: n/a（程序性；涉及 DEV 四折 TEST 面 2022-02-18..2024-12-31 與 FROZEN 2025-01-01 起）
+  pool_def: none
+  code_path:
+    script: tools/tw_xsec/folds.py
+    via_pool_mask: false
+    evidence: folds.py 全檔無 pool_mask／hygiene_mask／locked_at_1300；只依日期索引切片（folds.py:46-117）。claim 無數值讀數。
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: null
+  m_unit: null
+  signal: T0 不判（程序性 lesson，換池不改其真偽）
+  delta_def: null
+  priority: null
+  recipe:
+    script: n/a
+    cli: n/a
+    pool_line: n/a
+    params: {}
+    report_commit: design §5.7（2026-09-02）
+    selection: n/a
+- lesson: L-TWX10
+  tier: T0
+  retier_reason: null
+  claim: L-TWX06 原複合句「且榜上名字買不到」撤回（TWD-LBL-005，HH-230）：該結論建立在被污染的 13:00 榜與 locked_at_1300 的 9.5% 漲幅門檻上——2019 年 95.1% 的鎖漲停旗標為假陽性（21,337 旗標中 20,284
+    為假），跨軌／同軌兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101，母體本身就是另一批名字，不構成可買性 edge 的證據。
+  reading:
+    value: 95.1
+    text: 2019 年跨軌 locked_at_1300 旗標 21,337 個，其中只有跨軌發（同軌不發）20,284 個 → 95.1% 假陽性；同軌旗標 1,203
+    source: autoresearch/tw_xsec_gainer_track/reports/t2_report.md:192,201
+    print_precision: 0.1
+  aux_readings:
+  - text: 13:00 榜 k=10 跨軌／同軌日均 Jaccard 0.0819、名字重疊率 0.1008（跨軌池，DEV 1433 天）
+    source: autoresearch/tw_xsec_gainer_track/reports/t2_report.md:215
+    m: null
+    m_unit: Jaccard
+  surface: 旗標計數：全樣本逐年（2019 年；含 FROZEN 年份的列為儀器診斷）；Jaccard：DEV 2019-01-29..2024-12-31
+  pool_def: none
+  code_path:
+    script: autoresearch/tw_xsec_gainer_track/tools/s1_track_displacement.py::main（§B、§C）
+    via_pool_mask: false
+    evidence: 旗標計數 :283 lk＝local locked()（:101-104，locked_at_1300 的複本、分母參數化），在全 universe 逐年加總（:288-292），不乘池遮罩。 本腳本不 import pool_mask／hygiene_mask／locked_at_1300（:55-58
+      只取常數與 Panels）； 但 Jaccard 用的 local pool()（:107-120）是 aprime 池的 inline 複本，hygiene 項逐字用舊式 p.turnover 與 raw_close floor——語意上經過 hygiene，只是不呼叫
+      common.py。 §F（:399）有一處 p_full.hygiene_mask()，屬 xboard100 敏感度，非本 claim 讀數。
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: null
+  m_unit: null
+  signal: T0 不判；本條的 2019 旗標數就是 K3 的基準（舊 21,337 對同軌 ~1.2k，比值須 ≥ 2）
+  delta_def: null
+  priority: null
+  recipe:
+    script: autoresearch/tw_xsec_gainer_track/tools/s1_track_displacement.py（§B）
+    cli: uv run --no-sync python -m autoresearch.tw_xsec_gainer_track.tools.s1_track_displacement --exec <exec pkl> --out <dir>
+    pool_line: n/a（旗標計數不乘池；Jaccard 的 inline 池在 :107-120）
+    params:
+      pool_def: none
+      N: null
+      k: 10（Jaccard）
+      H: null
+      cost: null
+    report_commit: TWD-LBL-005 t2_report（HH-230）
+    selection: n/a（計數）；Jaccard：13:00 榜 gain_1300 在池內 top-10，跨軌 vs 同軌分母
+    caveats: K3 用 common.locked_at_1300(same_track=True) 量時，t−1 取 tw_daily 格（same_track_prev_close），與本腳本 1min 格 shift 在 6 個 exec-only 日後不同（common.py:343-348，97
+      個鎖格）——K3 比值不受影響，但逐位對 21,337／1,203 時要記得這個差
+- lesson: L-TSM01
+  tier: T2
+  retier_reason: null
+  claim: 尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成
+    sizing 層問題
+  reading:
+    value: +14.8 vs +15.3 %/yr
+    text: positive control 四折中位 econ +14.8 未超過同面規則載體 mom20 的 +15.3（亦即把 precision 拉高 4 倍也沒買到 econ）；k=10、H=20、sticky+滑價、58.5 bps
+    source: autoresearch/tw_stock_strong_move/reports/g2_tail_clf.md:61（positive control +14.8、prec 0.389）、:59（carrier +15.3）；g2_tail_clf_run.log:24、:14；lessons.yaml:1863
+    print_precision: 0.1
+  aux_readings:
+  - positive control 對主臂：+14.8 vs +12.5（m 2.3 pp/yr；g2_tail_clf.md:58、:61）——claim 的另一側界
+  - precision@10：positive control 0.389 vs 主臂 0.095（m 0.294；g2_tail_clf.md:58、:61；印到 0.001）
+  - positive control lift 18.7× 基準（g2_tail_clf.md:61）
+  surface: inner-val 四折 2021-03-31..2024-02-15（f1 2021-03-31..12-10、f2 2021-12-13..2022-08-31、f3 2022-09-01..2023-05-26、f4 2023-05-29..2024-02-15）；模型
+    fit 於 inner-train（f1 2019-01-02..2021-01-20、f2 2019-10-03..2021-10-14、f3 2020-06-24..2022-07-05、f4 2021-03-16..2023-03-24；inner-train 聯集 2019-01-02..2023-03-24），early
+    stopping 在 inner-val；池同時決定 inner-train 的訓練列與 label
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_tail_clf.py（positive control 臂 :354-366；carrier 臂 :293-296）
+    via_pool_mask: true
+    evidence: g2_tail_clf.py:244 `ok = pool_mask(p, ex, "aprime")` → tools/tw_xsec/common.py:398 hygiene_mask、:402-403 bar_complete_mask＋~locked_at_1300(same_track=False)；ok
+      再流入 :250-253（day_ok、特徵 rank、label、stack_all）與 :181 top_k
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 0.5
+  m_unit: pp/yr（四折中位 net，inner-val）
+  signal: positive_control 四折中位 net ≤ carrier_mom20 四折中位 net（同面、同會計）；full 池下 positive_control > carrier 即翻面（precision 拉高換到了 econ）
+  delta_def: (PC_new − carrier_new) − (PC_old − carrier_old)，PC=positive_control 四折中位、carrier=mom20 同面四折中位
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_tail_clf.py:main()；臂 positive_control（:354-366）與 carrier_mom20（:294 `econ(carrier_sig, S, k, H, rng, boot=True)`）
+    cli: uv run python -m tools.tw_strong_move.g2_tail_clf --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0、--junk 20、--draws
+      200 為預設）
+    pool_line: tools/tw_strong_move/g2_tail_clf.py:244
+    params: pool_def=aprime；k=10（MAIN_K）、H=20（MAIN_H）、PURGE=41；成本 58.5 bps（PRIMARY_COST_BPS）＋sticky＋每腿 0.5×rspc 滑價；LGB_PARAMS（:71-74：num_leaves
+      31、max_depth 5、lr 0.05、min_child_samples 200、subsample 0.8 freq 1、colsample 0.8、λ2 1.0、≤600 樹、ES 50 輪 on inner-val AP）
+    original_commit: e95e6b5（g2 報告與工具；之後 g2_tail_clf.py／g1_rules.py 未再改）
+    selection: PC label：z = 0.6·mom20_rank + 0.4·volsurge_rank + 0.10·N(0,1)（rng），逐日 rank ≥ 98 百分位＝1；LightGBM 對 z 標籤 fit（random_state=--seed），score=predict_proba；每日在
+      aprime 池內 score 由高到低取前 10（method=first），day_ok＝池 ≥ 20 名；pm 窗 VWAP(t) 買、VWAP(t+20) 賣（fwd_ret(ex['vwpc'], adj_close, 20)），非日內腿
+    caveats: PC 標籤的雜訊取自共用 numpy rng（--seed）；前面 label-shuffle 臂以 len(tr) 消耗 rng，池改變→訓練列數改變→PC 雜訊序列改變，Δ 會混入 rng 雜訊。S3 的 20 種子若只變 LGBM random_state、不變
+      rng，需在 wrapper 明定（原腳本以單一 --seed 同時控制兩者）
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+    inner_train: 2019-01-02..2023-03-24
+- lesson: L-TSM02
+  tier: T2
+  retier_reason: null
+  claim: 對「尾部隸屬」訓練的 GBDT 會退化成買最高波動：gain 44.9% 在 vol20、入選名字 vol20 池內 rank 0.936、逐筆 q1 比規則載體更深
+  reading:
+    value: −1,430 vs −1,345 bps/trade
+    text: 主臂（LightGBM q=2%）逐筆 net 的 q1 −1,430 bps 比同面規則載體 mom20 的 −1,345 更深（差 85 bps）；逐筆 = 每個 (進場日, 名字) cohort 的淨報酬（扣 58.5 bps＋滑價×(1−roll)），inner-val
+      四折串接
+    source: autoresearch/tw_stock_strong_move/reports/g2_tail_clf.md:101；g2_tail_clf_run.log:44-45；lessons.yaml:1880
+    print_precision: 1
+  aux_readings:
+  - 特徵 gain：vol20 44.9% 為最大，次大 mom60 16.0%（m 28.9 pp；g2_tail_clf.md:105、run.log:48-49；印到 0.1%）
+  - 入選名字 vol20 池內 rank 均值 0.936 vs 池均值 0.500（m 0.436；g2_tail_clf.md:99、run.log:43；印到 0.001）；同面 carrier 0.926（claim 未依賴此比較）
+  surface: inner-val 四折 2021-03-31..2024-02-15；模型 fit 於 inner-train（f1 2019-01-02..2021-01-20、f2 2019-10-03..2021-10-14、f3 2020-06-24..2022-07-05、f4
+    2021-03-16..2023-03-24），gain 為四折模型加總（訓練面＝inner-train）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_tail_clf.py（主臂 :303-319、逐筆 :318-319、carrier 逐筆 :297-298、q1 列印 :479-483、gain :314-315、:484-487）
+    via_pool_mask: true
+    evidence: g2_tail_clf.py:244 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403；rank 特徵 :117、label :121-126、選股 :181
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 85
+  m_unit: bps/trade（逐筆 net 的第 25 百分位）
+  signal: main 逐筆 q1 < carrier_mom20 逐筆 q1（模型左尾更深）；full 池下 main q1 ≥ carrier q1 即翻面
+  delta_def: (q1_main_new − q1_carrier_new) − (q1_main_old − q1_carrier_old)
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_tail_clf.py:main()；`trades.stack().quantile(.25)`（:476-483，trades＝main_trades 串接 :414；carrier＝car_trades :474）
+    cli: uv run python -m tools.tw_strong_move.g2_tail_clf --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0）
+    pool_line: tools/tw_strong_move/g2_tail_clf.py:244
+    params: pool_def=aprime；k=10、H=20、PURGE=41；58.5 bps＋sticky＋0.5×rspc/腿；label q=2%（Q_MAIN）；LGB_PARAMS 同 L-TSM01
+    original_commit: e95e6b5
+    selection: score=LightGBM(q=2% 尾部 label) predict_proba；aprime 池內前 10（method=first），day_ok≥20 名；pm VWAP(t)→pm VWAP(t+20)；逐筆 = gross − (58.5bps＋slip)×(1−roll)
+    caveats: 主臂與 carrier 的逐筆值不依賴 numpy rng（boot 只影響 CI），只依賴 LGBM random_state
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+    inner_train: 2019-01-02..2023-03-24
+- lesson: L-TSM03
+  tier: T2
+  retier_reason: null
+  claim: ML 分數的增量是靜態傾斜不是時點：主臂只 1/4 折過自己的 roll null（規則載體 test 面 4/4）
+  reading:
+    value: f3：+37.0 vs roll p95 +42.4 %/yr
+    text: 主臂過自己 score circular-roll null p95 的折數＝1/4（只有 f2）；未過的三折中最接近門檻的是 f3：主臂 +37.0 vs roll p95 +42.4（差 5.4）。f3 若翻過門檻即成 2/4
+    source: autoresearch/tw_stock_strong_move/reports/g2_tail_clf.md:58（逐折主臂）、:76（roll p95 逐折、1/4）；g2_tail_clf_run.log:12、:17；lessons.yaml:1897
+    print_precision: 0.1
+  aux_readings:
+  - f1：+12.8 vs roll +20.4（差 7.6）；f4：+12.3 vs +21.8（差 9.5）；f2（已過）：−17.4 vs −33.1（g2_tail_clf_run.log:12、:17）
+  - 規則載體 mom20 在 test 面 4/4 過 roll null（g1_rules_run.log:63，roll95/fold [−20.8 33.7 26.8 1.6] vs folds [−5.9 43.5 30.4 38.4]；面不同，只報不判）
+  surface: 評估 inner-val 四折 2021-03-31..2024-02-15；主臂 fit 於 inner-train（f1 2019-01-02..2021-01-20、f2 2019-10-03..2021-10-14、f3 2020-06-24..2022-07-05、f4
+    2021-03-16..2023-03-24）；roll null 先把每折模型對 DEV 全期 2019-01-02..2024-12-31（含 inner-train 與 G1 test 面）打分，再循環平移 25..500 日（20 offsets）落回 inner-val
+    評估
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_tail_clf.py（roll null :320-326，`sc_dev = score_panel(m, D, dev, S.cols)` 的 D＝池內 stack 後的 DEV 全期列）
+    via_pool_mask: true
+    evidence: g2_tail_clf.py:244 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403；D（:254）由 where(ok) 的特徵 dropna 而成，roll 後在 S.ok
+      下取 top-k（:181）
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 5.4
+  m_unit: pp/yr（f3 主臂 net − f3 roll p95）
+  signal: 主臂四折中過 roll null p95 的折數 ≤ 1（1/4）；full 池下 ≥ 2/4 即翻面
+  delta_def: (main_f3_new − roll95_f3_new) − (main_f3_old − roll95_f3_old)；另須逐折檢查 f1／f4 是否越線（任一越線即號誌翻）
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_tail_clf.py:main()；ROLL95（:320-326）與 per_fold['main']['net']；列印 :432-433
+    cli: uv run python -m tools.tw_strong_move.g2_tail_clf --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0）
+    pool_line: tools/tw_strong_move/g2_tail_clf.py:244
+    params: pool_def=aprime；k=10、H=20、PURGE=41；58.5 bps＋sticky＋滑價；ROLL_OFFSETS=range(25,525,25)；roll null 取 20 個 offset 的逐折 p95
+    original_commit: e95e6b5
+    selection: 主臂 score 同 L-TSM02；roll：同一模型對 DEV 全期打分 → np.roll(axis=0, off) → aprime 池內前 10 → 同會計
+    caveats: 卡片優先序同時列在層 1（k 小）與層 3（null 貼線），此處取 1。roll null 本身也受池影響（分數面＝池內列），所以 delta 要對差計
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+    inner_train: 2019-01-02..2023-03-24
+    dev: 2019-01-02..2024-12-31
+- lesson: L-TSM04
+  leg: mom20
+  tier: T1
+  retier_reason: null
+  claim: 零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5
+  reading:
+    value: +15.3 vs +12.5 %/yr
+    text: 同面（inner-val）同會計下 mom20 top-10 四折中位 +15.3 > LightGBM 主臂 +12.5；本腿＝A 項（mom20，零參數、決定性）
+    source: autoresearch/tw_stock_strong_move/reports/g2_tail_clf.md:35、:58-59；g2_tail_clf_run.log:12、:14；lessons.yaml:1914
+    print_precision: 0.1
+  aux_readings:
+  - mom20 逐折 +6.5 / −22.4 / +24.0 / +32.4（g2_tail_clf.md:59）；主臂 +12.8 / −17.4 / +37.0 / +12.3——主臂 3/4 折贏，中位由 f4 決定
+  - g2_5_market_gate 的 mom20 基準為 +15.2（f4 +32.3；g2_5_market_gate_run.log:5），與本讀數差 0.1：g2_5 以 `narrow()` 縮欄，`cohort_frames` 的 slip fillna 中位隨欄集改變。K1
+    重現須用 g2_tail_clf 的 carrier 路徑，不可用 g2_5
+  surface: inner-val 四折 2021-03-31..2024-02-15（零參數，無 inner-train 依賴；但與 lgbm 腿合判時 B 項依賴 inner-train 2019-01-02..2023-03-24）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_tail_clf.py（carrier 臂 :255 `carrier_sig = signals(p, ex)[CARRIER]`、:294 econ）
+    via_pool_mask: true
+    evidence: g2_tail_clf.py:244 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403；選股 :181 `top_k(sc, S.ok, k)`。signals() 預設 same_track=False
+      只影響 gain1300，mom20 不讀它
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 2.8
+  m_unit: pp/yr（四折中位 net 差）
+  signal: mom20 四折中位 net > LightGBM 主臂四折中位 net（同面同會計）；full 池下 ≤ 即翻面
+  delta_def: (A_new − B_new) − (A_old − B_old)，A=mom20、B=LightGBM 主臂；本腿只產出 A_new − A_old（決定性），分級須併 lgbm 腿的種子中位 Δ_B（S3）才能判
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_tail_clf.py:econ()（:179-186）＋ Slice（:164-176）；只需 carrier 臂，不需 fit 模型
+    cli: wrapper 重用 g2_tail_clf 的 load_panels / pool_mask / Slice / econ；原 CLI：uv run python -m tools.tw_strong_move.g2_tail_clf --cache Datas/tw_strong_move_panels.pkl
+    pool_line: tools/tw_strong_move/g2_tail_clf.py:244
+    params: pool_def=aprime；k=10、H=20、PURGE=41（inner-val 由 folds(len(dev),41) 決定）；58.5 bps＋sticky＋0.5×rspc/腿；day_ok＝池 ≥ 20 名
+    original_commit: e95e6b5
+    selection: score=mom20 = adj_close(t−1)/adj_close(t−21) − 1（tools/tw_strong_move/common.py:91），由高到低；aprime 池內前 10（rank method=first），pm 窗
+      VWAP(t) 買 → VWAP(t+20) 賣；非日內腿；sticky：t+H 再入選則不計來回
+    caveats: 決定性（econ 值不吃 rng，boot 只影響 CI）。S1 可直接報選股籍變動（k=10）
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+- lesson: L-TSM04
+  leg: lgbm
+  tier: T2
+  retier_reason: null
+  claim: 零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5
+  reading:
+    value: +12.5 vs +15.3 %/yr
+    text: LightGBM 主臂（q=2% 尾部 label）inner-val 四折中位 +12.5 < 同面 mom20 +15.3；本腿＝B 項（帶 subsample/colsample 種子雜訊）
+    source: autoresearch/tw_stock_strong_move/reports/g2_tail_clf.md:35、:58；g2_tail_clf_run.log:12；lessons.yaml:1914
+    print_precision: 0.1
+  aux_readings:
+  - 主臂 ES 選中樹數 9 / 12 / 57 / 30（g2_tail_clf.md:69）——訊號薄，種子雜訊可能大，S3 先量 σ_seed（D1『原讀數單種子不可讀』：σ_seed ≥ 2.8）
+  surface: 評估 inner-val 四折 2021-03-31..2024-02-15；fit 於 inner-train（f1 2019-01-02..2021-01-20、f2 2019-10-03..2021-10-14、f3 2020-06-24..2022-07-05、f4
+    2021-03-16..2023-03-24；聯集 2019-01-02..2023-03-24），ES 於 inner-val
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_tail_clf.py（主臂 :303-312，fit :144-155）
+    via_pool_mask: true
+    evidence: g2_tail_clf.py:244 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403；池決定訓練列（:137 dropna）、label（:121-126）、rank 特徵（:117）、選股（:181）
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 2.8
+  m_unit: pp/yr（四折中位 net 差）
+  signal: mom20 四折中位 net > LightGBM 主臂四折中位 net（同面同會計）；full 池下 ≤ 即翻面
+  delta_def: (A_new − B_new) − (A_old − B_old)，A=mom20（決定性，取 mom20 腿）、B=LightGBM 主臂；T2 版本：Δ_s = (A_new − B_new,s) − (A_old − B_old,s)，s=0..19，取中位
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_tail_clf.py:main()；arm=main（q=Q_MAIN=0.02）
+    cli: uv run python -m tools.tw_strong_move.g2_tail_clf --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv --seed <s>（原讀數 seed 0）
+    pool_line: tools/tw_strong_move/g2_tail_clf.py:244
+    params: pool_def=aprime；k=10、H=20、PURGE=41；58.5 bps＋sticky＋滑價；LGB_PARAMS（:71-74）random_state=--seed；ES 50 輪 on inner-val AP
+    original_commit: e95e6b5
+    selection: score=LightGBM predict_proba（11 特徵：10 個池內 rank＋日級 breadth），每日 aprime 池內前 10；pm VWAP(t)→pm VWAP(t+20)；非日內腿
+    caveats: S3 若只要主臂，可在 wrapper 跳過 junk（20 draws × 4 折）/label-shuffle/PC 臂省時（原全腳本 2096 s，g2_tail_clf_run.log:60）；主臂值只依賴 LGBM random_state
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+    inner_train: 2019-01-02..2023-03-24
+- lesson: L-TSM05
+  tier: T1
+  retier_reason: null
+  claim: 市場層二元棄權對 H=20 動能尾部有害且方向相反：24/24 格 maxDD 比同比例隨機棄權更深、水下期 481 → 633~696 天
+  reading:
+    value: −45.7% vs −45.4%（maxDD）
+    text: 24 格中閘門 maxDD 與同比例隨機棄權 maxDD 中位最接近的一格：mom60 × ma60 τ=−0.10（f 0.95），閘門 −45.7% vs 隨機-f −45.4%（更深 0.3 pp）；此格翻過即 24/24 → 23/24
+    source: autoresearch/tw_stock_strong_move/reports/g2_5_market_gate.md:78（格）、:43（24/24）；g2_5_market_gate_run.log:34；g2_5_market_gate.tsv（mom60
+      ma60 −0.10 列：maxdd −45.7156、rnd_maxdd_med −45.4180）；lessons.yaml:1931
+    print_precision: 0.1
+  aux_readings:
+  - 次近：mom20 × ma60 τ=−0.10，−39.3% vs −38.7%（0.6 pp；g2_5_market_gate_run.log:16、report :63）
+  - 格數口徑：24/24 格更深（g2_5_market_gate.md:43）；若裁定 claim 依賴『多數格』則 m=24−12=12 格（卡片示意）
+  - 水下期：claim 的『633~696 天』只涵蓋 22/24 格——f=0.13 兩格為 343 d（mom20）與 203 d（mom60），低於基準 481／474 d（g2_5_market_gate.md:68、:83；run.log:21、:39）；mom60 基準是
+    474 d 不是 481 d（run.log:23）。原發表值即與 claim 文字不符，列入疑義
+  - maxDD 比 scaled 線更深 24/24，最近一格 mom20 × ma60 τ=−0.10：−39.3 vs −37.7（1.7 pp；report :44、:63）
+  surface: inner-val 四折 2021-03-31..2024-02-15（日組合帳串接）；ma60 閘門變數來自 0050 未遮罩（池無關），breadth 閘門分母是池；roll null 用 DEV 全期 z（2019-01-02..2024-12-31）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_5_market_gate.py（閘門格 :195-206、隨機-f maxDD :208-223、dd_stats 來自 g2_tail_clf.py:210-218）
+    via_pool_mask: true
+    evidence: g2_5_market_gate.py:135 `ok = pool_mask(p, ex, "aprime")` → tools/tw_xsec/common.py:398、:402-403；ok 進 day_ok（:140）、breadth（:74）、Slice（:145）、top_k（:156）
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 0.3
+  m_unit: pp maxDD（閘門 maxDD 比隨機-f maxDD 中位更深的幅度，最近一格）
+  signal: 24 格全部：閘門日組合帳 maxDD < 同比例隨機棄權 maxDD 中位（更深）；full 池下任一格閘門 maxDD ≥ 隨機-f 中位即翻面（不再是 24/24）
+  delta_def: (gateDD_new − rndDD_new) − (gateDD_old − rndDD_old)，對 mom60×ma60 τ=−0.10 格；隨機-f maxDD 是 50 draws 的 Monte Carlo 中位，其他 23 格同式逐格檢查號誌
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_5_market_gate.py:main()（--direction below，預註冊方向）
+    cli: uv run python -m tools.tw_strong_move.g2_5_market_gate --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0、--draws 200；maxDD
+      分布取前 DD_DRAWS=50）
+    pool_line: tools/tw_strong_move/g2_5_market_gate.py:135
+    params: pool_def=aprime；載體 mom20／mom60；k=10、H=20、PURGE=41；58.5 bps＋sticky＋滑價；資本中性（棄權日記 0）；τ 格 breadth 0.30..0.55、ma60 −0.10..+0.05（:64-67）
+    original_commit: c1a3cc4
+    selection: score=mom20 或 mom60（adj_close(t−1)/adj_close(t−21 或 t−61) − 1），每日 aprime 池內前 10；閘門 z(t) ≥ τ 才開新倉（z=breadth 或 0050 ma60，皆止於 close(t−1)）；pm
+      VWAP(t)→VWAP(t+20)；非日內腿
+    caveats: 隨機-f null 用共用 rng（seed 0）；rng 消耗量與池無關的部分（len(Sx.sl)）居多，但 block_boot 依非 NaN 天數取樣，池改變可能使串流位移→Δ 含 MC 雜訊。L-TSM05／07／08 同出一次 g2_5 執行
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+- lesson: L-TSM06
+  tier: T1
+  retier_reason: null
+  claim: 動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。形狀在放寬面後仍成立，但強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5
+    由 −63 翻為 +460、Spearman 落到自述 band 之外。……且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且
+    85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）
+  reading:
+    value: Spearman +0.021（mom20 × breadth，dev_wvalid）
+    text: claim 中 Spearman 單位、離門檻 0 最近的一項：姊妹載體 mom20 在寬面 dev_wvalid 的 Spearman(breadth, 進場日 cohort net) = +0.021（『寬面 Spearman 翻正』）；翻回 ≤ 0 即該子句失效
+    source: autoresearch/tw_breadth_sizing/reports/t2_full.md:245；autoresearch/tw_breadth_sizing/t0/BSZ-A.yaml:24（spearman_mom20.dev_wvalid 0.021）；stageA_k1_diag.tsv:2（0.0210）；lessons.yaml:1948
+    print_precision: 0.001
+  aux_readings:
+  - mom20 dev_all Spearman +0.052（BSZ-A.yaml:24）
+  - mom60 dev_all Spearman −0.037（『放寬面後仍成立』的 Spearman<0 條件，m 0.037；t2_full.md:244、BSZ-A.yaml:25）；mom60 dev_wvalid −0.082
+  - mom60 dev_all 相鄰差 3/4 為負，最弱一格 Q3 +180 → Q4 +165（−15 bps，BSZ-A.yaml:22 印到 1 bps；stageA_k1_diag.tsv:7 精確 −14.7）；此格翻正即 2/4，『形狀仍成立』失效——m 15 bps（單位不同，無法與
+    Spearman 比大小，見疑義）
+  - 原 inner-val 四組合 Spearman：mom20×breadth −0.118、mom20×ma60 −0.103（四組合中最近 0，m 0.103）、mom60×breadth −0.221、mom60×ma60 −0.143（g2_5_market_gate.md:93-96；g2_5_market_gate_run.log:7、:9、:25、:27）
+  - mom60×breadth inner-val Q1 +735 → Q5 −63 bps（跨度 +798；g2_5_market_gate.md:95）；Q5 −63 vs 0（m 63 bps）
+  - 強度衰減：mom60 dev_all 跨度 +194、Q5 +460（t2_full.md:275-276）；inner-val 最低分位 140 日、85.7% 在 2021–22（t2_full.md:101）
+  surface: 決定性讀數：dev_wvalid＝DEV 中 causal_u 暖機 250 日後有值的 1184 日（約 2020-01..2024-12-31；起日 TODO：design 只寫『2020-01 之後』，tw_breadth_sizing/design.md:125），橫跨
+    inner-train、inner-val 與 G1 test 面；原錨點面＝inner-val 四折 2021-03-31..2024-02-15（700 日）；dev_all＝DEV breadth 有值 1433 日
+  pool_def: aprime
+  code_path:
+    script: autoresearch/tw_breadth_sizing/tools/s1_k1_feasibility.py（決定性讀數，quintile_table :76-94）；原 inner-val 錨點：tools/tw_strong_move/g2_5_market_gate.py:180-193
+    via_pool_mask: true
+    evidence: s1_k1_feasibility.py:109 `ok = pool_mask(p, ex, "aprime")` → tools/tw_xsec/common.py:398、:402-403；ok 進 breadth 分母（:53，與 g2_5_market_gate.py:74
+      逐字相同）、top_k（:131）；g2_5_market_gate.py:135 同
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 0.021
+  m_unit: Spearman ρ（breadth vs 進場日 cohort net bps）
+  signal: mom20 × breadth 在 dev_wvalid 的 Spearman > 0；full 池下 ≤ 0 即翻面。另：mom60 inner-val／dev_wvalid／dev_all 的 Spearman 皆 < 0 且 mom60 inner-val、dev_wvalid、dev_all
+    相鄰差 ≥ 3/4 為負、四個 inner-val 組合 Spearman 同為負——任一條翻即號誌翻
+  delta_def: null
+  priority: 2
+  recipe:
+    script: autoresearch/tw_breadth_sizing/tools/s1_k1_feasibility.py:main()（四面 × 兩載體的五分位與 Spearman）；inner-val 四組合另由 tools/tw_strong_move/g2_5_market_gate.py:main()
+      的診斷段（:180-193）產生
+    cli: uv run python -m autoresearch.tw_breadth_sizing.tools.s1_k1_feasibility --cache Datas/tw_strong_move_panels.pkl --out <wrapper>
+    pool_line: autoresearch/tw_breadth_sizing/tools/s1_k1_feasibility.py:109（g2_5 路徑：tools/tw_strong_move/g2_5_market_gate.py:135）
+    params: pool_def=aprime；k=10、H=20、PURGE=41；58.5 bps＋sticky＋滑價（day_net(cf, 58.5, True, True)）；breadth＝池內 mom20>0 比例；u＝expanding 經驗 CDF，WARMUP=250；五分位
+      pd.qcut(b, 5)
+    original_commit: 4b952b4（BSZ-A，platform 1.5.0 d8d8a33）；inner-val 錨點 c1a3cc4
+    selection: 載體 mom20／mom60 每日 aprime 池內前 10；每個進場日的 cohort 平均 net（bps/trade）對 breadth(t)（池內 mom20>0 比例，止於 close(t−1)）做五分位與 Spearman；非日內腿
+    caveats: breadth 自身的分母就是池，所以修正池同時移動 x（breadth）與 y（cohort net）。決定性讀數不在 legacy_dir 的工具，而在 TWD-PTF-001 的 s1_k1_feasibility.py（L-TSM06 已由該卡補註）
+  pool_def_s1: aprime
+  surface_spec:
+    dev_wvalid: 2020-01-01..2024-12-31
+    inner_val: 2021-03-31..2024-02-15
+- lesson: L-TSM07
+  tier: T1
+  retier_reason: 預分流表列 T0（方法），但 claim 的實證例（f=0.13 格）出自 tools/tw_strong_move/g2_5_market_gate.py，該腳本 :135 呼叫 pool_mask(p, ex, "aprime")（→ tools/tw_xsec/common.py:398
+    hygiene_mask、:402 locked_at_1300）。依 design §7.2 T0 排除條件（經過即改判）改判 T1。『7.7 倍』本身是 1/f 恆等式、ma60 閘門的 f 又只經 day_ok 與池相關，近乎池無關；若裁定方法 lesson 只看恆等式，可回
+    T0
+  claim: 棄權類研究必須用資本中性會計（棄權日記 0）並配同比例隨機棄權 null 與純降曝險 scaled 線；否則 f=0.13 的格子會印出「品質提升」假象
+  reading:
+    value: −10.4% vs −7.3%（maxDD）
+    text: f=0.13 格（ma60 τ=+0.05）中假象較弱的一個載體：mom60 閘門 maxDD −10.4%（相對基準 −45.9% 看似大幅改善），但同比例隨機棄權只 −7.3%、scaled 線 −6.7%——閘門仍比 null 深 3.1 pp，『品質提升』是曝險縮小的假象
+    source: autoresearch/tw_stock_strong_move/reports/g2_5_market_gate.md:83、:108-110；g2_5_market_gate_run.log:39、:47；lessons.yaml:1965
+    print_precision: 0.1
+  aux_readings:
+  - mom20 同格：−14.4% vs 隨機-f −6.8%、scaled −5.5%（7.6 pp；report :68、run.log:21）
+  - mom60 同格 vs scaled：−10.4 vs −6.7（3.7 pp）
+  - 只對交易日年化把讀數灌 7.7 倍（＝1/f，f=0.13；g2_5_market_gate.md:25）；f=0.13 格會印出 +14 / +18 %/yr（＝資本中性 +1.8 / +2.4 ÷ f；report :111-112、run.log:21、:39）——恆等式，池只經
+    f 影響
+  surface: inner-val 四折 2021-03-31..2024-02-15（日組合帳串接）；閘門 ma60 來自 0050 未遮罩；roll null 用 DEV 全期 z
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_5_market_gate.py（同 L-TSM05；scaled 線 :235-236）
+    via_pool_mask: true
+    evidence: g2_5_market_gate.py:135 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 3.1
+  m_unit: pp maxDD（f=0.13 格閘門 maxDD 比隨機-f 中位更深的幅度，兩載體取小）
+  signal: f=0.13 格（ma60 τ=+0.05）兩載體：閘門 maxDD 比同比例隨機棄權 maxDD 中位與 scaled 線都更深；full 池下任一載體閘門 maxDD ≥ 隨機-f 或 ≥ scaled 即翻面（改善不再能歸因於縮曝險）
+  delta_def: (gateDD_new − rndDD_new) − (gateDD_old − rndDD_old)，mom60 × ma60 τ=+0.05 格
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_5_market_gate.py:main()（--direction below）
+    cli: uv run python -m tools.tw_strong_move.g2_5_market_gate --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0）
+    pool_line: tools/tw_strong_move/g2_5_market_gate.py:135
+    params: 同 L-TSM05；格＝ma60 τ=+0.05（TAU_GRID :66）
+    original_commit: c1a3cc4
+    selection: 同 L-TSM05（mom20／mom60 aprime 池內前 10，ma60 ≥ +0.05 才開新倉，資本中性）
+    caveats: priority 依卡片『k 小』規則比照 L-TSM05（同一次 g2_5 執行即得，不增計算）；卡片優先序表未列本條，屬改判後提議。隨機-f 是 50 draws MC 中位
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+- lesson: L-TSM08
+  tier: T1
+  retier_reason: 預分流表列 T0（方法），但 claim 的實證依據『24/24 格四折中位下降』（g2_5_market_gate.md:42、§4.6 :115-119）出自 tools/tw_strong_move/g2_5_market_gate.py，:135
+    呼叫 pool_mask(p, ex, "aprime")（→ tools/tw_xsec/common.py:398、:402）。依 design §7.2 改判 T1。claim 的『結構性』部分（正漂移下資本中性棄權壓中位）是期望值論證，池無關；若裁定只看論證可回 T0
+  claim: （方法）路徑軸的判準不要寫成「中位不降」——正漂移策略上任何棄權都結構性壓中位；改用 Q1/maxDD 或 Sharpe
+  reading:
+    value: +12.7 vs +15.2 %/yr
+    text: 24 格中閘門四折中位最接近無閘門基準的一格：mom20 × ma60 τ=−0.10（f 0.95），+12.7 vs 基準 +15.2（低 2.5）；此格若不降，『24/24 中位下降』即破
+    source: autoresearch/tw_stock_strong_move/reports/g2_5_market_gate.md:42、:63；g2_5_market_gate_run.log:5、:16；lessons.yaml:1982
+    print_precision: 0.1
+  aux_readings:
+  - mom60 × ma60 τ=−0.10：+27.4 vs +33.9（6.5；run.log:34）
+  - 正漂移前提：無閘門基準 mom20 +15.2、mom60 +33.9（> 0；run.log:5、:23）
+  surface: inner-val 四折 2021-03-31..2024-02-15
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g2_5_market_gate.py（同 L-TSM05）
+    via_pool_mask: true
+    evidence: g2_5_market_gate.py:135 pool_mask(p, ex, "aprime") → tools/tw_xsec/common.py:398、:402-403
+  fixes_applicable:
+    turnover_raw: true
+    floor_raw_prev: true
+    lock_same_track: true
+  k: 10
+  m: 2.5
+  m_unit: pp/yr（基準四折中位 − 閘門四折中位，最近一格）
+  signal: 24 格全部：閘門（資本中性）四折中位 < 無閘門基準四折中位；full 池下任一格 ≥ 基準即翻面
+  delta_def: (gate_med_new − base_med_new) − (gate_med_old − base_med_old)，mom20 × ma60 τ=−0.10 格
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g2_5_market_gate.py:main()（--direction below）
+    cli: uv run python -m tools.tw_strong_move.g2_5_market_gate --cache Datas/tw_strong_move_panels.pkl --out <wrapper>.tsv（--seed 0）
+    pool_line: tools/tw_strong_move/g2_5_market_gate.py:135
+    params: 同 L-TSM05；格＝ma60 τ=−0.10（TAU_GRID :66）；基準＝gate none（:163-174）
+    original_commit: c1a3cc4
+    selection: 同 L-TSM05
+    caveats: 決定性（閘門與基準中位不吃 rng）。priority 比照 L-TSM05，屬改判後提議
+  pool_def_s1: aprime
+  surface_spec:
+    inner_val: 2021-03-31..2024-02-15
+- lesson: L-TSM09
+  tier: T1
+  retier_reason: null
+  claim: 台股日內腿有系統性負漂移：池平均 −24.3 bps/場、勝率 0.417（日線軌 close/open 獨立佐證 −28.9）→ 買進持有整個交易時段是負期望，與成本無關
+  reading:
+    value: -24.3
+    text: am 腿（買 vw30 09:01–09:30 VWAP → 賣 vwpc 13:00–13:25 VWAP）毛利，am_pool 全部 (日, symbol) 格平均 −24.3 bps/場（n=825,722）
+    source: autoresearch/tw_stock_strong_move/reports/g3_intraday_census.md:41；原始 reports/g3_intraday_census_run.log:5；TSV reports/g3_intraday_census.tsv（unconditional/pool_all/am
+      mean_bps −24.3449）
+    print_precision: 0.1
+  aux_readings:
+  - text: am 腿中位 −24.3 bps
+    value: -24.3
+    m: 24.3
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:41
+  - text: am 腿勝率 %>0 = 0.417，對 0.5
+    value: 0.417
+    m: 0.083
+    m_unit: 比例
+    source: SM/reports/g3_intraday_census.md:41
+  - text: am 腿逐折日均 −25.0 / −13.6 / −22.7 / −28.8（test 折，最接近 0 的是 f2 −13.6）
+    value: -13.6
+    m: 13.6
+    m_unit: bps
+    source: SM/reports/g3_intraday_census_run.log:5
+  - text: mid 腿（pmid_a → vwpc）平均 −10.4 bps
+    value: -10.4
+    m: 10.4
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:42
+  - text: 日線軌 adj_close/adj_open − 1 中位 −28.9 bps（不經 1min）
+    value: -28.9
+    m: 28.9
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:44
+    note: 'TODO: 無已提交腳本（g3_intraday_census.py 內沒有這段計算，grep 全 repo 只在報告／tsv 文字中出現）；其遮罩（是否 am_pool、是否限 dev_days）不明，S2 無法逐位重現 → 只報不判'
+  surface: DEV 全期 pooled：dev_days 2019-01-29..2024-12-31（1433 日，[F2]）；逐折讀數為 test 窗 2022-02-18..2024-12-31（[F1]）
+  pool_def: hygiene-only
+  code_path:
+    script: tools/tw_strong_move/g3_intraday_census.py::am_pool / legs / main §1（commit a36a314）
+    via_pool_mask: false
+    evidence: g3:176 ok = am_pool(p, ex)；am_pool（g3:88-97）inline：volume>0 & raw_close≥MIN_PRICE & median20(p.turnover)≥MIN_LIQ_TWD（g3:93-94；p.turnover
+      = volume×raw_close，tw_xsec/common.py:71-74）& vw30/vwpc/pmid_a notna & bar_complete_mask(ex) & am_move<0.095。grep：g3 不呼叫 pool_mask／hygiene_mask／locked_at_1300（只在
+      docstring g3:91 提到）。池語意上含 turnover 與 floor 兩個待修項，但不經 common.py 的函式 [F4]
+  fixes_applicable:
+    turnover_raw: yes（inline；wrapper 把 g3:93 的 p.turnover 換成 volume×px_last_aligned）
+    floor_raw_prev: yes（inline；wrapper 把 g3:94 的 raw_close 換成 px_last_aligned.shift(1)）
+    lock_same_track: n/a（am_pool 無 locked_at_1300；其 09:30 漲停濾網 am_move=vw30(t)/vwpc(t−1)−1<0.095 本來就在 exec 同軌）
+  k: null
+  m: 24.3
+  m_unit: bps/場（毛利）
+  signal: 負期望號誌：am 腿 am_pool 全格平均 < 0（full 池下 ≥ 0 即翻）
+  delta_def: null
+  priority: 4
+  recipe:
+    script: tools/tw_strong_move/g3_intraday_census.py main() §1（g3:193-204）
+    cli: uv run python -m tools.tw_strong_move.g3_intraday_census --out …（--draws 200 --seed 0 為預設；§1 不用亂數）
+    report_commit: a36a314
+    inputs: load()（g3:75-85）：快取 Datas/tw_strong_move_intraday.pkl；無快取時 load_daily_panels('2015-01-01')（無 end）+ align(p, to_panels(tw_xsec_exec.pkl))，ex
+      取 EXEC_KEYS（g3:71-72，不含 px_last → 修正池需 attach_px_last(ex, p, source=exec_df)）
+    pool_line: tools/tw_strong_move/g3_intraday_census.py:176（ok = am_pool(p, ex)），定義 :88-97
+    pool_rebuild_fixed: am_pool_fixed = volume.gt(0) & F.ge(5) & (volume×T).rolling(20).median().ge(2e7) & vw30/vwpc/pmid_a notna & bar_complete_mask(ex)
+      & (vw30/vwpc.shift(1)−1).lt(0.095)；T = px_last_aligned（turnover_raw）否則 raw_close；F = px_last_aligned.shift(1)（floor_raw_prev）否則 raw_close。注意
+      am_pool 沒有 hygiene_mask 的 raw_return.notna() 項
+    days: dev = dev_index(p.adj_close.index)（< 2025-01-01，1452 日）；dev_days = dev 中 ok.sum(axis=1) ≥ 20 的日（g3:181-182）。注意 dev_days 由池決定，修正池下可能變
+    reading_formula: x = (vwpc/vw30 − 1).where(ok).loc[dev_days].stack()；mean×1e4（g3:195-198）；勝率 (x>0).mean()；逐折 = per_day=mean(axis=1)，fold f
+      的 per_day.reindex(test_days_f).mean()×1e4
+    cost: 毛利，無成本無滑價
+    selection: 無選股（池平均）
+  pool_def_s1: am_pool
+  surface_spec:
+    dev: 2019-01-29..2024-12-31
+- lesson: L-TSM10
+  tier: T1
+  retier_reason: null
+  claim: 當沖三大選股指標（跳空 / 動能漲幅 / 量能暴增）在日內腿上是單調反向指標：六條規則的 Q5 全是各自最負分位、前 10 檔籃子比隨機選股更差
+  reading:
+    value: Q5 −13 vs Q1 −10
+    text: 六條規則 × {平均, 中位} 的『Q5 是最負分位』中裕度最小者：am_volsurge 中位 Q5 −13 bps vs 次負的 Q1 −10 bps（差 −3；TSV −13.4729 vs −10.1146）
+    source: autoresearch/tw_stock_strong_move/reports/g3_intraday_census.md:55；原始 reports/g3_intraday_census_run.log:13；TSV quintile/am_volsurge
+      Q1、Q5 median_bps
+    print_precision: 1
+  aux_readings:
+  - text: Q5 − min(Q1..Q4) 平均（印出值）：gap −46 vs −27、mom20_prev −43 vs −25、volsurge_prev −38 vs −23、am_move −18 vs −10、am_volsurge −16 vs −10（m=6）、am_move_x_vol
+      −18 vs −9
+    m_min: 6
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:51-56
+  - text: Q5 − min(Q1..Q4) 中位：gap −52 vs −30、mom20 −48 vs −26、volsurge −41 vs −25、am_move −18 vs −11、am_volsurge −13 vs −10（決定性）、am_move_x_vol
+      −15 vs −9
+    m_min: 3
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:51-56
+  - text: 前 10 檔毛利四折中位 vs 同腿隨機 10 檔 p95 四折中位：am 腿 gap −86.4 / mom20_prev −55.9 / volsurge_prev −48.8 vs −17.4；mid 腿 am_move −30.2 / am_volsurge
+      −22.4 / am_move_x_vol −31.0 vs −5.8 → 最小裕度 am_volsurge k=10：−22.4 vs −5.8，m=16.6
+    value: -22.4
+    m: 16.6
+    m_unit: bps
+    source: SM/reports/g3_intraday_census_run.log:33,43-44；g3_intraday_census.md:69,78
+    delta_def: (top10_new − null95_new) − (top10_old − null95_old)
+  - text: card 指名的兩個 top-10 載體：mom20_prev k=10 毛利 −55.9 vs am 隨機 −17.4（m 38.5）；gap k=10 −86.4 vs −17.4（m 69.0）
+    source: SM/reports/g3_intraday_census_run.log:17,21,43
+  surface: 分位表：DEV 全期 pooled dev_days 2019-01-29..2024-12-31（[F2]）；前 10 檔 vs 隨機：DEV test 四折 2022-02-18..2024-12-31（[F1]）
+  pool_def: hygiene-only
+  code_path:
+    script: tools/tw_strong_move/g3_intraday_census.py::rules / bucket_table / topk_daily / main §2–§4（commit a36a314）
+    via_pool_mask: false
+    evidence: 同 L-TSM09：ok = am_pool（g3:176，:88-97），inline 衛生 floor，不經 pool_mask／hygiene_mask／locked_at_1300 [F4]。rules() 於 g3:122 呼叫 signals(p,
+      ex)（same_track 預設 False），只取 mom20 與 volsurge，不用 gain1300 → same_track 對本條無作用，也不是 lock 路徑 [F5]
+  fixes_applicable:
+    turnover_raw: yes（inline，wrapper 重建 am_pool，見 L-TSM09 recipe.pool_rebuild_fixed）
+    floor_raw_prev: yes（inline，同上）
+    lock_same_track: n/a（無 locked_at_1300；09:30 漲停濾網已同軌）
+  k: 10
+  m: 3
+  m_unit: bps/場（毛利，分位中位差）
+  signal: 可程式判定：對 rule ∈ {gap, mom20_prev, volsurge_prev, am_move, am_volsurge, am_move_x_vol} 與 stat ∈ {mean, median}，皆有 Q5 < min(Q1..Q4)；且六條規則的
+    k=10 毛利四折中位 < 同腿 random_k10 p95 四折中位。full 池下任一不成立即翻
+  delta_def: (Q5_new − minQ1..4_new) − (Q5_old − minQ1..4_old)，取 am_volsurge 中位；min 以 full 池下重算的 Q1..Q4 為準
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g3_intraday_census.py
+    cli: uv run python -m tools.tw_strong_move.g3_intraday_census --draws 200 --seed 0
+    report_commit: a36a314
+    pool_line: g3:176 ok = am_pool(p, ex)（:88-97）；修正版見 L-TSM09 recipe.pool_rebuild_fixed
+    days: dev_days = DEV 中 ok.sum ≥ 20 的日（g3:181-182）；fold_days = dev[f.test] for f in folds(len(dev)=1452, purge=41)（g3:178-180，[F1]）
+    legs: am = vwpc(t)/vw30(t) − 1（買 09:01–09:30 VWAP、賣 13:00–13:25 VWAP，同日）；mid = vwpc(t)/pmid_a(t) − 1（pmid_a = 09:30–13:00 1min 收盤未加權均值）（g3:106-109）
+    scores: 全部『值越大越想買』（g3:119-136）。gap = adj_open(t)/adj_close(t−1) − 1［日線軌，09:00，腿 am］；mom20_prev = adj_close(t−1)/adj_close(t−21) − 1［signals()['mom20']，腿
+      am］；volsurge_prev = turnover(t−1)/median20(turnover)(t−1)，turnover = volume×raw_close（tw_daily 軌）［signals()['volsurge']，腿 am］；am_move =
+      vw30(t)/vwpc(t−1) − 1［exec 軌，09:30，腿 mid］；am_volsurge = v30(t)/v30.rolling(20).median().shift(1)［腿 mid］；am_move_x_vol = am_move.where(ok).rank(axis=1,pct=True)
+      + am_volsurge.where(ok).rank(axis=1,pct=True)［腿 mid；分數本身依池而變］
+    daily_selection_top10: 'sel(t) = { s : score.where(ok).rank(axis=1, ascending=False, method=''first'')(t,s) ≤ 10 }，t ∈ dev_days（topk_daily
+      g3:154-160）。排名在全期每日做、NaN 分數不入排名；同分以欄序（align 後 symbol 字典序，g0_census.py:34）先到者勝。ok 內 leg 必非 NaN（ok 要求 vw30/vwpc/pmid_a notna），故每日恰 10 檔（分數有效名
+      ≥ 10 時）。日內腿：買 vw30(t) 或 pmid_a(t) → 賣 vwpc(t)，同日平倉'
+    quintile: q = score.where(ok).loc[dev_days].rank(axis=1, pct=True)；Qi = (q > (i−1)/5) & (q ≤ i/5)，i=1..5；r = leg.where(ok).loc[dev_days]；Qi
+      統計 = r.where(Qi).stack() 的 mean／median ×1e4（bucket_table g3:139-151，跨 dev_days pooled，不分折）
+    topk_reading: gross_t = mean_s∈sel(t) leg(t,s)；gf_f = gross.reindex(test_days_f).mean()×1e4；讀數 = median(gf_1..4)（g3:222-223）
+    null: rng = default_rng(0)；依序 legn ∈ (am, mid)，各 200 draws：u = rng.random(okn.shape)，u[~ok] = −1，取每日 u 前 10 大，nanmean leg；fold p95 = percentile(各
+      draw 在 test_days_f 的 nanmean, 95)×1e4；讀數 = median(4 折)（g3:261-273）。rng 消耗量只看 okn.shape，池變不改亂數序列
+    cost: 毛利（cost 0、無滑價）；淨值另見 L-TSM11
+    note: card 優先序把 L-TSM10 寫成『跳空／動能 top-10』；P2 選股籍建議至少算 gap、mom20_prev 兩條（am 腿），決定性讀數的 am_volsurge（mid 腿）亦同法
+  pool_def_s1: am_pool
+  surface_spec:
+    dev: 2019-01-29..2024-12-31
+    test: 2022-02-18..2024-12-31
+- lesson: L-TSM11
+  tier: T1
+  retier_reason: null
+  claim: 唯一有毛利的方向是空方，但整個落在滑價假設上（gap top-10：零滑價 +105%/yr、帶滑價 −47%/yr）；借券/平盤下放空/處置股限制在這批名字上最緊 → 開放問題非機會
+  reading:
+    value: -46.9
+    text: gap top-10 空方淨（43.5 bps 當沖成本＋滑價）−19.1 bps/場 = −46.9 %/yr（claim 兩個數中離 0 最近者）
+    source: autoresearch/tw_stock_strong_move/reports/g3_intraday_census.md:88；原始 reports/g3_intraday_census_run.log:18；TSV topk/gap/k=10 short_net58_bps
+      −19.1307、short_net_ann_pct −46.8702
+    print_precision: 0.1
+  aux_readings:
+  - text: gap top-10 零滑價空方淨 +42.9 bps = +105.1 %/yr
+    value: 105.1
+    m: 105.1
+    m_unit: '%/yr'
+    source: SM/reports/g3_intraday_census_run.log:18；g3_intraday_census.md:88
+  - text: 帶滑價 12 格空方淨全負，最接近 0 即 gap k=10 −19.1 bps（= 決定性讀數的 bps 版，m 19.1 bps）
+    value: -19.1
+    m: 19.1
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:95；run.log:18-40
+  - text: 『唯一有毛利的是空方』隱含多方毛利全負：12 格多方毛利四折中位最佳 am_volsurge k=50 −17.7 bps（k=10 最佳 am_volsurge −22.4）
+    value: -17.7
+    m: 17.7
+    m_unit: bps
+    source: SM/reports/g3_intraday_census.md:70；run.log:35,51
+    note: 此隱含比較的 m（17.7 bps）比決定性讀數的 bps 版（19.1）小，但不在 claim 括號內的數字中，且是 k=50 格；交使用者裁斷是否改作決定性
+  surface: DEV test 四折 2022-02-18..2024-12-31（[F1]）；四折中位
+  pool_def: hygiene-only
+  code_path:
+    script: tools/tw_strong_move/g3_intraday_census.py::topk_daily / main §3（commit a36a314）
+    via_pool_mask: false
+    evidence: 同 L-TSM09／10：ok = am_pool（g3:176），inline 衛生 floor，不經 pool_mask／hygiene_mask／locked_at_1300 [F4]；gap 分數不經 signals()（g3:127），signals(same_track)
+      無關 [F5]
+  fixes_applicable:
+    turnover_raw: yes（inline，wrapper 重建 am_pool）
+    floor_raw_prev: yes（inline，wrapper 重建 am_pool）
+    lock_same_track: n/a（無 locked_at_1300；09:30 漲停濾網已同軌）
+  k: 10
+  m: 46.9
+  m_unit: '%/yr（= bps/場 × 2.45）'
+  signal: 可程式判定：gap k=10 的 short_noslip58_bps > 0 且 short_net58_bps < 0（『毛利在、被滑價吃掉』）；附帶：12 格 short_net58_bps 全 < 0、12 格多方 gross_fold_med_bps 全
+    < 0。full 池下任一不成立即翻
+  delta_def: null
+  priority: 1
+  recipe:
+    script: tools/tw_strong_move/g3_intraday_census.py main() §3（g3:220-257）
+    cli: uv run python -m tools.tw_strong_move.g3_intraday_census
+    report_commit: a36a314
+    pool_line: g3:176 ok = am_pool(p, ex)（:88-97）；修正版見 L-TSM09 recipe.pool_rebuild_fixed
+    score: gap(t,s) = adj_open(t)/adj_close(t−1) − 1（日線 panel 同軌，09:00 已知；g3:127）；值越大越先選
+    daily_selection_top10: 'sel(t) = { s : gap.where(ok).rank(axis=1, ascending=False, method=''first'')(t,s) ≤ 10 }，t ∈ dev_days（DEV 中 am_pool
+      ≥ 20 名之日）；只計 test 四折內的日（g3:154-160,222-223）。同分欄序先到者勝（symbol 字典序）'
+    leg: 多方 am 腿：買 vw30(t)（09:01–09:30 VWAP）→ 賣 vwpc(t)（13:00–13:25 VWAP），同日；空方為其鏡像（未建模借券／平盤下放空／處置股）
+    slippage: slip(t,s) = 0.5×rs30(t,s) + 0.5×rspc(t,s)（g3:112-116），每名每日
+    formula: gross_t = mean_{s∈sel(t)}(vwpc/vw30 − 1)；net_t = mean_{s∈sel(t)}(vwpc/vw30 − 1 − 43.5e-4 − slip)；gf_f、nf_f = 各自在 test_days_f 的日均
+      ×1e4；G = median(gf)、P = median(nf)；short_net = −G − (G − P)；short_noslip = −G − 43.5；%/yr = bps/1e4×245×100（g3:232-246；:232-233 兩行為死碼，以
+      :234 為準）
+    cost: 43.5 bps 同日來回（證交稅減半 15 + 手續費 14.25×2，g3:66-68）
+  pool_def_s1: am_pool
+  surface_spec:
+    test: 2022-02-18..2024-12-31
+- lesson: L-TSM12
+  tier: T0
+  retier_reason: null
+  claim: （方法）exec cache 與日線 panel 是兩條還原價軌（錨點不同，per-symbol 常數比值中位 1.017、p90 1.044）；同軌相除正確、跨軌相除必錯
+  reading:
+    value: 1.017
+    text: exec cache 還原欄 vs Panels.adj_close 的 per-symbol 常數比值：中位 1.017、p90 1.044，1189 檔中 749 檔偏離 ±1%
+    source: autoresearch/tw_stock_strong_move/reports/g3_intraday_census.md:120-122；tools/tw_strong_move/common.py:10-16（docstring，measured 2026-09-09）
+    print_precision: 0.001
+  aux_readings:
+  - text: p90 1.044；749/1189 檔偏離 ±1%
+    source: SM/reports/g3_intraday_census.md:122
+  - text: fwd_ret 跨軌退路只在 0.033% 池格觸發（263/799,460）
+    source: SM/reports/g3_intraday_census.md:126-127
+    note: 此數以 aprime 池格為分母（池相關），但只是『既有讀數不受影響』的佐證，不是 claim 的讀數
+  surface: 全 symbol（exec cache 與 tw_daily 交集 1189 檔），不分面
+  pool_def: none
+  code_path:
+    script: 'TODO: 無已提交腳本（2026-09-09 g3 除錯時的 ad hoc 量測；grep ''1.017'' 只命中報告與 docstring）'
+    via_pool_mask: false
+    evidence: 讀數是 per-symbol 還原錨點常數（exec 以 2018-12-01 為錨，build_exec.attach_adjust_factor；Panels 以 loader 起始日為錨），分母 1189 檔＝全 symbol 宇宙而非池（am_pool
+      中位 580、aprime 560）→ 與池籍無關。限制：腳本未提交，無法 grep 呼叫鏈，只能依報告文字判定
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: null
+  m_unit: null
+  signal: （T0 不計 Δ）方法性 claim：同軌相除正確、跨軌相除必錯——與池無關
+  delta_def: null
+  priority: null
+  recipe:
+    script: TODO（ad hoc，未提交）
+    report_commit: a36a314
+    formula_inferred: 對每個 symbol：ratio_s = median_t( exec 還原價(t,s) / 對應 Panels 還原價(t,s) )（推測：exec 還原欄 *_a ÷ adj_close 同一時點的未還原比；報告未給公式）→ 跨 symbol
+      中位、p90、|ratio−1|>1% 的檔數
+- lesson: L-TSM13
+  tier: T1
+  retier_reason: null
+  claim: 載體在 frozen 存活（+117.2%/yr、過 null、相對 0050 +65.4 pp）但同期 0050 +51.8（DEV +18.5）；載體 3.4× / 指數 2.8× 同向放大 → 幅度是 regime 不是 alpha 的證據
+  reading:
+    value: 65.4
+    text: arm A（mom20 k=10 H=20 sticky+滑價 58.5）FROZEN net +117.2 %/yr 相對同窗 0050（未遮罩）+51.8 → +65.4 pp（『存活』三項中離門檻 0 最近者）
+    source: autoresearch/tw_stock_strong_move/reports/frozen_result.md:35；原始 reports/frozen_result_run.log:10；TSV reports/frozen_result_frozen.tsv
+      arm A rel 65.3891
+    print_precision: 0.1
+  aux_readings:
+  - text: A net +117.2 vs 隨機 10 檔 null p95 +25.2 → 過 null，m 92.0
+    value: 117.2
+    m: 92.0
+    m_unit: pp/yr
+    source: SM/reports/frozen_result_run.log:7,9
+    delta_def: (A_new − null95_new) − (A_old − null95_old)
+  - text: A net +117.2 > 0，m 117.2
+    value: 117.2
+    m: 117.2
+    m_unit: '%/yr'
+    source: SM/reports/frozen_result_run.log:7
+  - text: 放大倍數：載體 117.2/34.4 = 3.4×、0050 51.8/18.5 = 2.8×（同向放大）。DEV +34.4 = G1 四折中位（≈ g4 --span dev pooled 34.39），亦受池影響；0050 兩值未遮罩
+    value: 3.4× vs 2.8×
+    m: 號誌
+    source: SM/reports/frozen_result.md:29,65；frozen_result_dev.tsv（arm A net 34.3939、b0050 18.4960）
+    note: claim 只說『同向同量級』，沒有數字門檻；號誌暫定為 A_frozen/A_DEV > 1（與 0050 同向）。是否要對『量級相近』設門檻交使用者裁斷
+  - text: 同期 0050 +51.8、DEV 0050 +18.5：0050 腿未遮罩（L-TWX08），換池必須逐位不變（K2），不是池讀數
+    source: SM/reports/frozen_result.md:28-29
+  surface: FROZEN 2025-01-02..2026-08-06（365 計分日，[F3]）；放大倍數另用 DEV（G1 test 四折中位 / g4 --span dev 全 DEV pooled）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g4_frozen.py::main（arm A），commit dd2870c；結果 commit 71651d2
+    via_pool_mask: true
+    evidence: g4_frozen.py:70 ok = pool_mask(p, ex, 'aprime')（fixes 預設 ()）→ tw_xsec/common.py:384-404：hygiene_mask（:398-399）＋bar_complete＋~locked_at_1300（:401-403）。ok
+      進 top_k（g4:104）、day_ok（:74）、隨機 null（:132-133）、roll null（:146）。signals(p, ex)（g4:75）same_track 預設 False，只影響未使用的 gain1300 [F5]；lock 路徑只有 pool_mask
+      [F6]
+  fixes_applicable:
+    turnover_raw: yes（pool_mask fixes=）
+    floor_raw_prev: yes（pool_mask fixes=）
+    lock_same_track: yes（pool_mask fixes=，aprime）
+  k: 10
+  m: 65.4
+  m_unit: pp/yr
+  signal: 可程式判定：A.net > 0 且 A.net > A.null95 且 A.rel(=A.net − b0050) > 0（P-FZ-01 加相對 0050）；附帶 A_frozen/A_DEV > 1。full 池下任一不成立即翻
+  delta_def: (A_new − 0050_new) − (A_old − 0050_old)；0050 未遮罩，K2 要求 0050_new ≡ 0050_old，故 Δ = A_new − A_old
+  priority: 4
+  recipe:
+    script: tools/tw_strong_move/g4_frozen.py --span frozen（arm A）
+    cli: uv run python -m tools.tw_strong_move.g4_frozen --span frozen [--cache Datas/tw_strong_move_panels.pkl] --draws 200 --seed 0（frozen_index
+      unlock 已花，重讀不再增加成本但需在報告記錄）
+    report_commit: 71651d2（工具 dd2870c，prereg 1566304）
+    inputs: load_panels()（tools/tw_strong_move/common.py:52-71）：快取 Datas/tw_strong_move_panels.pkl；EXEC_KEYS（:46-47）不含 px_last → fixes 需 attach_px_last(ex,
+      p, source=exec_df)
+    pool_line: tools/tw_strong_move/g4_frozen.py:70
+    score: mom20(t) = adj_close(t−1)/adj_close(t−21) − 1（common.py:91），值大先選
+    selection: M = top_k(mom20, ok, 10) & day_ok（g4:104；top_k = mom20.where(ok).rank(axis=1, ascending=False, method='first') ≤ 10，common.py:107-108）；day_ok
+      = ok.sum ≥ 20
+    leg: 隔夜持有 H=20：買 vwpc(t)（13:00–13:25 VWAP）→ 賣 vwpc(t+20)，出場無 bar 退 adj_close(t+20)（fwd_ret common.py:74-77）
+    accounting: sticky：roll = M & M.shift(−20)，續選不收來回；cost = 58.5 bps×(1−roll) + slip×(1−roll)，slip = 0.5×rspc(t)+0.5×rspc(t+20)（g1_rules.py:53-72）；日
+      cohort 平均 → ann = mean×245/20×100（g1_rules.py:75-76）
+    days: frozen_index(idx)（≥ 2025-01-01）∩ day_ok ∩ R 非全 NaN → 365 日 2025-01-02..2026-08-06（g4:85-87）
+    null: random_topk_null(R.where(ok), ok, 10, 200, rng)（common.py:111-120），淨 = −58.5bps − rspc 全域中位；p95 年化（g4:132-136）。rng 序列前面有 econ_gated
+      的 block bootstrap（g4:111），其消耗量隨非 NaN 日數而變 → 修正池下隨機 null 抽樣序列可能不同
+    benchmark: b0050 = R['0050']，未遮罩（g4:77）
+  pool_def_s1: aprime
+  surface_spec:
+    frozen: 2025-01-02..2026-08-06
+    dev: 2019-01-02..2024-12-31
+- lesson: L-TSM14
+  tier: T1
+  retier_reason: null
+  claim: DEV 的「動態排序」歸因在 OOS 沒有重現：DEV 4/4 過 roll null（p95 +10~13）→ frozen 輸給 roll null（+315.9 vs +117.2）→ 單向多頭區間無法分離時點與高 beta 靜態傾斜
+  reading:
+    value: f3 +30.4 vs roll95 +26.8
+    text: DEV『4/4 過 roll null』中裕度最小的一折：mom20 k=10 H=20 sticky+滑價 58.5，f3 net +30.4 vs 該折 circular-roll null p95 +26.8 → 差 +3.6 pp/yr
+    source: autoresearch/tw_stock_strong_move/reports/g1_rules_run.log:62-63（folds [−5.9 43.5 30.4 38.4]；roll95/fold [−20.8 33.7 26.8 1.6]）；g1_rules.md:40,84
+    print_precision: 0.1
+  aux_readings:
+  - text: DEV 其他折裕度：f1 −5.9 vs −20.8（14.9）、f2 43.5 vs 33.7（9.8）、f4 38.4 vs 1.6（36.8）
+    source: SM/reports/g1_rules_run.log:62-63
+  - text: FROZEN 腿：A net +117.2 vs roll95 +315.9 → 輸給 roll null，m 198.7
+    value: 117.2
+    m: 198.7
+    m_unit: pp/yr
+    source: SM/reports/frozen_result.md:35,71；frozen_result_run.log:9
+    delta_def: (roll95_new − A_new) − (roll95_old − A_old)
+  - text: 『p95 +10~13』= G1 roll med-of-med p95 +10.3（g1_rules_run.log:63）與 g4 --span dev pooled roll95 +12.96（frozen_result_dev.tsv arm A；A 34.39
+      > 12.96）
+    source: SM/reports/g1_rules.md:40；frozen_result_dev.tsv
+  surface: DEV test 四折 2022-02-18..2024-12-31（[F1]，決定性在 f3 2023-07-27..2024-04-17）＋ FROZEN 2025-01-02..2026-08-06（[F3]）
+  pool_def: aprime
+  code_path:
+    script: DEV 腿 tools/tw_strong_move/g1_rules.py（commit af43f6f）；FROZEN 腿 tools/tw_strong_move/g4_frozen.py（dd2870c / 71651d2）
+    via_pool_mask: true
+    evidence: g1_rules.py:119 ok = pool_mask(p, ex, 'aprime')；ok 進 top_k（:154）、roll null 的 M_r = top_k(s_r, ok.reindex(dev), k)（:179）、day_ok（:129）、隨機
+      null（:147）。g4_frozen.py:70 同上，roll null :141-149。signals(p, ex)（g1:128、g4:75）same_track 預設 False，只影響未使用的 gain1300 [F5]；lock 路徑只有 pool_mask
+      [F6]
+  fixes_applicable:
+    turnover_raw: yes（pool_mask fixes=）
+    floor_raw_prev: yes（pool_mask fixes=）
+    lock_same_track: yes（pool_mask fixes=，aprime）
+  k: 10
+  m: 3.6
+  m_unit: pp/yr
+  signal: 可程式判定：DEV 四折皆 ss58_f_i > roll95_f_i（g1 folds_gt_roll == 4）且 FROZEN A.net < A.roll95（beats_roll == False）。full 池下任一不成立即翻
+  delta_def: (A_f3_new − roll95_f3_new) − (A_f3_old − roll95_f3_old)；翻面以四折全體判（任一折 ≤ 0 即翻）
+  priority: 3
+  recipe:
+    script: DEV：tools/tw_strong_move/g1_rules.py main（主格 mom20 k=10 H=20）；FROZEN：g4_frozen.py --span frozen arm A
+    cli: uv run python -m tools.tw_strong_move.g1_rules --cache Datas/tw_strong_move_panels.pkl --draws 200 --seed 0；uv run python -m tools.tw_strong_move.g4_frozen
+      --span frozen
+    report_commit: af43f6f（g1）／71651d2（frozen）
+    pool_line: tools/tw_strong_move/g1_rules.py:119；tools/tw_strong_move/g4_frozen.py:70
+    selection: 同 L-TSM13：mom20 top-10（rank desc, method='first'）within aprime ok & day_ok；H=20 隔夜持有，買 vwpc(t) 賣 vwpc(t+20)
+    accounting: sticky + 滑價 0.5×rspc 每腿 + 58.5 bps（g1_rules.py:53-72）；逐折 = test_days_f 上日 cohort 平均年化（fold_stats :92-101）
+    roll_null_dev: s_dev = mom20.reindex(dev)；offset ∈ 25,50,…,500（20 個，g1:48）：s_r = np.roll(s_dev, off, axis=0)；M_r = top_k(s_r, ok.reindex(dev),
+      10) & day_ok；同會計逐折年化；roll95_f = percentile(各 offset, 95)（g1:174-185）。無亂數，決定性
+    roll_null_frozen: s_span = mom20.reindex(days)，offset 25..375 step 25（15 個，g4:42），在 365 計分日上 np.roll；M_r 限 Sx.sl 與 cols（曾入選名）；roll95 = percentile(15
+      個 net, 95)（g4:141-149）
+    note: g1 roll null 的 ok 與 day_ok 都依池 → 比較對象受池影響，故用 delta_def
+  pool_def_s1: aprime
+  surface_spec:
+    test: 2022-02-18..2024-12-31
+    frozen: 2025-01-02..2026-08-06
+- lesson: L-TSM15
+  tier: T1
+  retier_reason: null
+  claim: G2.5 反向閘門在唯一一次預註冊檢定中未過：net −44 pp、maxDD 未達半數門檻、最長水下期 108 → 235 天惡化、僅 1/4 子窗過 null
+  reading:
+    value: −22.3 vs −21.05
+    text: P-FZ-04 後半：arm C maxDD −22.3% vs 半數門檻 A maxDD/2 = −42.1/2 = −21.05% → 未達（差 1.25 pp；TSV −22.3425 vs −21.0336，差 1.31）
+    source: autoresearch/tw_stock_strong_move/reports/frozen_result.md:50；原始 reports/frozen_result_run.log:11,27,34；TSV frozen_result_frozen.tsv
+      maxdd A −42.0672 / C −22.3425
+    print_precision: 0.1
+  aux_readings:
+  - text: C net +73.0 − A +117.2 = −44.2 pp（P-FZ-04 前半『C < A』成立；claim 的『net −44 pp』）
+    value: -44.2
+    m: 44.2
+    m_unit: pp/yr
+    source: SM/reports/frozen_result.md:37,50；run.log:23
+    delta_def: (C_new − A_new) − (C_old − A_old)
+  - text: 最長水下 A 108 d → C 235 d（惡化 127 d）
+    value: 235
+    m: 127
+    m_unit: 日
+    source: SM/reports/frozen_result.md:35,37,82；run.log:11,27
+    delta_def: (uwC_new − uwA_new) − (uwC_old − uwA_old)
+  - text: C 子窗過 null 1/4：C 子窗 [257.4, 5.3, 27.9, 2.0] vs 各子窗 null95（只印出中位 +33.4）
+    value: 1/4
+    m: TODO
+    source: SM/reports/frozen_result_run.log:24-25；frozen_result_frozen.tsv C subs_gt_null=1、null95_sub_med 33.4018
+    note: 'TODO: 逐子窗 null95 未列印（g4 只寫 null95_sub_med 與 subs_gt_null），無法算逐子窗裕度；子窗 s3 27.9 是否接近門檻不明。且 claim『僅 1/4』無明確門檻（≤1？<多數？）→ 交使用者裁斷號誌定義'
+  - text: C CI90 [−4, +145]、roll95 +83.5（C 未過 roll）
+    source: SM/reports/frozen_result_run.log:23,25
+  surface: FROZEN 2025-01-02..2026-08-06（365 計分日）；子窗 s1..s4（[F3]，呈現用等分、非折）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g4_frozen.py::main（arm C 與 A；book／dd_stats），commit dd2870c；結果 71651d2
+    via_pool_mask: true
+    evidence: g4_frozen.py:70 ok = pool_mask(p, ex, 'aprime')；arm C 的閘門 Z = gate_vars(p, ex, ok)（g4:76）→ breadth = (mom20.where(ok) > 0).sum /
+      ok.sum（g2_5_market_gate.py:74）——閘門本身依池而變；maxDD 由 book(Mg, cf, Sx, K, H)（g2_5:108-112）＋dd_stats（g2_tail_clf.py:210-218）。signals(p, ex) same_track
+      預設 False 不涉 lock [F5]；lock 路徑只有 pool_mask [F6]
+  fixes_applicable:
+    turnover_raw: yes（pool_mask fixes=；同時改 breadth 閘門分母）
+    floor_raw_prev: yes（pool_mask fixes=）
+    lock_same_track: yes（pool_mask fixes=，aprime）
+  k: 10
+  m: 1.25
+  m_unit: pp（maxDD 百分點）
+  signal: 可程式判定：P-FZ-04 = (C.net < A.net) and (|C.maxdd| < |A.maxdd|/2)（g4_frozen.py:218）在 full 池下仍為 False；附帶 C.underwater > A.underwater、C.subs_gt_null
+    ≤ 1。P-FZ-04 變 True（或附帶任一翻）即翻
+  delta_def: (|C_maxdd|_new − |A_maxdd|_new/2) − (|C_maxdd|_old − |A_maxdd|_old/2)
+  priority: 3
+  recipe:
+    script: tools/tw_strong_move/g4_frozen.py --span frozen（ARMS A、C；g4:44）
+    cli: uv run python -m tools.tw_strong_move.g4_frozen --span frozen --draws 200 --seed 0
+    report_commit: 71651d2（工具 dd2870c）
+    pool_line: tools/tw_strong_move/g4_frozen.py:70
+    selection: M_full = top_k(mom20, ok, 10) & day_ok（g4:104）；cols 限曾入選名（:105-108）；arm C：gate(t) = breadth(t) ≤ 0.40（:109），breadth(t) = ok 內 mom20>0
+      的比例（close(t−1) 已知）；Mg = M & gate（econ_gated g2_5:97-99）→ 閘門關的日不開新 cohort，該日 net 記 0（資本中性，:101-102）
+    leg: H=20 隔夜：買 vwpc(t) → 賣 vwpc(t+20)
+    maxdd: W = Σ_{j=0..19} Mg.shift(j)/(10×20)；book_t = Σ_s W(t−1,s)×adj_close 日報酬(t,s) − 進場成本（(58.5bps+slip)×(1−roll) 之和/(k·H)），reindex 計分日（g2_5:108-112）；eq
+      = cumprod(1+book)；maxdd = min(eq/cummax−1)×100；underwater = 最長連續 dd<0 日數（g2_tail_clf.py:210-218）
+    subwindows: edges = linspace(0, 365, 5).astype(int)，s1..s4（g4:88-89）；子窗 null95 = 隨機 null 在子窗日上的 p95 年化（g4:137-138），subs_gt_null = Σ(sub_v
+      > null95_sub)
+  pool_def_s1: aprime
+  surface_spec:
+    frozen: 2025-01-02..2026-08-06
+- lesson: L-TSM16
+  tier: T1
+  retier_reason: 預分流列 T0（方法）。但 claim 的依據是 P-FZ-01 成立、P-FZ-02/03/04 全失敗，這四個判定全由 g4_frozen.py 產生，而 g4_frozen.py:70 經 pool_mask('aprime')（含 hygiene_mask
+    與 locked_at_1300）→ 依 §7.2 T0 排除條件改判 T1。若使用者認定方法論 claim 不隨讀數翻面，可退回 T0
+  claim: （方法）預註冊的幅度預測比方向預測有資訊量：P-FZ-01（方向）成立卻幾乎不含資訊，P-FZ-02/03/04（幅度與關係）三條全失敗才揭露 regime 主導與載體不可分辨
+  reading:
+    value: −22.3 vs −21.05
+    text: 四個 P-FZ 判定中離翻面最近者：P-FZ-04 失敗靠 C maxDD −22.3% 未達 A/2 = −21.05%（差 1.25 pp；與 L-TSM15 同一讀數）
+    source: autoresearch/tw_stock_strong_move/reports/frozen_result.md:47-50；原始 reports/frozen_result_run.log:31-34
+    print_precision: 0.1
+  aux_readings:
+  - text: P-FZ-01 成立：A +117.2 > 0 且 > null95 +25.2（m 92.0）
+    m: 92.0
+    m_unit: pp/yr
+    source: SM/reports/frozen_result_run.log:31
+  - text: P-FZ-02 失敗：A +117.2 不在 [+10, +40]（距上界 77.2）
+    m: 77.2
+    m_unit: pp/yr
+    source: SM/reports/frozen_result_run.log:32
+  - text: P-FZ-03 失敗：|B − A| = 66.6 ≥ 25（距門檻 41.6；同號成立）
+    m: 41.6
+    m_unit: pp/yr
+    source: SM/reports/frozen_result_run.log:33
+    delta_def: (|B−A|_new − 25) − (|B−A|_old − 25)
+  surface: FROZEN 2025-01-02..2026-08-06（365 計分日，[F3]）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_strong_move/g4_frozen.py::main（PRE-REGISTERED PREDICTIONS 段 :209-223），commit dd2870c；結果 71651d2
+    via_pool_mask: true
+    evidence: g4_frozen.py:70 pool_mask(p, ex, 'aprime') → hygiene_mask + locked_at_1300（tw_xsec/common.py:398-403）；三臂 A/B/C 共用此 ok。signals same_track
+      不涉 lock [F5][F6]
+  fixes_applicable:
+    turnover_raw: yes（pool_mask fixes=）
+    floor_raw_prev: yes（pool_mask fixes=）
+    lock_same_track: yes（pool_mask fixes=，aprime）
+  k: 10
+  m: 1.25
+  m_unit: pp（maxDD 百分點）
+  signal: 可程式判定（g4_frozen.py:210-218 的 p1..p4）：p1 == True 且 p2 == p3 == p4 == False。full 池下任一改變即翻
+  delta_def: (|C_maxdd|_new − |A_maxdd|_new/2) − (|C_maxdd|_old − |A_maxdd|_old/2)（同 L-TSM15）
+  priority: 3
+  recipe:
+    script: tools/tw_strong_move/g4_frozen.py --span frozen（三臂 A mom20 / B mom60 / C mom20+breadth≤0.40，g4:44）
+    cli: uv run python -m tools.tw_strong_move.g4_frozen --span frozen --draws 200 --seed 0
+    report_commit: 71651d2（工具 dd2870c，prereg 1566304）
+    pool_line: tools/tw_strong_move/g4_frozen.py:70
+    selection: 同 L-TSM13（A）／L-TSM15（C）；B 換 mom60 = adj_close(t−1)/adj_close(t−61) − 1（common.py:92）
+    note: S2 一次跑 g4 wrapper 即同時得 L-TSM13/14(FROZEN 腿)/15/16 的 full 池讀數
+  pool_def_s1: aprime
+  surface_spec:
+    frozen: 2025-01-02..2026-08-06
+- lesson: L-BP01
+  tier: T1
+  retier_reason: null
+  claim: 榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體
+  reading:
+    value: 12.3
+    text: pub_volume 池的隨機 k=10 null p95 +12.3 vs aprime 池 null p95 +10.2（%/yr 淨額）——claim 所列三組比較（null 抬升／載體下降／載體−null 差距縮小）在 6 個公布榜池中裕度最小的一格
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:47（pub_volume null p95 +12.3）、:42（aprime +10.2）；recon.tsv:7、:2
+    print_precision: 0.1
+  aux_readings:
+  - text: 載體下降：pub_loss car_med +31.2 vs aprime +34.4 → 差 3.2 pp/yr（6 榜中最接近 aprime 的載體）
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:48、:42；recon.tsv:8、:2
+    print_precision: 0.1
+  - text: 載體−null 差距縮小：pub_volume +9.1 vs aprime +24.2 → 差 15.1 pp/yr（6 榜中差距最大者）
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:47、:42（「對 null 的差距」欄＝car_med − null_p95）
+    print_precision: 0.1
+  - text: 若把 pub_union4（+28.8／null +18.8／差距 +9.6）與 LEAK_gain_shift0（+28.6／+26.9／+1.7）納入集合，三組比較的最小裕度不變（仍為 pub_volume null 2.1）
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:49-50
+    print_precision: 0.1
+  - text: 池大小 556.1 → 39.9~86.4 檔/日（定性，裕度極大，只報不判）
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:42-48
+    print_precision: 0.1
+  surface: DEV：4 折 test 窗 2022-02-18..2024-12-31（PURGE 41）；null 取各折 test 日 ∩ dev_ok（池 ≥ 20 檔之日）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_board_pool/recon.py:main（commit 63604ce）
+    via_pool_mask: true
+    evidence: recon.py:73 aprime = pool_mask(p, ex, "aprime")（tools/tw_xsec/common.py:384 → :399 hygiene_mask、:402-403 locked_at_1300）； recon.py:77
+      aprime_s = aprime & ~ETF；每個公布榜池 recon.py:94 = board_members(...)[0] & aprime_s （榜單自有池函式 tools/tw_board_pool/common.py:70 只做 rank.snapshots_twse
+      top-100 ＋ shift(1)，本身不呼叫 common.py 三者， 但結果一律與 aprime_s 相交，故全部池皆經 pool_mask）；union4 recon.py:99-100 同。 另：recon.py:78 flags(p, ex)（tools/tw_xsec/g1_baselines.py:353）內部會算
+      locked_at_1300(p, ex) 預設跨軌（:374）， 但只用其 "unbuyable" 鍵（不經 locked_at_1300），且 day_net(buyable_only=False) 不讀 unbuy → 只影響診斷欄 unbuyable_picks，不影響讀數。
+  fixes_applicable:
+    turnover_raw: applicable
+    floor_raw_prev: applicable
+    lock_same_track: applicable
+  k: 10
+  m: 2.1
+  m_unit: pp/yr（%/yr 淨額）
+  signal: 對 6 個公布榜池 b ∈ {pub_turnover, pub_gain, pub_pricediff, pub_price, pub_volume, pub_loss}（recon.tsv 的列）全部成立： (i) null_p95(b) > null_p95(aprime)；(ii)
+    car_med(b) < car_med(aprime)；(iii) car_med(b) − null_p95(b) < car_med(aprime) − null_p95(aprime)。 full 池下任一 b 任一條不成立 → 翻。
+  delta_def: (null_p95[pub_volume]_new − null_p95[aprime]_new) − (null_p95[pub_volume]_old − null_p95[aprime]_old)；兩腿都受池影響（所有榜池皆 & aprime_s）
+  priority: 1
+  recipe:
+    script: tools/tw_board_pool/recon.py:main（原報告 commit 63604ce；工具自 63604ce 起未改）
+    cli: uv run python -m tools.tw_board_pool.recon --cache Datas/tw_strong_move_panels.pkl --tripwire --out autoresearch/tw_stock_board_pool/reports/recon.tsv（recon.md:138-140）；預設
+      --n-top 100 --draws 200 --seed 0
+    pool_line: tools/tw_board_pool/recon.py:73（pool_mask aprime）、:77（& ~ETF）、:94（board ∩ aprime_s）
+    params:
+      pool_def: aprime
+      N_top_board: 100
+      k: 10
+      H: 20
+      cost_bps: 58.5
+      slippage: 每腿 0.5×rspc
+      sticky: true
+      purge: 41
+      MIN_NAMES: 20
+      null_draws: 200
+      seed: 0
+    data_inputs:
+    - Datas/tw_strong_move_panels.pkl（(Panels, ex)；pin 47848904… 未驗為原 run 所用）
+    - DB rank.snapshots_twse（tools/tw_board_pool/common.py:54 load_published；無快取、無 content pin；原 run 時 1,704 天 2018-12-07..2026-08-31）
+    - 本條不讀 chips.daily（design.md 需求欄把 L-BP01 列入籌碼快取是誤列）
+    selection: '每日 t、每個池 ok_b： aprime_s = pool_mask(p, ex, "aprime", fixes=…) & ~(欄名 startswith "00")； pub_b(t) = 交易所公布 rank_type=BOARDS[b]（common.py:44：turnoverK/changePercent_up/dayHighLowDiff/price/volume/changePercent_down）
+      rank ≤ 100、排除 "00" 開頭、sym ∈ 面板欄，pivot 後在交易日軸 shift(1)（讀 t−1 的榜）；ok_b = pub_b & aprime_s（aprime 列 ok = aprime_s）。 score = mom20 = adj_close(t−1)/adj_close(t−21)
+      − 1（tools/tw_strong_move/common.py:91；不依池）。 方向：降冪（大者優先）。top-k：top_k(score, ok_b, 10) = score.where(ok_b).rank(axis=1, ascending=False, method="first")
+      ≤ 10 （tools/tw_strong_move/common.py:107-108；同分依欄序，欄序＝align 的 sorted symbol）。 入選名字集合 sel_b(t) = {s : M[t, s]}；每天都選（不經 MIN_NAMES 篩），池內有效分數
+      < 10 檔時入選 < 10。'
+    holding_leg: 多日 pm→pm：13:00 決策、買 vwpc(t)（13:00-13:25 pm 窗 VWAP，還原軌）→ 賣 vwpc(t+20)，缺值以 adj_close(t+20) 替代（fwd_ret，tools/tw_strong_move/common.py:77）；每日一個
+      cohort、重疊持有；sticky：t+20 再入選者不收來回成本
+    accounting: cohort_frames → day_net(cost 58.5 bps, sticky=True, slippage=True)（tools/tw_strong_move/g1_rules.py:53、:62）；fold_stats 每折年化 =
+      mean×245/20×100，med = 4 折中位，q1 = 第二低折（g1_rules.py:92）
+    null: random_topk_null(Rp.loc[dev_ok], ok.loc[dev_ok], 10, 200, rng)（tools/tw_strong_move/common.py:111）減 58.5 bps 與 rspc 在 dev_ok 的全域中位；
+      每折取 200 抽的年化 p95，再取 4 折中位（recon.py:137-143）。 rng = default_rng(0) 依池序共用：aprime → pub_turnover → pub_gain → pub_pricediff → pub_price → pub_volume
+      → pub_loss → LEAK_gain_shift0（--tripwire）→ pub_union4； 某池 dev_ok 天數一變，後續池的亂數流整段位移（非共同亂數）→ null 的 Δ 混有 Monte Carlo 重抽雜訊。
+  pool_def_s1: aprime
+  surface_spec:
+    test: 2022-02-18..2024-12-31
+- lesson: L-BP02
+  tier: T1
+  retier_reason: null
+  claim: 盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價
+  reading:
+    value: -0.0043
+    text: 外資淨買超（foreign_net(t)/20 日中位量）對 open(t+1)→close(t+1) 日內腿的平均橫斷面 rank IC −0.0043，門檻 0（claim：可交易腿皆負）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:84；g0_chips.tsv:8（全精度 −0.004256492605349221）
+    print_precision: 0.0001
+  aux_readings:
+  - text: pmVWAP(t+1)→pmVWAP(t+2) IC −0.0051 vs 0 → 裕度 0.0051
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:85；g0_chips.tsv:9（−0.005084856158079088）
+    print_precision: 0.0001
+  - text: close→open 隔夜 IC +0.1054 > close→close +0.0384（隔夜段大於整段）→ 裕度 0.0670
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:82-83；g0_chips.tsv:6-7
+    print_precision: 0.0001
+  - text: 注意：g0_chips.py 模組 docstring（:27-29）寫的是 +0.112／−0.006／−0.010，與報告／tsv 不同（舊版數字未更新）；以報告與 tsv 為準
+    source: tools/tw_board_pool/g0_chips.py:27-29
+    print_precision: null
+  surface: DEV＋FROZEN 全期：chips 日期（2019-01-02 起）∩ 面板 index，至面板末日（約 2026-09-04；TODO：以 pkl index 確認），各日 corrwith 後取平均；未切折
+  pool_def: aprime
+  code_path:
+    script: tools/tw_board_pool/g0_chips.py:main §4 timing（commit 9f5cccd）
+    via_pool_mask: true
+    evidence: g0_chips.py:93 ok = pool_mask(p, ex, "aprime")、:95 & ~ETF；§4 :191 x.where(ok).corrwith(rr.where(ok), axis=1, method="spearman").mean()
+      —— 四條 t+1 腿 IC 全部只在 ok 格上算。pool_mask → tools/tw_xsec/common.py:399 hygiene_mask、:402-403 locked_at_1300。
+  fixes_applicable:
+    turnover_raw: applicable
+    floor_raw_prev: applicable
+    lock_same_track: applicable
+  k: null
+  m: 0.0043
+  m_unit: rank IC
+  signal: full 池下 IC(open(t+1)→close(t+1)) < 0 且 IC(pmVWAP(t+1)→pmVWAP(t+2)) < 0；任一 ≥ 0 → 翻
+  delta_def: null
+  priority: 4
+  recipe:
+    script: tools/tw_board_pool/g0_chips.py:main（§2 建池、§4 timing；原報告 commit 9f5cccd）
+    cli: uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl（g0_chips.md:111）
+    pool_line: tools/tw_board_pool/g0_chips.py:93（pool_mask aprime）、:95（& ~ETF）
+    params:
+      pool_def: aprime
+      N: null
+      k: null
+      H: t+1 單日腿
+      cost_bps: null
+    data_inputs:
+    - Datas/tw_strong_move_panels.pkl
+    - DB chips.daily（g0_chips.py:57 load_chips，全表 SELECT，無快取、無 content pin；原 run 時 3,484,955 列 2019-01-02..2026-09-07）
+    score: x = (Σ foreign_net 依 (date,sym) pivot，reindex 至 raw_close 格) / p.volume.rolling(20).median()（0→NaN，inf→NaN）；不 shift（與 t+1 腿對齊）（g0_chips.py:168-171）
+    legs: rc=raw_close、ao=adj_open、ac2=adj_close、vw=ex['vwpc']：close→close rc(t+1)/rc(t)−1；overnight ao(t+1)/ac2(t)−1；intraday ac2(t+1)/ao(t+1)−1；pm
+      vw(t+2)/vw(t+1)−1（g0_chips.py:184-187）
+    statistic: 每日 Spearman（x.where(ok) vs leg.where(ok)），取所有日的平均（NaN 日略過）
+    selection: null
+  pool_def_s1: aprime
+  surface_spec:
+    all: 2019-01-02..2026-09-03
+- lesson: L-BP03
+  tier: T1
+  retier_reason: null
+  claim: 覆蓋率要問對方向。「新資料有多少在既有資料裡」= 0.579 是給錯的 universe 打分；「交易池有多少有新資料」= 0.9950 才是判準。缺的一半是池從不持有的興櫃／低流動性名字
+  reading:
+    value: 0.9872
+    text: G0 門檻實際判讀的逐年最低覆蓋率 0.9872 對門檻 0.95（裁定 R4：取 m 最小）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:37（亦見 closure.md:62）；tsv 未記此全期值
+    print_precision: 0.0001
+  aux_readings:
+  - text: G0 gate 實際判的是逐年最低 0.9872（2021）vs 0.95 → 裕度 0.0372（比決定性讀數更小，但不是 claim 引用的數字，見回覆疑義）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:21、:24；g0_chips.tsv:3（0.9871514315669484）
+    print_precision: 0.0001
+  - text: 反方向 chips→bars 0.579（不經池；g0_chips.py:120 c.in_bars.mean()，分母是 p.raw_close 全面板格）；與 0.9950 的對比裕度 0.416，只報不判。docstring（:9-10）寫 0.79，與報告不符
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:33
+    print_precision: 0.001
+  - value: 0.995
+    text: claim 引用的全期覆蓋率（m=0.045），只報不判
+  surface: DEV＋FROZEN 全期：chips 日期 ∩ 面板 index（2019-01-02..面板末日，約 2026-09-04；TODO 確認），逐年分報
+  pool_def: aprime
+  code_path:
+    script: tools/tw_board_pool/g0_chips.py:main §2 coverage（commit 9f5cccd）
+    via_pool_mask: true
+    evidence: g0_chips.py:93 ok = pool_mask(p, ex, "aprime")、:95 & ~ETF；:101-108 逐日 syms = ok.columns[ok.loc[d]]，hit = (d, s) ∈ chips 鍵集合；cov
+      = hit/tot（:108）
+  fixes_applicable:
+    turnover_raw: applicable
+    floor_raw_prev: applicable
+    lock_same_track: applicable
+  k: null
+  m: 0.0372
+  m_unit: 覆蓋率（比例）
+  signal: full 池下全期覆蓋率 ≥ 0.95（且 G0 gate：逐年最低 ≥ 0.95）；不成立 → 翻
+  delta_def: null
+  priority: 4
+  recipe:
+    script: tools/tw_board_pool/g0_chips.py:main §2（原報告 commit 9f5cccd）
+    cli: uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl
+    pool_line: tools/tw_board_pool/g0_chips.py:93、:95
+    params:
+      pool_def: aprime
+      N: null
+      k: null
+      H: null
+      cost_bps: null
+    data_inputs:
+    - Datas/tw_strong_move_panels.pkl
+    - DB chips.daily（同 L-BP02，無 pin）
+    statistic: 'days = sorted(chips 日期 ∩ ok.index)；cov = Σ_d |{s ∈ ok(d) : (d,s) ∈ chips}| / Σ_d |ok(d)|；per_yr 同式按日曆年（g0_chips.py:97-109）'
+    selection: null
+  pool_def_s1: aprime
+  surface_spec:
+    all: 2019-01-02..2026-09-03
+- lesson: L-BP04
+  tier: T0
+  retier_reason: null
+  claim: 量綱檢查要拿權威源當分母。以 tw_daily.bars 量評分，籌碼量綱違反率 4.1e-3；換成交易所公布量後 2.3e-06，而 bars 在那些列上只有交易所的 0.537 → 失敗的是分母不是被測物
+  reading:
+    value: 2.26e-06
+    text: max(法人買, 法人賣)/交易所公布量 > 1.15 的違反率 2.26e-06，對 G0 門檻 < 1e-3
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:21、:48；g0_chips.tsv:4（2.264195372890336e-06）
+    print_precision: 1.0e-08
+  aux_readings:
+  - text: 違反列上 bars/交易所量中位 0.537（g0_chips.py:155-158 印 .3f）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:50
+    print_precision: 0.001
+  - text: 以 bars 量為分母違反率：claim 的 4.1e-3 是「第一版」讀數（g0_chips.md:42），現行程式碼印的是 1.83e-03（g0_chips.md:47；g0_chips.tsv:5 = 0.0018328714424663585，分母為全部
+      matched 列）→ 4.1e-3 在現行碼無對應出處（TODO）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:42、:47
+    print_precision: 0.0001
+  surface: 全期（chips.daily ∩ 面板 volume 格、再 ∩ rank.snapshots_twse 有公布量的 441,658 列）；不分 DEV／FROZEN
+  pool_def: none
+  code_path:
+    script: tools/tw_board_pool/g0_chips.py:main §3 units（commit 9f5cccd）
+    via_pool_mask: false
+    evidence: §3（g0_chips.py:127-163）只用 c（chips.daily 全表）、v = p.volume.stack()（:127）、pub（rank.snapshots_twse，:141-146）三者 merge； 無 ok／pool_mask／hygiene_mask／locked_at_1300。同檔
+      :93 的 pool_mask 只供 §2 coverage 與 §4 timing，§3 不讀 ok。 p.volume 來自 load_panels → align（tools/tw_xsec/g0_census.py:33，純 reindex 至 exec 欄/日），不經
+      hygiene。
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: 0.000998
+  m_unit: 違反率（比例）
+  signal: 違反率（vs 交易所量）< 1e-3（T0：不重算）
+  delta_def: null
+  priority: null
+  recipe:
+    script: tools/tw_board_pool/g0_chips.py:main §3
+    cli: uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl
+    pool_line: null
+    params:
+      VOL_TOL: 1.15
+      LOTS_RATIO: 100
+    selection: null
+- lesson: L-BP05
+  tier: T0
+  retier_reason: null
+  claim: tw_daily.bars 的成交量缺陷比 board_recon §4 記錄的廣：除了常態 −1.8%，另有 857 列 / 234 檔（含 1102、1216、1301、1303 等大型股）以張而非股記錄。排序不受影響，任何絕對成交量判準都要先處理
+  reading:
+    value: 857
+    text: max(法人買, 法人賣)/bars 量 > 100 的列數 857（234 檔），門檻 0（claim：缺陷存在且比 board_recon §4 記錄的廣）
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:56-57（印自 g0_chips.py:137-138）
+    print_precision: 1
+  aux_readings:
+  - text: 「常態 −1.8%」引自 board_recon §4（另一 campaign），非本 campaign 讀數
+    source: autoresearch/tw_stock_board_pool/reports/g0_chips.md:51
+    print_precision: 0.1
+  surface: 全期（chips.daily ∩ 面板 volume 格，2019-01-02..面板末日）；不分 DEV／FROZEN
+  pool_def: none
+  code_path:
+    script: tools/tw_board_pool/g0_chips.py:main §3 units（commit 9f5cccd）
+    via_pool_mask: false
+    evidence: g0_chips.py:129 m = c.merge(v)、:131 ratio、:135 lots = m[ratio > LOTS_RATIO]；全程不讀 ok，無 pool_mask／hygiene_mask／locked_at_1300（同 L-BP04）
+  fixes_applicable:
+    turnover_raw: n/a
+    floor_raw_prev: n/a
+    lock_same_track: n/a
+  k: null
+  m: 857
+  m_unit: 列
+  signal: 存在 ratio > 100 的列（> 0 列）（T0：不重算）
+  delta_def: null
+  priority: null
+  recipe:
+    script: tools/tw_board_pool/g0_chips.py:main §3
+    cli: uv run python -m tools.tw_board_pool.g0_chips --cache Datas/tw_strong_move_panels.pkl
+    pool_line: null
+    params:
+      LOTS_RATIO: 100
+    selection: null
+- lesson: L-BP06
+  tier: T1
+  retier_reason: null
+  claim: 零參數規則第五度勝過新資料源（L-CAA02／L-UNI-02／L-TSM04 家族）：同面同會計下 mom20 +34.4 vs 外資 +10.0 vs 籌碼×動能 +16.6
+  reading:
+    value: 34.4
+    text: mom20 四折中位 +34.4 vs mom20_x_foreign +16.6（%/yr 淨額）→ 差 17.8 pp/yr（claim 兩組比較中裕度較小者）
+    source: autoresearch/tw_stock_board_pool/reports/g1_chips.md:27-28；g1_chips.tsv:4-5
+    print_precision: 0.1
+  aux_readings:
+  - text: mom20 +34.4 vs foreign +10.0 → 差 24.4 pp/yr
+    source: autoresearch/tw_stock_board_pool/reports/g1_chips.md:27、:29；g1_chips.tsv:2、:4
+    print_precision: 0.1
+  - text: mom20 臂 +34.4／Q1 +30.4 與 recon aprime 列逐字相同（同一 top_k(mom20, aprime_s, 10) 選股）
+    source: autoresearch/tw_stock_board_pool/reports/recon.md:36
+    print_precision: 0.1
+  surface: DEV：4 折 test 窗 2022-02-18..2024-12-31（PURGE 41）
+  pool_def: aprime
+  code_path:
+    script: tools/tw_board_pool/g1_chips.py:main（commit 9f5cccd）
+    via_pool_mask: true
+    evidence: g1_chips.py:78 ok = pool_mask(p, ex, "aprime")（tools/tw_xsec/common.py:384 → :399 hygiene_mask、:402-403 locked_at_1300）、:79-81 &
+      ~ETF； :118 M = top_k(sig, ok, 10)。mom20_x_foreign 的分數本身也依池：:99 ranks(x) = x.where(ok).rank(axis=1, pct=True)，池變則分數變。 g1_chips 不呼叫 flags()（:119
+      unbuy 全 False），無其他 lock 路徑。
+  fixes_applicable:
+    turnover_raw: applicable
+    floor_raw_prev: applicable
+    lock_same_track: applicable
+  k: 10
+  m: 17.8
+  m_unit: pp/yr（%/yr 淨額）
+  signal: full 池下 med(mom20) > med(mom20_x_foreign) 且 med(mom20) > med(foreign)；任一不成立 → 翻
+  delta_def: (med[mom20]_new − med[mom20_x_foreign]_new) − (med[mom20]_old − med[mom20_x_foreign]_old)
+  priority: 1
+  recipe:
+    script: tools/tw_board_pool/g1_chips.py:main（原報告 commit 9f5cccd；工具自該 commit 起未改）
+    cli: uv run python -m tools.tw_board_pool.g1_chips --cache Datas/tw_strong_move_panels.pkl（g1_chips.md:94）；預設 --draws 200 --seed 0
+    pool_line: tools/tw_board_pool/g1_chips.py:78（pool_mask aprime）、:79-81（& ~ETF）
+    params:
+      pool_def: aprime
+      N: null
+      k: 10
+      H: 20
+      cost_bps: 58.5
+      slippage: 每腿 0.5×rspc
+      sticky: true
+      purge: 41
+      null_draws: 200
+      seed: 0
+    data_inputs:
+    - Datas/tw_strong_move_panels.pkl（pin 47848904… 未驗為原 run 所用）
+    - 籌碼：DB chips.daily 直讀（g1_chips.py:56 SELECT date, symbol, <col> FROM chips.daily），沒有本地快取檔、沒有 content pin；原 run 時 2019-01-02..2026-09-07、3,484,955
+      列
+    selection: 'ok(t) = pool_mask(p, ex, "aprime", fixes=…) & ~(欄名 startswith "00")。 三臂分數（皆降冪，大者優先）： mom20 = adj_close(t−1)/adj_close(t−21) −
+      1（tools/tw_strong_move/common.py:91）； foreign = chips_panel(p, "foreign_net")：chips.daily 依 (date, sym) 加總 pivot、reindex 至面板 → 除以 p.volume.rolling(20).median()（0→NaN）→
+      inf→NaN → shift(1) 交易日（g1_chips.py:52-62；分子分母皆止於 t−1）； mom20_x_foreign = mom20.where(ok).rank(axis=1, pct=True) + foreign.where(ok).rank(axis=1,
+      pct=True)（g1_chips.py:98-99、:105；任一 NaN → 和為 NaN → 不入選）。 入選：M = top_k(score, ok, 10) = score.where(ok).rank(axis=1, ascending=False, method="first")
+      ≤ 10（tools/tw_strong_move/common.py:107-108；同分依欄序＝sorted symbol）； 入選名字集合 sel(t) = {s : M[t, s]}，每日皆選（不經 MIN_NAMES 篩）。trust 臂同 foreign 但用
+      trust_net（不在 claim 內）。'
+    holding_leg: 多日 pm→pm：買 vwpc(t) → 賣 vwpc(t+20)，缺值以 adj_close(t+20) 替代；每日 cohort 重疊持有；sticky 續選不收來回成本；非日內、非純隔夜
+    accounting: cohort_frames(R.where(M), M, 20, rspc, unbuy=全 False) → day_net(58.5, sticky=True, slippage=True) → fold_stats(boot=False)；med
+      = 4 折年化中位（g1_chips.py:119-122）
+    null: random-k null 與 roll null 不進 L-BP06 的比較；rng 只在 random null 用一次（g1_chips.py:147），三臂 med 為決定性計算、無亂數
+  pool_def_s1: aprime
+  surface_spec:
+    test: 2022-02-18..2024-12-31

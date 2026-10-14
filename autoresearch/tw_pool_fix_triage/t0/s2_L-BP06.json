@@ -1,0 +1,221 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S2",
+ "lesson": "L-BP06",
+ "tier": "T1",
+ "pool_def": "aprime",
+ "reading_def": "fold-median (4 DEV folds) %/yr net of mom20 minus mom20_x_foreign (g1_chips.py, k=10, H=20, 58.5 bps, sticky+slippage); Δ = (mom20_new − mxf_new) − (mom20_old − mxf_old)",
+ "published": 34.4,
+ "published_comparator": {
+  "mom20_x_foreign": 16.6,
+  "foreign": 10.0,
+  "comparison": 17.8
+ },
+ "print_precision": 0.1,
+ "old": {
+  "med": {
+   "foreign": 10.009616685078557,
+   "trust": 1.3067621399719744,
+   "mom20": 34.38143681086394,
+   "mom20_x_foreign": 16.598206249050303
+  },
+  "q1": {
+   "foreign": -5.461750009159111,
+   "trust": -16.469291911930842,
+   "mom20": 30.352705401601877,
+   "mom20_x_foreign": 1.7312571719986192
+  },
+  "folds": {
+   "foreign": "-26 +25 +31 -5",
+   "trust": "-46 +19 +20 -16",
+   "mom20": "-6 +44 +30 +38",
+   "mom20_x_foreign": "-34 +36 +31 +2"
+  },
+  "comparison": 17.783230561813635,
+  "random_p95": 10.187667334721256
+ },
+ "k1": {
+  "reproduced": true,
+  "diff": -0.018563189136060032,
+  "tol": 0.05,
+  "mom20": {
+   "reproduced": true,
+   "diff": -0.018563189136060032,
+   "tol": 0.05
+  },
+  "mom20_x_foreign": {
+   "reproduced": true,
+   "diff": -0.0017937509496981363,
+   "tol": 0.05
+  },
+  "foreign_aux": {
+   "reproduced": true,
+   "diff": 0.009616685078556841,
+   "tol": 0.05
+  }
+ },
+ "variants": {
+  "full": {
+   "med": {
+    "foreign": 10.265537488436571,
+    "trust": 0.8168306470616695,
+    "mom20": 34.40371962870619,
+    "mom20_x_foreign": 16.94212999248875
+   },
+   "q1": {
+    "foreign": -5.378475240611907,
+    "trust": -16.290300914695628,
+    "mom20": 30.994860694865412,
+    "mom20_x_foreign": 2.341458941577542
+   },
+   "folds": {
+    "foreign": "-26 +26 +29 -5",
+    "trust": "-48 +18 +20 -16",
+    "mom20": "-3 +43 +31 +38",
+    "mom20_x_foreign": "-33 +37 +32 +2"
+   },
+   "comparison": 17.461589636217443,
+   "random_p95": 9.99168713264272
+  },
+  "turnover_raw": {
+   "med": {
+    "foreign": 10.26591764205434,
+    "trust": 1.319183677770816,
+    "mom20": 34.25094260683893,
+    "mom20_x_foreign": 16.893803754883262
+   },
+   "q1": {
+    "foreign": -5.193278150051743,
+    "trust": -16.290300914695628,
+    "mom20": 30.31873156320112,
+    "mom20_x_foreign": 2.423266707482574
+   },
+   "folds": {
+    "foreign": "-25 +26 +29 -5",
+    "trust": "-47 +19 +20 -16",
+    "mom20": "-4 +43 +30 +38",
+    "mom20_x_foreign": "-33 +37 +31 +2"
+   },
+   "comparison": 17.35713885195567,
+   "random_p95": 9.972180513094258
+  },
+  "floor_raw_prev": {
+   "med": {
+    "foreign": 10.009616685078557,
+    "trust": 1.3067621399719744,
+    "mom20": 34.38143681086394,
+    "mom20_x_foreign": 16.598206249050303
+   },
+   "q1": {
+    "foreign": -5.461750009159111,
+    "trust": -16.469291911930842,
+    "mom20": 30.352705401601877,
+    "mom20_x_foreign": 1.7312571719986192
+   },
+   "folds": {
+    "foreign": "-26 +25 +31 -5",
+    "trust": "-46 +19 +20 -16",
+    "mom20": "-6 +44 +30 +38",
+    "mom20_x_foreign": "-34 +36 +31 +2"
+   },
+   "comparison": 17.783230561813635,
+   "random_p95": 10.187667334721256
+  },
+  "lock_same_track": {
+   "med": {
+    "foreign": 9.706090411770752,
+    "trust": 0.8197604642662295,
+    "mom20": 34.534213832731204,
+    "mom20_x_foreign": 16.698272822912834
+   },
+   "q1": {
+    "foreign": -5.646947099719274,
+    "trust": -16.469291911930842,
+    "mom20": 31.02883453326617,
+    "mom20_x_foreign": 1.649449406093589
+   },
+   "folds": {
+    "foreign": "-27 +25 +31 -6",
+    "trust": "-47 +18 +20 -16",
+    "mom20": "-4 +43 +31 +38",
+    "mom20_x_foreign": "-34 +35 +32 +2"
+   },
+   "comparison": 17.83594100981837,
+   "random_p95": 10.131272155707304
+  }
+ },
+ "delta": {
+  "full": -0.32164092559619206,
+  "turnover_raw": -0.42609170985796396,
+  "floor_raw_prev": 0.0,
+  "lock_same_track": 0.0527104480047349
+ },
+ "signal_old": true,
+ "signal_full": true,
+ "m": 17.8,
+ "m_unit": "pp/yr（%/yr 淨額）",
+ "signal_def": "full 池下 med(mom20) > med(mom20_x_foreign) 且 med(mom20) > med(foreign)；任一不成立 → 翻",
+ "delta_def": "(med[mom20]_new − med[mom20_x_foreign]_new) − (med[mom20]_old − med[mom20_x_foreign]_old)",
+ "grade": "穩",
+ "flipped": false,
+ "k2": null,
+ "notes": [
+  "Three arm medians are deterministic (fold_stats boot=False; rng only feeds roll/random nulls, not the compared medians).",
+  "Run through the recipe's original main() in-process; pool injected via functools.partial(common.pool_mask, fixes=F) on the script module and tools.tw_xsec.common (call count recorded); F=() asserted bit-equal to the original pool_mask(p, ex, 'aprime'); & ~ETF is the script's own.",
+  "Inputs: recipe panel cache Datas/tw_strong_move_panels.pkl (not s1_census.load_inputs' DB rebuild) so K1 follows the original path; ex['px_last'] attached from tw_xsec_exec.pkl (s1 pattern). DB tables read live (no pin exists); content hashes in data_manifest_hash.",
+  "Script-level round() shadowed by identity so tsv values are full precision; K1 compares to the printed value.",
+  "Singles reported only, not graded (design §7.6).",
+  "K2: no 0050 leg in this reading → k2 null."
+ ],
+ "recipe": {
+  "script": "tools/tw_board_pool/g1_chips.py:main（原報告 commit 9f5cccd；工具自該 commit 起未改）",
+  "cli": "uv run python -m tools.tw_board_pool.g1_chips --cache Datas/tw_strong_move_panels.pkl（g1_chips.md:94）；預設 --draws 200 --seed 0",
+  "wrapper_argv": [
+   "--cache",
+   "~/workdir/RLHF_Quant/Datas/tw_strong_move_panels.pkl"
+  ],
+  "pool_mask_calls": {
+   "old": 1,
+   "full": 1,
+   "turnover_raw": 1,
+   "floor_raw_prev": 1,
+   "lock_same_track": 1
+  }
+ },
+ "code_hash": "d49d01d7efaee39d64ce1807b5bc5d6827d08316a553e5f9180672da8ca8ed5a",
+ "wrapper_sha256": "d3369c3de90d09347c911c3fbd9ce97bbdec87ac79fc2715aaa65b4cef84688b",
+ "git_head": "54071f940772b83da0807d8f6bacf2317a50a904",
+ "data_manifest_hash": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0",
+  "tw_xsec_exec.pkl(px_last)": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "px_last_nonnull_cells": 2142195,
+  "db": {
+   "chips_panel/foreign_net": {
+    "sha": "2db4935b7e84f644985838dc601c760e28b9f22d2000d3ddfbde1906c03233ca",
+    "shape": [
+     1857,
+     1189
+    ],
+    "nonnull": 1931145
+   },
+   "chips_panel/trust_net": {
+    "sha": "4455a4a395c11f344022526d89a6bf22294414f0caaf1d54acded7600e70ae35",
+    "shape": [
+     1857,
+     1189
+    ],
+    "nonnull": 1931145
+   }
+  }
+ },
+ "platform_version": "1.9.0",
+ "runtime_s": 242.40794610977173,
+ "runtime_s_per_variant": {
+  "old": 54.90066981315613,
+  "full": 46.66084623336792,
+  "turnover_raw": 46.582061767578125,
+  "floor_raw_prev": 46.60712814331055,
+  "lock_same_track": 46.329444885253906
+ },
+ "generated_at": "2026-10-14T03:51:30.120578+00:00"
+}
