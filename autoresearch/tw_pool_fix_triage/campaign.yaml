@@ -1,0 +1,22 @@
+id: TWD-DAT-005
+legacy_dir: tw_pool_fix_triage
+title: C-2：31（+1）條台股 lesson 池修正（lock＋turnover）位移分流
+universe: tw_daily
+family: data
+stage: exploratory
+status: open
+owner: RLHF_Quant
+role: null
+opened: 2026-10-14
+closed: null
+parent: [TWD-DAT-002, TWD-DAT-003, TWD-DAT-004]
+hypothesis_issue: HH-834
+impl_issue: HH-834
+platform_version: "1.9.0"
+data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin，tw_daily end=2026-09-04、tw_xsec_exec.pkl 9b6f5b19…、us_daily.pkl ebadd242…）
+verdict: null            # exploratory：裁決（D1–D3）由 ResearchReviewer 對照 design.md §0／§7
+verdict_one_liner: null
+lessons: []              # exploratory 不進 lessons.yaml
+trials: 0
+review_issue: null
+links: {design: design.md, registry: registry.yaml, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
