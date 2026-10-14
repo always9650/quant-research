@@ -8,6 +8,21 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.9.0 — 2026-10-14
+
+HH-872（使用者 2026-10-14 裁決 HH-774 Q2）：前向凍結的訓練窗吃進 campaign frozen test 期改成**機械檢查**，不靠記得。
+研究讀數與既有 lesson 不受影響；`code_hash` 不受影響（`tools/forward_freeze/`、`configs/` 不在任何模型的 `code_paths`），
+`params.json` 內容不變（`params_sha256` 不變）。
+
+- `tools/forward_freeze/config.py`：config 新增必填 `frozen_test: {start, end|null, source}` 與選填
+  `frozen_test_overlap: {approved_by, date, reason, train_start, train_end[, ref]}`；訓練窗與日期欄位一律驗 `YYYY-MM-DD`
+- `tools/forward_freeze/registry.py`：`check_frozen_test`——訓練窗與 frozen test（含兩端）重疊且沒有綁定**同一個訓練窗**的例外 → 拒；
+  沒有重疊卻宣告例外 → 拒。`package` 把兩者寫進 `freeze.json`；`register_model` 以 config 重查，且 `freeze.json` 的紀錄要等於 config
+  （沒有紀錄＝本版之前訓練 → 拒，須重跑 train＋reconcile）；MLflow 必填 tag 加 `frozen_test`、`frozen_test_overlap`（無例外為 `none`），
+  `load_alias` 缺這兩個 tag 即拒
+- `tools/forward_freeze/pipeline.py`：`train` 擬合前先查；對帳表多一行 frozen test 與例外
+- `configs/forward_freeze/*.yaml`：五份 config 補 `frozen_test`（出處行號）；`d1_w2_tilt` 補例外（使用者，2026-10-14，HH-774 Q2，只綁 2023-10-22 → 2026-05-19）
+
 ## 1.8.1 — 2026-10-14
 
 HH-797（2026-10-13 每日清掃，PR #71／#74 殘餘 finding）。讀數與既有 lesson 不受影響。
