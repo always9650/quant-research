@@ -1,9 +1,10 @@
 # 前向凍結對帳：d1_w2_tilt（HH-774）
 
 - campaign：`cross_asset_alloc`；指標：`frozen_test_tilt_sharpe_per_fold`；訓練窗 `2023-10-22` → `2026-05-19`；200 棵樹、seed 0
-- 模型 sha256 `ff3297cd7301201c4184c246b63e08a08a70cfa1c3c17912c4f2e9c6210dd51e`；params_sha256 `986c85c1921b539976cb6b1c96442b9343ec3038f7b7ab77e54c3641aab8ebf5`
+- frozen test `2024-01-01` → `資料尾`（autoresearch/cross_asset_alloc/design.md:27）；重疊例外：使用者 2026-10-14（HH-774 Q2）
+- 模型 sha256 `c117c8f65b5b36c64fbf353bf0195cd143a0651b7df99b6261a7dc362bf03424`；params_sha256 `cf00c5e08abdfc70d234aaf5ea0a2961aceaa7ebae0646eb991e4bfa79671b7e`
 - code_hash `2dad5b1550946982a18559e6eb1e69cff26eade973b1814238bcac20e985d8db`；data_manifest_hash `15be9292ad9ef638ee1305bf91e40c68820100ccc59876d0596a274f4c235eff`
-- scikit-learn 1.8.0；platform_version 1.7.1
+- scikit-learn 1.8.0；platform_version 1.10.0
 - **判定：可用**
 
 | 折 | 研究讀數 | 重訓讀數 | 差距 |
@@ -32,3 +33,8 @@
 - **重訓一致性**：同一份快照訓練兩次，2393 列的預測最大差 0.0。`model.skops` 的位元組每次 dump 都不同（README 的坑 6），所以前向載入時驗的是 freeze 紀錄裡那一份的 sha。
 - **前向協定**：每 6 個 rebalance（6×H=20 union bar，約 120 曆日）重訓一次，用最近 48 個有 label 的 rebalance。本次凍結的是協定下的第一個模型，訓練窗 2023-10-22 → 2026-05-19。之後每次重訓都是「同配方、新窗」，要各自記 sha。
 - **前向的比較基準**：比的是研究讀數本身（+0.645／Δ +0.129），因為凍結沒有改變讀數。但 closure L-CAA08 的邊界仍然成立：這是框架內贏等權，不是贏大盤。2024–26 多頭期間，buy-and-hold 的 Sharpe 是 0.83。
+
+## 手寫補充（HH-914）
+
+- 2026-10-14 在 host-mac-a 以 repo 原本提交的快照（`xasset_d1_samples_v3.pkl` md5 `ec302874…`、sha256 `f92479a1…`；`data_manifest_hash` `15be9292…`）重跑 train＋reconcile，平台 1.10.0（含 HH-872 frozen test 檢查與 HH-774 Q2 例外）。
+- host-cuda 重建的那份（md5 `abf8c8c0…`）不用於登記；兩份差在哪記在 HH-914。

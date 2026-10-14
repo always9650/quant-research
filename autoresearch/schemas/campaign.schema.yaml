@@ -21,7 +21,13 @@ closed: 2026-09-21
 parent: [TWD-LBL-000]               # 繼承的 campaign id（可多個）；根 campaign 為 []
 hypothesis_issue: null              # 編排平台 issue id（HypothesisLead 卡片）
 platform_version: "<1.0.0 (54fdfc6)"
-data_manifest_hash: null            # 期望的 Datas/MANIFEST.yaml 條目 sha256；執行前比對
+data_manifest_hash: null            # 開跑當時整份 MANIFEST 的 hash（快照，供追查；不當 gate，data_contracts.md §4.3）
+data_artifacts:                     # 2026-10-14 起必填（HH-923）：讀到的每個 artifact，sha 取 MANIFEST 該版；開跑前逐列比對現行 MANIFEST
+  - {path: tw_tristate_pools.pkl, sha256: 0a32d57b…}           # MANIFEST 單檔
+  - {path: universal/BTCUSDT_4hour.npy, sha256: …, pack: universal.npz}   # 打包檔成員：列成員，不列打包檔
+  - {path: tw_hd_HD002_scores.pkl, sha256: …, rebuilt_from: [tw_hd_features_1300.pkl, "code:tools/…"]}  # 重建產物
+data_artifacts_hash: null           # 只對 data_artifacts 套 §4 公式；與 forward_freeze 快照的 data_manifest_hash 同算法
+                                    # 2026-10-14 前結案的 campaign：沒有逐檔紀錄就省略這兩欄或寫 data_artifacts: 未記錄，不回填猜測值
 verdict: Noise                      # Keep | Noise | Refine | Saturate | Converge | Crash | GateFail | NoGo | Go | GREY（預註冊 verdict 樹的第三分支，統計活但經濟死之外的模糊帶）| null（未結）
 verdict_one_liner: 隔夜腿 handbook 條件有效但不需要 DL（HD002 3-class 為參照）；日內腿兩 τ 皆反向；live-forward F001 待執行
 lessons: [L-TWX09]                  # 本 campaign 產出的 lesson id

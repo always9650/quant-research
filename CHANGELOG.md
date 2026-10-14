@@ -8,6 +8,58 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.12.0 — 2026-10-14
+
+儀器：`reconcile.py` apply 前核對正本是否在 staging（HH-925；`data_contracts.md` §4.5 的工具化）。
+
+- **新增結束碼 4**：某 path 的 sha 會變、實體檔會被改寫，且現行 MANIFEST 的舊 sha 不在任何 `_incoming/<host>/` →
+  dry-run 與 `--apply` 皆回 exit 4、**不寫入**，報告頂端「⚠ 會覆蓋一個不在任何 staging 的正本」列 path 與新舊 sha。
+  歸檔舊版後以 `--allow-overwrite-unstaged <path>`（可重複）逐檔放行。HH-878 的 `f733ebf0…` 就是這樣被無聲蓋掉的
+- 打包成員一併檢查：打包檔被改寫時，沒進新包也不在 staging 的舊成員會消失，同樣擋下
+- 報告新增「正本變動」：`swap`／`repack`／`delist` 逐條附完整 sha，對應 `data_revisions.yaml` 的 `kind`
+- 新模組 `tools/data_manifest/revisions.py`（純函式）；`model.Revision`
+- `sync_mirror.py` glob 另排除 `.rev-<sha8>` 段（§4.4 歸檔舊版的命名）。`.<host>` 後綴不另立判準：
+  衝突產物已由 `superseded_by`／`conflict` 欄位涵蓋（host-mac-a 鏡像 MANIFEST 4439 條實測）
+- 行為變更：以往會無聲覆蓋的 apply 現在拒跑。研究讀數與 lesson 不受影響（不改任何資料或 MANIFEST）
+
+## 1.11.0 — 2026-10-14
+
+資料契約：研究用資料**逐檔**釘選、正本換版留紀錄（HH-923；起因 HH-878 的 `reconcile.py --apply`）。
+
+- **正本換版**：`BTCUSDT_1min_OHLCV.npy` `f733ebf0…` → `27036bba…`（2026-10-14，使用者裁決；
+  `data_revisions.yaml` R-2026-10-14-01）。同名檔三個月內第三種內容：`4e9d41e7…`（host-mac-a，至 2026-09-30）→
+  `f733ebf0…`（HH-108，R-2026-09-30-01）→ `27036bba…`。1.4.0 條目寫的「正本 `4e9d41e7…`」是 2026-09-29 當時的狀態。
+  `f733ebf0…` 目前只剩單機暫存（host-cuda `~/jobs/hh-878/`、host-mac-a 鏡像），尚未歸檔
+- 同次 apply：4 個打包檔重寫、成員不變（R-2026-10-14-02 `repack`）；6 個舊切片條目自 MANIFEST 拿掉、檔仍在 share
+  （R-2026-10-14-03 `delist`）；share `data_manifest_hash` 現為 `17ea9337…`
+- 新增 `autoresearch/data_revisions.yaml`：換版／repack／delist 的追加式紀錄（舊 sha → 新 sha、裁決者、原因、舊版取回方式、已知讀者）
+- `principles/data_contracts.md`：§4 gate 改為逐檔；新增 §4.3（`data_artifacts`／`data_artifacts_hash`，整體 hash 不再當 gate）、
+  §4.4（換版三件事：紀錄、耐久的舊版取回、CHANGELOG）、§4.5（`reconcile --apply` 前核對正本是否在 staging）
+- `schemas/campaign.schema.yaml`、`schemas/t0_record.schema.yaml`：新增 `data_artifacts`、`data_artifacts_hash`；
+  `report_example.md` 加「資料版本」列
+- 向後相容（MINOR）：舊 campaign 的資料定義不變，沒有逐檔紀錄的一律「未記錄」、不回填猜測值。
+  讀過 `BTCUSDT_1min_OHLCV.npy` 的 campaign 全部未記錄版本（清單見 `data_revisions.yaml` 各條 `readers`），
+  其 lesson **不改 verdict**；但「兩個讀數用的是同一份 OHLCV」從此不能預設成立
+- §4.5 的工具檢查（`reconcile.py` dry-run 告警）尚未實作，另開 A 級 stage
+
+## 1.10.1 — 2026-10-14
+
+- `tools/forward_freeze/snapshot.py`：快照副本去掉執行位（含冪等分支沿用的舊副本）。分享上的檔帶 `-rwxrw-r--`，
+  原本 `copystat` 照抄，`dvc add` 會在 `.dvc` 多寫 `isexec: true`、與 snapshot 產生的 `.dvc` 出現 diff（md5 不變）。
+  快照內容與 sha 不變，受影響儀器只有 `snapshot`；無 lesson 受影響（HH-919）
+- 根 `.gitignore`：放行 `.dvc/.gitignore` 與 `data/forward_freeze/*/.gitignore`（第 1 行忽略所有 `.gitignore`，PR #83 只能 `-f`）
+- `tools/forward_freeze/README.md` 第 4、5 步：`mlops.env` 只有 `MLOPS_S3_ENDPOINT`，`MLFLOW_S3_ENDPOINT_URL` 要自行導出；
+  `dvc add` 前 `chmod a-x`；remote 已由 `.dvc/config` 版控
+
+## 1.10.0 — 2026-10-14
+
+- `tools/forward_freeze`：config 新增選填 `reconcile.reference`（`median`／`q1`），研究讀數是種子分布時，
+  中位／Q1 對帳的中心改用分布統計量，逐折研究讀數只用於 `per_fold_abs`。reference 與容差一樣寫進 `freeze.json`、
+  `reconcile.json` 與 MLflow tag `reference`，訓練後改動 `reconcile`／`register` 皆拒絕。沒有 reference 的 config 行為不變；
+  HH-890 之前訓練的 `freeze.json` 沒有這欄，視同空（HH-890）
+- `configs/forward_freeze/e1_xsec_n100k5_fixpool.yaml`＋`autoresearch/tw_stock_xsec_daily/tools/forward_freeze_e1_fixpool.py`：
+  E1 修正池重凍結（TWD-DAT-004 D3，錨點 +52.6）。舊池 `e1_xsec_n100k5` 不註冊、不改
+
 ## 1.9.0 — 2026-10-14
 
 HH-872（使用者 2026-10-14 裁決 HH-774 Q2）：前向凍結的訓練窗吃進 campaign frozen test 期改成**機械檢查**，不靠記得。

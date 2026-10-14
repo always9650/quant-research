@@ -1,4 +1,11 @@
 .gitignore
+# 第 1 行（2026-04-19 38d7f71 加入，commit 沒寫理由；當時 repo 只有根目錄這一份）會吃掉所有子目錄的
+# .gitignore。DVC 的兩種 .gitignore 是版控的一部分，要放行，否則 fresh clone 會把資料檔當成未追蹤
+# （HH-919；PR #83 只能用 `git add -f`）：
+#   .dvc/.gitignore                          `dvc init` 產生，擋 config.local／tmp／cache
+#   data/forward_freeze/<model>/.gitignore   snapshot.py／`dvc add` 產生，擋快照資料檔本身
+!/.dvc/.gitignore
+!/data/forward_freeze/*/.gitignore
 .DS_Store
 .env
 .clineignore
