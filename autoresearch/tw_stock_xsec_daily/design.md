@@ -828,3 +828,13 @@ HH-880 finding #4：IQR 是帶寬的**下限**，不是全寬。三項的全寬�
 **前向 kill 帶**：由 ForwardLedger（HH-777 的 E1 配方 stage）訂；寬度下限是 A 組種子 IQR 11.10 pp，再加上前向窗口的抽樣雜訊（HH-880 finding #4）。本張不訂 kill 帶。
 
 不可用＝如實記錄，不改判準、不調參湊數（HH-774）。
+
+### F4 — E1 修正池 stack 重建與儀器復現（2026-10-14，HH-890）
+
+- **stack 重建**：`forward_freeze_e1_fixpool.py rebuild`（host-mac-a，現行共用碼 08470d6）→ `tw_xsec_aprime_fixpool_stack.pkl`
+  sha256 `cea6072cac358fbc4298903a02623b58d09c646ca07d584b2a44fd2971e4e4c6`；`tw_daily.bars` 3,267,099 列、`content_sha256` `a1248da7…`（pin 通過）；
+  N=100 DEV 1433 天 2019-01-29..2024-12-31、143,300 列、27 欄。同機連續重建兩次，位元組相同
+- **儀器復現（F3 判準 |差| ≤ 0.01 pp 且 `n_iter_` 相同）：PASS**——研究配方 seed 0 逐折 +78.2920 / +10.8743 / +15.3460 / +90.2104，
+  `n_iter_` 79 / 138 / 119 / 121，與 HH-830 `t0/a_full_s00.json` 逐位相同
+- **前向訓練窗**：2022-11-14 → 2024-12-30（515 天），與 F3 預期相同
+- 以上只是 F3 規則的代入；config 的 stack sha 由 `null` 補成上值，`snapshot` 逐檔驗。本筆 commit 早於凍結配方的第一筆重訓／對帳讀數
