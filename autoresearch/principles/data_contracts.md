@@ -41,7 +41,8 @@ research-runs 分享（disk2TBHDD/ResearchRuns）= runs/ saved_models/ logs/ 的
   **打包檔取「成員身分」**（`sha256("<成員路徑>|<成員 sha256>" 逐行)`），不取打包檔自己的 sha256——
   後者在合併實際執行前不存在，且壓縮位元組會隨函式庫版本漂移，會讓這顆 hash **開跑前算不出來、跨機不可比**。
   打包檔自身的 sha256 記在 `file_sha256`，供取用前做完整性檢查
-- `campaign.yaml` 記期望的 `data_manifest_hash`；執行前比對，不符**拒跑並留言**（同 device_bench `merge.py` 拒絕不可比量測）
+- `campaign.yaml` 記 `data_manifest_hash`（當時 MANIFEST 的快照）**與逐檔 `data_artifacts`**；執行前以 `data_artifacts` 逐列比對現行 MANIFEST，
+  不符**拒跑並留言**（同 device_bench `merge.py` 拒絕不可比量測）。整體 hash 會因無關檔變動而變，不當 gate（§4.3）
 - **單一寫入者**：只有資料處理 job 寫 share 的 `Datas/`（先寫暫名再 rename）；其餘一律唯讀
 - 小檔多的快取（每檔一 pickle）打包成 parquet / npz 再放 share
 - `Datas/` 之外的資料路徑（`configs/`、design 引用）必須存在於 MANIFEST，否則視為未登記
@@ -55,7 +56,10 @@ share 直讀慢約 **30×**（SMB 約 40 MB/s vs 本機 1287 MB/s），只適合
   （根目錄與樹內每一層皆然——只擋根目錄時，子目錄指向別處仍會無聲穿透）。
   HH-92／HH-96 實測兩台的 `$HOME/.cache/rlhf/Datas` 都是指向**使用者個人 clone** 的 symlink，
   後果是 MANIFEST 不在鏡像裡（照字面比對 hash 會找不到檔）、agent 讀寫人的工作區（違反單一寫入者），
-  host-cuda 甚至拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…` 而非正本 `4e9d41e7…`）而全程無聲
+  host-cuda 甚至拿到**同名不同內容**的 `BTCUSDT_1min_OHLCV.npy`（host-mac-b 版 `27036bba…` 而非**當時**（2026-09-29）的正本
+  `4e9d41e7…`）而全程無聲。**這裡記的是當時的狀態，不是現行正本**：此後正本又換了兩次——2026-09-30 HH-108 →
+  `f733ebf0…`、2026-10-14 HH-878 → `27036bba…`（使用者裁決）。現行正本一律以 share MANIFEST 為準，換版史見
+  [`../data_revisions.yaml`](../data_revisions.yaml)（§4.4）
 - **鏡像的 `MANIFEST.yaml` 就是比對基準**：`sync_mirror.py` 每次同步一律把 share 的 MANIFEST 複製進鏡像，
   所以 `campaign.yaml` 的 `data_manifest_hash` 比對讀的是 `$HOME/.cache/rlhf/Datas/MANIFEST.yaml`，
   **不需要掛載 share**
@@ -89,6 +93,65 @@ HH-108 於 2026-09-30 01:16 換掉 share 正本（`data_manifest_hash` `2eead3de
   **精確檔名不受影響**——`crypto_universal` 要讀 `…to20260611.npy` 仍可直接指名
 - **同一台機器多個 agent 同時開工**：`--ensure` 整段握獨佔 `flock`，後到的等前一個做完，
   不會兩邊各下載一次 4.66 GB
+
+### 4.3 研究用資料逐檔釘選（2026-10-14 起，HH-923）
+
+**整體 `data_manifest_hash` 不能用來判斷兩個研究是否讀了同一份資料。** 它涵蓋 MANIFEST 全部 4,000 多個條目，
+任何無關檔案變動都會讓它變：HH-878 重寫 4 個打包檔、拿掉 6 個舊切片條目，hash 由 `f507be23…` 變成 `17ea9337…`，
+而 `BTCUSDT_1min_v5.npy` 一個位元組都沒動；反過來，同名檔換內容時，只看整體 hash 也看不出換的是哪一個。
+截至 2026-10-14，campaign 的 `data_manifest_hash` 幾乎全是 `null`，同名的 `BTCUSDT_1min_OHLCV.npy`
+在三個月內出現過三種內容（§4.4），讀過它的 campaign 沒有一個記得自己讀的是哪一版。
+
+- **比較基準是逐檔的 `data_artifacts`**：campaign 與每筆 confirmatory T0 紀錄列出讀到的每個 artifact
+  （MANIFEST 的 `path` ＋ 該版 `sha256`），格式見 `../schemas/campaign.schema.yaml`、`../schemas/t0_record.schema.yaml`
+  - 打包檔讀成員：列**成員**的路徑與 sha（`universal/BTCUSDT_4hour.npy`），不列打包檔；
+    整包讀才列打包檔，sha 取 MANIFEST 的 `sha256`（成員身分），`file_sha256` 選填
+  - 重建產物（不在 MANIFEST 的 pkl、cache npz）：列產物本身的 sha ＋ `rebuilt_from`（來源 artifact 或 code）
+  - `data_artifacts_hash` = 只對這張清單套 §4 的公式（`sha256("<path>|<sha256>" 逐行排序)`），
+    與 forward_freeze 快照的 `data_manifest_hash` 同一算法、可互相比對
+- **整體 `data_manifest_hash` 仍記**（當時 MANIFEST 的快照，供追查），但不再當開跑 gate：
+  **gate 是 `data_artifacts` 的每一列都等於現行 MANIFEST 同 path 的 sha**，再加上 §4.1 的 `sync_mirror.py --check --only <這些 path>`
+- **gate 不符 → 拒跑並留言**，先查 `../data_revisions.yaml` 是哪一次換版：
+  要延續舊讀數就照該條 `old_retrieval` 取回舊版（不改 pin）；要改用新版就是**新的一次比較**，
+  pin 改成新 sha、在 design／T0 寫明「與舊讀數的資料不同」，不得把兩版的讀數放在同一張表當成同一份資料
+- **兩個研究讀的是同一份資料 ⇔ 共同 path 的 sha 全部相同**。path 相同、sha 不同＝不同資料，報告必須明講
+- **舊 campaign 不回填猜測值**：沒有逐檔紀錄的一律寫「未記錄」；只能用證據回填
+  （log 印出的 sha、cache 內的 `src_sha256`、forward_freeze 快照、`modules/input_pin.py` 的 pin），並在旁註明出處
+- forward_freeze 快照（`data/forward_freeze/<model>/snapshot.json`）的 `files[].sha256` 已滿足本節；
+  但它對打包檔取**檔案位元組** sha（d1_w2_tilt 的 `universal.npz` 是 `b514ab01…`），與 §4 的成員身分不同——
+  打包檔重寫（§4.4 `repack`）後從現行 share 重建快照會得到不同的 hash，即使成員一個都沒變
+
+### 4.4 正本換版：同名檔案換內容（2026-10-14 起，HH-923）
+
+MANIFEST 裡同一個 path 的 sha 改變＝**換版**。換版只能由使用者裁決（agent 不自行換正本），
+且在執行換版的同一張 issue 內完成以下三件事，缺一不得標完成：
+
+1. **在 `autoresearch/data_revisions.yaml` 追加一條紀錄**：`path`、舊 sha → 新 sha、日期、裁決者、原因、issue、
+   舊版取回方式、已知讀過舊版的 campaign（讀不出版本寫「未記錄」）。只追加、不改舊條目
+2. **舊版必須可取回，且是耐久的**：以下三選一，記在該條 `old_retrieval`
+   - share 上的後綴檔（例：`BTCUSDT_1min_OHLCV.host-mac-a.npy`），**仍登記在 MANIFEST**（`sync_mirror` 才拉得到、才驗得了）
+   - DVC（`dvc add` 推到 `.dvc/config` 的 garage remote，`.dvc` 檔入庫並寫出路徑）
+   - forward_freeze 快照（已帶扁平副本與 sha）
+
+   只存在某台機器的 `~/jobs/` 或鏡像裡的副本是**暫存**（`durable: false`），不算可取回：
+   鏡像下一次 `--ensure` 就會被覆寫。換版 issue 要嘛當場歸檔，要嘛另開工作歸檔並寫在 `[結果]`
+3. **CHANGELOG 記一行**（哪個 path、舊→新 sha 前 8 碼、`data_revisions.yaml` 條目 id）
+
+不算換版、但同樣追加紀錄的兩種情形：
+- **`repack`**：打包檔重寫、成員路徑與 sha 不變（內容身分不變，只有 `file_sha256` 變）。讀成員的研究不受影響；
+  以檔案位元組 sha 釘選的（forward_freeze 快照）會受影響
+- **`delist`**：條目自 MANIFEST 拿掉、檔案仍在 share。釘選到它的研究 gate 會失敗；照紀錄裡的 sha 驗檔後讀取
+
+### 4.5 `reconcile.py --apply` 前的正本覆蓋檢查（2026-10-14 起，HH-923）
+
+HH-878 的 apply 用 `_incoming/` 重建 MANIFEST，**apply 前 MANIFEST 記的正本 `f733ebf0…` 不在任何
+`_incoming/<host>/` 裡**，被 host-mac-b／host-cuda 版直接覆蓋，dry-run 沒有任何提示；share 上就此沒有這個版本。
+
+- **apply 前必核**：對每個 apply 會改變 sha 的 path，現行 MANIFEST 的 sha 是否出現在某個 `_incoming/<host>/` 的版本裡。
+  不在 → dry-run 報告必須明寫「**會覆蓋一個不在任何 staging 的正本**」並列出 path 與 sha，
+  且未先依 §4.4 第 2 條歸檔舊版前不得 apply
+- 工具支援尚未落地前（另開 A 級 stage），執行 apply 的人手動做這個核對，並把核對結果貼在 issue
+- apply 若造成換版，同一張 issue 內做完 §4.4 的三件事
 
 ## 5. 1MIN 的開發規範
 

@@ -8,6 +8,26 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.11.0 — 2026-10-14
+
+資料契約：研究用資料**逐檔**釘選、正本換版留紀錄（HH-923；起因 HH-878 的 `reconcile.py --apply`）。
+
+- **正本換版**：`BTCUSDT_1min_OHLCV.npy` `f733ebf0…` → `27036bba…`（2026-10-14，使用者裁決；
+  `data_revisions.yaml` R-2026-10-14-01）。同名檔三個月內第三種內容：`4e9d41e7…`（host-mac-a，至 2026-09-30）→
+  `f733ebf0…`（HH-108，R-2026-09-30-01）→ `27036bba…`。1.4.0 條目寫的「正本 `4e9d41e7…`」是 2026-09-29 當時的狀態。
+  `f733ebf0…` 目前只剩單機暫存（host-cuda `~/jobs/hh-878/`、host-mac-a 鏡像），尚未歸檔
+- 同次 apply：4 個打包檔重寫、成員不變（R-2026-10-14-02 `repack`）；6 個舊切片條目自 MANIFEST 拿掉、檔仍在 share
+  （R-2026-10-14-03 `delist`）；share `data_manifest_hash` 現為 `17ea9337…`
+- 新增 `autoresearch/data_revisions.yaml`：換版／repack／delist 的追加式紀錄（舊 sha → 新 sha、裁決者、原因、舊版取回方式、已知讀者）
+- `principles/data_contracts.md`：§4 gate 改為逐檔；新增 §4.3（`data_artifacts`／`data_artifacts_hash`，整體 hash 不再當 gate）、
+  §4.4（換版三件事：紀錄、耐久的舊版取回、CHANGELOG）、§4.5（`reconcile --apply` 前核對正本是否在 staging）
+- `schemas/campaign.schema.yaml`、`schemas/t0_record.schema.yaml`：新增 `data_artifacts`、`data_artifacts_hash`；
+  `report_example.md` 加「資料版本」列
+- 向後相容（MINOR）：舊 campaign 的資料定義不變，沒有逐檔紀錄的一律「未記錄」、不回填猜測值。
+  讀過 `BTCUSDT_1min_OHLCV.npy` 的 campaign 全部未記錄版本（清單見 `data_revisions.yaml` 各條 `readers`），
+  其 lesson **不改 verdict**；但「兩個讀數用的是同一份 OHLCV」從此不能預設成立
+- §4.5 的工具檢查（`reconcile.py` dry-run 告警）尚未實作，另開 A 級 stage
+
 ## 1.10.1 — 2026-10-14
 
 - `tools/forward_freeze/snapshot.py`：快照副本去掉執行位（含冪等分支沿用的舊副本）。分享上的檔帶 `-rwxrw-r--`，
