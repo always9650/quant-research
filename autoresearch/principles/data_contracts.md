@@ -108,7 +108,8 @@ HH-108 於 2026-09-30 01:16 換掉 share 正本（`data_manifest_hash` `2eead3de
     整包讀才列打包檔，sha 取 MANIFEST 的 `sha256`（成員身分），`file_sha256` 選填
   - 重建產物（不在 MANIFEST 的 pkl、cache npz）：列產物本身的 sha ＋ `rebuilt_from`（來源 artifact 或 code）
   - `data_artifacts_hash` = 只對這張清單套 §4 的公式（`sha256("<path>|<sha256>" 逐行排序)`），
-    與 forward_freeze 快照的 `data_manifest_hash` 同一算法、可互相比對
+    與 forward_freeze 快照的 `data_manifest_hash` 同一算法；**清單不含整包讀的打包檔時**兩者可互相比對
+    （整包讀時這裡取 MANIFEST 的成員身分 sha、快照取檔案位元組 sha，輸入不同，hash 不可直接比）
 - **整體 `data_manifest_hash` 仍記**（當時 MANIFEST 的快照，供追查），但不再當開跑 gate：
   **gate 是 `data_artifacts` 的每一列都等於現行 MANIFEST 同 path 的 sha**，再加上 §4.1 的 `sync_mirror.py --check --only <這些 path>`
 - **gate 不符 → 拒跑並留言**，先查 `../data_revisions.yaml` 是哪一次換版：
