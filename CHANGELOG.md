@@ -8,6 +8,20 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.12.0 — 2026-10-14
+
+儀器：`reconcile.py` apply 前核對正本是否在 staging（HH-925；`data_contracts.md` §4.5 的工具化）。
+
+- **新增結束碼 4**：某 path 的 sha 會變、實體檔會被改寫，且現行 MANIFEST 的舊 sha 不在任何 `_incoming/<host>/` →
+  dry-run 與 `--apply` 皆回 exit 4、**不寫入**，報告頂端「⚠ 會覆蓋一個不在任何 staging 的正本」列 path 與新舊 sha。
+  歸檔舊版後以 `--allow-overwrite-unstaged <path>`（可重複）逐檔放行。HH-878 的 `f733ebf0…` 就是這樣被無聲蓋掉的
+- 打包成員一併檢查：打包檔被改寫時，沒進新包也不在 staging 的舊成員會消失，同樣擋下
+- 報告新增「正本變動」：`swap`／`repack`／`delist` 逐條附完整 sha，對應 `data_revisions.yaml` 的 `kind`
+- 新模組 `tools/data_manifest/revisions.py`（純函式）；`model.Revision`
+- `sync_mirror.py` glob 另排除 `.rev-<sha8>` 段（§4.4 歸檔舊版的命名）。`.<host>` 後綴不另立判準：
+  衝突產物已由 `superseded_by`／`conflict` 欄位涵蓋（host-mac-a 鏡像 MANIFEST 4439 條實測）
+- 行為變更：以往會無聲覆蓋的 apply 現在拒跑。研究讀數與 lesson 不受影響（不改任何資料或 MANIFEST）
+
 ## 1.11.0 — 2026-10-14
 
 資料契約：研究用資料**逐檔**釘選、正本換版留紀錄（HH-923；起因 HH-878 的 `reconcile.py --apply`）。
