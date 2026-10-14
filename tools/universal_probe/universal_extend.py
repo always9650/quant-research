@@ -8,13 +8,19 @@ crypto 9 檔：`crypto.klines`（1min）→ 日線，UTC 左閉左標，O=first�
 對帳（`--old-dir`）：新舊序列逐標的比：日期集合、OHLCV 逐列，另以日報酬比（還原 level 可能差常數）。
 
 執行：python tools/universal_probe/universal_extend.py --equity-end 2026-10-12 --crypto-end 2026-10-13 \
-        --out-dir <新目錄> [--old-dir <解開的 universal/>] [--report <report.json>]
+        --out-dir <新目錄> [--old-dir <解開的 universal/>] [--report <report.json>] [--pack <universal_ext_C.npz>]
+
+`--pack`：寫完 `out_dir` 後，把 `{SYM}_1day.{npy,txt}` 依成員路徑排序打成單一 npz，成員路徑
+`<pack 檔名去副檔名>/{name}`；index 只含 path/size/sha256/host（不含 mtime），zip 內時間戳為 numpy 固定值，
+所以同樣的資料位元組重打 sha 一致。
 """
 from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +33,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from modules.db import get_engine  # noqa: E402
 from modules.us_daily import load_adjusted  # noqa: E402
+from tools.data_manifest.model import SourceFile  # noqa: E402
+from tools.data_manifest.pack import pack_sha256, write_pack  # noqa: E402
 from tools.universal_probe.equity_fetch import COLS, EQUITY_UNIVERSE, START, to_ohlcv_frame, to_universal_npy  # noqa: E402
 from tools.universal_probe.resample_ohlcv import UNIVERSE9  # noqa: E402
 
@@ -42,10 +50,48 @@ GROUP BY 1 ORDER BY 1
 """)
 
 
-def crypto_daily(engine, symbol: str, end: str) -> pd.DataFrame:
-    df = pd.read_sql(_CRYPTO_SQL, engine, params={"sym": symbol.lower(), "end": end})
-    df["d"] = pd.to_datetime(df["d"])
+def daily_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """SQL 結果（欄 d + OHLCV）→ DatetimeIndex 的 float64 OHLCV frame。"""
+    df = df.assign(d=pd.to_datetime(df["d"]))
     return df.set_index("d")[["Open", "High", "Low", "Close", "Volume"]].astype("float64")
+
+
+def crypto_daily(engine, symbol: str, end: date) -> pd.DataFrame:
+    return daily_frame(pd.read_sql(_CRYPTO_SQL, engine, params={"sym": symbol.lower(), "end": end}))
+
+
+def parse_date(value: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"日期格式須為 YYYY-MM-DD：{value!r}") from None
+
+
+def check_ends(equity_end: date, crypto_end: date, today: date) -> None:
+    """crypto 當日（UTC）bar 未收完；equity 不得晚於今天。"""
+    if crypto_end >= today:
+        raise ValueError(f"--crypto-end 必須早於今天（UTC {today}），當日 bar 尚未收完：{crypto_end}")
+    if equity_end > today:
+        raise ValueError(f"--equity-end 不得晚於今天（{today}）：{equity_end}")
+
+
+def check_old_dir(old_dir: Path, symbols) -> None:
+    missing = [f"{s}_1day.npy" for s in symbols if not (old_dir / f"{s}_1day.npy").is_file()]
+    if missing:
+        raise FileNotFoundError(f"--old-dir 缺檔：{missing}")
+
+
+def pack_dir(out_dir: Path, symbols, pack_path: Path) -> str:
+    """打包 `out_dir` 的 {SYM}_1day.{npy,txt}；成員依 relpath 排序，回傳 pack sha256。"""
+    root = pack_path.stem
+    members = []
+    for name in sorted(f"{s}_1day.{ext}" for s in symbols for ext in ("npy", "txt")):
+        path = out_dir / name
+        raw = path.read_bytes()
+        members.append(SourceFile(host="local", relpath=f"{root}/{name}", size=len(raw),
+                                  sha256=hashlib.sha256(raw).hexdigest(), mtime=0.0, abspath=path))
+    write_pack(tuple(members), pack_path)
+    return pack_sha256(pack_path)
 
 
 def save(arr: np.ndarray, out_dir: Path, symbol: str) -> None:
@@ -84,12 +130,19 @@ def reconcile(new: np.ndarray, old: np.ndarray, rtol: float = 1e-9) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--equity-end", required=True)
-    ap.add_argument("--crypto-end", required=True, help="含端點、必須是已收完的 UTC 日")
+    ap.add_argument("--equity-end", type=parse_date, required=True, help="YYYY-MM-DD，不得晚於今天")
+    ap.add_argument("--crypto-end", type=parse_date, required=True, help="YYYY-MM-DD，含端點、必須早於今天（UTC）")
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--old-dir", type=Path)
     ap.add_argument("--report", type=Path)
+    ap.add_argument("--pack", type=Path, help="寫完後打包成 .npz（成員路徑 <檔名去副檔名>/{SYM}_1day.*）")
     a = ap.parse_args()
+    try:
+        check_ends(a.equity_end, a.crypto_end, datetime.now(timezone.utc).date())
+        if a.old_dir is not None:
+            check_old_dir(a.old_dir, [*EQUITY_UNIVERSE, *UNIVERSE9])
+    except (ValueError, FileNotFoundError) as exc:
+        ap.error(str(exc))
     a.out_dir.mkdir(parents=True, exist_ok=True)
     engine = get_engine()
     report = {}
@@ -97,6 +150,9 @@ def main() -> None:
     series = {s: to_universal_npy(to_ohlcv_frame(adjusted, s)) for s in EQUITY_UNIVERSE}
     for s in UNIVERSE9:
         series[s] = to_universal_npy(crypto_daily(engine, s, a.crypto_end))
+    empty = [s for s, arr in series.items() if len(arr) == 0]
+    if empty:  # 先全部查完再寫檔：任何標的無資料就不留半套輸出
+        ap.error(f"查無資料的標的：{empty}")
     for s, arr in series.items():
         save(arr, a.out_dir, s)
         r = {"rows": len(arr), "start": pd.to_datetime(arr[0, 0], unit="s").date().isoformat(),
@@ -107,6 +163,8 @@ def main() -> None:
         print(s, json.dumps(r, ensure_ascii=False))
     if a.report:
         a.report.write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    if a.pack:
+        print("pack_sha256", pack_dir(a.out_dir, series, a.pack))
 
 
 if __name__ == "__main__":

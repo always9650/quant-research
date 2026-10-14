@@ -9,8 +9,10 @@
 3. 解開舊 pack 當對帳基準：`python tools/data_manifest/unpack.py /mnt/research-datas/Datas/universal.npz --to <scratch>`
 4. `python tools/universal_probe/universal_extend.py --equity-end E --crypto-end C --out-dir <new> --old-dir <scratch>/universal --report report.json`
 5. 檢查 report：equity `ret_diff_rows` 必須為 0；crypto 只允許已解釋的差異（見下）。有未解釋的差異 → 停。
-6. 用 `tools/data_manifest/pack.py` 的 `write_pack` 打包成 `universal_ext_<C>.npz`（成員路徑 `universal_ext_<C>/{SYM}_1day.{npy,txt}`），
-   複製到 share、登錄 MANIFEST（寫入 share 由使用者做）。
+6. 打包（加在第 4 步指令後面）：`--pack <dir>/universal_ext_<C>.npz`。
+   成員路徑 `universal_ext_<C>/{SYM}_1day.{npy,txt}`、依路徑排序，index 不含 mtime，印出 `pack_sha256`；
+   同樣的資料位元組重打 sha 一致。複製到 share、登錄 MANIFEST（寫入 share 由使用者做）。
+   `--crypto-end` 必須早於今天（UTC）、`--equity-end` 不得晚於今天，否則程式拒絕執行。
 
 ## 已解釋的重疊期差異（2026-10-14 首次對帳）
 
