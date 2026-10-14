@@ -231,3 +231,32 @@ T2 載體的選股籍要 refit 才有，S1 只報零參數載體；T2 的選股�
 ### §8 S1 登錄 commit（S1 追記；此節以外不改）
 
 - registry commit：`de3adad`（`registry.yaml` 單獨一個 commit，早於任何池籍／選股籍／修正池數字；K3 旗標計數為閘門、非 lesson 讀數）。S1 結果見 `reports/s1_census.md`（HH-896）
+
+### §9 卡片 7：結果（S4 追記，結果後寫；§0／§7 不改）
+
+- 32 條已分流：**T0 6／穩 14／動搖 1（L-BP02）／翻 2（L-TWX02、L-TSM06）／不可分離 6（L-TSM01–04、L-TWX06、07）／無法重現 3（L-TWX01、03、05）**。
+  另列「原讀數單種子不可讀」3 條：L-TSM04、L-TSM01、L-TWX07（σ_seed ≥ m）。逐條見 `reports/t2_report.md` §4、`t0/s4_summary.json`。
+- 池籍對稱差（full，aprime）：2019 14.8% → FROZEN 0.13%；ML 臂 inner-train 8.4–8.6%。K3 17.7×，K1／K2／K5 未觸發，K4 遵守。
+- 凍結預測：P1 未命中（2019 超上界）、P2 未命中（R 最大 1.79）、**P3 未命中（2 條翻）**、P4 命中（6/6 可測）、P5 未命中。
+
+### §10 卡片 8：裁決草案（交 ResearchReviewer；裁決權不在本 agent）
+
+- **D1**：如 §9。L-BP02 建議 Librarian 加附註（Δ ＝ +0.0012、m ＝ 0.0043，verdict 不動）。
+  兩條翻的性質不同：L-TWX02 是 |Δ| ＝ 5.8·m 的量級翻、號誌更強；L-TSM06 是 Spearman 未越 0.25·m、但五分位階梯子條件 3/4 → 2/4 翻面。
+- **D2**：≥ 1 條翻 →「池層已清」維持不可宣稱，**C-5 升為必要**；重測卡由 HypothesisLead 依本卡讀數產出（通道 B）。
+- **D3**：前向不受影響（凍結當年池；登錄用修正池）。
+
+### §11 卡片 9：後果
+
+- **關了的軸**：
+  - 「池修正 × FROZEN 面」：池籍 0.13%，FROZEN 讀數全穩，不需再量。
+  - 「floor_raw_prev 項」：所有讀數 ≈ 0（L-DAT01 再次確認）。
+  - 「池修正 × ML refit 讀數」：6 條全部不可分離，與 TWD-DAT-004 同型；在 20 種子上限下不可再追（K4）。
+- **開了的 thread（候選，交 HypothesisLead／ResearchReviewer，本卡不開格）**：
+  1. L-TWX02、L-TSM06 的重測卡（D2，HypothesisLead）。
+  2. C-5：`hygiene_mask()`／`pool_mask` 預設改修正池（A 級 PR），由必要性 D2 觸發。
+  3. 新軸候選「以成交量／成交額為分數或只看單一名字的讀數 × 池 turnover 項」：am_volsurge R ＝ 3.33；L-TWX02 的 turnover 單項佔位移 83%。卡片預期的 lock × 動能尾端機制沒有出現（動能類 R 0.84–1.17）。
+  4. 「原讀數單種子不可讀」三條（L-TSM04、L-TSM01、L-TWX07）交 ResearchReviewer：lesson 讀數本身要用種子分布重寫。
+  5. 未結清單：L-TWX01（tw_daily 無 `ingested_at`，選不出歷史庫狀態）、L-TWX03（無產生腳本）、L-TWX05（單種子列印 vs 種子帶）。
+  6. 前哨：選股籍比值 R 可當日後池定義變更的便宜前哨；R ≤ 1 的載體（mom60 0.84、mom20_prev 0.89、pub_volume 0.78）以後可免量。
+- exploratory：不寫 `lessons.yaml`，沒有新 `L-*`。

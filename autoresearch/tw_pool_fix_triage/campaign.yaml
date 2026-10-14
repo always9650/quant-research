@@ -15,8 +15,8 @@ impl_issue: HH-834
 platform_version: "1.9.0"
 data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin，tw_daily end=2026-09-04、tw_xsec_exec.pkl 9b6f5b19…、us_daily.pkl ebadd242…）
 verdict: null            # exploratory：裁決（D1–D3）由 ResearchReviewer 對照 design.md §0／§7
-verdict_one_liner: null
+verdict_one_liner: "32 條分流：T0 6／穩 14／動搖 1／翻 2（L-TWX02、L-TSM06）／不可分離 6／無法重現 3；D2 觸發：池層已清不可宣稱、C-5 必要"
 lessons: []              # exploratory 不進 lessons.yaml
-trials: 0
+trials: 300            # 讀數 trial：S2 20（每筆含 5 池變體）＋ S3 280（7 條 × 2 臂 × 20 種子）；S1 普查 3 筆為儀器，不計
 review_issue: null
 links: {design: design.md, registry: registry.yaml, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
