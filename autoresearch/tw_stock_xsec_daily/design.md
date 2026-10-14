@@ -786,3 +786,45 @@ results 列。A/B 差異本身是一個讀數（universe 偏誤的量級），�
 - **`n_trees` 解值（F1 規則）**：中位 125.5 → `floor(125.5 + 0.5)` = **126**
 - **前向訓練窗**：2022-11-14 → 2024-12-30（515 天，DEV 最後一天 2024-12-31 剔除）
 - 以上只是 F1 規則的代入，不改任何判準；本筆 commit 早於凍結配方的第一筆重訓／對帳讀數
+
+### F3 — E1 修正池重凍結設定（2026-10-14，HH-890；TWD-DAT-004 D3）
+
+**為什麼重凍結**：HH-800 裁決前向登錄一律用修正池；HH-830（TWD-DAT-004，HH-880 Approve）D1 留登錄、D2 錨點 +49.6 → **+52.6**、
+D3 前向模型在修正池上重凍結。F1／F2 那份（舊池，`e1_xsec_n100k5`）**不註冊**（使用者 2026-10-14 裁決），config 與快照保留、不覆寫。
+新 config `configs/forward_freeze/e1_xsec_n100k5_fixpool.yaml`，entrypoint `tools/forward_freeze_e1_fixpool.py`。
+
+| 項 | 凍結值 | 理由 |
+|---|---|---|
+| 池 | `pool_mask(fixes=POOL_FIXES)`＝`turnover_raw`、`floor_raw_prev`、`lock_same_track`，現行共用碼（PLATFORM_VERSION ≥ 1.8.0） | HH-800／D3 |
+| stack | HH-790 `build_stack(fixes=POOL_FIXES)`；輸入同 TWD-DAT-004：`tw_xsec_exec.pkl` `9b6f5b19…`、`us_daily.pkl` `ebadd242…`、`tw_daily.bars` 限 `date ≤ 2026-09-04` 並 pin `content_sha256` `a1248da7…`（HH-830 T0） | TWD-DAT-004 的 A／B 組讀數就是在這個 stack 上量的；pin 擋住 DB 回補 |
+| 模型／特徵／label／seed／決定性／函式庫 | 同 F1（HGB 超參數、27 欄 rank-ize、window label K_label=10、`random_state=0`、`early_stopping=False`、`OMP_NUM_THREADS=4`、scikit-learn 1.8.0） | 只換池，不換配方 |
+| `n_trees` | **126**（沿用 F2） | F1 規則是「取研究那一次 run 的實際棵數」；修正池的研究讀數是 20 種子，每個種子的棵數都不同（四折中位 100.5～146），沒有單一的那一次可取。TWD-DAT-004 B 組量的凍結配方就是 126 棵，沿用才讓 B 組讀數直接適用；重解 `n_trees` 等於換配方 |
+| 前向訓練窗 | 同 F1 規則（DEV 尾段 515 天、剔除 DEV 最後一天）；預期 2022-11-14 → 2024-12-30（HH-830 T0：修正池 DEV 1433 天、四折 iv 日期與舊池相同）。實際值在 F4 記錄，不符則 `train` 拒跑 | — |
+| frozen test | 2025-01-02 → 2026-08-27（`design.md:142`，同 F1），無例外 | HH-872 |
+
+**儀器復現（先於對帳）**：在重建的 stack 上以研究配方逐字（`make_hgb()`、seed 0）跑四折，與 HH-830 `t0/a_full_s00.json` 逐折比：
+|差| ≤ 0.01 pp 且每折 `n_iter_` 相同才算 stack 重建成功（T0 取到小數 4 位）。**不過 → 不往下跑**，開 `role:research_engineer` 子 issue 查，不改重建方式湊數。
+
+**對帳基準（D2，不以單一 B 讀數為中心）**：TWD-DAT-004 修正池 A 組 20 種子分布（`t0/summary.json` `pools.full`）。
+
+| 統計量 | 基準（config） | 種子 IQR | IQR 寬 |
+|---|---|---|---|
+| 中位 M（`reference.median`） | **+52.5559** | +47.9858～+59.0863 | 11.10 |
+| Q1（`reference.q1`，逐折 Q1 的種子中位） | **+22.8072** | +19.9167～+30.1720 | 10.26 |
+| 逐折（`research_hold_by_fold`，各折種子中位） | +89.0672 / +15.1901 / +28.7552 / +84.9889 | 各折 IQR 寬 12.33 / 11.38 / 11.30 / 21.01 | 最大 21.01 |
+
+`tools/forward_freeze` 原本以逐折研究讀數的中位／Q1 當中心（四折種子中位的中位是 +56.87，不是 D2 的 +52.6），
+所以本張加了 `reconcile.reference`：中位／Q1 的中心改用種子分布統計量，逐折研究讀數只用於 `per_fold_abs`。
+reference 與容差一樣寫進 `freeze.json`，訓練後改 reference，`reconcile`／`register` 都會拒絕。
+
+**容差**：沿用 F1，一個值都不動——`median_abs` 10.0、`q1_abs` 10.0、`per_fold_abs` 25.0。
+HH-880 finding #4：IQR 是帶寬的**下限**，不是全寬。三項的全寬（2 × 容差）20 / 20 / 50 都不小於對應的種子 IQR 寬 11.10 / 10.26 / 21.01，
+所以 F1 的值不需要放寬，也沒有理由收緊（refit 雜訊之外，F1 的 junk 帶寬理由照樣成立）。
+
+**事先已知的讀數（如實揭露）**：凍結配方是決定性的（HH-830 `b_determinism.json` 最大差 0），而 TWD-DAT-004 B 組
+（`t0/b_full_s00.json`）已經在同一個 stack 上跑過凍結配方：逐折 +97.9990 / +24.7592 / +26.8105 / +92.6938，中位 +59.75、Q1 +26.30。
+所以本張對帳的重訓讀數在凍結前就可預期。為了不讓已知讀數影響判準，容差一律沿用 F1、中心一律取 A 組分布統計量（issue 指定），本節不新增任何可調的值。
+
+**前向 kill 帶**：由 ForwardLedger（HH-777 的 E1 配方 stage）訂；寬度下限是 A 組種子 IQR 11.10 pp，再加上前向窗口的抽樣雜訊（HH-880 finding #4）。本張不訂 kill 帶。
+
+不可用＝如實記錄，不改判準、不調參湊數（HH-774）。
