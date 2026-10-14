@@ -1,0 +1,530 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S1",
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "assumptions": {
+  "tw_daily_start": "2015-01-01",
+  "tw_daily_end": "2026-09-04",
+  "px_last_source": "exec frame (attach_px_last)"
+ },
+ "code_hash": "075d9c6872cae686701a4c27ecd9e58501a338e07ad0b9d693963f8f62a1b91f",
+ "wrapper_sha256": "817a367d18f6314bb9779fbb6032e08ae56f9d90298d07eafc8e46204f1348b1",
+ "git_head": "de3adad2c501f21f9ee543430e3ac8ab4ce69d3e",
+ "trial": "select_change",
+ "k": 10,
+ "rule": "* lesson-level R = MIN over that lesson's carriers (conservative for P2);\n  * P2 holds iff R(L-TSM10) >= 2 or R(L-TSM11) >= 2 (card §5 P2, design.md §7.4);\n  * L-TSM05/07/08 are reported on the ungated top-10 (the gate only drops whole days);\n  * L-BP01's published-board pools need `rank.snapshots_twse` (no pin): tried via\n    `tools.tw_board_pool`; on failure recorded as `未測` with the error.\nT2 carriers are not here (their picks need a refit -> S3, seed 0, report only).",
+ "carriers": {
+  "L-TSM10|gap|2019-01-29..2024-12-31": {
+   "days": [
+    "2019-01-29",
+    "2024-12-31",
+    1433
+   ],
+   "sel_old": 14330,
+   "sel_new": 14330,
+   "sel_symdiff": 928,
+   "sel_rate": 0.0647592463363573,
+   "pool_rate_full": 0.03815569889139444,
+   "R": 1.6972365391782398,
+   "per_year": {
+    "2019": {
+     "sel_old": 2180,
+     "sel_symdiff": 268,
+     "sel_rate": 0.12293577981651377,
+     "pool_rate": 0.0979677580343775
+    },
+    "2020": {
+     "sel_old": 2450,
+     "sel_symdiff": 280,
+     "sel_rate": 0.11428571428571428,
+     "pool_rate": 0.06325009166089543
+    },
+    "2021": {
+     "sel_old": 2430,
+     "sel_symdiff": 144,
+     "sel_rate": 0.05925925925925926,
+     "pool_rate": 0.04393325162628453
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 172,
+     "sel_rate": 0.06991869918699187,
+     "pool_rate": 0.03847434802125719
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 48,
+     "sel_rate": 0.0200836820083682,
+     "pool_rate": 0.017239477560130546
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 16,
+     "sel_rate": 0.006611570247933884,
+     "pool_rate": 0.004582961831367449
+    }
+   }
+  },
+  "L-TSM10|gap|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 224,
+   "sel_rate": 0.032,
+   "pool_rate_full": 0.017867827273976306,
+   "R": 1.7909284385464468,
+   "per_year": {
+    "2022": {
+     "sel_old": 2190,
+     "sel_symdiff": 160,
+     "sel_rate": 0.0730593607305936,
+     "pool_rate": 0.03799319278302822
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 48,
+     "sel_rate": 0.0200836820083682,
+     "pool_rate": 0.017239477560130546
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 16,
+     "sel_rate": 0.006611570247933884,
+     "pool_rate": 0.004582961831367449
+    }
+   }
+  },
+  "L-TSM10|mom20|2019-01-29..2024-12-31": {
+   "days": [
+    "2019-01-29",
+    "2024-12-31",
+    1433
+   ],
+   "sel_old": 14310,
+   "sel_new": 14310,
+   "sel_symdiff": 488,
+   "sel_rate": 0.034102026554856744,
+   "pool_rate_full": 0.03815569889139444,
+   "R": 0.8937597146870254,
+   "per_year": {
+    "2019": {
+     "sel_old": 2160,
+     "sel_symdiff": 132,
+     "sel_rate": 0.06111111111111111,
+     "pool_rate": 0.0979677580343775
+    },
+    "2020": {
+     "sel_old": 2450,
+     "sel_symdiff": 190,
+     "sel_rate": 0.07755102040816327,
+     "pool_rate": 0.06325009166089543
+    },
+    "2021": {
+     "sel_old": 2430,
+     "sel_symdiff": 64,
+     "sel_rate": 0.02633744855967078,
+     "pool_rate": 0.04393325162628453
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 74,
+     "sel_rate": 0.03008130081300813,
+     "pool_rate": 0.03847434802125719
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 26,
+     "sel_rate": 0.010878661087866108,
+     "pool_rate": 0.017239477560130546
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 2,
+     "sel_rate": 0.0008264462809917355,
+     "pool_rate": 0.004582961831367449
+    }
+   }
+  },
+  "L-TSM10|am_volsurge|2019-01-29..2024-12-31": {
+   "days": [
+    "2019-01-29",
+    "2024-12-31",
+    1433
+   ],
+   "sel_old": 14320,
+   "sel_new": 14320,
+   "sel_symdiff": 1818,
+   "sel_rate": 0.12695530726256984,
+   "pool_rate_full": 0.03815569889139444,
+   "R": 3.3272960776824636,
+   "per_year": {
+    "2019": {
+     "sel_old": 2170,
+     "sel_symdiff": 560,
+     "sel_rate": 0.25806451612903225,
+     "pool_rate": 0.0979677580343775
+    },
+    "2020": {
+     "sel_old": 2450,
+     "sel_symdiff": 486,
+     "sel_rate": 0.1983673469387755,
+     "pool_rate": 0.06325009166089543
+    },
+    "2021": {
+     "sel_old": 2430,
+     "sel_symdiff": 320,
+     "sel_rate": 0.13168724279835392,
+     "pool_rate": 0.04393325162628453
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 310,
+     "sel_rate": 0.12601626016260162,
+     "pool_rate": 0.03847434802125719
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 128,
+     "sel_rate": 0.05355648535564853,
+     "pool_rate": 0.017239477560130546
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 14,
+     "sel_rate": 0.005785123966942148,
+     "pool_rate": 0.004582961831367449
+    }
+   }
+  },
+  "L-TSM11|gap|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 224,
+   "sel_rate": 0.032,
+   "pool_rate_full": 0.017867827273976306,
+   "R": 1.7909284385464468,
+   "per_year": {
+    "2022": {
+     "sel_old": 2190,
+     "sel_symdiff": 160,
+     "sel_rate": 0.0730593607305936,
+     "pool_rate": 0.03799319278302822
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 48,
+     "sel_rate": 0.0200836820083682,
+     "pool_rate": 0.017239477560130546
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 16,
+     "sel_rate": 0.006611570247933884,
+     "pool_rate": 0.004582961831367449
+    }
+   }
+  },
+  "L-TSM04:mom20|mom20|2021-03-31..2024-02-15": {
+   "days": [
+    "2021-03-31",
+    "2024-02-15",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 388,
+   "sel_rate": 0.05542857142857143,
+   "pool_rate_full": 0.050169690162853726,
+   "R": 1.1048218804749854,
+   "per_year": {
+    "2021": {
+     "sel_old": 1890,
+     "sel_symdiff": 150,
+     "sel_rate": 0.07936507936507936,
+     "pool_rate": 0.06818327341913412
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 150,
+     "sel_rate": 0.06097560975609756,
+     "pool_rate": 0.0645356934273777
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 82,
+     "sel_rate": 0.03430962343096234,
+     "pool_rate": 0.0283387384519475
+    },
+    "2024": {
+     "sel_old": 260,
+     "sel_symdiff": 6,
+     "sel_rate": 0.023076923076923078,
+     "pool_rate": 0.012696417347580138
+    }
+   }
+  },
+  "L-TSM05|mom20|2021-03-31..2024-02-15": {
+   "days": [
+    "2021-03-31",
+    "2024-02-15",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 388,
+   "sel_rate": 0.05542857142857143,
+   "pool_rate_full": 0.050169690162853726,
+   "R": 1.1048218804749854,
+   "per_year": {
+    "2021": {
+     "sel_old": 1890,
+     "sel_symdiff": 150,
+     "sel_rate": 0.07936507936507936,
+     "pool_rate": 0.06818327341913412
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 150,
+     "sel_rate": 0.06097560975609756,
+     "pool_rate": 0.0645356934273777
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 82,
+     "sel_rate": 0.03430962343096234,
+     "pool_rate": 0.0283387384519475
+    },
+    "2024": {
+     "sel_old": 260,
+     "sel_symdiff": 6,
+     "sel_rate": 0.023076923076923078,
+     "pool_rate": 0.012696417347580138
+    }
+   }
+  },
+  "L-TSM05|mom60|2021-03-31..2024-02-15": {
+   "days": [
+    "2021-03-31",
+    "2024-02-15",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 296,
+   "sel_rate": 0.04228571428571429,
+   "pool_rate_full": 0.050169690162853726,
+   "R": 0.8428538057231847,
+   "per_year": {
+    "2021": {
+     "sel_old": 1890,
+     "sel_symdiff": 126,
+     "sel_rate": 0.06666666666666667,
+     "pool_rate": 0.06818327341913412
+    },
+    "2022": {
+     "sel_old": 2460,
+     "sel_symdiff": 106,
+     "sel_rate": 0.043089430894308944,
+     "pool_rate": 0.0645356934273777
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 64,
+     "sel_rate": 0.026778242677824266,
+     "pool_rate": 0.0283387384519475
+    },
+    "2024": {
+     "sel_old": 260,
+     "sel_symdiff": 0,
+     "sel_rate": 0.0,
+     "pool_rate": 0.012696417347580138
+    }
+   }
+  },
+  "L-BP06|mom20|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 236,
+   "sel_rate": 0.03371428571428572,
+   "pool_rate_full": 0.028875182858715907,
+   "R": 1.1675869163927783,
+   "per_year": {
+    "2022": {
+     "sel_old": 2190,
+     "sel_symdiff": 138,
+     "sel_rate": 0.06301369863013699,
+     "pool_rate": 0.0637947592262313
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 82,
+     "sel_rate": 0.03430962343096234,
+     "pool_rate": 0.02811421274218329
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 16,
+     "sel_rate": 0.006611570247933884,
+     "pool_rate": 0.0059395498690401685
+    }
+   }
+  },
+  "L-BP01|mom20|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 7000,
+   "sel_new": 7000,
+   "sel_symdiff": 236,
+   "sel_rate": 0.03371428571428572,
+   "pool_rate_full": 0.028875182858715907,
+   "R": 1.1675869163927783,
+   "per_year": {
+    "2022": {
+     "sel_old": 2190,
+     "sel_symdiff": 138,
+     "sel_rate": 0.06301369863013699,
+     "pool_rate": 0.0637947592262313
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 82,
+     "sel_rate": 0.03430962343096234,
+     "pool_rate": 0.02811421274218329
+    },
+    "2024": {
+     "sel_old": 2420,
+     "sel_symdiff": 16,
+     "sel_rate": 0.006611570247933884,
+     "pool_rate": 0.0059395498690401685
+    }
+   }
+  },
+  "L-BP01|mom20@pub_volume|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 5990,
+   "sel_new": 5990,
+   "sel_symdiff": 60,
+   "sel_rate": 0.01001669449081803,
+   "pool_rate_full": 0.012891970273699474,
+   "R": 0.7769715782895336,
+   "per_year": {
+    "2022": {
+     "sel_old": 2190,
+     "sel_symdiff": 32,
+     "sel_rate": 0.014611872146118721,
+     "pool_rate": 0.020631209818819402
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 22,
+     "sel_rate": 0.009205020920502092,
+     "pool_rate": 0.010671510472838736
+    },
+    "2024": {
+     "sel_old": 1410,
+     "sel_symdiff": 6,
+     "sel_rate": 0.00425531914893617,
+     "pool_rate": 0.0029758741630353915
+    }
+   }
+  },
+  "L-BP01|mom20@pub_loss|2022-02-18..2024-12-31": {
+   "days": [
+    "2022-02-18",
+    "2024-12-31",
+    700
+   ],
+   "sel_old": 5986,
+   "sel_new": 5986,
+   "sel_symdiff": 184,
+   "sel_rate": 0.030738389575676577,
+   "pool_rate_full": 0.017029149675275638,
+   "R": 1.805045475659021,
+   "per_year": {
+    "2022": {
+     "sel_old": 2186,
+     "sel_symdiff": 126,
+     "sel_rate": 0.05763952424519671,
+     "pool_rate": 0.03275641770240446
+    },
+    "2023": {
+     "sel_old": 2390,
+     "sel_symdiff": 50,
+     "sel_rate": 0.02092050209205021,
+     "pool_rate": 0.013643805712206658
+    },
+    "2024": {
+     "sel_old": 1410,
+     "sel_symdiff": 8,
+     "sel_rate": 0.005673758865248227,
+     "pool_rate": 0.0027612265659061183
+    }
+   }
+  }
+ },
+ "lessons": {
+  "L-TSM10": {
+   "R_min": 0.8937597146870254,
+   "R_max": 3.3272960776824636,
+   "n_carriers": 4
+  },
+  "L-TSM11": {
+   "R_min": 1.7909284385464468,
+   "R_max": 1.7909284385464468,
+   "n_carriers": 1
+  },
+  "L-TSM04:mom20": {
+   "R_min": 1.1048218804749854,
+   "R_max": 1.1048218804749854,
+   "n_carriers": 1
+  },
+  "L-TSM05": {
+   "R_min": 0.8428538057231847,
+   "R_max": 1.1048218804749854,
+   "n_carriers": 2
+  },
+  "L-BP06": {
+   "R_min": 1.1675869163927783,
+   "R_max": 1.1675869163927783,
+   "n_carriers": 1
+  },
+  "L-BP01": {
+   "R_min": 0.7769715782895336,
+   "R_max": 1.805045475659021,
+   "n_carriers": 3
+  }
+ },
+ "untested": {},
+ "P2": {
+  "R_L-TSM10": 0.8937597146870254,
+  "R_L-TSM11": 1.7909284385464468,
+  "holds": false,
+  "uniform_le_1": false
+ },
+ "timestamp": "2026-10-14T03:22:57.038658+00:00"
+}

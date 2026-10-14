@@ -1,0 +1,6725 @@
+{
+ "campaign_id": "TWD-DAT-005",
+ "stage": "S1",
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.9.0",
+ "assumptions": {
+  "tw_daily_start": "2015-01-01",
+  "tw_daily_end": "2026-09-04",
+  "px_last_source": "exec frame (attach_px_last)"
+ },
+ "code_hash": "075d9c6872cae686701a4c27ecd9e58501a338e07ad0b9d693963f8f62a1b91f",
+ "wrapper_sha256": "817a367d18f6314bb9779fbb6032e08ae56f9d90298d07eafc8e46204f1348b1",
+ "git_head": "de3adad2c501f21f9ee543430e3ac8ab4ce69d3e",
+ "trial": "pool_change",
+ "dev_grid": [
+  "2019-01-29",
+  "2024-12-31",
+  1433
+ ],
+ "folds": [
+  {
+   "inner_train": [
+    "2019-01-30",
+    "2021-03-29"
+   ],
+   "inner_val": [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   "train": [
+    "2019-01-30",
+    "2022-01-10"
+   ],
+   "test": [
+    "2022-02-18",
+    "2022-10-31"
+   ]
+  },
+  {
+   "inner_train": [
+    "2019-11-04",
+    "2021-12-09"
+   ],
+   "inner_val": [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   "train": [
+    "2019-11-04",
+    "2022-09-29"
+   ],
+   "test": [
+    "2022-11-01",
+    "2023-07-26"
+   ]
+  },
+  {
+   "inner_train": [
+    "2020-07-24",
+    "2022-08-30"
+   ],
+   "inner_val": [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   "train": [
+    "2020-07-24",
+    "2023-06-27"
+   ],
+   "test": [
+    "2023-07-27",
+    "2024-04-17"
+   ]
+  },
+  {
+   "inner_train": [
+    "2021-04-16",
+    "2023-05-25"
+   ],
+   "inner_val": [
+    "2023-06-28",
+    "2024-03-15"
+   ],
+   "train": [
+    "2021-04-16",
+    "2024-03-15"
+   ],
+   "test": [
+    "2024-04-18",
+    "2024-12-31"
+   ]
+  }
+ ],
+ "global": {
+  "aprime": {
+   "full": {
+    "all_years": {
+     "old_symdays": 1065628,
+     "new_symdays": 1108076,
+     "only_old": 2526,
+     "only_new": 44974,
+     "symdiff": 47500,
+     "ratio": 0.04457465456988743,
+     "per_year": {
+      "2019": {
+       "old_symdays": 82002,
+       "symdiff": 12125,
+       "ratio": 0.1478622472622619
+      },
+      "2020": {
+       "old_symdays": 117605,
+       "symdiff": 11289,
+       "ratio": 0.09599081671697632
+      },
+      "2021": {
+       "old_symdays": 142519,
+       "symdiff": 9835,
+       "ratio": 0.06900834274728282
+      },
+      "2022": {
+       "old_symdays": 133554,
+       "symdiff": 8619,
+       "ratio": 0.0645356934273777
+      },
+      "2023": {
+       "old_symdays": 150783,
+       "symdiff": 4273,
+       "ratio": 0.0283387384519475
+      },
+      "2024": {
+       "old_symdays": 172997,
+       "symdiff": 1025,
+       "ratio": 0.005924958236269993
+      },
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 19,
+       "ratio": 0.0001288074464262713
+      },
+      "2026": {
+       "old_symdays": 118661,
+       "symdiff": 315,
+       "ratio": 0.0026546211476390726
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 264154,
+     "new_symdays": 264479,
+     "only_old": 4,
+     "only_new": 329,
+     "symdiff": 333,
+     "ratio": 0.0012606282698728773,
+     "per_year": {
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 19,
+       "ratio": 0.0001288074464262713
+      },
+      "2026": {
+       "old_symdays": 116647,
+       "symdiff": 314,
+       "ratio": 0.0026918823458811627
+      }
+     }
+    }
+   },
+   "turnover_raw": {
+    "all_years": {
+     "old_symdays": 1065628,
+     "new_symdays": 1090929,
+     "only_old": 2221,
+     "only_new": 27522,
+     "symdiff": 29743,
+     "ratio": 0.027911241070992878,
+     "per_year": {
+      "2019": {
+       "old_symdays": 82002,
+       "symdiff": 7771,
+       "ratio": 0.09476598131752884
+      },
+      "2020": {
+       "old_symdays": 117605,
+       "symdiff": 7224,
+       "ratio": 0.06142595978062157
+      },
+      "2021": {
+       "old_symdays": 142519,
+       "symdiff": 6149,
+       "ratio": 0.04314512450971449
+      },
+      "2022": {
+       "old_symdays": 133554,
+       "symdiff": 5003,
+       "ratio": 0.03746050286775387
+      },
+      "2023": {
+       "old_symdays": 150783,
+       "symdiff": 2529,
+       "ratio": 0.016772447822367243
+      },
+      "2024": {
+       "old_symdays": 172997,
+       "symdiff": 771,
+       "ratio": 0.00445672468308699
+      },
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 1,
+       "ratio": 6.779339285593226e-06
+      },
+      "2026": {
+       "old_symdays": 118661,
+       "symdiff": 295,
+       "ratio": 0.002486073773185798
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 264154,
+     "new_symdays": 264449,
+     "only_old": 0,
+     "only_new": 295,
+     "symdiff": 295,
+     "ratio": 0.0011167727916291253,
+     "per_year": {
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 1,
+       "ratio": 6.779339285593226e-06
+      },
+      "2026": {
+       "old_symdays": 116647,
+       "symdiff": 294,
+       "ratio": 0.002520424871621216
+      }
+     }
+    }
+   },
+   "floor_raw_prev": {
+    "all_years": {
+     "old_symdays": 1065628,
+     "new_symdays": 1065670,
+     "only_old": 46,
+     "only_new": 88,
+     "symdiff": 134,
+     "ratio": 0.0001257474465761035,
+     "per_year": {
+      "2019": {
+       "old_symdays": 82002,
+       "symdiff": 0,
+       "ratio": 0.0
+      },
+      "2020": {
+       "old_symdays": 117605,
+       "symdiff": 97,
+       "ratio": 0.0008247948641639387
+      },
+      "2021": {
+       "old_symdays": 142519,
+       "symdiff": 22,
+       "ratio": 0.00015436538286123255
+      },
+      "2022": {
+       "old_symdays": 133554,
+       "symdiff": 1,
+       "ratio": 7.4876080087455266e-06
+      },
+      "2023": {
+       "old_symdays": 150783,
+       "symdiff": 2,
+       "ratio": 1.3264094758692956e-05
+      },
+      "2024": {
+       "old_symdays": 172997,
+       "symdiff": 3,
+       "ratio": 1.734134117932681e-05
+      },
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 9,
+       "ratio": 6.101405357033904e-05
+      },
+      "2026": {
+       "old_symdays": 118661,
+       "symdiff": 0,
+       "ratio": 0.0
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 264154,
+     "new_symdays": 264155,
+     "only_old": 4,
+     "only_new": 5,
+     "symdiff": 9,
+     "ratio": 3.407103432088857e-05,
+     "per_year": {
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 9,
+       "ratio": 6.101405357033904e-05
+      },
+      "2026": {
+       "old_symdays": 116647,
+       "symdiff": 0,
+       "ratio": 0.0
+      }
+     }
+    }
+   },
+   "lock_same_track": {
+    "all_years": {
+     "old_symdays": 1065628,
+     "new_symdays": 1081041,
+     "only_old": 362,
+     "only_new": 15775,
+     "symdiff": 16137,
+     "ratio": 0.015143183174616283,
+     "per_year": {
+      "2019": {
+       "old_symdays": 82002,
+       "symdiff": 3774,
+       "ratio": 0.04602326772517743
+      },
+      "2020": {
+       "old_symdays": 117605,
+       "symdiff": 3653,
+       "ratio": 0.031061604523617194
+      },
+      "2021": {
+       "old_symdays": 142519,
+       "symdiff": 3422,
+       "ratio": 0.024010833643233535
+      },
+      "2022": {
+       "old_symdays": 133554,
+       "symdiff": 3381,
+       "ratio": 0.025315602677568622
+      },
+      "2023": {
+       "old_symdays": 150783,
+       "symdiff": 1640,
+       "ratio": 0.010876557702128224
+      },
+      "2024": {
+       "old_symdays": 172997,
+       "symdiff": 238,
+       "ratio": 0.0013757464002265936
+      },
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 9,
+       "ratio": 6.101405357033904e-05
+      },
+      "2026": {
+       "old_symdays": 118661,
+       "symdiff": 20,
+       "ratio": 0.00016854737445327444
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 264154,
+     "new_symdays": 264183,
+     "only_old": 0,
+     "only_new": 29,
+     "symdiff": 29,
+     "ratio": 0.00010978444392286318,
+     "per_year": {
+      "2025": {
+       "old_symdays": 147507,
+       "symdiff": 9,
+       "ratio": 6.101405357033904e-05
+      },
+      "2026": {
+       "old_symdays": 116647,
+       "symdiff": 20,
+       "ratio": 0.00017145747425994668
+      }
+     }
+    }
+   }
+  },
+  "legacy": {
+   "full": {
+    "all_years": {
+     "old_symdays": 1100636,
+     "new_symdays": 1126899,
+     "only_old": 3129,
+     "only_new": 29392,
+     "symdiff": 32521,
+     "ratio": 0.02954746164944632,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86194,
+       "symdiff": 8448,
+       "ratio": 0.09801146251479222
+      },
+      "2020": {
+       "old_symdays": 122950,
+       "symdiff": 7742,
+       "ratio": 0.06296868645790972
+      },
+      "2021": {
+       "old_symdays": 148772,
+       "symdiff": 6494,
+       "ratio": 0.043650686957223135
+      },
+      "2022": {
+       "old_symdays": 138084,
+       "symdiff": 5279,
+       "ratio": 0.03823035253903421
+      },
+      "2023": {
+       "old_symdays": 154064,
+       "symdiff": 2642,
+       "ratio": 0.017148717416138746
+      },
+      "2024": {
+       "old_symdays": 176220,
+       "symdiff": 945,
+       "ratio": 0.005362614913176711
+      },
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 315,
+       "ratio": 0.002093287524670889
+      },
+      "2026": {
+       "old_symdays": 123871,
+       "symdiff": 656,
+       "ratio": 0.0052958319542104285
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 272284,
+     "new_symdays": 271958,
+     "only_old": 642,
+     "only_new": 316,
+     "symdiff": 958,
+     "ratio": 0.0035183852154368235,
+     "per_year": {
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 315,
+       "ratio": 0.002093287524670889
+      },
+      "2026": {
+       "old_symdays": 121803,
+       "symdiff": 643,
+       "ratio": 0.005279016116187614
+      }
+     }
+    }
+   },
+   "turnover_raw": {
+    "all_years": {
+     "old_symdays": 1100636,
+     "new_symdays": 1126804,
+     "only_old": 3107,
+     "only_new": 29275,
+     "symdiff": 32382,
+     "ratio": 0.029421171032021486,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86194,
+       "symdiff": 8437,
+       "ratio": 0.09788384342297608
+      },
+      "2020": {
+       "old_symdays": 122950,
+       "symdiff": 7657,
+       "ratio": 0.06227734851565677
+      },
+      "2021": {
+       "old_symdays": 148772,
+       "symdiff": 6470,
+       "ratio": 0.04348936627860081
+      },
+      "2022": {
+       "old_symdays": 138084,
+       "symdiff": 5277,
+       "ratio": 0.038215868601720694
+      },
+      "2023": {
+       "old_symdays": 154064,
+       "symdiff": 2640,
+       "ratio": 0.017135735798109876
+      },
+      "2024": {
+       "old_symdays": 176220,
+       "symdiff": 940,
+       "ratio": 0.005334241289297469
+      },
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 305,
+       "ratio": 0.0020268339524591146
+      },
+      "2026": {
+       "old_symdays": 123871,
+       "symdiff": 656,
+       "ratio": 0.0052958319542104285
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 272284,
+     "new_symdays": 271958,
+     "only_old": 637,
+     "only_new": 311,
+     "symdiff": 948,
+     "ratio": 0.0034816588561942677,
+     "per_year": {
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 305,
+       "ratio": 0.0020268339524591146
+      },
+      "2026": {
+       "old_symdays": 121803,
+       "symdiff": 643,
+       "ratio": 0.005279016116187614
+      }
+     }
+    }
+   },
+   "floor_raw_prev": {
+    "all_years": {
+     "old_symdays": 1100636,
+     "new_symdays": 1100643,
+     "only_old": 97,
+     "only_new": 104,
+     "symdiff": 201,
+     "ratio": 0.00018262168418986841,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86194,
+       "symdiff": 3,
+       "ratio": 3.48052068589461e-05
+      },
+      "2020": {
+       "old_symdays": 122950,
+       "symdiff": 111,
+       "ratio": 0.0009028060187067914
+      },
+      "2021": {
+       "old_symdays": 148772,
+       "symdiff": 24,
+       "ratio": 0.0001613206786223214
+      },
+      "2022": {
+       "old_symdays": 138084,
+       "symdiff": 2,
+       "ratio": 1.4483937313519308e-05
+      },
+      "2023": {
+       "old_symdays": 154064,
+       "symdiff": 2,
+       "ratio": 1.2981618028871118e-05
+      },
+      "2024": {
+       "old_symdays": 176220,
+       "symdiff": 14,
+       "ratio": 7.94461468618772e-05
+      },
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 26,
+       "ratio": 0.00017277928775061304
+      },
+      "2026": {
+       "old_symdays": 123871,
+       "symdiff": 19,
+       "ratio": 0.00015338537672255815
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 272284,
+     "new_symdays": 272249,
+     "only_old": 40,
+     "only_new": 5,
+     "symdiff": 45,
+     "ratio": 0.00016526861659150004,
+     "per_year": {
+      "2025": {
+       "old_symdays": 150481,
+       "symdiff": 26,
+       "ratio": 0.00017277928775061304
+      },
+      "2026": {
+       "old_symdays": 121803,
+       "symdiff": 19,
+       "ratio": 0.00015598958974737896
+      }
+     }
+    }
+   }
+  },
+  "hygiene": {
+   "full": {
+    "all_years": {
+     "old_symdays": 1102995,
+     "new_symdays": 1130056,
+     "only_old": 3166,
+     "only_new": 30227,
+     "symdiff": 33393,
+     "ratio": 0.030274842587681722,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86379,
+       "symdiff": 8694,
+       "ratio": 0.10064946341124578
+      },
+      "2020": {
+       "old_symdays": 123102,
+       "symdiff": 7887,
+       "ratio": 0.06406882097772579
+      },
+      "2021": {
+       "old_symdays": 149033,
+       "symdiff": 6653,
+       "ratio": 0.04464111975200123
+      },
+      "2022": {
+       "old_symdays": 138345,
+       "symdiff": 5434,
+       "ratio": 0.039278615056561494
+      },
+      "2023": {
+       "old_symdays": 154372,
+       "symdiff": 2723,
+       "ratio": 0.017639209183012462
+      },
+      "2024": {
+       "old_symdays": 176632,
+       "symdiff": 1027,
+       "ratio": 0.005814348475927352
+      },
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 315,
+       "ratio": 0.0020853193517635844
+      },
+      "2026": {
+       "old_symdays": 124076,
+       "symdiff": 660,
+       "ratio": 0.005319320416518908
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 273057,
+     "new_symdays": 272727,
+     "only_old": 646,
+     "only_new": 316,
+     "symdiff": 962,
+     "ratio": 0.0035230739369435686,
+     "per_year": {
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 315,
+       "ratio": 0.0020853193517635844
+      },
+      "2026": {
+       "old_symdays": 122001,
+       "symdiff": 647,
+       "ratio": 0.005303235219383448
+      }
+     }
+    }
+   },
+   "turnover_raw": {
+    "all_years": {
+     "old_symdays": 1102995,
+     "new_symdays": 1129961,
+     "only_old": 3144,
+     "only_new": 30110,
+     "symdiff": 33254,
+     "ratio": 0.03014882207081628,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86379,
+       "symdiff": 8683,
+       "ratio": 0.10052211764433484
+      },
+      "2020": {
+       "old_symdays": 123102,
+       "symdiff": 7802,
+       "ratio": 0.06337833666390473
+      },
+      "2021": {
+       "old_symdays": 149033,
+       "symdiff": 6629,
+       "ratio": 0.0444800815926674
+      },
+      "2022": {
+       "old_symdays": 138345,
+       "symdiff": 5432,
+       "ratio": 0.03926415844446854
+      },
+      "2023": {
+       "old_symdays": 154372,
+       "symdiff": 2721,
+       "ratio": 0.017626253465654395
+      },
+      "2024": {
+       "old_symdays": 176632,
+       "symdiff": 1022,
+       "ratio": 0.0057860410344671405
+      },
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 305,
+       "ratio": 0.0020191187374218834
+      },
+      "2026": {
+       "old_symdays": 124076,
+       "symdiff": 660,
+       "ratio": 0.005319320416518908
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 273057,
+     "new_symdays": 272727,
+     "only_old": 641,
+     "only_new": 311,
+     "symdiff": 952,
+     "ratio": 0.00348645154674665,
+     "per_year": {
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 305,
+       "ratio": 0.0020191187374218834
+      },
+      "2026": {
+       "old_symdays": 122001,
+       "symdiff": 647,
+       "ratio": 0.005303235219383448
+      }
+     }
+    }
+   },
+   "floor_raw_prev": {
+    "all_years": {
+     "old_symdays": 1102995,
+     "new_symdays": 1102982,
+     "only_old": 117,
+     "only_new": 104,
+     "symdiff": 221,
+     "ratio": 0.00020036355559182044,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86379,
+       "symdiff": 22,
+       "ratio": 0.000254691533821878
+      },
+      "2020": {
+       "old_symdays": 123102,
+       "symdiff": 111,
+       "ratio": 0.0009016912804016182
+      },
+      "2021": {
+       "old_symdays": 149033,
+       "symdiff": 24,
+       "ratio": 0.0001610381593338388
+      },
+      "2022": {
+       "old_symdays": 138345,
+       "symdiff": 2,
+       "ratio": 1.4456612092956016e-05
+      },
+      "2023": {
+       "old_symdays": 154372,
+       "symdiff": 2,
+       "ratio": 1.2955717358070116e-05
+      },
+      "2024": {
+       "old_symdays": 176632,
+       "symdiff": 14,
+       "ratio": 7.926083608859096e-05
+      },
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 26,
+       "ratio": 0.00017212159728842284
+      },
+      "2026": {
+       "old_symdays": 124076,
+       "symdiff": 20,
+       "ratio": 0.00016119152777330022
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 273057,
+     "new_symdays": 273021,
+     "only_old": 41,
+     "only_new": 5,
+     "symdiff": 46,
+     "ratio": 0.00016846299490582553,
+     "per_year": {
+      "2025": {
+       "old_symdays": 151056,
+       "symdiff": 26,
+       "ratio": 0.00017212159728842284
+      },
+      "2026": {
+       "old_symdays": 122001,
+       "symdiff": 20,
+       "ratio": 0.00016393308251571708
+      }
+     }
+    }
+   }
+  },
+  "am_pool": {
+   "full": {
+    "all_years": {
+     "old_symdays": 1097971,
+     "new_symdays": 1125333,
+     "only_old": 2231,
+     "only_new": 29593,
+     "symdiff": 31824,
+     "ratio": 0.028984372082687067,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86161,
+       "symdiff": 8441,
+       "ratio": 0.0979677580343775
+      },
+      "2020": {
+       "old_symdays": 122735,
+       "symdiff": 7763,
+       "ratio": 0.06325009166089543
+      },
+      "2021": {
+       "old_symdays": 148498,
+       "symdiff": 6524,
+       "ratio": 0.04393325162628453
+      },
+      "2022": {
+       "old_symdays": 138118,
+       "symdiff": 5314,
+       "ratio": 0.03847434802125719
+      },
+      "2023": {
+       "old_symdays": 154123,
+       "symdiff": 2657,
+       "ratio": 0.017239477560130546
+      },
+      "2024": {
+       "old_symdays": 176087,
+       "symdiff": 807,
+       "ratio": 0.004582961831367449
+      },
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 10,
+       "ratio": 6.682526529630322e-05
+      },
+      "2026": {
+       "old_symdays": 122605,
+       "symdiff": 308,
+       "ratio": 0.0025121324578932344
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 270205,
+     "new_symdays": 270514,
+     "only_old": 4,
+     "only_new": 313,
+     "symdiff": 317,
+     "ratio": 0.0011731833237726911,
+     "per_year": {
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 10,
+       "ratio": 6.682526529630322e-05
+      },
+      "2026": {
+       "old_symdays": 120561,
+       "symdiff": 307,
+       "ratio": 0.0025464287787924783
+      }
+     }
+    }
+   },
+   "turnover_raw": {
+    "all_years": {
+     "old_symdays": 1097971,
+     "new_symdays": 1125240,
+     "only_old": 2210,
+     "only_new": 29479,
+     "symdiff": 31689,
+     "ratio": 0.02886141801559422,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86161,
+       "symdiff": 8430,
+       "ratio": 0.09784009006395004
+      },
+      "2020": {
+       "old_symdays": 122735,
+       "symdiff": 7681,
+       "ratio": 0.06258198557868579
+      },
+      "2021": {
+       "old_symdays": 148498,
+       "symdiff": 6500,
+       "ratio": 0.043771633287990414
+      },
+      "2022": {
+       "old_symdays": 138118,
+       "symdiff": 5312,
+       "ratio": 0.038459867649401236
+      },
+      "2023": {
+       "old_symdays": 154123,
+       "symdiff": 2655,
+       "ratio": 0.017226500911609557
+      },
+      "2024": {
+       "old_symdays": 176087,
+       "symdiff": 802,
+       "ratio": 0.0045545667766501785
+      },
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 1,
+       "ratio": 6.682526529630323e-06
+      },
+      "2026": {
+       "old_symdays": 122605,
+       "symdiff": 308,
+       "ratio": 0.0025121324578932344
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 270205,
+     "new_symdays": 270513,
+     "only_old": 0,
+     "only_new": 308,
+     "symdiff": 308,
+     "ratio": 0.001139875279880091,
+     "per_year": {
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 1,
+       "ratio": 6.682526529630323e-06
+      },
+      "2026": {
+       "old_symdays": 120561,
+       "symdiff": 307,
+       "ratio": 0.0025464287787924783
+      }
+     }
+    }
+   },
+   "floor_raw_prev": {
+    "all_years": {
+     "old_symdays": 1097971,
+     "new_symdays": 1098023,
+     "only_old": 49,
+     "only_new": 101,
+     "symdiff": 150,
+     "ratio": 0.000136615630103163,
+     "per_year": {
+      "2019": {
+       "old_symdays": 86161,
+       "symdiff": 0,
+       "ratio": 0.0
+      },
+      "2020": {
+       "old_symdays": 122735,
+       "symdiff": 108,
+       "ratio": 0.0008799445960809875
+      },
+      "2021": {
+       "old_symdays": 148498,
+       "symdiff": 24,
+       "ratio": 0.00016161833829411845
+      },
+      "2022": {
+       "old_symdays": 138118,
+       "symdiff": 2,
+       "ratio": 1.448037185594926e-05
+      },
+      "2023": {
+       "old_symdays": 154123,
+       "symdiff": 2,
+       "ratio": 1.2976648520986484e-05
+      },
+      "2024": {
+       "old_symdays": 176087,
+       "symdiff": 5,
+       "ratio": 2.839505471727044e-05
+      },
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 9,
+       "ratio": 6.0142738766672905e-05
+      },
+      "2026": {
+       "old_symdays": 122605,
+       "symdiff": 0,
+       "ratio": 0.0
+      }
+     }
+    },
+    "frozen": {
+     "old_symdays": 270205,
+     "new_symdays": 270206,
+     "only_old": 4,
+     "only_new": 5,
+     "symdiff": 9,
+     "ratio": 3.3308043892600065e-05,
+     "per_year": {
+      "2025": {
+       "old_symdays": 149644,
+       "symdiff": 9,
+       "ratio": 6.0142738766672905e-05
+      },
+      "2026": {
+       "old_symdays": 120561,
+       "symdiff": 0,
+       "ratio": 0.0
+      }
+     }
+    }
+   }
+  }
+ },
+ "lessons": {
+  "L-TWX01": {
+   "pool_def": "legacy",
+   "tier": "T1",
+   "priority": 2,
+   "k": null,
+   "surfaces": {
+    "g0_all": {
+     "range": "2019-01-29..2026-08-26",
+     "days": [
+      "2019-01-29",
+      "2026-08-26",
+      1832
+     ],
+     "full": {
+      "old_symdays": 1096483,
+      "new_symdays": 1122770,
+      "only_old": 3101,
+      "only_new": 29388,
+      "symdiff": 32489,
+      "ratio": 0.02963019034494835,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 8448,
+        "ratio": 0.09801146251479222
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7742,
+        "ratio": 0.06296868645790972
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6494,
+        "ratio": 0.043650686957223135
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5279,
+        "ratio": 0.03823035253903421
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2642,
+        "ratio": 0.017148717416138746
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 945,
+        "ratio": 0.005362614913176711
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 315,
+        "ratio": 0.002093287524670889
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 624,
+        "ratio": 0.005212248784643913
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1096483,
+      "new_symdays": 1122675,
+      "only_old": 3079,
+      "only_new": 29271,
+      "symdiff": 32350,
+      "ratio": 0.029503421393674137,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 8437,
+        "ratio": 0.09788384342297608
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7657,
+        "ratio": 0.06227734851565677
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6470,
+        "ratio": 0.04348936627860081
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5277,
+        "ratio": 0.038215868601720694
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2640,
+        "ratio": 0.017135735798109876
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 940,
+        "ratio": 0.005334241289297469
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 305,
+        "ratio": 0.0020268339524591146
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 624,
+        "ratio": 0.005212248784643913
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1096483,
+      "new_symdays": 1096491,
+      "only_old": 96,
+      "only_new": 104,
+      "symdiff": 200,
+      "ratio": 0.00018240136873987103,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 3,
+        "ratio": 3.48052068589461e-05
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 111,
+        "ratio": 0.0009028060187067914
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 24,
+        "ratio": 0.0001613206786223214
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 2,
+        "ratio": 1.4483937313519308e-05
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2,
+        "ratio": 1.2981618028871118e-05
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 14,
+        "ratio": 7.94461468618772e-05
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 26,
+        "ratio": 0.00017277928775061304
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 18,
+        "ratio": 0.00015035333032626674
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX02": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 4,
+   "k": 1,
+   "surfaces": {
+    "g1_all": {
+     "range": "2019-01-02..2026-08-31",
+     "days": [
+      "2019-01-02",
+      "2026-08-31",
+      1854
+     ],
+     "full": {
+      "old_symdays": 1063614,
+      "new_symdays": 1106061,
+      "only_old": 2526,
+      "only_new": 44973,
+      "symdiff": 47499,
+      "ratio": 0.044658118452746955,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 116647,
+        "symdiff": 314,
+        "ratio": 0.0026918823458811627
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1063614,
+      "new_symdays": 1088914,
+      "only_old": 2221,
+      "only_new": 27521,
+      "symdiff": 29742,
+      "ratio": 0.027963152045760963,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 116647,
+        "symdiff": 294,
+        "ratio": 0.002520424871621216
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1063614,
+      "new_symdays": 1063656,
+      "only_old": 46,
+      "only_new": 88,
+      "symdiff": 134,
+      "ratio": 0.00012598555490995794,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 116647,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 1063614,
+      "new_symdays": 1079027,
+      "only_old": 362,
+      "only_new": 15775,
+      "symdiff": 16137,
+      "ratio": 0.015171857459567098,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 116647,
+        "symdiff": 20,
+        "ratio": 0.00017145747425994668
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX03": {
+   "pool_def": "hygiene",
+   "tier": "T1",
+   "priority": 1,
+   "k": null,
+   "surfaces": {
+    "daily_all": {
+     "range": "2015-01-01..2026-08-31",
+     "days": [
+      "2019-01-02",
+      "2026-08-31",
+      1854
+     ],
+     "full": {
+      "old_symdays": 1100920,
+      "new_symdays": 1127992,
+      "only_old": 3154,
+      "only_new": 30226,
+      "symdiff": 33380,
+      "ratio": 0.030320095919776188,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86379,
+        "symdiff": 8694,
+        "ratio": 0.10064946341124578
+       },
+       "2020": {
+        "old_symdays": 123102,
+        "symdiff": 7887,
+        "ratio": 0.06406882097772579
+       },
+       "2021": {
+        "old_symdays": 149033,
+        "symdiff": 6653,
+        "ratio": 0.04464111975200123
+       },
+       "2022": {
+        "old_symdays": 138345,
+        "symdiff": 5434,
+        "ratio": 0.039278615056561494
+       },
+       "2023": {
+        "old_symdays": 154372,
+        "symdiff": 2723,
+        "ratio": 0.017639209183012462
+       },
+       "2024": {
+        "old_symdays": 176632,
+        "symdiff": 1027,
+        "ratio": 0.005814348475927352
+       },
+       "2025": {
+        "old_symdays": 151056,
+        "symdiff": 315,
+        "ratio": 0.0020853193517635844
+       },
+       "2026": {
+        "old_symdays": 122001,
+        "symdiff": 647,
+        "ratio": 0.005303235219383448
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1100920,
+      "new_symdays": 1127897,
+      "only_old": 3132,
+      "only_new": 30109,
+      "symdiff": 33241,
+      "ratio": 0.030193837881044943,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86379,
+        "symdiff": 8683,
+        "ratio": 0.10052211764433484
+       },
+       "2020": {
+        "old_symdays": 123102,
+        "symdiff": 7802,
+        "ratio": 0.06337833666390473
+       },
+       "2021": {
+        "old_symdays": 149033,
+        "symdiff": 6629,
+        "ratio": 0.0444800815926674
+       },
+       "2022": {
+        "old_symdays": 138345,
+        "symdiff": 5432,
+        "ratio": 0.03926415844446854
+       },
+       "2023": {
+        "old_symdays": 154372,
+        "symdiff": 2721,
+        "ratio": 0.017626253465654395
+       },
+       "2024": {
+        "old_symdays": 176632,
+        "symdiff": 1022,
+        "ratio": 0.0057860410344671405
+       },
+       "2025": {
+        "old_symdays": 151056,
+        "symdiff": 305,
+        "ratio": 0.0020191187374218834
+       },
+       "2026": {
+        "old_symdays": 122001,
+        "symdiff": 647,
+        "ratio": 0.005303235219383448
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1100920,
+      "new_symdays": 1100907,
+      "only_old": 117,
+      "only_new": 104,
+      "symdiff": 221,
+      "ratio": 0.00020074119827053738,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86379,
+        "symdiff": 22,
+        "ratio": 0.000254691533821878
+       },
+       "2020": {
+        "old_symdays": 123102,
+        "symdiff": 111,
+        "ratio": 0.0009016912804016182
+       },
+       "2021": {
+        "old_symdays": 149033,
+        "symdiff": 24,
+        "ratio": 0.0001610381593338388
+       },
+       "2022": {
+        "old_symdays": 138345,
+        "symdiff": 2,
+        "ratio": 1.4456612092956016e-05
+       },
+       "2023": {
+        "old_symdays": 154372,
+        "symdiff": 2,
+        "ratio": 1.2955717358070116e-05
+       },
+       "2024": {
+        "old_symdays": 176632,
+        "symdiff": 14,
+        "ratio": 7.926083608859096e-05
+       },
+       "2025": {
+        "old_symdays": 151056,
+        "symdiff": 26,
+        "ratio": 0.00017212159728842284
+       },
+       "2026": {
+        "old_symdays": 122001,
+        "symdiff": 20,
+        "ratio": 0.00016393308251571708
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX04": {
+   "pool_def": "legacy",
+   "tier": "T1",
+   "priority": 4,
+   "k": null,
+   "surfaces": {
+    "g0_all": {
+     "range": "2019-01-29..2026-08-26",
+     "days": [
+      "2019-01-29",
+      "2026-08-26",
+      1832
+     ],
+     "full": {
+      "old_symdays": 1096483,
+      "new_symdays": 1122770,
+      "only_old": 3101,
+      "only_new": 29388,
+      "symdiff": 32489,
+      "ratio": 0.02963019034494835,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 8448,
+        "ratio": 0.09801146251479222
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7742,
+        "ratio": 0.06296868645790972
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6494,
+        "ratio": 0.043650686957223135
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5279,
+        "ratio": 0.03823035253903421
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2642,
+        "ratio": 0.017148717416138746
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 945,
+        "ratio": 0.005362614913176711
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 315,
+        "ratio": 0.002093287524670889
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 624,
+        "ratio": 0.005212248784643913
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1096483,
+      "new_symdays": 1122675,
+      "only_old": 3079,
+      "only_new": 29271,
+      "symdiff": 32350,
+      "ratio": 0.029503421393674137,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 8437,
+        "ratio": 0.09788384342297608
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7657,
+        "ratio": 0.06227734851565677
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6470,
+        "ratio": 0.04348936627860081
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5277,
+        "ratio": 0.038215868601720694
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2640,
+        "ratio": 0.017135735798109876
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 940,
+        "ratio": 0.005334241289297469
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 305,
+        "ratio": 0.0020268339524591146
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 624,
+        "ratio": 0.005212248784643913
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1096483,
+      "new_symdays": 1096491,
+      "only_old": 96,
+      "only_new": 104,
+      "symdiff": 200,
+      "ratio": 0.00018240136873987103,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86194,
+        "symdiff": 3,
+        "ratio": 3.48052068589461e-05
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 111,
+        "ratio": 0.0009028060187067914
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 24,
+        "ratio": 0.0001613206786223214
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 2,
+        "ratio": 1.4483937313519308e-05
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2,
+        "ratio": 1.2981618028871118e-05
+       },
+       "2024": {
+        "old_symdays": 176220,
+        "symdiff": 14,
+        "ratio": 7.94461468618772e-05
+       },
+       "2025": {
+        "old_symdays": 150481,
+        "symdiff": 26,
+        "ratio": 0.00017277928775061304
+       },
+       "2026": {
+        "old_symdays": 119718,
+        "symdiff": 18,
+        "ratio": 0.00015035333032626674
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX05": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 4,
+   "k": null,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-05-04..2024-03-15",
+     "days": [
+      "2021-05-04",
+      "2024-03-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409424,
+      "new_symdays": 427233,
+      "only_old": 1009,
+      "only_new": 18818,
+      "symdiff": 19827,
+      "ratio": 0.04842657001055141,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 6524,
+        "ratio": 0.06869248425884979
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 411,
+        "ratio": 0.013648590309832962
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409424,
+      "new_symdays": 419657,
+      "only_old": 872,
+      "only_new": 11105,
+      "symdiff": 11977,
+      "ratio": 0.029253292430341162,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 4115,
+        "ratio": 0.04332764756670247
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 330,
+        "ratio": 0.010958722146581211
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409424,
+      "new_symdays": 409441,
+      "only_old": 2,
+      "only_new": 19,
+      "symdiff": 21,
+      "ratio": 5.129157059674079e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 15,
+        "ratio": 0.00015793796196853876
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 3,
+        "ratio": 9.962474678710192e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409424,
+      "new_symdays": 416439,
+      "only_old": 163,
+      "only_new": 7178,
+      "symdiff": 7341,
+      "ratio": 0.017930067607174957,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 2249,
+        "ratio": 0.023680165097816244
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 71,
+        "ratio": 0.002357785673961412
+       }
+      }
+     }
+    },
+    "inner_val:cmp_legacy": {
+     "range": "2021-05-04..2024-03-15",
+     "days": [
+      "2021-05-04",
+      "2024-03-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 421920,
+      "new_symdays": 432738,
+      "only_old": 884,
+      "only_new": 11702,
+      "symdiff": 12586,
+      "ratio": 0.02983029958285931,
+      "per_year": {
+       "2021": {
+        "old_symdays": 99123,
+        "symdiff": 4324,
+        "ratio": 0.04362256993835941
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5279,
+        "ratio": 0.03823035253903421
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2642,
+        "ratio": 0.017148717416138746
+       },
+       "2024": {
+        "old_symdays": 30649,
+        "symdiff": 341,
+        "ratio": 0.01112597474632125
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 421920,
+      "new_symdays": 432721,
+      "only_old": 881,
+      "only_new": 11682,
+      "symdiff": 12563,
+      "ratio": 0.0297757868790292,
+      "per_year": {
+       "2021": {
+        "old_symdays": 99123,
+        "symdiff": 4308,
+        "ratio": 0.04346115432341636
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5277,
+        "ratio": 0.038215868601720694
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2640,
+        "ratio": 0.017135735798109876
+       },
+       "2024": {
+        "old_symdays": 30649,
+        "symdiff": 338,
+        "ratio": 0.011028092270547163
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 421920,
+      "new_symdays": 421937,
+      "only_old": 3,
+      "only_new": 20,
+      "symdiff": 23,
+      "ratio": 5.451270383010997e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 99123,
+        "symdiff": 16,
+        "ratio": 0.00016141561494305054
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 2,
+        "ratio": 1.4483937313519308e-05
+       },
+       "2023": {
+        "old_symdays": 154064,
+        "symdiff": 2,
+        "ratio": 1.2981618028871118e-05
+       },
+       "2024": {
+        "old_symdays": 30649,
+        "symdiff": 3,
+        "ratio": 9.788247577408725e-05
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-30..2023-05-25",
+     "days": [
+      "2019-01-30",
+      "2023-05-25",
+      1040
+     ],
+     "full": {
+      "old_symdays": 528456,
+      "new_symdays": 567973,
+      "only_old": 2401,
+      "only_new": 41918,
+      "symdiff": 44319,
+      "ratio": 0.0838650710749807,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 12079,
+        "ratio": 0.1478711162255466
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2497,
+        "ratio": 0.047031567844496344
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 528456,
+      "new_symdays": 551662,
+      "only_old": 2134,
+      "only_new": 25340,
+      "symdiff": 27474,
+      "ratio": 0.051989191153095055,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 7741,
+        "ratio": 0.09476532086281615
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1357,
+        "ratio": 0.0255594063135689
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 528456,
+      "new_symdays": 528496,
+      "only_old": 41,
+      "only_new": 81,
+      "symdiff": 122,
+      "ratio": 0.0002308612259109557,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2,
+        "ratio": 3.7670458826188506e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 528456,
+      "new_symdays": 543082,
+      "only_old": 329,
+      "only_new": 14955,
+      "symdiff": 15284,
+      "ratio": 0.028921991613303662,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 3759,
+        "ratio": 0.04601767744778787
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1069,
+        "ratio": 0.020134860242597755
+       }
+      }
+     }
+    },
+    "inner_train:cmp_legacy": {
+     "range": "2019-01-30..2023-05-25",
+     "days": [
+      "2019-01-30",
+      "2023-05-25",
+      1040
+     ],
+     "full": {
+      "old_symdays": 550383,
+      "new_symdays": 575288,
+      "only_old": 2231,
+      "only_new": 27136,
+      "symdiff": 29367,
+      "ratio": 0.05335738930889944,
+      "per_year": {
+       "2019": {
+        "old_symdays": 85863,
+        "symdiff": 8417,
+        "ratio": 0.09802825431210184
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7742,
+        "ratio": 0.06296868645790972
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6494,
+        "ratio": 0.043650686957223135
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5279,
+        "ratio": 0.03823035253903421
+       },
+       "2023": {
+        "old_symdays": 54714,
+        "symdiff": 1435,
+        "ratio": 0.02622729100413057
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 550383,
+      "new_symdays": 575192,
+      "only_old": 2217,
+      "only_new": 27026,
+      "symdiff": 29243,
+      "ratio": 0.05313209165254014,
+      "per_year": {
+       "2019": {
+        "old_symdays": 85863,
+        "symdiff": 8406,
+        "ratio": 0.09790014325145872
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 7657,
+        "ratio": 0.06227734851565677
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 6470,
+        "ratio": 0.04348936627860081
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 5277,
+        "ratio": 0.038215868601720694
+       },
+       "2023": {
+        "old_symdays": 54714,
+        "symdiff": 1433,
+        "ratio": 0.02619073728844537
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 550383,
+      "new_symdays": 550435,
+      "only_old": 45,
+      "only_new": 97,
+      "symdiff": 142,
+      "ratio": 0.0002580021548630681,
+      "per_year": {
+       "2019": {
+        "old_symdays": 85863,
+        "symdiff": 3,
+        "ratio": 3.4939380175395687e-05
+       },
+       "2020": {
+        "old_symdays": 122950,
+        "symdiff": 111,
+        "ratio": 0.0009028060187067914
+       },
+       "2021": {
+        "old_symdays": 148772,
+        "symdiff": 24,
+        "ratio": 0.0001613206786223214
+       },
+       "2022": {
+        "old_symdays": 138084,
+        "symdiff": 2,
+        "ratio": 1.4483937313519308e-05
+       },
+       "2023": {
+        "old_symdays": 54714,
+        "symdiff": 2,
+        "ratio": 3.65537156851994e-05
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX06": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 1,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-05-04..2024-03-15",
+     "days": [
+      "2021-05-04",
+      "2024-03-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409424,
+      "new_symdays": 427233,
+      "only_old": 1009,
+      "only_new": 18818,
+      "symdiff": 19827,
+      "ratio": 0.04842657001055141,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 6524,
+        "ratio": 0.06869248425884979
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 411,
+        "ratio": 0.013648590309832962
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409424,
+      "new_symdays": 419657,
+      "only_old": 872,
+      "only_new": 11105,
+      "symdiff": 11977,
+      "ratio": 0.029253292430341162,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 4115,
+        "ratio": 0.04332764756670247
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 330,
+        "ratio": 0.010958722146581211
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409424,
+      "new_symdays": 409441,
+      "only_old": 2,
+      "only_new": 19,
+      "symdiff": 21,
+      "ratio": 5.129157059674079e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 15,
+        "ratio": 0.00015793796196853876
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 3,
+        "ratio": 9.962474678710192e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409424,
+      "new_symdays": 416439,
+      "only_old": 163,
+      "only_new": 7178,
+      "symdiff": 7341,
+      "ratio": 0.017930067607174957,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 2249,
+        "ratio": 0.023680165097816244
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 71,
+        "ratio": 0.002357785673961412
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-30..2023-05-25",
+     "days": [
+      "2019-01-30",
+      "2023-05-25",
+      1040
+     ],
+     "full": {
+      "old_symdays": 528456,
+      "new_symdays": 567973,
+      "only_old": 2401,
+      "only_new": 41918,
+      "symdiff": 44319,
+      "ratio": 0.0838650710749807,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 12079,
+        "ratio": 0.1478711162255466
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2497,
+        "ratio": 0.047031567844496344
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 528456,
+      "new_symdays": 551662,
+      "only_old": 2134,
+      "only_new": 25340,
+      "symdiff": 27474,
+      "ratio": 0.051989191153095055,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 7741,
+        "ratio": 0.09476532086281615
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1357,
+        "ratio": 0.0255594063135689
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 528456,
+      "new_symdays": 528496,
+      "only_old": 41,
+      "only_new": 81,
+      "symdiff": 122,
+      "ratio": 0.0002308612259109557,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2,
+        "ratio": 3.7670458826188506e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 528456,
+      "new_symdays": 543082,
+      "only_old": 329,
+      "only_new": 14955,
+      "symdiff": 15284,
+      "ratio": 0.028921991613303662,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 3759,
+        "ratio": 0.04601767744778787
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1069,
+        "ratio": 0.020134860242597755
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TWX07": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 5,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-05-04..2024-03-15",
+     "days": [
+      "2021-05-04",
+      "2024-03-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409424,
+      "new_symdays": 427233,
+      "only_old": 1009,
+      "only_new": 18818,
+      "symdiff": 19827,
+      "ratio": 0.04842657001055141,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 6524,
+        "ratio": 0.06869248425884979
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 411,
+        "ratio": 0.013648590309832962
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409424,
+      "new_symdays": 419657,
+      "only_old": 872,
+      "only_new": 11105,
+      "symdiff": 11977,
+      "ratio": 0.029253292430341162,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 4115,
+        "ratio": 0.04332764756670247
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 330,
+        "ratio": 0.010958722146581211
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409424,
+      "new_symdays": 409441,
+      "only_old": 2,
+      "only_new": 19,
+      "symdiff": 21,
+      "ratio": 5.129157059674079e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 15,
+        "ratio": 0.00015793796196853876
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 3,
+        "ratio": 9.962474678710192e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409424,
+      "new_symdays": 416439,
+      "only_old": 163,
+      "only_new": 7178,
+      "symdiff": 7341,
+      "ratio": 0.017930067607174957,
+      "per_year": {
+       "2021": {
+        "old_symdays": 94974,
+        "symdiff": 2249,
+        "ratio": 0.023680165097816244
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 30113,
+        "symdiff": 71,
+        "ratio": 0.002357785673961412
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-30..2023-05-25",
+     "days": [
+      "2019-01-30",
+      "2023-05-25",
+      1040
+     ],
+     "full": {
+      "old_symdays": 528456,
+      "new_symdays": 567973,
+      "only_old": 2401,
+      "only_new": 41918,
+      "symdiff": 44319,
+      "ratio": 0.0838650710749807,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 12079,
+        "ratio": 0.1478711162255466
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2497,
+        "ratio": 0.047031567844496344
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 528456,
+      "new_symdays": 551662,
+      "only_old": 2134,
+      "only_new": 25340,
+      "symdiff": 27474,
+      "ratio": 0.051989191153095055,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 7741,
+        "ratio": 0.09476532086281615
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1357,
+        "ratio": 0.0255594063135689
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 528456,
+      "new_symdays": 528496,
+      "only_old": 41,
+      "only_new": 81,
+      "symdiff": 122,
+      "ratio": 0.0002308612259109557,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 2,
+        "ratio": 3.7670458826188506e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 528456,
+      "new_symdays": 543082,
+      "only_old": 329,
+      "only_new": 14955,
+      "symdiff": 15284,
+      "ratio": 0.028921991613303662,
+      "per_year": {
+       "2019": {
+        "old_symdays": 81686,
+        "symdiff": 3759,
+        "ratio": 0.04601767744778787
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 53092,
+        "symdiff": 1069,
+        "ratio": 0.020134860242597755
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM01": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-02..2023-03-24",
+     "days": [
+      "2019-01-02",
+      "2023-03-24",
+      1020
+     ],
+     "full": {
+      "old_symdays": 503108,
+      "new_symdays": 541587,
+      "only_old": 2377,
+      "only_new": 40856,
+      "symdiff": 43233,
+      "ratio": 0.08593184763510021,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 1365,
+        "ratio": 0.04976666180545428
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 503108,
+      "new_symdays": 525819,
+      "only_old": 2113,
+      "only_new": 24824,
+      "symdiff": 26937,
+      "ratio": 0.05354118797554402,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 790,
+        "ratio": 0.028802683389237277
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 503108,
+      "new_symdays": 503148,
+      "only_old": 40,
+      "only_new": 80,
+      "symdiff": 120,
+      "ratio": 0.00023851737599084094,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 503108,
+      "new_symdays": 517222,
+      "only_old": 326,
+      "only_new": 14440,
+      "symdiff": 14766,
+      "ratio": 0.029349563115672977,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 536,
+        "ratio": 0.019542073793204023
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM02": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-02..2023-03-24",
+     "days": [
+      "2019-01-02",
+      "2023-03-24",
+      1020
+     ],
+     "full": {
+      "old_symdays": 503108,
+      "new_symdays": 541587,
+      "only_old": 2377,
+      "only_new": 40856,
+      "symdiff": 43233,
+      "ratio": 0.08593184763510021,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 1365,
+        "ratio": 0.04976666180545428
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 503108,
+      "new_symdays": 525819,
+      "only_old": 2113,
+      "only_new": 24824,
+      "symdiff": 26937,
+      "ratio": 0.05354118797554402,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 790,
+        "ratio": 0.028802683389237277
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 503108,
+      "new_symdays": 503148,
+      "only_old": 40,
+      "only_new": 80,
+      "symdiff": 120,
+      "ratio": 0.00023851737599084094,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 503108,
+      "new_symdays": 517222,
+      "only_old": 326,
+      "only_new": 14440,
+      "symdiff": 14766,
+      "ratio": 0.029349563115672977,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 536,
+        "ratio": 0.019542073793204023
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM03": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-02..2023-03-24",
+     "days": [
+      "2019-01-02",
+      "2023-03-24",
+      1020
+     ],
+     "full": {
+      "old_symdays": 503108,
+      "new_symdays": 541587,
+      "only_old": 2377,
+      "only_new": 40856,
+      "symdiff": 43233,
+      "ratio": 0.08593184763510021,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 1365,
+        "ratio": 0.04976666180545428
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 503108,
+      "new_symdays": 525819,
+      "only_old": 2113,
+      "only_new": 24824,
+      "symdiff": 26937,
+      "ratio": 0.05354118797554402,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 790,
+        "ratio": 0.028802683389237277
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 503108,
+      "new_symdays": 503148,
+      "only_old": 40,
+      "only_new": 80,
+      "symdiff": 120,
+      "ratio": 0.00023851737599084094,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 503108,
+      "new_symdays": 517222,
+      "only_old": 326,
+      "only_new": 14440,
+      "symdiff": 14766,
+      "ratio": 0.029349563115672977,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 536,
+        "ratio": 0.019542073793204023
+       }
+      }
+     }
+    },
+    "dev": {
+     "range": "2019-01-02..2024-12-31",
+     "days": [
+      "2019-01-02",
+      "2024-12-31",
+      1452
+     ],
+     "full": {
+      "old_symdays": 799460,
+      "new_symdays": 841582,
+      "only_old": 2522,
+      "only_new": 44644,
+      "symdiff": 47166,
+      "ratio": 0.05899732319315538,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 799460,
+      "new_symdays": 824465,
+      "only_old": 2221,
+      "only_new": 27226,
+      "symdiff": 29447,
+      "ratio": 0.03683361268856478,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 799460,
+      "new_symdays": 799501,
+      "only_old": 42,
+      "only_new": 83,
+      "symdiff": 125,
+      "ratio": 0.0001563555399894929,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 799460,
+      "new_symdays": 814844,
+      "only_old": 362,
+      "only_new": 15746,
+      "symdiff": 16108,
+      "ratio": 0.020148600305206012,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM04:mom20": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM04:lgbm": {
+   "pool_def": "aprime",
+   "tier": "T2",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    },
+    "inner_train": {
+     "range": "2019-01-02..2023-03-24",
+     "days": [
+      "2019-01-02",
+      "2023-03-24",
+      1020
+     ],
+     "full": {
+      "old_symdays": 503108,
+      "new_symdays": 541587,
+      "only_old": 2377,
+      "only_new": 40856,
+      "symdiff": 43233,
+      "ratio": 0.08593184763510021,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 1365,
+        "ratio": 0.04976666180545428
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 503108,
+      "new_symdays": 525819,
+      "only_old": 2113,
+      "only_new": 24824,
+      "symdiff": 26937,
+      "ratio": 0.05354118797554402,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 790,
+        "ratio": 0.028802683389237277
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 503108,
+      "new_symdays": 503148,
+      "only_old": 40,
+      "only_new": 80,
+      "symdiff": 120,
+      "ratio": 0.00023851737599084094,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 503108,
+      "new_symdays": 517222,
+      "only_old": 326,
+      "only_new": 14440,
+      "symdiff": 14766,
+      "ratio": 0.029349563115672977,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 27428,
+        "symdiff": 536,
+        "ratio": 0.019542073793204023
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM05": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM06": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 2,
+   "k": 10,
+   "surfaces": {
+    "dev_wvalid": {
+     "range": "2020-01-01..2024-12-31",
+     "days": [
+      "2020-01-02",
+      "2024-12-31",
+      1215
+     ],
+     "full": {
+      "old_symdays": 717458,
+      "new_symdays": 748609,
+      "only_old": 1945,
+      "only_new": 33096,
+      "symdiff": 35041,
+      "ratio": 0.04884048961751071,
+      "per_year": {
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 717458,
+      "new_symdays": 735820,
+      "only_old": 1657,
+      "only_new": 20019,
+      "symdiff": 21676,
+      "ratio": 0.030212221481954345,
+      "per_year": {
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 717458,
+      "new_symdays": 717499,
+      "only_old": 42,
+      "only_new": 83,
+      "symdiff": 125,
+      "ratio": 0.00017422622648294395,
+      "per_year": {
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 717458,
+      "new_symdays": 729108,
+      "only_old": 342,
+      "only_new": 11992,
+      "symdiff": 12334,
+      "ratio": 0.017191250219525046,
+      "per_year": {
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    },
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM07": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM08": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "inner_val": {
+     "range": "2021-03-31..2024-02-15",
+     "days": [
+      "2021-03-31",
+      "2024-02-15",
+      700
+     ],
+     "full": {
+      "old_symdays": 409570,
+      "new_symdays": 428012,
+      "only_old": 1053,
+      "only_new": 19495,
+      "symdiff": 20548,
+      "ratio": 0.050169690162853726,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 7454,
+        "ratio": 0.06818327341913412
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 202,
+        "ratio": 0.012696417347580138
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 409570,
+      "new_symdays": 420126,
+      "only_old": 903,
+      "only_new": 11459,
+      "symdiff": 12362,
+      "ratio": 0.030182874722269697,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 4668,
+        "ratio": 0.0426991575423287
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 162,
+        "ratio": 0.010182275298554368
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 409570,
+      "new_symdays": 409594,
+      "only_old": 1,
+      "only_new": 25,
+      "symdiff": 26,
+      "ratio": 6.348121200283224e-05,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 22,
+        "ratio": 0.00020123853169049514
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 1,
+        "ratio": 6.285355122564425e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 409570,
+      "new_symdays": 416855,
+      "only_old": 178,
+      "only_new": 7463,
+      "symdiff": 7641,
+      "ratio": 0.018656151573601582,
+      "per_year": {
+       "2021": {
+        "old_symdays": 109323,
+        "symdiff": 2583,
+        "ratio": 0.023627233061661316
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 15910,
+        "symdiff": 37,
+        "ratio": 0.002325581395348837
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM09": {
+   "pool_def": "am_pool",
+   "tier": "T1",
+   "priority": 4,
+   "k": null,
+   "surfaces": {
+    "dev": {
+     "range": "2019-01-29..2024-12-31",
+     "days": [
+      "2019-01-29",
+      "2024-12-31",
+      1433
+     ],
+     "full": {
+      "old_symdays": 825722,
+      "new_symdays": 852774,
+      "only_old": 2227,
+      "only_new": 29279,
+      "symdiff": 31506,
+      "ratio": 0.03815569889139444,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 8441,
+        "ratio": 0.0979677580343775
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 7763,
+        "ratio": 0.06325009166089543
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 6524,
+        "ratio": 0.04393325162628453
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 5314,
+        "ratio": 0.03847434802125719
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2657,
+        "ratio": 0.017239477560130546
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 807,
+        "ratio": 0.004582961831367449
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 825722,
+      "new_symdays": 852682,
+      "only_old": 2210,
+      "only_new": 29170,
+      "symdiff": 31380,
+      "ratio": 0.03800310516130126,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 8430,
+        "ratio": 0.09784009006395004
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 7681,
+        "ratio": 0.06258198557868579
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 6500,
+        "ratio": 0.043771633287990414
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 5312,
+        "ratio": 0.038459867649401236
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2655,
+        "ratio": 0.017226500911609557
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 802,
+        "ratio": 0.0045545667766501785
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 825722,
+      "new_symdays": 825773,
+      "only_old": 45,
+      "only_new": 96,
+      "symdiff": 141,
+      "ratio": 0.00017075965034236705,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 108,
+        "ratio": 0.0008799445960809875
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 24,
+        "ratio": 0.00016161833829411845
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 2,
+        "ratio": 1.448037185594926e-05
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2,
+        "ratio": 1.2976648520986484e-05
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 5,
+        "ratio": 2.839505471727044e-05
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM10": {
+   "pool_def": "am_pool",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "dev": {
+     "range": "2019-01-29..2024-12-31",
+     "days": [
+      "2019-01-29",
+      "2024-12-31",
+      1433
+     ],
+     "full": {
+      "old_symdays": 825722,
+      "new_symdays": 852774,
+      "only_old": 2227,
+      "only_new": 29279,
+      "symdiff": 31506,
+      "ratio": 0.03815569889139444,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 8441,
+        "ratio": 0.0979677580343775
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 7763,
+        "ratio": 0.06325009166089543
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 6524,
+        "ratio": 0.04393325162628453
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 5314,
+        "ratio": 0.03847434802125719
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2657,
+        "ratio": 0.017239477560130546
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 807,
+        "ratio": 0.004582961831367449
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 825722,
+      "new_symdays": 852682,
+      "only_old": 2210,
+      "only_new": 29170,
+      "symdiff": 31380,
+      "ratio": 0.03800310516130126,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 8430,
+        "ratio": 0.09784009006395004
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 7681,
+        "ratio": 0.06258198557868579
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 6500,
+        "ratio": 0.043771633287990414
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 5312,
+        "ratio": 0.038459867649401236
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2655,
+        "ratio": 0.017226500911609557
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 802,
+        "ratio": 0.0045545667766501785
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 825722,
+      "new_symdays": 825773,
+      "only_old": 45,
+      "only_new": 96,
+      "symdiff": 141,
+      "ratio": 0.00017075965034236705,
+      "per_year": {
+       "2019": {
+        "old_symdays": 86161,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 122735,
+        "symdiff": 108,
+        "ratio": 0.0008799445960809875
+       },
+       "2021": {
+        "old_symdays": 148498,
+        "symdiff": 24,
+        "ratio": 0.00016161833829411845
+       },
+       "2022": {
+        "old_symdays": 138118,
+        "symdiff": 2,
+        "ratio": 1.448037185594926e-05
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2,
+        "ratio": 1.2976648520986484e-05
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 5,
+        "ratio": 2.839505471727044e-05
+       }
+      }
+     }
+    },
+    "test": {
+     "range": "2022-02-18..2024-12-31",
+     "days": [
+      "2022-02-18",
+      "2024-12-31",
+      700
+     ],
+     "full": {
+      "old_symdays": 451258,
+      "new_symdays": 458307,
+      "only_old": 507,
+      "only_new": 7556,
+      "symdiff": 8063,
+      "ratio": 0.017867827273976306,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 4599,
+        "ratio": 0.03799319278302822
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2657,
+        "ratio": 0.017239477560130546
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 807,
+        "ratio": 0.004582961831367449
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 451258,
+      "new_symdays": 458308,
+      "only_old": 502,
+      "only_new": 7552,
+      "symdiff": 8054,
+      "ratio": 0.017847883029220534,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 4597,
+        "ratio": 0.037976670411737495
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2655,
+        "ratio": 0.017226500911609557
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 802,
+        "ratio": 0.0045545667766501785
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 451258,
+      "new_symdays": 451257,
+      "only_old": 5,
+      "only_new": 4,
+      "symdiff": 9,
+      "ratio": 1.9944244755771644e-05,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 2,
+        "ratio": 1.6522371290727644e-05
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2,
+        "ratio": 1.2976648520986484e-05
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 5,
+        "ratio": 2.839505471727044e-05
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM11": {
+   "pool_def": "am_pool",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "test": {
+     "range": "2022-02-18..2024-12-31",
+     "days": [
+      "2022-02-18",
+      "2024-12-31",
+      700
+     ],
+     "full": {
+      "old_symdays": 451258,
+      "new_symdays": 458307,
+      "only_old": 507,
+      "only_new": 7556,
+      "symdiff": 8063,
+      "ratio": 0.017867827273976306,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 4599,
+        "ratio": 0.03799319278302822
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2657,
+        "ratio": 0.017239477560130546
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 807,
+        "ratio": 0.004582961831367449
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 451258,
+      "new_symdays": 458308,
+      "only_old": 502,
+      "only_new": 7552,
+      "symdiff": 8054,
+      "ratio": 0.017847883029220534,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 4597,
+        "ratio": 0.037976670411737495
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2655,
+        "ratio": 0.017226500911609557
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 802,
+        "ratio": 0.0045545667766501785
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 451258,
+      "new_symdays": 451257,
+      "only_old": 5,
+      "only_new": 4,
+      "symdiff": 9,
+      "ratio": 1.9944244755771644e-05,
+      "per_year": {
+       "2022": {
+        "old_symdays": 121048,
+        "symdiff": 2,
+        "ratio": 1.6522371290727644e-05
+       },
+       "2023": {
+        "old_symdays": 154123,
+        "symdiff": 2,
+        "ratio": 1.2976648520986484e-05
+       },
+       "2024": {
+        "old_symdays": 176087,
+        "symdiff": 5,
+        "ratio": 2.839505471727044e-05
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM13": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 4,
+   "k": 10,
+   "surfaces": {
+    "frozen": {
+     "range": "2025-01-02..2026-08-06",
+     "days": [
+      "2025-01-02",
+      "2026-08-06",
+      385
+     ],
+     "full": {
+      "old_symdays": 252392,
+      "new_symdays": 252698,
+      "only_old": 4,
+      "only_new": 310,
+      "symdiff": 314,
+      "ratio": 0.0012440964848331167,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 295,
+        "ratio": 0.002812604280879058
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 252392,
+      "new_symdays": 252672,
+      "only_old": 0,
+      "only_new": 280,
+      "symdiff": 280,
+      "ratio": 0.0011093854004881295,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 279,
+        "ratio": 0.0026600562520856176
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 252392,
+      "new_symdays": 252393,
+      "only_old": 4,
+      "only_new": 5,
+      "symdiff": 9,
+      "ratio": 3.565881644426131e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 252392,
+      "new_symdays": 252417,
+      "only_old": 0,
+      "only_new": 25,
+      "symdiff": 25,
+      "ratio": 9.905226790072585e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 16,
+        "ratio": 0.00015254802879344044
+       }
+      }
+     }
+    },
+    "dev": {
+     "range": "2019-01-02..2024-12-31",
+     "days": [
+      "2019-01-02",
+      "2024-12-31",
+      1452
+     ],
+     "full": {
+      "old_symdays": 799460,
+      "new_symdays": 841582,
+      "only_old": 2522,
+      "only_new": 44644,
+      "symdiff": 47166,
+      "ratio": 0.05899732319315538,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 799460,
+      "new_symdays": 824465,
+      "only_old": 2221,
+      "only_new": 27226,
+      "symdiff": 29447,
+      "ratio": 0.03683361268856478,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 799460,
+      "new_symdays": 799501,
+      "only_old": 42,
+      "only_new": 83,
+      "symdiff": 125,
+      "ratio": 0.0001563555399894929,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 799460,
+      "new_symdays": 814844,
+      "only_old": 362,
+      "only_new": 15746,
+      "symdiff": 16108,
+      "ratio": 0.020148600305206012,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM14": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 3,
+   "k": 10,
+   "surfaces": {
+    "test": {
+     "range": "2022-02-18..2024-12-31",
+     "days": [
+      "2022-02-18",
+      "2024-12-31",
+      700
+     ],
+     "full": {
+      "old_symdays": 440790,
+      "new_symdays": 452466,
+      "only_old": 557,
+      "only_new": 12233,
+      "symdiff": 12790,
+      "ratio": 0.029016084756913724,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 7492,
+        "ratio": 0.06402871549440219
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 440790,
+      "new_symdays": 447401,
+      "only_old": 502,
+      "only_new": 7113,
+      "symdiff": 7615,
+      "ratio": 0.017275800267701175,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 4315,
+        "ratio": 0.03687718998376207
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 440790,
+      "new_symdays": 440792,
+      "only_old": 2,
+      "only_new": 4,
+      "symdiff": 6,
+      "ratio": 1.3611924045463826e-05,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 1,
+        "ratio": 8.54627809588924e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 440790,
+      "new_symdays": 445510,
+      "only_old": 60,
+      "only_new": 4780,
+      "symdiff": 4840,
+      "ratio": 0.010980285396674153,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 2962,
+        "ratio": 0.02531407572002393
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    },
+    "frozen": {
+     "range": "2025-01-02..2026-08-06",
+     "days": [
+      "2025-01-02",
+      "2026-08-06",
+      385
+     ],
+     "full": {
+      "old_symdays": 252392,
+      "new_symdays": 252698,
+      "only_old": 4,
+      "only_new": 310,
+      "symdiff": 314,
+      "ratio": 0.0012440964848331167,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 295,
+        "ratio": 0.002812604280879058
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 252392,
+      "new_symdays": 252672,
+      "only_old": 0,
+      "only_new": 280,
+      "symdiff": 280,
+      "ratio": 0.0011093854004881295,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 279,
+        "ratio": 0.0026600562520856176
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 252392,
+      "new_symdays": 252393,
+      "only_old": 4,
+      "only_new": 5,
+      "symdiff": 9,
+      "ratio": 3.565881644426131e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 252392,
+      "new_symdays": 252417,
+      "only_old": 0,
+      "only_new": 25,
+      "symdiff": 25,
+      "ratio": 9.905226790072585e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 16,
+        "ratio": 0.00015254802879344044
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM15": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 3,
+   "k": 10,
+   "surfaces": {
+    "frozen": {
+     "range": "2025-01-02..2026-08-06",
+     "days": [
+      "2025-01-02",
+      "2026-08-06",
+      385
+     ],
+     "full": {
+      "old_symdays": 252392,
+      "new_symdays": 252698,
+      "only_old": 4,
+      "only_new": 310,
+      "symdiff": 314,
+      "ratio": 0.0012440964848331167,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 295,
+        "ratio": 0.002812604280879058
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 252392,
+      "new_symdays": 252672,
+      "only_old": 0,
+      "only_new": 280,
+      "symdiff": 280,
+      "ratio": 0.0011093854004881295,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 279,
+        "ratio": 0.0026600562520856176
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 252392,
+      "new_symdays": 252393,
+      "only_old": 4,
+      "only_new": 5,
+      "symdiff": 9,
+      "ratio": 3.565881644426131e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 252392,
+      "new_symdays": 252417,
+      "only_old": 0,
+      "only_new": 25,
+      "symdiff": 25,
+      "ratio": 9.905226790072585e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 16,
+        "ratio": 0.00015254802879344044
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-TSM16": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 3,
+   "k": 10,
+   "surfaces": {
+    "frozen": {
+     "range": "2025-01-02..2026-08-06",
+     "days": [
+      "2025-01-02",
+      "2026-08-06",
+      385
+     ],
+     "full": {
+      "old_symdays": 252392,
+      "new_symdays": 252698,
+      "only_old": 4,
+      "only_new": 310,
+      "symdiff": 314,
+      "ratio": 0.0012440964848331167,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 295,
+        "ratio": 0.002812604280879058
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 252392,
+      "new_symdays": 252672,
+      "only_old": 0,
+      "only_new": 280,
+      "symdiff": 280,
+      "ratio": 0.0011093854004881295,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 279,
+        "ratio": 0.0026600562520856176
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 252392,
+      "new_symdays": 252393,
+      "only_old": 4,
+      "only_new": 5,
+      "symdiff": 9,
+      "ratio": 3.565881644426131e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 252392,
+      "new_symdays": 252417,
+      "only_old": 0,
+      "only_new": 25,
+      "symdiff": 25,
+      "ratio": 9.905226790072585e-05,
+      "per_year": {
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 104885,
+        "symdiff": 16,
+        "ratio": 0.00015254802879344044
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-BP01": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "test": {
+     "range": "2022-02-18..2024-12-31",
+     "days": [
+      "2022-02-18",
+      "2024-12-31",
+      700
+     ],
+     "full": {
+      "old_symdays": 440790,
+      "new_symdays": 452466,
+      "only_old": 557,
+      "only_new": 12233,
+      "symdiff": 12790,
+      "ratio": 0.029016084756913724,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 7492,
+        "ratio": 0.06402871549440219
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 440790,
+      "new_symdays": 447401,
+      "only_old": 502,
+      "only_new": 7113,
+      "symdiff": 7615,
+      "ratio": 0.017275800267701175,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 4315,
+        "ratio": 0.03687718998376207
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 440790,
+      "new_symdays": 440792,
+      "only_old": 2,
+      "only_new": 4,
+      "symdiff": 6,
+      "ratio": 1.3611924045463826e-05,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 1,
+        "ratio": 8.54627809588924e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 440790,
+      "new_symdays": 445510,
+      "only_old": 60,
+      "only_new": 4780,
+      "symdiff": 4840,
+      "ratio": 0.010980285396674153,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 2962,
+        "ratio": 0.02531407572002393
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-BP02": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 4,
+   "k": null,
+   "surfaces": {
+    "all": {
+     "range": "2019-01-02..2026-09-03",
+     "days": [
+      "2019-01-02",
+      "2026-09-03",
+      1857
+     ],
+     "full": {
+      "old_symdays": 1065628,
+      "new_symdays": 1108076,
+      "only_old": 2526,
+      "only_new": 44974,
+      "symdiff": 47500,
+      "ratio": 0.04457465456988743,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 315,
+        "ratio": 0.0026546211476390726
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1065628,
+      "new_symdays": 1090929,
+      "only_old": 2221,
+      "only_new": 27522,
+      "symdiff": 29743,
+      "ratio": 0.027911241070992878,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 295,
+        "ratio": 0.002486073773185798
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1065628,
+      "new_symdays": 1065670,
+      "only_old": 46,
+      "only_new": 88,
+      "symdiff": 134,
+      "ratio": 0.0001257474465761035,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 1065628,
+      "new_symdays": 1081041,
+      "only_old": 362,
+      "only_new": 15775,
+      "symdiff": 16137,
+      "ratio": 0.015143183174616283,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 20,
+        "ratio": 0.00016854737445327444
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-BP03": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 4,
+   "k": null,
+   "surfaces": {
+    "all": {
+     "range": "2019-01-02..2026-09-03",
+     "days": [
+      "2019-01-02",
+      "2026-09-03",
+      1857
+     ],
+     "full": {
+      "old_symdays": 1065628,
+      "new_symdays": 1108076,
+      "only_old": 2526,
+      "only_new": 44974,
+      "symdiff": 47500,
+      "ratio": 0.04457465456988743,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 12125,
+        "ratio": 0.1478622472622619
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 11289,
+        "ratio": 0.09599081671697632
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 9835,
+        "ratio": 0.06900834274728282
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 8619,
+        "ratio": 0.0645356934273777
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 19,
+        "ratio": 0.0001288074464262713
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 315,
+        "ratio": 0.0026546211476390726
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 1065628,
+      "new_symdays": 1090929,
+      "only_old": 2221,
+      "only_new": 27522,
+      "symdiff": 29743,
+      "ratio": 0.027911241070992878,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 7771,
+        "ratio": 0.09476598131752884
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 7224,
+        "ratio": 0.06142595978062157
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 6149,
+        "ratio": 0.04314512450971449
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 5003,
+        "ratio": 0.03746050286775387
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 1,
+        "ratio": 6.779339285593226e-06
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 295,
+        "ratio": 0.002486073773185798
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 1065628,
+      "new_symdays": 1065670,
+      "only_old": 46,
+      "only_new": 88,
+      "symdiff": 134,
+      "ratio": 0.0001257474465761035,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 0,
+        "ratio": 0.0
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 97,
+        "ratio": 0.0008247948641639387
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 22,
+        "ratio": 0.00015436538286123255
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 1,
+        "ratio": 7.4876080087455266e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 0,
+        "ratio": 0.0
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 1065628,
+      "new_symdays": 1081041,
+      "only_old": 362,
+      "only_new": 15775,
+      "symdiff": 16137,
+      "ratio": 0.015143183174616283,
+      "per_year": {
+       "2019": {
+        "old_symdays": 82002,
+        "symdiff": 3774,
+        "ratio": 0.04602326772517743
+       },
+       "2020": {
+        "old_symdays": 117605,
+        "symdiff": 3653,
+        "ratio": 0.031061604523617194
+       },
+       "2021": {
+        "old_symdays": 142519,
+        "symdiff": 3422,
+        "ratio": 0.024010833643233535
+       },
+       "2022": {
+        "old_symdays": 133554,
+        "symdiff": 3381,
+        "ratio": 0.025315602677568622
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       },
+       "2025": {
+        "old_symdays": 147507,
+        "symdiff": 9,
+        "ratio": 6.101405357033904e-05
+       },
+       "2026": {
+        "old_symdays": 118661,
+        "symdiff": 20,
+        "ratio": 0.00016854737445327444
+       }
+      }
+     }
+    }
+   }
+  },
+  "L-BP06": {
+   "pool_def": "aprime",
+   "tier": "T1",
+   "priority": 1,
+   "k": 10,
+   "surfaces": {
+    "test": {
+     "range": "2022-02-18..2024-12-31",
+     "days": [
+      "2022-02-18",
+      "2024-12-31",
+      700
+     ],
+     "full": {
+      "old_symdays": 440790,
+      "new_symdays": 452466,
+      "only_old": 557,
+      "only_new": 12233,
+      "symdiff": 12790,
+      "ratio": 0.029016084756913724,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 7492,
+        "ratio": 0.06402871549440219
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 4273,
+        "ratio": 0.0283387384519475
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 1025,
+        "ratio": 0.005924958236269993
+       }
+      }
+     },
+     "turnover_raw": {
+      "old_symdays": 440790,
+      "new_symdays": 447401,
+      "only_old": 502,
+      "only_new": 7113,
+      "symdiff": 7615,
+      "ratio": 0.017275800267701175,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 4315,
+        "ratio": 0.03687718998376207
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2529,
+        "ratio": 0.016772447822367243
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 771,
+        "ratio": 0.00445672468308699
+       }
+      }
+     },
+     "floor_raw_prev": {
+      "old_symdays": 440790,
+      "new_symdays": 440792,
+      "only_old": 2,
+      "only_new": 4,
+      "symdiff": 6,
+      "ratio": 1.3611924045463826e-05,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 1,
+        "ratio": 8.54627809588924e-06
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 2,
+        "ratio": 1.3264094758692956e-05
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 3,
+        "ratio": 1.734134117932681e-05
+       }
+      }
+     },
+     "lock_same_track": {
+      "old_symdays": 440790,
+      "new_symdays": 445510,
+      "only_old": 60,
+      "only_new": 4780,
+      "symdiff": 4840,
+      "ratio": 0.010980285396674153,
+      "per_year": {
+       "2022": {
+        "old_symdays": 117010,
+        "symdiff": 2962,
+        "ratio": 0.02531407572002393
+       },
+       "2023": {
+        "old_symdays": 150783,
+        "symdiff": 1640,
+        "ratio": 0.010876557702128224
+       },
+       "2024": {
+        "old_symdays": 172997,
+        "symdiff": 238,
+        "ratio": 0.0013757464002265936
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "timestamp": "2026-10-14T03:22:50.505310+00:00"
+}

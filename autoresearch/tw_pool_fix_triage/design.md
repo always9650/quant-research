@@ -230,4 +230,4 @@ T2 載體的選股籍要 refit 才有，S1 只報零參數載體；T2 的選股�
 
 ### §8 S1 登錄 commit（S1 追記；此節以外不改）
 
-- registry commit：（待 S1）
+- registry commit：`de3adad`（`registry.yaml` 單獨一個 commit，早於任何池籍／選股籍／修正池數字；K3 旗標計數為閘門、非 lesson 讀數）。S1 結果見 `reports/s1_census.md`（HH-896）
