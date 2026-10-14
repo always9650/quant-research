@@ -89,7 +89,7 @@ HH-108 於 2026-09-30 01:16 換掉 share 正本（`data_manifest_hash` `2eead3de
 - **`--check` 讀得到 share 就多比一次 hash**：不同 → **exit 4（過期）**。
   讀不到 share 照舊只驗鏡像，但報表與 stderr 會**明講「未能與 share 比對」**，不假裝通過
 - **glob 只選正本**：含萬用字元的 `--only` 會排除衝突敗方（`superseded_by` 有值）、未解衝突的各版
-  （`conflict: true` 且無人指它為勝方）、以及 `.pre-*`／`.to<日期>` 這類舊切片。
+  （`conflict: true` 且無人指它為勝方）、`.pre-*`／`.to<日期>` 這類舊切片，以及 §4.4 歸檔的 `.rev-<sha8>` 舊版。
   **精確檔名不受影響**——`crypto_universal` 要讀 `…to20260611.npy` 仍可直接指名
 - **同一台機器多個 agent 同時開工**：`--ensure` 整段握獨佔 `flock`，後到的等前一個做完，
   不會兩邊各下載一次 4.66 GB
@@ -129,7 +129,9 @@ MANIFEST 裡同一個 path 的 sha 改變＝**換版**。換版只能由使用�
 1. **在 `autoresearch/data_revisions.yaml` 追加一條紀錄**：`path`、舊 sha → 新 sha、日期、裁決者、原因、issue、
    舊版取回方式、已知讀過舊版的 campaign（讀不出版本寫「未記錄」）。只追加、不改舊條目
 2. **舊版必須可取回，且是耐久的**：以下三選一，記在該條 `old_retrieval`
-   - share 上的後綴檔（例：`BTCUSDT_1min_OHLCV.host-mac-a.npy`），**仍登記在 MANIFEST**（`sync_mirror` 才拉得到、才驗得了）
+   - share 上的後綴檔（例：`BTCUSDT_1min_OHLCV.host-mac-a.npy`），**仍登記在 MANIFEST**（`sync_mirror` 才拉得到、才驗得了）。
+     新歸檔一律命名 `<stem>.rev-<舊 sha 前 8 碼>.<ext>`（例：`BTCUSDT_1min_OHLCV.rev-f733ebf0.npy`）、經 `_incoming/<host>/` 登記：
+     glob 不會撈到它（§4.2），而它的 sha 在 staging，下一次 apply 的 §4.5 檢查就會放行
    - DVC（`dvc add` 推到 `.dvc/config` 的 garage remote，`.dvc` 檔入庫並寫出路徑）
    - forward_freeze 快照（已帶扁平副本與 sha）
 
@@ -150,7 +152,10 @@ HH-878 的 apply 用 `_incoming/` 重建 MANIFEST，**apply 前 MANIFEST 記的�
 - **apply 前必核**：對每個 apply 會改變 sha 的 path，現行 MANIFEST 的 sha 是否出現在某個 `_incoming/<host>/` 的版本裡。
   不在 → dry-run 報告必須明寫「**會覆蓋一個不在任何 staging 的正本**」並列出 path 與 sha，
   且未先依 §4.4 第 2 條歸檔舊版前不得 apply
-- 工具支援尚未落地前（另開 A 級 stage），執行 apply 的人手動做這個核對，並把核對結果貼在 issue
+- **工具已內建（2026-10-14 起，HH-925）**：`reconcile.py` 的 dry-run 與 `--apply` 都會做這個核對；
+  有不在 staging 的正本會被覆蓋時回 **exit 4、不寫入**，報告頂端列出 path 與新舊 sha。歸檔後以
+  `--allow-overwrite-unstaged <path>` 逐檔放行。報告另列 `swap`／`repack`／`delist` 清單，照抄進 §4.4 的紀錄。
+  用法與判準見 `tools/data_manifest/README.md`
 - apply 若造成換版，同一張 issue 內做完 §4.4 的三件事
 
 ## 5. 1MIN 的開發規範
