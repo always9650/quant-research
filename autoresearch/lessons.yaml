@@ -1707,7 +1707,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望"
+  claim: "TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法逐位重現：tw_daily 輸入漂移（1,443 → 1,470 檔），差 0.0091 bps，容差 0.005；`ingested_at` 全為 NULL。參考 full Δ ≈ −0.05 對 m 25.45，不算分級"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1724,7 +1724,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除"
+  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（量級翻，方向更強）：rank#1 net −2.28 → −15.60 bps/day，Δ 有 83% 來自 turnover 項；已交 HypothesisLead 開重測卡"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1741,7 +1741,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀"
+  claim: "橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：G0 §4.2 找不到產生腳本，重建最接近 43.97 對 43.7"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1775,7 +1775,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法"
+  claim: "universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：A(408) seed 0 跑出 0.73358，發表值 0.7332（原跑同為 random_state=0，原因未定）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1809,7 +1809,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據"
+  claim: "橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：σ_seed 1.32 ≥ m 0.8。但舊池 19/20 個種子 ΔQ1 < 0、中位 −1.82，方向比單種子讀數（−0.8）更穩。只加附註"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1860,7 +1860,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題"
+  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池跑 20 種子，16/20 是 positive control > carrier，中位 +0.77 pp/yr，σ_seed 1.02 ≥ m 0.5。「+14.8 vs +15.3」的比較方向不可讀；已交 HypothesisLead 改寫"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1911,7 +1911,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5"
+  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池 20 種子 mom20 − LightGBM 的中位 +1.50 pp/yr，σ_seed 3.82 ≥ m 2.8，12/20 個種子 mom20 勝。「第四度勝 ML」的勝負落在種子雜訊內"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1945,7 +1945,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。形狀在放寬面後仍成立，但強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）"
+  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。形狀在放寬面後仍成立，但強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（形狀子句）：mom60 dev_all 五分位階梯由 3/4 負步變成 2/4；Spearman 子句不受影響（+0.021 → +0.016）；已交 HypothesisLead 開重測卡"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2132,7 +2132,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體"
+  claim: "榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：穩，但 null 腿只抽一次 MC，雜訊約 1 pp/yr ≈ 0.5·m，穩／動搖之間還分不出來"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2149,7 +2149,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價"
+  claim: "盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：動搖：池修正位移 Δ = +0.0012、m = 0.0043（IC −0.0043 → −0.0030，仍 < 0）"
   verdict: NoGo
   class: unclassified
   instruments: []

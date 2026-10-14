@@ -4,11 +4,11 @@ title: C-2：31（+1）條台股 lesson 池修正（lock＋turnover）位移分�
 universe: tw_daily
 family: data
 stage: exploratory
-status: open
+status: closed
 owner: RLHF_Quant
 role: null
 opened: 2026-10-14
-closed: null
+closed: 2026-10-14
 parent: [TWD-DAT-002, TWD-DAT-003, TWD-DAT-004]
 hypothesis_issue: HH-834
 impl_issue: HH-834
@@ -18,5 +18,5 @@ verdict: null            # exploratory：裁決（D1–D3）由 ResearchReviewer
 verdict_one_liner: "32 條分流：T0 6／穩 14／動搖 1／翻 2（L-TWX02、L-TSM06）／不可分離 6／無法重現 3；D2 觸發：池層已清不可宣稱、C-5 必要"
 lessons: []              # exploratory 不進 lessons.yaml
 trials: 300            # 讀數 trial：S2 20（每筆含 5 池變體）＋ S3 280（7 條 × 2 臂 × 20 種子）；S1 普查 3 筆為儀器，不計
-review_issue: null
+review_issue: HH-911
 links: {design: design.md, registry: registry.yaml, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}

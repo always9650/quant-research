@@ -113,6 +113,10 @@
 | aprime 池 | 衛生篩（`hygiene_mask`）＋鎖漲停篩（`locked_at_1300`）之後的可交易候選池 | `tw_stock_daytrading_operator/closure.md`、L-OP07 |
 | binding null | 預註冊假說卡裁決所綁定、不可替換的那個 null（相對於事後另尋的替代 null） | `tw_xsec_gainer_track/design.md` §裁決草案 |
 | roll 面 | circular-roll null（見上「對照（null）與門檻」）位移運算所在的資料面（如價格面／收益率面）；須與計分窗同一面，否則負 offset 會把計分窗尾端的 null 訊號取自窗外 | `tw_xsec_gainer_track/reports/t2_report.md` §9（L-GTK04） |
+| 裕度 m | 讀數到 claim 所依賴的門檻、比較對象或號誌的距離，用讀數自己的單位（例：L-TSM04 mom20 +15.3 對 LightGBM +12.5，m = 2.8 pp/yr）；只有定性說法的寫「號誌」。S1 登錄時凍結、事後不准改；分級看 Δ 對 m 的比例（< 0.25·m 穩、< m 動搖、≥ m 翻） | `tw_pool_fix_triage/design.md` §0 |
+| T0／T1／T2（分流層） | TWD-DAT-005 對讀數性質的分層，與上列報告層級 T0–T3 無關：T0 = 讀數路徑不經池，不重算；T1 = 零參數、決定性，直接比 Δ；T2 = 需 refit，看 20 種子中位 Δ | `tw_pool_fix_triage/design.md` §0 |
+| R（選股籍比值） | `R = sel_rate / rate(full)`：選股籍變動（(日, 入選名字) 對稱差 ÷ 舊入選數）除以同面池籍對稱差；R ≥ 2 表示池修正集中在選股尾端。以後任何池定義變更的便宜前哨，R ≤ 1 的載體可免量 | `tw_pool_fix_triage/design.md` §7.4 |
+| C-5 | 把 `hygiene_mask()`／`pool_mask` 的預設改成修正池（`POOL_FIXES`）的 A 級 PR；TWD-DAT-005 有任一條 lesson「翻」即升為必要（D2 觸發），不在該 campaign 內執行 | `tw_pool_fix_triage/design.md` §0、§7.4 |
 
 ## 資料與平台
 
