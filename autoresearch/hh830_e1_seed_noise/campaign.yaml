@@ -1,0 +1,22 @@
+id: TWD-DAT-004
+legacy_dir: hh830_e1_seed_noise
+title: E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池
+universe: tw_daily
+family: data
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-10-14
+closed: 2026-10-14
+parent: [TWD-DAT-003, TWD-LBL-002]
+hypothesis_issue: HH-830
+impl_issue: HH-830
+platform_version: "1.8.1"
+data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin FROZEN_E_GROUP_SHA256，鏡像 gate f507be23…）
+verdict: null            # exploratory：裁決（D1–D3）由 ResearchReviewer 對照 design.md §5
+verdict_one_liner: "E1 種子底 σ 6.7 pp；換池（full −1.1／lock −3.3）不可分離；D1 過、錨點改 +52.6（IQR +48.0～+59.1）"
+lessons: []              # exploratory 不進 lessons.yaml
+trials: 63
+review_issue: HH-880
+links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
