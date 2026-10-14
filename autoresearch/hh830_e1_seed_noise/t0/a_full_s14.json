@@ -1,0 +1,286 @@
+{
+ "campaign_id": "TWD-DAT-004",
+ "campaign_dir": "hh830_e1_seed_noise",
+ "pool": "full",
+ "fixes": [
+  "turnover_raw",
+  "floor_raw_prev",
+  "lock_same_track"
+ ],
+ "metric": "hold_f0_median_ann_pct_k5_innerval (rank, N=100, model arm, @58.5bps)",
+ "N": 100,
+ "k": 5,
+ "pool_def": "aprime",
+ "dev_days": 1433,
+ "rows_long": 143300,
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "us_daily.pkl": "ebadd24270853c8dd3d0efdea2a90696f11219aa0cd4f1de8646e415c78458da",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.8.1",
+ "assumptions": {
+  "tw_daily_end": "2026-09-04",
+  "tw_daily_start": "2015-01-01",
+  "us_source": "pinned Datas/us_daily.pkl (pre-HH-670)",
+  "px_last_source": "exec frame"
+ },
+ "code_hash": "e94e287e8bc4a1353170c674093687cc6261c1c453455a460120d3c9b215f261",
+ "code_files": {
+  "autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py": "e907d9b7c43748454d28ca1a6d210cd4a61634daa94a894a53eec04954786700",
+  "autoresearch/hh775_pool_fix_displacement/tools/e1_aprime_displacement.py": "2db0ec7c6f09d7ba34d09fbcb5b8104e76a56a576c1827d398234dd56cf4ad61",
+  "tools/tw_xsec/common.py": "fe2a9de71c21cde01ab0183bae78acaa779609a16684c503ea101089149fe3ce",
+  "tools/tw_xsec/g2_aprime_overfit.py": "5e978ecd1ddda15c515a184aa1580ab81b49983b962a069600e62abac8b4e479",
+  "tools/tw_xsec/g2_probe.py": "cad23f9fc4ad2060d154ec17eca66c1c37afabea9fff42f2d51ac01cede7c161",
+  "tools/tw_xsec/g2_meta.py": "09733439ed8d00c41a18e8ec51bcf816a8b5588dffde32587e75ac0e3a30a089",
+  "tools/tw_xsec/folds.py": "456c64795acd1c35518f245ec92bcc546a8d29828af80ab74f4a283dffff242a"
+ },
+ "git_head": "52532bc620f6cbcf94f4cdf4a0120a7ffaf30f20",
+ "pool_change": {
+  "inner_train": {
+   "aprime_pool_mask": {
+    "old_symdays": 1081509,
+    "new_symdays": 1158849,
+    "only_old": 5092,
+    "only_new": 82432,
+    "symdiff": 87524,
+    "ratio": 0.08092766680628641,
+    "per_year": {
+     "2019": {
+      "old_symdays": 98079,
+      "symdiff": 14229,
+      "ratio": 0.14507692778270578
+     },
+     "2020": {
+      "old_symdays": 296248,
+      "symdiff": 27495,
+      "ratio": 0.0928107531527639
+     },
+     "2021": {
+      "old_symdays": 411680,
+      "symdiff": 28374,
+      "ratio": 0.06892246404974738
+     },
+     "2022": {
+      "old_symdays": 222410,
+      "symdiff": 14929,
+      "ratio": 0.0671237804055573
+     },
+     "2023": {
+      "old_symdays": 53092,
+      "symdiff": 2497,
+      "ratio": 0.047031567844496344
+     }
+    }
+   },
+   "N100_members": {
+    "old_symdays": 206000,
+    "new_symdays": 206000,
+    "only_old": 4598,
+    "only_new": 4598,
+    "symdiff": 9196,
+    "ratio": 0.044640776699029126,
+    "per_year": {
+     "2019": {
+      "old_symdays": 25900,
+      "symdiff": 2266,
+      "ratio": 0.0874903474903475
+     },
+     "2020": {
+      "old_symdays": 60200,
+      "symdiff": 3192,
+      "ratio": 0.053023255813953486
+     },
+     "2021": {
+      "old_symdays": 70400,
+      "symdiff": 2090,
+      "ratio": 0.0296875
+     },
+     "2022": {
+      "old_symdays": 40600,
+      "symdiff": 1408,
+      "ratio": 0.03467980295566502
+     },
+     "2023": {
+      "old_symdays": 8900,
+      "symdiff": 240,
+      "ratio": 0.02696629213483146
+     }
+    }
+   }
+  },
+  "inner_val": {
+   "aprime_pool_mask": {
+    "old_symdays": 409424,
+    "new_symdays": 427233,
+    "only_old": 1009,
+    "only_new": 18818,
+    "symdiff": 19827,
+    "ratio": 0.04842657001055141,
+    "per_year": {
+     "2021": {
+      "old_symdays": 94974,
+      "symdiff": 6524,
+      "ratio": 0.06869248425884979
+     },
+     "2022": {
+      "old_symdays": 133554,
+      "symdiff": 8619,
+      "ratio": 0.0645356934273777
+     },
+     "2023": {
+      "old_symdays": 150783,
+      "symdiff": 4273,
+      "ratio": 0.0283387384519475
+     },
+     "2024": {
+      "old_symdays": 30113,
+      "symdiff": 411,
+      "ratio": 0.013648590309832962
+     }
+    }
+   },
+   "N100_members": {
+    "old_symdays": 70000,
+    "new_symdays": 70000,
+    "only_old": 833,
+    "only_new": 833,
+    "symdiff": 1666,
+    "ratio": 0.0238,
+    "per_year": {
+     "2021": {
+      "old_symdays": 16900,
+      "symdiff": 496,
+      "ratio": 0.029349112426035502
+     },
+     "2022": {
+      "old_symdays": 24600,
+      "symdiff": 796,
+      "ratio": 0.03235772357723577
+     },
+     "2023": {
+      "old_symdays": 23900,
+      "symdiff": 352,
+      "ratio": 0.014728033472803347
+     },
+     "2024": {
+      "old_symdays": 4600,
+      "symdiff": 22,
+      "ratio": 0.004782608695652174
+     }
+    }
+   }
+  }
+ },
+ "group": "A",
+ "recipe": "research (early_stopping=auto, max_iter=200)",
+ "seed": 14,
+ "value": 48.3747,
+ "value_q1": 22.6215,
+ "rank": {
+  "median": 48.37471158387769,
+  "q1": 22.62151538690597,
+  "per_fold": [
+   104.2023,
+   13.3038,
+   25.7274,
+   71.022
+  ],
+  "auc_iv": [
+   0.69472,
+   0.70507,
+   0.67879,
+   0.67781
+  ],
+  "auc_tr": [
+   0.73096,
+   0.73077,
+   0.71973,
+   0.72059
+  ],
+  "rot": [
+   0.6697,
+   0.6389,
+   0.6891,
+   0.6754
+  ],
+  "n_iter": [
+   122,
+   127,
+   98,
+   143
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "base_check": {
+  "median": 39.79049314370136,
+  "q1": 26.24314760091262,
+  "per_fold": [
+   68.488,
+   -8.8973,
+   37.9566,
+   41.6244
+  ],
+  "auc_iv": [
+   0.68501,
+   0.70131,
+   0.67757,
+   0.67315
+  ],
+  "auc_tr": [
+   0.72952,
+   0.72625,
+   0.72177,
+   0.72045
+  ],
+  "rot": [
+   0.6743,
+   0.6274,
+   0.6914,
+   0.7074
+  ],
+  "n_iter": [
+   141,
+   155,
+   139,
+   147
+  ],
+  "iv_dates": [
+   [
+    "2021-05-04",
+    "2022-01-10"
+   ],
+   [
+    "2022-01-11",
+    "2022-09-29"
+   ],
+   [
+    "2022-09-30",
+    "2023-06-27"
+   ],
+   [
+    "2023-06-28",
+    "2024-03-15"
+   ]
+  ]
+ },
+ "elapsed_s": 3.4,
+ "timestamp": "2026-10-14T02:19:00.221613+00:00"
+}

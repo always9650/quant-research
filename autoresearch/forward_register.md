@@ -26,7 +26,7 @@
 | C1 | C | funding carry R-CR1-01（`well_carry1`） | BTC4H-MAC-001 | Refine；**無凍結讀數**（dev +12.2%/yr；well_carry2 壓力 Sharpe 7.57→2.23）；**紙上紀錄，不進 live** | R-CR1-01 | — | 未建 | HH-779 |
 | D1 | D | W2 tilt book（`cross_asset_alloc`） | XASSET-PTF-002 | Go；frozen tilt +0.645 vs 等權 +0.517 | W2 tilt（GBDT） | — | P3 未開始 | HH-774（凍結模型）、HH-779 |
 | D2 | D | W4 2-sleeve（`cross_asset_equity`） | XASSET-PTF-001 | Keep；**無凍結 OOS**（只有 WF 0.88／1.10），規則式；前向即第一個乾淨讀數 | W4 2-sleeve | — | P3 未開始 | HH-779 |
-| E1 | E | tw_xsec N100k5 rank f=0（`tw_stock_xsec_daily`） | TWD-LBL-002 | NoGo 但子配方為正：TEST 中位 +49.6（Q1 +20.3）；最大臂贏同池隨機 p95（−8.5）+58 pp | N100k5 rank f=0（HGB） | sticky-rnd（同持續率）＋ roll；p95 −8.5 | P2 | HH-774（凍結模型）、HH-777 |
+| E1 | E | tw_xsec N100k5 rank f=0（`tw_stock_xsec_daily`） | TWD-LBL-002 | NoGo 但子配方為正：TEST 中位 +49.6（Q1 +20.3）；最大臂贏同池隨機 p95（−8.5）+58 pp；**錨點 2026-10-14 改 +52.6（20 種子 IQR +47.99～+59.09，HH-830／TWD-DAT-004；原 +49.6 為單種子，在 20 種子中排第 7 低）** | N100k5 rank f=0（HGB） | sticky-rnd（同持續率）＋ roll；p95 −8.5 | P2 | HH-774（凍結模型）、HH-777 |
 | E2 | E | strong_move mom20 top-10（`tw_stock_strong_move`） | TWD-LBL-003 | Converge；frozen 2025-01..2026-08 **+117.2%/yr**（輸給 roll null +315.9） | mom20 top-10（規則） | 同池隨機 p95（前向重算） | P2 | HH-777 |
 | E3 | E | handbook_dl F001：HD002＋HD011（`tw_stock_handbook_dl`） | TWD-LBL-001 | Noise 但子配方零滑價為正：HD002 +28.5、HD011 +33.2；贏隨機 p95（−3.2／−3.1） | HD002、HD011（兩條都進；LightGBM） | random-K ＋ 同 f 隨機棄權；p95 −3.2／−3.1 | P2 | HH-774（凍結模型）、HH-777 |
 | E4 | E | tristate 池臂 1 振幅 × S（`tw_stock_tristate`） | TWD-LBL-004 | NoGo；**取代原 F001 狀態快照**。此臂 @38.0 +9.8，未贏隨機 p95 +10.9（差 −1.1）——前向兩條線並記，看修改後能否超過 | 池臂 1 振幅 × S（k ≤ 10） | 振幅池隨機 k；net@38.0 p95 +10.9 | P2；前置 `TWTBAU1` 爬蟲未建 | HH-777、HH-778 |
