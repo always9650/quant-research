@@ -5,7 +5,7 @@
 #
 # 欄位：
 #   id            R-<YYYY-MM-DD>-<nn>
-#   kind          swap | repack | delist
+#   kind          swap | repack | delist | retrieval（只更正既有條目的 old_retrieval，以 supersedes 指回）
 #   date          生效日（台北）
 #   issue         執行這次 apply 的 issue
 #   decided_by    裁決者（swap 必須是使用者；agent 不得自行換正本）；事後補登寫「未記錄」
@@ -103,4 +103,23 @@ revisions:
       - {path: BTCUSDT_1min_v5.pre-hh108.txt, sha256: df61e922019944714d7dd5dc61d6892b9ff06f100171269cc0a8ad55ec90dd63}
     old_retrieval:
       - {form: share_unlisted, path: "同名檔仍在 share 的 Datas/", in_manifest: false, durable: true, note: "要讀時先以本表 sha 驗檔；sync_mirror 不會同步未登記檔"}
+    readers: []
+
+  - id: R-2026-10-15-01
+    kind: retrieval
+    supersedes: R-2026-10-14-01            # 只更正 old_retrieval；artifacts／readers 不變
+    date: 2026-10-15
+    issue: HH-926（歸檔；HH-923 補登）
+    decided_by: 使用者（HH-926 選 A：share 後綴檔＋登記 MANIFEST）
+    reason: >-
+      依 data_contracts.md §4.4 第 2 條，把 R-2026-10-14-01 的舊正本 f733ebf0 歸檔成耐久版本。
+      由 share `_incoming/host-cuda/Datas/BTCUSDT_1min_OHLCV.f733ebf0.npy` reconcile 進 MANIFEST
+      （dry-run 只寫入這 1 檔、打包檔全部跳過）；share data_manifest_hash 17ea9337… → 46236422…（新增條目，非換版）
+    artifacts:
+      - path: BTCUSDT_1min_OHLCV.f733ebf0.npy
+        sha256: f733ebf0866fbce983702fcd9e9295a94fe6b7f51d3509af492d1dc4847fbf08   # 267,037,644 B；host-cuda 鏡像已同步
+    old_retrieval:                         # 取代 R-2026-10-14-01 的 old_retrieval
+      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.f733ebf0.npy, in_manifest: true, durable: true}
+      - {form: host_backup, host: host-cuda, path: "~/jobs/hh-878/BTCUSDT_1min_OHLCV.mirror-backup.npy", durable: false}
+      # R-2026-10-14-01 的 host-mac-a 鏡像那一列作廢：2026-10-14 已被同步覆寫成 27036bba（HH-923 重算 sha 確認）
     readers: []
