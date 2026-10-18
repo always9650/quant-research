@@ -1,0 +1,231 @@
+{
+ "inputs": {
+  "cache_sha256": "8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f",
+  "px_last_sha256": "a0f70b2e25cadad7b22a6781e113765c0581d1ffc56dbccf085a9818c1f304ff",
+  "exec_sha256": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "grid": [
+   "2019-01-02",
+   "2026-09-03"
+  ]
+ },
+ "units": {
+  "n": 2122799,
+  "ratio_quantiles": {
+   "0.01": 1.0490076117929732,
+   "0.05": 900.3341664166271,
+   "0.25": 1000.0,
+   "0.5": 1002.0035778175313,
+   "0.75": 1007.8562634289417,
+   "0.95": 1118.2288730891034,
+   "0.99": 1481.3850058425292
+  },
+  "share_within_1pct_of_1000": 0.7088019167146772,
+  "share_within_1pct_of_1": 0.002927267254224258
+ },
+ "legacy_vs_hygiene": {
+  "pool_size_median": {
+   "hygiene": 629.0,
+   "legacy": 614.0
+  },
+  "jaccard_daily_median": 0.9703143089178028,
+  "jaccard_daily_p5": 0.9081234982471343,
+  "name_days": {
+   "both": 1093665,
+   "hygiene_only": 29549,
+   "legacy_only": 2219
+  },
+  "days_identical": 0.2426550598476605
+ },
+ "afternoon": {
+  "name_days_pool": 1123214,
+  "name_days_excluded_only_by_pm_nan": 314,
+  "share_of_pool": 0.00027955492007756313,
+  "days_with_any": 250
+ },
+ "grid": {
+  "exec_only_dates": [
+   "2019-09-09",
+   "2020-09-27",
+   "2021-04-06",
+   "2021-10-31",
+   "2024-12-01",
+   "2026-02-08"
+  ]
+ },
+ "fixture": {
+  "window": [
+   "2026-07-24",
+   "2026-09-03"
+  ],
+  "decision_days": [
+   "2026-08-21",
+   "2026-08-24",
+   "2026-08-25",
+   "2026-08-26",
+   "2026-08-27",
+   "2026-08-28",
+   "2026-08-31",
+   "2026-09-01",
+   "2026-09-02",
+   "2026-09-03"
+  ],
+  "symbols": 43,
+  "expected_name_days": 214,
+  "strata": {
+   "in_pool": 23,
+   "legacy_differs": 2,
+   "pm_only": 1,
+   "out_of_pool": 20
+  },
+  "sha256": {
+   "minute_daily_agg.csv": "7fe2f89b60358479bfa53922d89d5cbc4f79a764fd0b4f6b2419314056b8ac5b",
+   "tw_daily_volume.csv": "3103332916f506178a13c64bc95cbce07bace139e7287cd2498bf897f32d9285",
+   "fac.csv": "424fac82680de0c1b2b4598a18b519f8370575b5ec2d366ad27c2e37f361c00e",
+   "expected_pool.csv": "8dc4708572087969f2486447437c55268135f172bb864c32fd5708bbb5e2ac99"
+  }
+ },
+ "fl_replay": {
+  "fixture_as_shipped": {
+   "days": 10,
+   "fl_name_days": 1,
+   "research_name_days": 214,
+   "days_mismatch": 10,
+   "mismatches": [
+    {
+     "day": "2026-08-21",
+     "fl_only": 0,
+     "research_only": 21
+    },
+    {
+     "day": "2026-08-24",
+     "fl_only": 0,
+     "research_only": 22
+    },
+    {
+     "day": "2026-08-25",
+     "fl_only": 0,
+     "research_only": 22
+    },
+    {
+     "day": "2026-08-26",
+     "fl_only": 0,
+     "research_only": 21
+    },
+    {
+     "day": "2026-08-27",
+     "fl_only": 0,
+     "research_only": 21
+    },
+    {
+     "day": "2026-08-28",
+     "fl_only": 0,
+     "research_only": 22
+    },
+    {
+     "day": "2026-08-31",
+     "fl_only": 0,
+     "research_only": 23
+    },
+    {
+     "day": "2026-09-01",
+     "fl_only": 0,
+     "research_only": 21
+    },
+    {
+     "day": "2026-09-02",
+     "fl_only": 0,
+     "research_only": 20
+    },
+    {
+     "day": "2026-09-03",
+     "fl_only": 0,
+     "research_only": 20
+    }
+   ]
+  },
+  "fixture_daily_volume": {
+   "days": 10,
+   "fl_name_days": 214,
+   "research_name_days": 214,
+   "days_mismatch": 0,
+   "mismatches": []
+  },
+  "sampled_all_symbols_as_shipped": {
+   "days": 24,
+   "fl_name_days": 149,
+   "research_name_days": 14510,
+   "days_mismatch": 24,
+   "mismatches": [
+    {
+     "day": "2019-06-27",
+     "fl_only": 0,
+     "research_only": 373
+    },
+    {
+     "day": "2019-11-06",
+     "fl_only": 0,
+     "research_only": 450
+    },
+    {
+     "day": "2020-12-03",
+     "fl_only": 0,
+     "research_only": 632
+    },
+    {
+     "day": "2021-01-05",
+     "fl_only": 0,
+     "research_only": 663
+    },
+    {
+     "day": "2021-02-02",
+     "fl_only": 1,
+     "research_only": 653
+    },
+    {
+     "day": "2021-03-10",
+     "fl_only": 2,
+     "research_only": 634
+    },
+    {
+     "day": "2021-08-30",
+     "fl_only": 3,
+     "research_only": 188
+    },
+    {
+     "day": "2021-09-02",
+     "fl_only": 4,
+     "research_only": 187
+    },
+    {
+     "day": "2021-09-23",
+     "fl_only": 0,
+     "research_only": 577
+    },
+    {
+     "day": "2021-10-15",
+     "fl_only": 1,
+     "research_only": 567
+    }
+   ]
+  },
+  "sampled_all_symbols_daily_volume": {
+   "days": 24,
+   "fl_name_days": 14512,
+   "research_name_days": 14510,
+   "days_mismatch": 2,
+   "mismatches": [
+    {
+     "day": "2019-06-27",
+     "fl_only": 1,
+     "research_only": 0
+    },
+    {
+     "day": "2021-10-15",
+     "fl_only": 1,
+     "research_only": 0
+    }
+   ]
+  }
+ },
+ "code_hash": "9657fdf"
+}
