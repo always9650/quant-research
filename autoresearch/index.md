@@ -132,7 +132,7 @@
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
-| TWI-EXE-001 | forward | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
+| TWI-EXE-001 | forward | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07, L-OP08 | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
 | TWI-MIC-001 | forward | closed | NoGo | 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界 | L-MIC01, L-MIC02, L-MIC03 | 2026-09-17 | [tw_stock_microstructure](tw_stock_microstructure/) |
 
 ### tw_min（1）
