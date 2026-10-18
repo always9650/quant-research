@@ -12,11 +12,11 @@ closed: null
 parent: [TWD-DAT-005]
 hypothesis_issue: HH-946
 impl_issue: HH-946
-platform_version: "1.9.0"
+platform_version: "1.12.0"
 data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin，tw_daily end=2026-09-04 a1248da7…、tw_xsec_exec.pkl 9b6f5b19…）
 verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3
 verdict_one_liner: null
 lessons: []              # 改寫建議交 Librarian（L-TSM06），本 campaign 不新增 lesson
-trials: 0
+trials: 1              # S1 old 臂 bootstrap（K2 停，full 臂只做 K1 點估計）
 review_issue: null
 links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
