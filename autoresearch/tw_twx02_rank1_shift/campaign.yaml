@@ -1,0 +1,22 @@
+id: TWD-DAT-007
+legacy_dir: tw_twx02_rank1_shift
+title: L-TWX02 修正池重發表與位移分解（rank#1 net −2.28→−15.60，號誌更強）
+universe: tw_daily
+family: data
+stage: confirmatory
+status: open
+owner: RLHF_Quant
+role: null
+opened: 2026-10-18
+closed: null
+parent: [TWD-DAT-005]
+hypothesis_issue: HH-948
+impl_issue: HH-948
+platform_version: "1.12.0"
+data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin，tw_daily end=2026-09-04 a1248da7…、tw_xsec_exec.pkl 9b6f5b19…）
+verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3
+verdict_one_liner: null
+lessons: []              # 補發表值交 Librarian（L-TWX02 附註），本 campaign 不新增 lesson
+trials: 0
+review_issue: null
+links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
