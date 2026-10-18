@@ -22,5 +22,5 @@ verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3
 verdict_one_liner: "K2 停：old 臂 P(負步≥3)=0.385、Q3→Q4 90% CI [−269,+277] 跨 0；L-TSM06 形狀子句一開始就解析不了，建議由「翻」改記「量測粒度不足」"
 lessons: []              # 改寫建議交 Librarian（L-TSM06），本 campaign 不新增 lesson
 trials: 1              # S1 old 臂 bootstrap（K2 停，full 臂只做 K1 點估計）
-review_issue: null
+review_issue: HH-1178
 links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md, figures: [reports/fig_quintiles.png, reports/fig_steps.png, reports/fig_verdict.png]}
