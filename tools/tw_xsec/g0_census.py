@@ -24,7 +24,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
                                   board_change_intraday, board_change_prev,
                                   board_turnover_prev, get_engine, ic_needed,
                                   expected_top_k_z, load_daily_panels,
@@ -52,7 +52,7 @@ def conventions(ex: dict) -> dict:
 
 def section_a(p: Panels, ex: dict, n: int) -> None:
     print(f"\n=== A. execution conventions (N={n}, lookahead-free) ===")
-    ok = p.hygiene_mask() & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna()
     boards = {
         "turnover@close(t-1)": (board_turnover_prev(p), {"am", "pm"}),
         "chg@close(t-1)": (board_change_prev(p), {"am", "pm"}),
@@ -76,7 +76,7 @@ def section_a(p: Panels, ex: dict, n: int) -> None:
 
 def section_b(p: Panels, ex: dict, n: int) -> None:
     print("\n=== B. within-window price dispersion (slippage scale) ===")
-    ok = p.hygiene_mask() & ex["vwpc"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna()
     mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
     for tag, key in (("09:01-09:30", "rs30"), ("09:01-09:15", "rs15"),
                      ("13:00-13:25", "rspc")):
@@ -87,7 +87,7 @@ def section_b(p: Panels, ex: dict, n: int) -> None:
 
 def section_c(p: Panels, ex: dict, n: int) -> None:
     print("\n=== C. board freshness (same V window) ===")
-    ok = p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna() & ex["vw15"].notna()
     R = ex["vw15"].shift(-1) / ex["vwpc"] - 1.0
     for tag, sig in (("stale chg@close(t-1)", board_change_prev(p)),
                      ("fresh chg@13:00(t) ", board_change_intraday(p, ex["ppc_a"]))):
@@ -97,7 +97,7 @@ def section_c(p: Panels, ex: dict, n: int) -> None:
 
 def section_d(p: Panels, ex: dict, n: int) -> None:
     print("\n=== D. cross-sectional distribution shape ===")
-    ok = p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna() & ex["vw15"].notna()
     mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
     R = ex["vw15"].shift(-1) / ex["vwpc"] - 1.0
     x = R.where(mem)
@@ -118,7 +118,7 @@ def section_d(p: Panels, ex: dict, n: int) -> None:
 
 def section_e(p: Panels, ex: dict, n: int) -> None:
     print("\n=== E. label diagnostics (V convention, turnover board) ===")
-    ok = p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna() & ex["vw15"].notna()
     mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
     Y = (ex["vw15"].shift(-1) / ex["vwpc"] - 1.0).where(mem)
     Yp = (p.adj_open.shift(-1) / p.adj_close - 1.0).where(mem)
@@ -167,7 +167,7 @@ def section_e(p: Panels, ex: dict, n: int) -> None:
 
 def _v_label(p: Panels, ex: dict, n: int) -> pd.DataFrame:
     """The V-convention raw label on the turnover board -- shared by F and G."""
-    ok = p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    ok = p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna() & ex["vw15"].notna()
     mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
     Y = (ex["vw15"].shift(-1) / ex["vwpc"] - 1.0).where(mem)
     return Y[Y.notna().sum(axis=1).ge(20)]

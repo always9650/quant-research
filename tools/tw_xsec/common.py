@@ -20,6 +20,7 @@ Three invariants this module exists to enforce (design.md §7 red lines):
 """
 from __future__ import annotations
 
+import functools
 import os
 import sys
 from dataclasses import dataclass, field
@@ -70,7 +71,7 @@ class Panels:
     @property
     def turnover(self) -> pd.DataFrame:
         # tw_daily close, basis NULL = unknown (HH-132). Kept verbatim: every frozen
-        # reading was produced on it. The raw-track version is `hygiene_mask(px_turn=)`.
+        # reading was produced on it. The raw-track version is `hygiene_mask(("turnover_raw",), px)`.
         return self.volume * self.raw_close
 
     @property
@@ -78,17 +79,24 @@ class Panels:
         """Simple close-to-close return on RAW quotes = what the board shows."""
         return self.raw_close / self.raw_close.shift(1) - 1.0
 
-    def hygiene_mask(self, px_turn: pd.DataFrame | None = None,
-                     px_floor: pd.DataFrame | None = None) -> pd.DataFrame:
-        """Hygiene floor. Defaults reproduce the published pool bit for bit.
+    def hygiene_mask(self, fixes: tuple[str, ...] | list[str],
+                     px_last: pd.DataFrame | None = None) -> pd.DataFrame:
+        """Hygiene floor. `fixes` has no default (HH-947): a Panels carries no
+        `px_last`, so a bare call could only ever fall back to the old floor.
 
-        `px_turn`  -- price panel the turnover term multiplies volume by
-                      (None = `raw_close`, i.e. `self.turnover`).
-        `px_floor` -- price panel the `>= MIN_PRICE` term reads (None = `raw_close`).
-        Both must already be aligned to `raw_close`; `pool_mask(fixes=)` builds them.
+        `fixes`   -- subset of `HYGIENE_FIXES`; `LEGACY_POOL` reproduces the
+                     published floor bit for bit. Most callers want `pool_mask`.
+        `px_last` -- `px_last_aligned(p, ex)`, required by any fix: "turnover_raw"
+                     multiplies volume by it, "floor_raw_prev" reads it at t-1.
         """
-        turn = self.turnover if px_turn is None else self.volume * px_turn
-        floor = self.raw_close if px_floor is None else px_floor
+        bad = set(fixes) - set(HYGIENE_FIXES)
+        if bad:
+            raise ValueError(f"unknown hygiene fixes {sorted(bad)}; allowed {HYGIENE_FIXES}")
+        if fixes and px_last is None:
+            raise ValueError(f"hygiene fixes {tuple(fixes)} need px_last "
+                             "(px_last_aligned(p, ex)); pass fixes=LEGACY_POOL for the old floor")
+        turn = self.volume * px_last if "turnover_raw" in fixes else self.turnover
+        floor = px_last.shift(1) if "floor_raw_prev" in fixes else self.raw_close
         liq = turn.rolling(LIQ_WINDOW).median()
         return (
             self.volume.gt(0)
@@ -248,11 +256,12 @@ def board_turnover_prev(p: Panels) -> pd.DataFrame:
 
 
 def board_regular_prev(p: Panels, ex: dict, N: int, W: int, d: int,
-                       pool_def: str = "aprime") -> pd.DataFrame:
+                       pool_def: str = "aprime",
+                       fixes: tuple[str, ...] | list[str] | None = None) -> pd.DataFrame:
     """Regular-member board (design §5.11): as of close(t-1), how many of the
     last W trading days did the name sit in the turnover top-N?
 
-    Day-s membership = `board_turnover_prev` ranked under `pool_mask(pool_def)`
+    Day-s membership = `board_turnover_prev` ranked under `pool_mask(pool_def, fixes)`
     at s (no `V.notna()` term -- that would need s+1 data). Row t counts the
     memberships of rows t-W..t-1, so everything is known by close(t-1). Names
     with fewer than `d` appearances are NaN (not in the pool); ties in the count
@@ -260,7 +269,7 @@ def board_regular_prev(p: Panels, ex: dict, N: int, W: int, d: int,
     well-defined when more than N names qualify.
     """
     tb = board_turnover_prev(p)
-    ok = pool_mask(p, ex, pool_def)
+    ok = pool_mask(p, ex, pool_def, fixes=fixes)
     member = tb.where(ok).rank(axis=1, ascending=False, method="first").le(N)
     cnt = member.astype(float).shift(1).rolling(W, min_periods=W).sum()
     tie = tb.rank(axis=1, ascending=True, pct=True).fillna(0.0) * 0.5   # in [0, .5]
@@ -308,7 +317,7 @@ POOL_DEFS = ("legacy", "aprime")
 COMPLETE_DAYS = 20
 LIMIT_UP_PCT = 0.095
 
-# ── opt-in pool corrections (HH-775; defaults reproduce every frozen reading) ──
+# ── pool corrections (HH-775; the DEFAULT since HH-947, PLATFORM_VERSION 1.13.0) ──
 # Each fix re-sources ONE term onto `px_last`, the 1min track's last print of the
 # day (`build_exec.py`; == `Datas/tw_min_close_panel.pkl["last"]`), whose basis is
 # raw by construction -- unlike tw_daily close, whose basis is NULL = unknown.
@@ -317,7 +326,26 @@ LIMIT_UP_PCT = 0.095
 #   "lock_same_track" locked_at_1300 over px_last(t-1)         TWD-LBL-005 §9(b)
 # t-1 is always the previous tw_daily row (see `same_track_prev_close`).
 # Not covered: `raw_return.notna()` in the hygiene floor (TWD-DAT-002 C-3).
+# Default per pool (`DEFAULT_FIXES`): aprime gets all three, legacy/hygiene the first
+# two (no 13:00 lock term). Every published reading predates the flip and is
+# reproduced by passing `fixes=LEGACY_POOL` (`same_track=False`) explicitly;
+# `tools/tw_xsec/test_pool_legacy_pin.py` pins that bit for bit on real inputs.
 POOL_FIXES = ("turnover_raw", "floor_raw_prev", "lock_same_track")
+HYGIENE_FIXES = ("turnover_raw", "floor_raw_prev")
+LEGACY_POOL: tuple[str, ...] = ()
+DEFAULT_FIXES = {"aprime": POOL_FIXES, "legacy": HYGIENE_FIXES}
+
+
+def pin_kw(fn, **kw):
+    """`functools.partial` whose keywords WIN over the caller's.
+
+    For wrappers that inject a pool into a published script: the script now
+    spells `fixes=LEGACY_POOL` / `same_track=False` out, and a plain partial
+    would let that explicit keyword silently override the injected one."""
+    @functools.wraps(fn)
+    def inner(*a, **k):
+        return fn(*a, **{**k, **kw})
+    return inner
 
 
 def bar_complete_mask(ex: dict, days: int = COMPLETE_DAYS) -> pd.DataFrame:
@@ -333,7 +361,8 @@ def px_last_aligned(p: Panels, ex: dict) -> pd.DataFrame:
     if "px_last" not in ex:
         raise KeyError("ex has no 'px_last' (to_panels() leaves it out by default); "
                        "use tools.tw_xsec.common.attach_px_last(ex, p, ...) or "
-                       "to_panels(exec_df, extra=('px_last',))")
+                       "to_panels(exec_df, extra=('px_last',)); the old pool "
+                       "(fixes=LEGACY_POOL / same_track=False) does not need it")
     return ex["px_last"].reindex(index=p.raw_close.index, columns=p.raw_close.columns)
 
 
@@ -367,36 +396,39 @@ def attach_px_last(ex: dict, p: Panels, source=None,
     return out
 
 
-def locked_at_1300(p: Panels, ex: dict, same_track: bool = False) -> pd.DataFrame:
+def locked_at_1300(p: Panels, ex: dict, same_track: bool = True) -> pd.DataFrame:
     """§5.8.2: last print at or before 13:00 sits at the ceiling.
 
     Decidable at the decision point: uses only p1300 / hi1300 (RAW, day t up to
     13:00) and close(t-1). "At the ceiling" = up >= 9.5% vs close(t-1) and the
     print equals the session high so far (within one tick of rounding).
 
-    Default denominator is tw_daily `raw_close(t-1)` (cross-track, kept for
-    reproduction); `same_track=True` uses px_last(t-1) (TWD-LBL-005 §9(b))."""
+    Default (HH-947) is px_last(t-1), the same track as p1300 (TWD-LBL-005 §9(b));
+    `same_track=False` divides by tw_daily `raw_close(t-1)` (cross-track, the
+    published readings)."""
     den = same_track_prev_close(p, ex) if same_track else p.raw_close.shift(1)
     up = ex["p1300"] / den - 1.0
     return (up.ge(LIMIT_UP_PCT) & ex["p1300"].ge(ex["hi1300"] * 0.999)).fillna(False)
 
 
 def pool_mask(p: Panels, ex: dict, pool_def: str = "legacy",
-              fixes: tuple[str, ...] | list[str] = ()) -> pd.DataFrame:
+              fixes: tuple[str, ...] | list[str] | None = None) -> pd.DataFrame:
     """Tradable-universe mask shared by every board builder in the campaign.
 
-    `fixes` (subset of `POOL_FIXES`) turns on the HH-775 corrections; any fix
-    needs `ex['px_last']`. `fixes=()` is the published pool, unchanged."""
+    `fixes` (subset of `POOL_FIXES`) picks the HH-775 corrections; None (default)
+    = `DEFAULT_FIXES[pool_def]`, the corrected pool. Any fix needs `ex['px_last']`.
+    `fixes=LEGACY_POOL` is the published pool, unchanged."""
     if pool_def not in POOL_DEFS:
         raise ValueError(f"pool_def must be one of {POOL_DEFS}, got {pool_def!r}")
+    if fixes is None:
+        fixes = DEFAULT_FIXES[pool_def]
     bad = set(fixes) - set(POOL_FIXES)
     if bad:
         raise ValueError(f"unknown fixes {sorted(bad)}; allowed {POOL_FIXES}")
     if "lock_same_track" in fixes and pool_def != "aprime":
         raise ValueError("lock_same_track only applies to pool_def='aprime'")
     px = px_last_aligned(p, ex) if fixes else None
-    ok = (p.hygiene_mask(px_turn=px if "turnover_raw" in fixes else None,
-                         px_floor=px.shift(1) if "floor_raw_prev" in fixes else None)
+    ok = (p.hygiene_mask(tuple(f for f in fixes if f in HYGIENE_FIXES), px)
           & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna())
     if pool_def == "aprime":
         ok = ok & bar_complete_mask(ex) & ~locked_at_1300(

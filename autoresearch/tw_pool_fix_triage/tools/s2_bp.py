@@ -4,7 +4,7 @@ Each lesson is re-read through its ORIGINAL script's `main()` (recipe in registr
 run in-process with the pool swapped from inside this wrapper (K4: nothing under
 tools/ or modules/ is edited):
 
-  * `pool_mask` -> `functools.partial(common.pool_mask, fixes=F)`, patched both on the
+  * `pool_mask` -> `common.pin_kw(common.pool_mask, fixes=F)`, patched both on the
     script module (recon / g1_chips import it at module level) and on
     `tools.tw_xsec.common` (g0_chips imports it inside main()). A call counter proves
     the patched mask was the one used; F=() is asserted bit-equal to the original call.
@@ -201,7 +201,7 @@ def cmd_script(name: str) -> None:
     print(f"inputs {P.raw_close.shape} {P.raw_close.index[0].date()}..{P.raw_close.index[-1].date()}"
           f" {time.time() - t0:.0f}s", flush=True)
     # old pool through the wrapper == the original call on the original (cache) ex
-    assert ORIG_POOL_MASK(P, EX, "aprime").equals(
+    assert ORIG_POOL_MASK(P, EX, "aprime", fixes=common.LEGACY_POOL).equals(
         functools.partial(ORIG_POOL_MASK, fixes=())(P, EX_PX, "aprime")), "old pool != original"
     memo = Memo()
     out = {"script": name, "module": SCRIPTS[name][0], "argv": SCRIPTS[name][1],

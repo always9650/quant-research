@@ -52,7 +52,7 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_strong_move.common import load_panels          # noqa: E402
 from tools.tw_tristate.d001_flags import md                    # noqa: E402
-from tools.tw_xsec.common import get_engine, norm_symbol, pool_mask  # noqa: E402
+from tools.tw_xsec.common import LEGACY_POOL, get_engine, norm_symbol, pool_mask  # noqa: E402
 
 YEARS = list(range(2019, 2027))
 FEE_PKL = os.path.join(PROJECT_ROOT, "Datas", "tw_daytrade_borrow_fee.pkl")
@@ -332,7 +332,7 @@ def main() -> int:
     universe = ex["v_day"].columns
     idx = ex["v_day"].index
     universe_mask = ex["v_day"].notna()
-    pool = pool_mask(p, ex, "aprime").reindex(index=idx, columns=universe).fillna(False)
+    pool = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL).reindex(index=idx, columns=universe).fillna(False)
     close = pd.read_pickle(CLOSE_PKL)["last"].reindex(index=idx, columns=universe)
 
     dl = db["dtlist"]

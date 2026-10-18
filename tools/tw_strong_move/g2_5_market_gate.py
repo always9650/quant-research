@@ -48,7 +48,7 @@ from tools.tw_strong_move.common import (MIN_NAMES, fwd_ret, load_panels, signal
                                          top_k)
 from tools.tw_strong_move.g1_rules import ann, block_boot, cohort_frames, day_net
 from tools.tw_strong_move.g2_tail_clf import Slice, dd_stats, summarize
-from tools.tw_xsec.common import PRIMARY_COST_BPS, assert_no_lookahead, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, PRIMARY_COST_BPS, assert_no_lookahead, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
@@ -70,7 +70,7 @@ TAU_GRID = {
 # ── gate variables ────────────────────────────────────────────────────────
 def gate_vars(p, ex, ok: pd.DataFrame) -> dict[str, pd.Series]:
     """Day-level regime variables, every one of them known at close(t-1)."""
-    mom20 = signals(p, ex)["mom20"]                  # built from adj_close.shift(1)
+    mom20 = signals(p, ex, same_track=False)["mom20"]                  # built from adj_close.shift(1)
     breadth = (mom20.where(ok) > 0).sum(axis=1) / ok.sum(axis=1).replace(0, np.nan)
     b = p.adj_close["0050"]                          # UNMASKED benchmark leg (L-TWX08)
     ma60 = b.shift(1) / b.rolling(MA_WINDOW).mean().shift(1) - 1.0
@@ -132,14 +132,14 @@ def main() -> None:
 
     kw = {kk: v for kk, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
     Z = gate_vars(p, ex, ok)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
 
     iv = [dev[f.inner_val] for f in F]
     SL = [Slice(p, ex, ok, unbuy, R, day_ok, d[day_ok.reindex(d).fillna(False).to_numpy()], H)

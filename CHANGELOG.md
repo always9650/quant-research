@@ -8,6 +8,30 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.13.0 — 2026-10-18
+
+儀器：台股池預設改為修正池，舊讀數以 `LEGACY_POOL` 明寫釘住（HH-947；TWD-DAT-002 C-5，TWD-DAT-005 D2 觸發）。
+
+- **行為變更（預設翻轉）**：`tools/tw_xsec/common.py` 的 `pool_mask(fixes=None)`＝`DEFAULT_FIXES[pool_def]`：
+  `aprime` 三項 `POOL_FIXES`、`legacy` 兩項 `HYGIENE_FIXES`（`turnover_raw`＋`floor_raw_prev`）。
+  `locked_at_1300` 與 strong_move `signals` 預設 `same_track=True`；`board_regular_prev` 新增 `fixes=`（傳給 `pool_mask`）；
+  g3 `am_pool(fixes=None)`＝兩項（TWD-DAT-005 `s1_census.am_pool` 的建法）。修正池需要 `ex['px_last']`
+  （`attach_px_last`），缺了會 `KeyError`，不會退回舊池
+- **`Panels.hygiene_mask(fixes, px_last=None)` 不再有預設**：Panels 沒有 `px_last`，裸呼叫只能默默給舊池，
+  所以 `fixes` 必填（舊池＝`LEGACY_POOL`）；有修正卻沒給 `px_last` → `ValueError`。原本的 `px_turn=`／`px_floor=` 移除
+- **舊讀數 pin**：新增常數 `LEGACY_POOL = ()`。42 支產生已發表讀數的腳本（`tools/tw_xsec`、`tw_strong_move`、
+  `tw_board_pool`、`tw_tristate`、`autoresearch/*/tools`）原本靠預設的呼叫一律機械改寫為明寫
+  `fixes=LEGACY_POOL`／`same_track=False`，不改任何其他參數
+- **`pin_kw(fn, **kw)`**：關鍵字蓋過呼叫端的 `functools.partial`。TWD-DAT-002／005／007、HH-775 的 wrapper 以
+  `partial(pool_mask, fixes=F)` 注入池；被包的腳本改成明寫 `fixes=LEGACY_POOL` 之後，partial 會被呼叫端的關鍵字蓋掉、
+  修正臂默默變回舊池，所以這些 wrapper 一律改用 `pin_kw`（`lambda` 注入點改收 `**_`）
+- 回歸：`tools/tw_xsec/test_pool_legacy_pin.py` 以 pin 住的真實輸入（`tw_daily.bars` `end=2026-09-04` content
+  `a1248da7…`、`tw_xsec_exec.pkl` `9b6f5b19…`、`tw_strong_move_panels.pkl` `47848904…`）比對翻轉前（8ffdab5）算出的
+  `pool_legacy_golden.json`：舊池各呼叫逐位相等，且新預設＝翻轉前明寫的修正池逐位相等。`test_pool_fixes.py` 同步改寫
+- 研究讀數與 lesson 不受影響（全部明寫舊池）。之後**沒寫 `fixes` 的新呼叫拿到的是修正池**；
+  已知無法 pin 的條目照舊：L-TWX01（`tw_daily` 沒有 `ingested_at`）、L-TWX03（沒有產生腳本）
+- 不在範圍：hygiene floor 的 `raw_return.notna()`（TWD-DAT-002 C-3）、`board_change_intraday` 的 `prev_close` 預設
+
 ## 1.12.0 — 2026-10-14
 
 儀器：`reconcile.py` apply 前核對正本是否在 staging（HH-925；`data_contracts.md` §4.5 的工具化）。

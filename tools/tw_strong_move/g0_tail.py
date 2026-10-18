@@ -15,7 +15,7 @@ import pandas as pd
 
 from tools.tw_strong_move.common import (ANN, MIN_NAMES, fwd_ret, load_panels, net_yr,
                                          signals)
-from tools.tw_xsec.common import pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 
 CARRIERS = ("mom20", "mom60", "hi250")
@@ -31,12 +31,12 @@ def main() -> None:
     a = ap.parse_args()
     kw = {k: v for k, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     dev = dev_index(p.adj_close.index)
     fd = [dev[f.test] for f in folds(len(dev))]
     ac, buy = p.adj_close, ex["vwpc"]
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
-    sig = {k: v for k, v in signals(p, ex).items() if k in CARRIERS}
+    sig = {k: v for k, v in signals(p, ex, same_track=False).items() if k in CARRIERS}
     m = lambda s, d: s.reindex(d).mean()  # noqa: E731
 
     for H in (int(h) for h in a.hs.split(",")):

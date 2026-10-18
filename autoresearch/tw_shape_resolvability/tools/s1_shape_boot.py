@@ -77,7 +77,7 @@ def arm_series(p, ex, fixes) -> dict:
     u = s1k1.causal_u(b)
     b_dev = b.reindex(dev).dropna()
     w_valid = u.reindex(dev).dropna().index
-    M = top_k(signals(p, ex)[CARRIER], ok, s1k1.MAIN_K) & day_ok.to_numpy()[:, None]
+    M = top_k(signals(p, ex, same_track=False)[CARRIER], ok, s1k1.MAIN_K) & day_ok.to_numpy()[:, None]
     cf = cohort_frames(R, M, s1k1.MAIN_H, ex["rspc"], unbuy)
     s = day_net(cf, common.COST_TIERS["no_discount"], True, True)
     faces = {"dev_all": b_dev.index, "dev_wvalid": w_valid, "inner_val": iv.intersection(w_valid)}

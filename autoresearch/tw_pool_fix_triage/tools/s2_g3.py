@@ -71,7 +71,7 @@ def run_variant(name: str, fixes: tuple, p, ex) -> tuple[pd.DataFrame, str]:
     """g3.main() verbatim with the pool swapped; returns (its TSV, its stdout)."""
     out = os.path.join(WORK, f"g3_{name}.tsv")
     g3.load = lambda *a, **k: (p, ex)
-    g3.am_pool = lambda p_, ex_, _fx=fixes: am_pool(p_, ex_, _fx)
+    g3.am_pool = lambda p_, ex_, _fx=fixes, **_: am_pool(p_, ex_, _fx)
     argv, sys.argv = sys.argv, ["g3_intraday_census", "--out", out]
     buf = io.StringIO()
     try:
@@ -161,7 +161,7 @@ def main() -> None:
     ex = {k: ex_all[k] for k in g3.EXEC_KEYS + ("px_last",)}
     del ex_all
     orig_am_pool = g3.am_pool
-    assert am_pool(p, ex, ()).equals(orig_am_pool(p, ex)), "wrapper old pool != g3 am_pool"
+    assert am_pool(p, ex, ()).equals(orig_am_pool(p, ex, fixes=())), "wrapper old pool != g3 am_pool"
     print(f"inputs {p.raw_close.shape} {time.time() - t0:.0f}s; old pool bit-equal to g3.am_pool",
           flush=True)
 

@@ -43,7 +43,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import functools
 import hashlib
 import json
 import os
@@ -76,8 +75,8 @@ FROZEN_TEXT = ("P2 成立 | L-TWX06 可預測性 | `xboard100` hit@1 比值由 *
 def same_track():
     """Swap the two call sites g2_aprime_axes imported by name (pool gate, buyable)."""
     old = AX.pool_mask, AX.locked_at_1300
-    AX.pool_mask = functools.partial(twc.pool_mask, fixes=("lock_same_track",))
-    AX.locked_at_1300 = functools.partial(twc.locked_at_1300, same_track=True)
+    AX.pool_mask = twc.pin_kw(twc.pool_mask, fixes=("lock_same_track",))
+    AX.locked_at_1300 = twc.pin_kw(twc.locked_at_1300, same_track=True)
     try:
         yield
     finally:

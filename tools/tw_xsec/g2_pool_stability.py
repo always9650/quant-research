@@ -37,7 +37,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import PRIMARY_COST_BPS, board_regular_prev  # noqa: E402
+from tools.tw_xsec.common import LEGACY_POOL, PRIMARY_COST_BPS, board_regular_prev  # noqa: E402
 from tools.tw_xsec.folds import dev_index, folds  # noqa: E402
 from tools.tw_xsec.g2_meta import (ANN, K_LABEL, M_NOMINATE, OFFSETS, ann,  # noqa: E402
                                    bench_0050, fit_s1, full_rotation, nominate,
@@ -73,7 +73,7 @@ def load_base(exec_pkl: str, start: str) -> dict:
     p = load_daily_panels(start, engine=get_engine())
     p, ex = align(p, to_panels(pd.read_pickle(exec_pkl)))
     unb = flags(p, ex)["unbuyable"]
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     base = dict(p=p, ex=ex, unb=unb,
                 W_all=(ex["vwpc"] / ex["vw15"] - 1.0).where(ok),
                 # benchmark legs never inherit the pool mask (L-TWX08)
@@ -92,7 +92,7 @@ def prep_pool(base: dict, pool: str, N: int, dev_ref: pd.DatetimeIndex | None,
         return pd.read_pickle(cf)
     label, kind, W, d, _ = POOLS[pool]
     p, ex = base["p"], base["ex"]
-    board = board_regular_prev(p, ex, N, W, d, "aprime") if kind == "regular" else None
+    board = board_regular_prev(p, ex, N, W, d, "aprime", fixes=LEGACY_POOL) if kind == "regular" else None
     t0 = time.time()
     V, G, M, f = build(p, ex, N, "aprime", board=board)
     keep = M.sum(axis=1).ge(20) & V.notna().any(axis=1)

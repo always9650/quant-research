@@ -1,7 +1,7 @@
 """TWD-DAT-007 S1 (zero-parameter) -- L-TWX02 rank#1 net shift, decomposed by same-name / switch days.
 
 Same reading path as TWD-DAT-005 `tw_pool_fix_triage/tools/s2_xsec.py::g1_reading` (design.md §7.1):
-`g1_baselines.pool_mask` is rebound to `functools.partial(common.pool_mask, fixes=F)` with F written
+`g1_baselines.pool_mask` is rebound to `common.pin_kw(common.pool_mask, fixes=F)` with F written
 out explicitly (old = (), full = POOL_FIXES literal), so the reading does not depend on the C-5 default.
 Nothing under tools/ or modules/ is edited (K4).
 
@@ -10,7 +10,6 @@ Nothing under tools/ or modules/ is edited (K4).
 from __future__ import annotations
 
 import datetime as dt
-import functools
 import hashlib
 import json
 import os
@@ -60,7 +59,7 @@ def provenance() -> dict:
 
 def with_fixes(fixes):
     orig = g1.pool_mask
-    g1.pool_mask = functools.partial(common.pool_mask, fixes=tuple(fixes))
+    g1.pool_mask = common.pin_kw(common.pool_mask, fixes=tuple(fixes))
     return orig
 
 

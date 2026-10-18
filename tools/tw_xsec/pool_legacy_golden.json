@@ -1,0 +1,50 @@
+{
+ "frozen_at": "8ffdab540d64024b2f0c8b7acc0091ca3867f781",
+ "strong_move": {
+  "hygiene_mask": "7fa838deed4fb34386e94c8cfa7d348ba16f8b3fbcae0688715f763aa9ef7147",
+  "locked_at_1300": "b69e6493bbe001dc3436b316c1fab59e5db4602008e050f589fc5b0db1289f3c",
+  "pool_mask/aprime": "f7278b87348cacf5c3637437010ede738dd5cd5a8dabbcab559cde7a2ebd17a9",
+  "pool_mask/legacy": "50597754d28d0fda3a04cc84ebf79d954d68ad2f85c240d82c5e90977ff78cf3",
+  "signals/gain1300": "b01f94a1ca785bbc4860a1e28b6720a9ee0cad04854824269c2b5b83fdec1324",
+  "signals/hi250": "d88039e1867c9a8ac6f5fd1a72f9a4dc67444ec5afb3ff1de6ce7b3b650cb59a",
+  "signals/lowvol20": "8f3b148716d93c2e9d5bce5c1800d84025baf9bcde2d485b9085afd44b251b4c",
+  "signals/mom120": "2f8ea0496e34c8724e453de6eb9cf0f6db3b877f2b23fdda0c25cafcba590afa",
+  "signals/mom120s20": "097f9b59f2e7773b54f8b9619ad89ffe3b08cfd7f650f34c1a1243848bd662b8",
+  "signals/mom20": "26d0fcfc789c4507df96550f41669bdee4a6a69164757e20b9ca14902231618e",
+  "signals/mom5": "99f1039d82876f6ec80d11a2153a290474aa0e7862da118f5843950ddc9b1624",
+  "signals/mom60": "05b1b08dde00586d0e57d24bc3f276120f84dad058f25fc93195d6a6374df9e3",
+  "signals/rev5": "346847719f4d24577279843dbd1f8344d44b4907177d5bce0f3b22ed3fe7e0b7",
+  "signals/volsurge": "ca0611943954fe21ea54918d58ab24d55dfb82423df427b4faea70f810de34de"
+ },
+ "strong_move_inputs": {
+  "tw_strong_move_panels.pkl": "47848904e4dcbd9c077a18a2ad12b493258573bc325dea50bd85d65a4b7a80b0"
+ },
+ "xsec": {
+  "am_pool": "183d06fdbbe099c48dae3e30e15bf3fca277b5e4578449a72041b1b1d089fae8",
+  "board_regular_prev/aprime/100/20/10": "cbe76f9443e47023b69fbca76e6cc76a907aba0c24f039ff3b6d3a53b2424006",
+  "fixed/am_pool": "f0497825aaa35fe7c5982bb987b7979e442603ad67f96641c30e74291d88ebf8",
+  "fixed/hygiene_mask": "7adf66b4cdf4645a4eec4b9b105a91366eef112af03ef0f3d909fc47b567cd56",
+  "fixed/locked_at_1300": "4c1369b0c93892e3c3cf9f21d2389aa97edadcdb74064b6f2b072ce2c75297c1",
+  "fixed/pool_mask/aprime": "e5ff7bbe7bed36484b04684ab6a4dd00b5dd2153cbc3f461f99a48d4713bf03f",
+  "fixed/pool_mask/legacy": "22deba2d06606f8c57b729cb12440c46d55bc6f901f12d1fa9e7582946f66461",
+  "fixed/signals/gain1300": "6d735263d07c655923ea95d4d467d4972dc4c75de362ad1a6725e4a9e019bcfd",
+  "hygiene_mask": "7fa838deed4fb34386e94c8cfa7d348ba16f8b3fbcae0688715f763aa9ef7147",
+  "locked_at_1300": "b69e6493bbe001dc3436b316c1fab59e5db4602008e050f589fc5b0db1289f3c",
+  "pool_mask/aprime": "f7278b87348cacf5c3637437010ede738dd5cd5a8dabbcab559cde7a2ebd17a9",
+  "pool_mask/legacy": "50597754d28d0fda3a04cc84ebf79d954d68ad2f85c240d82c5e90977ff78cf3",
+  "signals/gain1300": "b01f94a1ca785bbc4860a1e28b6720a9ee0cad04854824269c2b5b83fdec1324",
+  "signals/hi250": "d88039e1867c9a8ac6f5fd1a72f9a4dc67444ec5afb3ff1de6ce7b3b650cb59a",
+  "signals/lowvol20": "8f3b148716d93c2e9d5bce5c1800d84025baf9bcde2d485b9085afd44b251b4c",
+  "signals/mom120": "2f8ea0496e34c8724e453de6eb9cf0f6db3b877f2b23fdda0c25cafcba590afa",
+  "signals/mom120s20": "097f9b59f2e7773b54f8b9619ad89ffe3b08cfd7f650f34c1a1243848bd662b8",
+  "signals/mom20": "26d0fcfc789c4507df96550f41669bdee4a6a69164757e20b9ca14902231618e",
+  "signals/mom5": "99f1039d82876f6ec80d11a2153a290474aa0e7862da118f5843950ddc9b1624",
+  "signals/mom60": "05b1b08dde00586d0e57d24bc3f276120f84dad058f25fc93195d6a6374df9e3",
+  "signals/rev5": "346847719f4d24577279843dbd1f8344d44b4907177d5bce0f3b22ed3fe7e0b7",
+  "signals/volsurge": "ca0611943954fe21ea54918d58ab24d55dfb82423df427b4faea70f810de34de"
+ },
+ "xsec_inputs": {
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581",
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f"
+ }
+}

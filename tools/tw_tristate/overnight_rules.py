@@ -54,7 +54,7 @@ from tools.tw_tristate.common import (DATAS, POOLS_PKL, REPORTS, SPENT_END, SPEN
                                       block_boot_ci, industry_table, load_cp_panels, md, sign_str,
                                       tick_size)
 from tools.tw_tristate.handbook_pool import GAIN_FLOOR, hot_industry
-from tools.tw_xsec.common import COST_TIERS, get_engine, norm_symbol
+from tools.tw_xsec.common import LEGACY_POOL, COST_TIERS, get_engine, norm_symbol
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g2_5_gate import legs
 
@@ -463,7 +463,7 @@ def main() -> None:
     lines += ["## 3b. Audits: buyability (A′ §1.4) and lagged-hygiene sensitivity (gross fold-median, bps)", "", md(t3b), ""]
     # A′ reconciliation for the two rank arms: aprime pool + A′'s cross-track gain vs this pool + 1min-track gain
     from tools.tw_xsec.common import pool_mask
-    ok_ap = pool_mask(p0, ex0, "aprime").reindex(index=idx, columns=cols).fillna(False)
+    ok_ap = pool_mask(p0, ex0, "aprime", fixes=LEGACY_POOL).reindex(index=idx, columns=cols).fillna(False)
     gain_x = ex["p1300"] / p.raw_close.shift(1) - 1.0                 # A′'s cross-track gainer board
     rec = []
     for lab, pool_, sc in (("aprime pool, A′ cross-track gain", ok_ap, gain_x),

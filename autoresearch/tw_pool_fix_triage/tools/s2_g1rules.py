@@ -6,7 +6,7 @@ variant, inside this process, with these names swapped in the g1_rules module on
   * `g1.load_panels` -> the (p, ex) already loaded by `s2_g4.load` (the recipe's own
                         `load_panels()` cache Datas/tw_strong_move_panels.pkl, sha-pinned),
                         `ex` + px_last (exec frame, `attach_px_last`) for the fixes;
-  * `g1.pool_mask`   -> `functools.partial(common.pool_mask, fixes=F)`;
+  * `g1.pool_mask`   -> `common.pin_kw(common.pool_mask, fixes=F)`;
   * `g1.HS`, `g1.KS` -> (20,), (10,): only the main cell k=10 / H=20 is run. The reading
                         (fold-3 sticky+slip 58.5 net and the per-fold circular-roll p95)
                         is deterministic: the roll null uses no rng and the fold means use
@@ -22,7 +22,6 @@ Nothing under tools/ or modules/ is edited (K4). Imported by `s2_g4.py`.
 from __future__ import annotations
 
 import contextlib
-import functools
 import io
 import os
 import sys
@@ -81,7 +80,7 @@ def run_g1(p, ex, fixes: tuple, cache: str, out_tsv: str, log_path: str) -> dict
     npx = _NpProxy()
     argv = ["g1_rules", "--cache", cache, "--draws", "200", "--seed", "0", "--out", out_tsv]
     buf = io.StringIO()
-    pm = functools.partial(common.pool_mask, fixes=tuple(fixes))
+    pm = common.pin_kw(common.pool_mask, fixes=tuple(fixes))
     with _patched(g1, load_panels=lambda **kw: (p, ex), pool_mask=pm, HS=(20,), KS=(10,), np=npx), \
             _patched(pd.DataFrame, to_csv=to_csv), _patched(sys, argv=argv), \
             contextlib.redirect_stdout(buf):

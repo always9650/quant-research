@@ -32,7 +32,7 @@ from tools.tw_strong_move.common import (ANN, MIN_NAMES, fwd_ret, load_panels,
 from tools.tw_strong_move.g1_rules import ann, block_boot, cohort_frames, day_net
 from tools.tw_strong_move.g2_5_market_gate import book, econ_gated, gate_vars, narrow
 from tools.tw_strong_move.g2_tail_clf import Slice, dd_stats
-from tools.tw_xsec.common import COST_TIERS, PRIMARY_COST_BPS, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS, pool_mask
 from tools.tw_xsec.folds import PURGE, dev_index, folds, frozen_index
 from tools.tw_xsec.g1_baselines import flags
 
@@ -67,12 +67,12 @@ def main() -> None:
 
     kw = {"cache": a.cache} if a.cache else {}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     idx = p.adj_close.index
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
     Z = gate_vars(p, ex, ok)
     b0050 = R["0050"]                                   # UNMASKED (L-TWX08)
 

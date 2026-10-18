@@ -7,7 +7,7 @@ variant, with exactly two names swapped inside this process:
 
   * `s1k1.load_panels` -> the pinned (p, ex) of `s1_census.load_inputs`
                           (ex cut to tw_strong_move EXEC_KEYS + px_last);
-  * `s1k1.pool_mask`   -> `functools.partial(common.pool_mask, fixes=F)`,
+  * `s1k1.pool_mask`   -> `common.pin_kw(common.pool_mask, fixes=F)`,
                           F from `s1_census.VARIANTS['aprime']`.
 
 The signal also names the four inner-val gate x carrier Spearmans of
@@ -22,7 +22,6 @@ Nothing under tools/ or modules/ is edited (K4). Deterministic (no rng).
 from __future__ import annotations
 
 import contextlib
-import functools
 import io
 import os
 import sys
@@ -50,7 +49,7 @@ PUB_DIAG = os.path.join(ROOT, "autoresearch", "tw_breadth_sizing", "reports", "s
 def run_s1k1(variant: str, p, ex) -> tuple[pd.DataFrame, str]:
     out = os.path.join(WORK, f"stageA_k1_{variant}")
     s1k1.load_panels = lambda *a, **k: (p, ex)
-    s1k1.pool_mask = functools.partial(common.pool_mask, fixes=POOL_VARIANTS[variant])
+    s1k1.pool_mask = common.pin_kw(common.pool_mask, fixes=POOL_VARIANTS[variant])
     argv, sys.argv = sys.argv, ["s1_k1_feasibility", "--out", out]
     buf = io.StringIO()
     try:
@@ -76,7 +75,7 @@ def g25_diag(p, ex, ok) -> dict:
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
     Z = g25.gate_vars(p, ex, ok)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
     SL = [g25.Slice(p, ex, ok, unbuy, R, day_ok, d[day_ok.reindex(d).fillna(False).to_numpy()], H)
           for d in (dev[f.inner_val] for f in F)]
     out = {}

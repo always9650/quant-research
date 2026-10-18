@@ -37,7 +37,7 @@ from tools.tw_strong_move.common import (fwd_ret, load_panels, random_topk_null,
                                         signals, top_k)
 from tools.tw_strong_move.g1_rules import (MAIN_H, MAIN_K, PURGE, ann, cohort_frames,
                                            day_net, fold_stats)
-from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, PRIMARY_COST_BPS,
+from tools.tw_xsec.common import (LEGACY_POOL, LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, PRIMARY_COST_BPS,
                                   bar_complete_mask, get_engine, locked_at_1300,
                                   norm_symbol, pool_mask)
 from tools.tw_xsec.folds import dev_index, folds
@@ -153,7 +153,7 @@ def raw_close_panel(engine, start: str = START,
 def pool_variant(p, ex, raw_px: pd.DataFrame | None, prev: bool) -> pd.DataFrame:
     """aprime with ONLY the price-floor term re-sourced. Everything else verbatim."""
     if raw_px is None:
-        return pool_mask(p, ex, "aprime")
+        return pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     px = raw_px.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
     if prev:
         px = px.shift(1)
@@ -161,7 +161,7 @@ def pool_variant(p, ex, raw_px: pd.DataFrame | None, prev: bool) -> pd.DataFrame
     hyg = (p.volume.gt(0) & px.ge(MIN_PRICE) & liq.ge(MIN_LIQ_TWD)
            & p.raw_return.notna())
     ok = hyg & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna()
-    return ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex)
+    return ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex, same_track=False)
 
 
 def main() -> None:
@@ -238,7 +238,7 @@ def main() -> None:
         null_bps = np.array([float(np.nanmean(nul_net[:, dev_days.isin(d)])) * 1e4
                              for d in fold_days])
 
-        sig = signals(p, ex)["mom20"]
+        sig = signals(p, ex, same_track=False)["mom20"]
         M = top_k(sig, ok, k) & day_ok.to_numpy()[:, None]
         cf = cohort_frames(R, M, H, rspc, unbuy)
         net = day_net(cf, PRIMARY_COST_BPS, True, True)

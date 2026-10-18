@@ -45,7 +45,7 @@ def pool(p, ex, px_floor: pd.DataFrame, px_turn: pd.DataFrame) -> pd.DataFrame:
     hyg = (p.volume.gt(0) & px_floor.ge(MIN_PRICE) & liq.ge(MIN_LIQ_TWD)
            & p.raw_return.notna())
     ok = hyg & ex["vw30"].notna() & ex["vw15"].notna() & ex["vwpc"].notna()
-    return ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex)
+    return ok & bar_complete_mask(ex) & ~locked_at_1300(p, ex, same_track=False)
 
 
 def yearly(a: pd.DataFrame, b: pd.DataFrame, lab_a: str, lab_b: str) -> pd.DataFrame:

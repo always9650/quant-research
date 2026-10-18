@@ -39,7 +39,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from tools.tw_strong_move.common import load_panels          # noqa: E402
-from tools.tw_xsec.common import get_engine, norm_symbol, pool_mask  # noqa: E402
+from tools.tw_xsec.common import LEGACY_POOL, get_engine, norm_symbol, pool_mask  # noqa: E402
 
 YEARS = list(range(2019, 2027))
 FLAG_PANELS = ("disposal", "attention", "not_in_list", "suspended", "suspend_win")
@@ -321,7 +321,7 @@ def main() -> int:
     universe = ex["v_day"].columns
     idx = ex["v_day"].index
     universe_mask = ex["v_day"].notna()
-    pool = pool_mask(p, ex, "aprime").reindex(index=idx, columns=universe).fillna(False)
+    pool = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL).reindex(index=idx, columns=universe).fillna(False)
     P = build_panels(fl, idx, universe)
 
     parts = [

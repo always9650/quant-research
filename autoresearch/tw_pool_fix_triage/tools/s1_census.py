@@ -63,9 +63,7 @@ VARIANTS["am_pool"] = VARIANTS["legacy"]
 
 def hygiene_pool(p, ex, fixes=()) -> pd.DataFrame:
     """`Panels.hygiene_mask` with the same px_last re-sourcing `pool_mask(fixes=)` does."""
-    px = common.px_last_aligned(p, ex) if fixes else None
-    return p.hygiene_mask(px_turn=px if "turnover_raw" in fixes else None,
-                          px_floor=px.shift(1) if "floor_raw_prev" in fixes else None)
+    return p.hygiene_mask(fixes, common.px_last_aligned(p, ex) if fixes else None)
 
 
 def am_pool(p, ex, fixes=()) -> pd.DataFrame:
@@ -131,8 +129,8 @@ def masks(p, ex) -> dict:
         out[pd_] = {"old": build[pd_](())}
         for v, fx in vs.items():
             out[pd_][v] = build[pd_](fx)
-    assert out["hygiene"]["old"].equals(p.hygiene_mask()), "hygiene rebuild != hygiene_mask()"
-    assert out["am_pool"]["old"].equals(g3_am_pool(p, ex)), "am_pool rebuild != g3 am_pool"
+    assert out["hygiene"]["old"].equals(p.hygiene_mask(fixes=common.LEGACY_POOL)), "hygiene rebuild != hygiene_mask()"
+    assert out["am_pool"]["old"].equals(g3_am_pool(p, ex, fixes=common.LEGACY_POOL)), "am_pool rebuild != g3 am_pool"
     return out
 
 

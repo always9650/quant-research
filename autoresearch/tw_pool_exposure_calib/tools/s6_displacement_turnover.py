@@ -92,7 +92,7 @@ def main() -> None:
         null_bps = np.array([float(np.nanmean(nul_net[:, dev_days.isin(d)])) * 1e4
                              for d in fold_days])
 
-        sig = signals(p, ex)["mom20"]
+        sig = signals(p, ex, same_track=False)["mom20"]
         M = top_k(sig, ok, k) & day_ok.to_numpy()[:, None]
         cf = cohort_frames(R, M, H, rspc, unbuy)
         net = day_net(cf, PRIMARY_COST_BPS, True, True)

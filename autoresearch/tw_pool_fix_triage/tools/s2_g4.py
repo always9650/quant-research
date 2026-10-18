@@ -12,7 +12,7 @@ module only:
                         loaded once; for the fix variants `ex` also carries `px_last` from the
                         sha-pinned exec frame `Datas/tw_xsec_exec.pkl` via `attach_px_last`
                         (registry recipe `inputs`). The old variant gets the bare `ex`;
-  * `g4.pool_mask`   -> `functools.partial(common.pool_mask, fixes=F)`;
+  * `g4.pool_mask`   -> `common.pin_kw(common.pool_mask, fixes=F)`;
   * `g4.ann`         -> pass-through recorder (same return value), so the UNMASKED 0050 leg
                         (whole window + 4 sub-windows, g4:97-98) is compared bit-for-bit (K2).
 
@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
-import functools
 import hashlib
 import io
 import json
@@ -96,7 +95,7 @@ def run_g4(p, ex, fixes: tuple, tag: str) -> dict:
     out = os.path.join(SCR, f"g4_frozen_{tag}.tsv")
     argv = ["g4_frozen", "--span", "frozen", "--draws", "200", "--seed", "0", "--out", out]
     buf = io.StringIO()
-    pm = functools.partial(common.pool_mask, fixes=tuple(fixes))
+    pm = common.pin_kw(common.pool_mask, fixes=tuple(fixes))
     with _patched(g4, load_panels=lambda **kw: (p, ex), pool_mask=pm, ann=ann_rec), \
             _patched(pd.DataFrame, to_csv=to_csv), _patched(sys, argv=argv), \
             contextlib.redirect_stdout(buf):
@@ -119,7 +118,7 @@ def main() -> None:
     t0 = time.time()
     p, ex, ex_px, manifest = load()
     print(f"inputs {p.raw_close.shape} {time.time() - t0:.0f}s", flush=True)
-    ok_orig = common.pool_mask(p, ex, "aprime")
+    ok_orig = common.pool_mask(p, ex, "aprime", fixes=common.LEGACY_POOL)
     assert common.pool_mask(p, ex_px, "aprime", fixes=()).equals(ok_orig), "old pool != original"
     assert g4.pool_mask is common.pool_mask, "g4.pool_mask is not tools.tw_xsec.common.pool_mask"
 

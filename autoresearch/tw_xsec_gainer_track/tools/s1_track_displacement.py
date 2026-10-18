@@ -52,7 +52,7 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_xsec import folds as F  # noqa: E402
 from tools.tw_xsec.build_exec import to_panels  # noqa: E402
-from tools.tw_xsec.common import (COMPLETE_DAYS, COST_TIERS,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, COMPLETE_DAYS, COST_TIERS,  # noqa: E402
                                   LIMIT_UP_PCT, LIQ_WINDOW, MIN_LIQ_TWD,
                                   MIN_PRICE, Panels, get_engine,
                                   load_daily_panels)
@@ -396,7 +396,7 @@ def main() -> None:
           flush=True)
     p_full = load_daily_panels(a.start, engine=get_engine())
     rr_next = p_full.raw_return.shift(-1)
-    hyg_next = p_full.hygiene_mask().shift(-1).fillna(False).astype(bool)
+    hyg_next = p_full.hygiene_mask(fixes=LEGACY_POOL).shift(-1).fillna(False).astype(bool)
     on_board = (rr_next.where(hyg_next).rank(axis=1, ascending=False, method="first")
                 .le(100).reindex(index=idx, columns=p.raw_close.columns).fillna(False))
     unb = (p.raw_return.ge(LIMIT_UP_PCT)

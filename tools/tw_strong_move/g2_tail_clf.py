@@ -47,7 +47,7 @@ import pandas as pd
 from tools.tw_strong_move.common import (ANN, MIN_NAMES, fwd_ret, load_panels,
                                          random_topk_null, signals, top_k)
 from tools.tw_strong_move.g1_rules import ann, block_boot, cohort_frames, day_net
-from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS,
+from tools.tw_xsec.common import (LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS,
                                   assert_no_lookahead, pool_mask)
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
@@ -95,7 +95,7 @@ def industry_rs(mom: pd.DataFrame, ok: pd.DataFrame, min_names: int = 3) -> pd.D
 def build_features(p, ex, ok: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Raw (un-ranked) feature panels, each tagged with its information time."""
     ac = p.adj_close
-    sg = signals(p, ex)
+    sg = signals(p, ex, same_track=False)
     f = {k: sg[k] for k in ("mom5", "mom20", "mom60", "mom120", "mom120s20",
                             "hi250", "volsurge")}
     f["vol20"] = ac.pct_change().rolling(20).std().shift(1)
@@ -241,7 +241,7 @@ def main() -> None:
 
     kw = {kk: v for kk, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     idx = p.adj_close.index
     dev = dev_index(idx)
@@ -252,7 +252,7 @@ def main() -> None:
     feat = rank_frames(raw, ok)
     Y, rel = labels(R, ok)
     D = stack_all(feat, Y, dev)
-    carrier_sig = signals(p, ex)[CARRIER]
+    carrier_sig = signals(p, ex, same_track=False)[CARRIER]
     b0050 = R["0050"]                                    # UNMASKED (L-TWX08)
 
     iv_days = [dev[f.inner_val] for f in F]

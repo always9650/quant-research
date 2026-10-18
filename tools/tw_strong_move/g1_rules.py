@@ -36,7 +36,7 @@ import pandas as pd
 
 from tools.tw_strong_move.common import (ANN, MIN_NAMES, fwd_ret, load_panels,
                                          random_topk_null, signals, top_k)
-from tools.tw_xsec.common import COST_TIERS, PRIMARY_COST_BPS, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
@@ -116,7 +116,7 @@ def main() -> None:
 
     kw = {k: v for k, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     fl = flags(p, ex)
     unbuy = fl["unbuyable"]
     idx = p.adj_close.index
@@ -125,7 +125,7 @@ def main() -> None:
     fold_days = [dev[f.test] for f in F]
     years = sorted({d.year for d in dev})
     buy, ac, rspc = ex["vwpc"], p.adj_close, ex["rspc"]
-    sig = {k: v for k, v in signals(p, ex).items() if k in CARRIERS}
+    sig = {k: v for k, v in signals(p, ex, same_track=False).items() if k in CARRIERS}
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
     dev_days_all = dev[day_ok.reindex(dev).fillna(False).to_numpy()]
     print(f"loaded in {time.time()-t0:.0f}s; DEV {len(dev)} days, PURGE {PURGE}, folds "
