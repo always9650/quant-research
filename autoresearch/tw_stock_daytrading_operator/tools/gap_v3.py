@@ -28,7 +28,7 @@ import pandas as pd
 from modules.input_pin import verify_file
 from tools.tw_strong_move.g3_intraday_census import (CACHE, LIMIT_UP, MIN_NAMES, PURGE, am_move, am_pool,
                                                      legs, load, slip)
-from tools.tw_xsec.common import PROJECT_ROOT
+from tools.tw_xsec.common import LEGACY_POOL, PROJECT_ROOT
 from tools.tw_xsec.folds import dev_index, folds
 
 ANN = 245
@@ -99,7 +99,8 @@ def main() -> None:
     t0 = time.time()
     sha = verify_file(CACHE, CACHE_SHA)
     p, ex = load(os.path.join(PROJECT_ROOT, "Datas", "tw_xsec_exec.pkl"), CACHE)
-    pools = {"census": am_pool(p, ex)}
+    # the frozen 4a803e1 readings predate HH-947's corrected-pool default: pin the legacy pool explicitly
+    pools = {"census": am_pool(p, ex, fixes=LEGACY_POOL)}
     pools["double_sided"] = pools["census"] & am_move(ex).gt(-LIMIT_UP)
     leg = legs(p, ex)["am"]
     slp = slip(ex, "am")
