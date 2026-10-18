@@ -71,7 +71,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (LIMIT_UP_PCT, Panels, assert_no_lookahead,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, LIMIT_UP_PCT, Panels, assert_no_lookahead,  # noqa: E402
                                   bar_complete_mask, board_change_prev,
                                   board_turnover_prev, get_engine, load_daily_panels,
                                   locked_at_1300, pool_mask)
@@ -144,13 +144,13 @@ def xboard100_label(p_full: Panels, p: Panels, ex: dict, unb: pd.DataFrame,
     on the 13:00 snapshot (when the cache has it) and not locked in 13:00-13:25.
     """
     rr_next = p_full.raw_return.shift(-1)
-    hyg_next = p_full.hygiene_mask().shift(-1).fillna(False).astype(bool)
+    hyg_next = p_full.hygiene_mask(fixes=LEGACY_POOL).shift(-1).fillna(False).astype(bool)
     rk = rr_next.where(hyg_next).rank(axis=1, ascending=False, method="first")
     on_board = rk.le(n_board).reindex(index=p.raw_close.index,
                                       columns=p.raw_close.columns).fillna(False)
     buyable = ~unb.astype(bool)
     if "p1300" in ex:
-        buyable = buyable & ~locked_at_1300(p, ex)
+        buyable = buyable & ~locked_at_1300(p, ex, same_track=False)
     return (on_board & buyable).astype(bool)
 
 
@@ -168,9 +168,9 @@ def build_axes(p: Panels, ex: dict, n_top: int, conv: str = "V",
     """
     R, slot = return_frame(ex, conv)
     if conv == "U":
-        ok = pool_mask(p, ex, "legacy") & bar_complete_mask(ex)   # no 13:00 snapshot at close(t-1)
+        ok = pool_mask(p, ex, "legacy", fixes=LEGACY_POOL) & bar_complete_mask(ex)   # no 13:00 snapshot at close(t-1)
     else:
-        ok = pool_mask(p, ex, pool_def)
+        ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL)
     tb, cb, vb = board_turnover_prev(p), board_change_prev(p), board_vol20(p, p_hist)
     for b in (tb, cb, vb):
         assert_no_lookahead(b, slot)

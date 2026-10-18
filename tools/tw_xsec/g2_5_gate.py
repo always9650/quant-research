@@ -43,7 +43,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (PRIMARY_COST_BPS, Panels, assert_no_lookahead,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, PRIMARY_COST_BPS, Panels, assert_no_lookahead,  # noqa: E402
                                   board_turnover_prev, get_engine, load_daily_panels, pool_mask)
 from tools.tw_xsec.g0_census import align  # noqa: E402
 from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
@@ -77,7 +77,7 @@ def legs(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy"):
                                    portfolio is exposed to
       M_t = pool membership at t (turnover board top-n, lookahead-asserted)
     """
-    ok = pool_mask(p, ex, pool_def)
+    ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL)
     board = board_turnover_prev(p)
     assert_no_lookahead(board, "pm")
     rk = board.where(ok).rank(axis=1, ascending=False, method="first")

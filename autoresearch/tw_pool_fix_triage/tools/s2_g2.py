@@ -96,7 +96,7 @@ def pools(p, ex, names=tuple(POOL_VARIANTS)) -> dict:
     if "old" in out:
         from tools.tw_strong_move import g2_5_market_gate as g25, g2_tail_clf as g2t
         ex_pub = {k: v for k, v in ex.items() if k != "px_last"}   # what the scripts see
-        ref = g25.pool_mask(p, ex_pub, "aprime")
+        ref = g25.pool_mask(p, ex_pub, "aprime", fixes=common.LEGACY_POOL)
         assert out["old"].equals(ref), "old pool != g2_5 pool_mask(p, ex, 'aprime')"
         assert g2t.pool_mask is g25.pool_mask is common.pool_mask
     return out
@@ -142,7 +142,7 @@ def tsm04() -> None:
     dev = dev_index(idx)
     F = folds(len(dev), g2t.PURGE)
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
-    carrier_sig = signals(p, ex)[g2t.CARRIER]
+    carrier_sig = signals(p, ex, same_track=False)[g2t.CARRIER]
     res = {}
     for v, ok in P.items():
         day_ok = ok.sum(axis=1).ge(MIN_NAMES)
@@ -217,7 +217,7 @@ def gate(variant: str, seed: int = 0, draws: int = 200) -> None:
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
     Z = g25.gate_vars(p, ex, ok)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
     iv = [dev[f.inner_val] for f in F]
     SL = [g25.Slice(p, ex, ok, unbuy, R, day_ok, d[day_ok.reindex(d).fillna(False).to_numpy()], H)
           for d in iv]

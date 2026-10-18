@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from tools.tw_strong_move.common import MIN_NAMES, fwd_ret, load_panels, signals, top_k
 from tools.tw_strong_move.g1_rules import ann, cohort_frames, day_net
-from tools.tw_xsec.common import pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 from s1_k1_feasibility import breadth_series, causal_u, quintile_table  # noqa: E402
@@ -49,7 +49,7 @@ def main() -> None:
     os.makedirs(FIG, exist_ok=True)
 
     p, ex = load_panels(cache=a.cache)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)
@@ -58,7 +58,7 @@ def main() -> None:
     b = breadth_series(p, ex, ok)
     u = causal_u(b)
 
-    M = top_k(signals(p, ex)[a.carrier], ok, k) & day_ok.to_numpy()[:, None]
+    M = top_k(signals(p, ex, same_track=False)[a.carrier], ok, k) & day_ok.to_numpy()[:, None]
     cf = cohort_frames(R, M, H, ex["rspc"], unbuy)
     s_base = day_net(cf, COST, True, True)
     bk = Book(M, cf, p.adj_close, k, H)
@@ -132,7 +132,7 @@ def main() -> None:
              "all DEV breadth-valid (n=1433)": b.reindex(dev).dropna().index}
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 5), sharey=True)
     for axi, carrier in zip(axes, ("mom20", "mom60")):
-        Mc = top_k(signals(p, ex)[carrier], ok, k) & day_ok.to_numpy()[:, None]
+        Mc = top_k(signals(p, ex, same_track=False)[carrier], ok, k) & day_ok.to_numpy()[:, None]
         sc = day_net(cohort_frames(R, Mc, H, ex["rspc"], unbuy), COST, True, True)
         for (fname, idx), col in zip(faces.items(), ("crimson", "darkorange", "navy", "teal")):
             piv, dg = quintile_table(sc.reindex(idx), b.reindex(idx), fname)

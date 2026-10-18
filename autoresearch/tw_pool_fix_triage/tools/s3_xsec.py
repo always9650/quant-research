@@ -189,7 +189,7 @@ def bind(module, name: str, obj):
 
 
 def pool_fn(fixes) -> functools.partial:
-    return functools.partial(common.pool_mask, fixes=tuple(fixes))
+    return common.pin_kw(common.pool_mask, fixes=tuple(fixes))
 
 
 # ── provenance ───────────────────────────────────────────────────────────────
@@ -366,8 +366,8 @@ def twx05_prepare(arm: str) -> tuple:
     manifest.update({f"aprime:{k}": v for k, v in ma.items()})
     manifest.update({f"A408:{k}": v for k, v in ml.items()})
     # old pools == the original scripts' pool lines (g2_probe:63 on these inputs)
-    assert pool_fn(())(pa, exa, "aprime").equals(common.pool_mask(pa, exa, "aprime"))
-    assert pool_fn(())(pl, exl, "legacy").equals(common.pool_mask(pl, exl, "legacy"))
+    assert pool_fn(())(pa, exa, "aprime").equals(common.pool_mask(pa, exa, "aprime", fixes=common.LEGACY_POOL))
+    assert pool_fn(())(pl, exl, "legacy").equals(common.pool_mask(pl, exl, "legacy", fixes=common.LEGACY_POOL))
     sides = {}
     for tag, (p, ex, pdef) in {"Ap": (pa, exa, "aprime"), "A": (pl, exl, "legacy")}.items():
         old = probe_side(p, ex, pdef, ())
@@ -434,14 +434,14 @@ def twx06_prepare(arm: str) -> tuple:
     def cell_for(fixes):
         with bind(axes, "pool_mask", pool_fn(fixes)):
             cell = axes.build_axes(p, ex, N_PROBE, "V", "turnover", "aprime", us=us, p_hist=p_full)
-        lock = functools.partial(common.locked_at_1300,
+        lock = common.pin_kw(common.locked_at_1300,
                                  same_track="lock_same_track" in tuple(fixes))
         with bind(axes, "locked_at_1300", lock):
             Yx = axes.xboard100_label(p_full, p, ex, cell["unb"])
         return cell, Yx
 
     cell_old, Y_old = cell_for(())
-    assert cell_old["ok"].equals(common.pool_mask(p, ex, "aprime")), "old pool != axes:173"
+    assert cell_old["ok"].equals(common.pool_mask(p, ex, "aprime", fixes=common.LEGACY_POOL)), "old pool != axes:173"
     assert Y_old.equals(axes.xboard100_label(p_full, p, ex, cell_old["unb"])), "old label != :136"
     dev, F = axes.common_dev([cell_old])
     info = {"dev": [str(dev[0].date()), str(dev[-1].date()), len(dev)],
@@ -549,7 +549,7 @@ def twx07_prepare(arm: str) -> tuple:
     p, ex, m = load_aprime()
     manifest.update(m)
     old = hedge_data(p, ex, ())
-    assert old["_ok"].equals(common.pool_mask(p, ex, "aprime")), "old pool != hedge:136"
+    assert old["_ok"].equals(common.pool_mask(p, ex, "aprime", fixes=common.LEGACY_POOL)), "old pool != hedge:136"
     if arm == "old":
         data = old
     else:

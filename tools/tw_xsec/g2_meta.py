@@ -41,7 +41,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import PRIMARY_COST_BPS  # noqa: E402
+from tools.tw_xsec.common import LEGACY_POOL, PRIMARY_COST_BPS  # noqa: E402
 from tools.tw_xsec.folds import PURGE, Fold, dev_index, folds  # noqa: E402
 from tools.tw_xsec.g2_probe import build, stack  # noqa: E402
 
@@ -199,7 +199,7 @@ def load_all(exec_pkl: str, start: str, cache: str | None,
     p = load_daily_panels(start, engine=get_engine())
     p, ex = align(p, to_panels(pd.read_pickle(exec_pkl)))
     unb = flags(p, ex)["unbuyable"]
-    ok = pool_mask(p, ex, pool_def)
+    ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL)
     W_all = (ex["vwpc"] / ex["vw15"] - 1.0).where(ok)      # intraday leg, any name
     # The 0050 columns of V / W are the BENCHMARK legs (bench_0050, section_c
     # 0050 24h, the hedge overlay). They must not inherit the pool mask: under

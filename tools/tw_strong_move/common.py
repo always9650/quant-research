@@ -19,10 +19,11 @@ Conventions inherited verbatim (design.md §7 red lines):
     `.fillna(ac.shift(-H))` exit fallback, which fires on 0.033% of pool cells
   * pool = `pool_mask(p, ex, "aprime")` (hygiene + 20-day bar completeness +
     not locked at the 13:00 snapshot); 0050 benchmark legs are UNMASKED (L-TWX08).
-    `pool_mask(..., fixes=POOL_FIXES)` is the HH-775 corrected pool (opt-in)
-  * `gain1300` divides the 1min `p1300` by tw_daily `raw_close(t-1)` -- a second
-    cross-track spot (TWD-LBL-005). Kept as the default so G1/G4 reproduce;
-    `signals(..., same_track=True)` divides by px_last(t-1) instead (HH-775 #6)
+    Since HH-947 the default is the HH-775 corrected pool (`POOL_FIXES`, needs
+    `ex['px_last']`); published readings pass `fixes=LEGACY_POOL`
+  * `gain1300` divides the 1min `p1300` by px_last(t-1) by default (HH-947; HH-775 #6).
+    `signals(..., same_track=False)` is the published tw_daily `raw_close(t-1)`
+    denominator, a second cross-track spot (TWD-LBL-005); G1/G4 pass it to reproduce
 """
 from __future__ import annotations
 
@@ -37,8 +38,9 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from modules.input_pin import verify_file  # noqa: E402
-from tools.tw_xsec.common import (POOL_FIXES, PRIMARY_COST_BPS, Panels,  # noqa: E402,F401
-                                  attach_px_last, get_engine, load_daily_panels,
+from tools.tw_xsec.common import (LEGACY_POOL, POOL_FIXES,  # noqa: E402,F401
+                                  PRIMARY_COST_BPS, Panels, attach_px_last,
+                                  get_engine, load_daily_panels, pin_kw,
                                   pool_mask, same_track_prev_close)
 
 ANN = 245
@@ -77,11 +79,12 @@ def fwd_ret(buy: pd.DataFrame, ac: pd.DataFrame, H: int) -> pd.DataFrame:
     return buy.shift(-H).fillna(ac.shift(-H)) / buy - 1.0
 
 
-def signals(p: Panels, ex: dict, same_track: bool = False) -> dict[str, pd.DataFrame]:
+def signals(p: Panels, ex: dict, same_track: bool = True) -> dict[str, pd.DataFrame]:
     """Zero-parameter carriers, all legal for a pm buy on day t.
 
-    `same_track=True` changes only `gain1300`'s denominator to px_last(t-1)
-    (needs `ex['px_last']`, see `attach_px_last`); every other carrier is unchanged."""
+    `same_track` only touches `gain1300`'s denominator: True (default, HH-947) =
+    px_last(t-1) (needs `ex['px_last']`, see `attach_px_last`); False = tw_daily
+    `raw_close(t-1)`, the published readings. Every other carrier is unchanged."""
     ac = p.adj_close
     c1 = ac.shift(1)
     den = same_track_prev_close(p, ex) if same_track else p.raw_close.shift(1)

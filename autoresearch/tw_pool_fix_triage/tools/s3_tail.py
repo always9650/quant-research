@@ -89,7 +89,7 @@ class Prep:
         self.feat = g2t.rank_frames(raw, ok)
         self.Y, _ = g2t.labels(R, ok)
         self.D = g2t.stack_all(self.feat, self.Y, dev)
-        self.carrier_sig = signals(p, ex)[g2t.CARRIER]
+        self.carrier_sig = signals(p, ex, same_track=False)[g2t.CARRIER]
         iv_days = [dev[f.inner_val] for f in self.F]
         self.SL = [g2t.Slice(p, ex, ok, unbuy, R, day_ok,
                              d[day_ok.reindex(d).fillna(False).to_numpy()], self.H) for d in iv_days]

@@ -103,7 +103,7 @@ def registry() -> dict:
 def with_pool(p: common.Panels, ok: pd.DataFrame) -> common.Panels:
     """Copy of `p` whose `hygiene_mask()` returns `ok` (instance-level bind; class untouched)."""
     q = dataclasses.replace(p)
-    q.hygiene_mask = lambda px_turn=None, px_floor=None: ok  # noqa: E731
+    q.hygiene_mask = lambda *a, **k: ok  # noqa: E731
     return q
 
 
@@ -194,7 +194,7 @@ def twx03_probe(p) -> dict:
     OO=adj o(t+1)->o(t+2). Graded only if n (20.6萬) AND P(>0)/mean/median all match."""
     tgt = {"n_10k": 20.6, "OO_P>0": 43.7, "OO_mean": -2.70, "OO_median": -22.81,
            "GAP_P>0": 56.6, "GAP_mean": 32.89, "GAP_median": 26.63}
-    ok = p.hygiene_mask()
+    ok = p.hygiene_mask(fixes=common.LEGACY_POOL)
     GAP = p.adj_open.shift(-1) / p.adj_close - 1.0
     OO = p.adj_open.shift(-2) / p.adj_open.shift(-1) - 1.0
     cands = {}
@@ -223,7 +223,7 @@ def twx03_probe(p) -> dict:
 def g1_reading(p, ex, fixes) -> dict:
     import tools.tw_xsec.g1_baselines as g1
     orig = g1.pool_mask
-    g1.pool_mask = functools.partial(common.pool_mask, fixes=tuple(fixes))
+    g1.pool_mask = common.pin_kw(common.pool_mask, fixes=tuple(fixes))
     try:
         Y, rk = g1.universe(p, ex, g1.boards(p)["chg"], "V", N_TOP, pool_def="aprime")
         g = g1.rule_series(Y, rk, 1, N_TOP)
@@ -308,7 +308,7 @@ def main() -> None:
                  str(p.raw_close.index.min().date()), str(p.raw_close.index.max().date())]
         print(f"g0 sample {shape} {time.time() - t0:.0f}s", flush=True)
         pools = {"old": s1.hygiene_pool(p, ex, ())}
-        assert pools["old"].equals(common.Panels.hygiene_mask(p)), "old pool != hygiene_mask()"
+        assert pools["old"].equals(common.Panels.hygiene_mask(p, fixes=common.LEGACY_POOL)), "old pool != hygiene_mask()"
         for v, fx in FIX_SETS["legacy"].items():
             pools[v] = s1.hygiene_pool(p, ex, fx)
         res = {k: g0_readings(p, ex, ok) for k, ok in pools.items()}
@@ -390,7 +390,7 @@ def main() -> None:
                  str(p.raw_close.index.min().date()), str(p.raw_close.index.max().date())]
         print(f"g1 inputs {shape} {time.time() - t0:.0f}s", flush=True)
         old_pool = functools.partial(common.pool_mask, fixes=())(p, ex, "aprime")
-        assert old_pool.equals(common.pool_mask(p, ex, "aprime")), "old pool != pool_mask(aprime)"
+        assert old_pool.equals(common.pool_mask(p, ex, "aprime", fixes=common.LEGACY_POOL)), "old pool != pool_mask(aprime)"
         res = {"old": g1_reading(p, ex, ())}
         for v, fx in s1.VARIANTS["aprime"].items():
             res[v] = g1_reading(p, ex, fx)

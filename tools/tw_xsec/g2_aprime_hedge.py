@@ -75,6 +75,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from tools.tw_xsec.common import LEGACY_POOL  # noqa: E402
 from tools.tw_xsec.folds import dev_index, folds  # noqa: E402
 from tools.tw_xsec.g2_meta import (ANN, C, K_GRID, K_LABEL, M_NOMINATE,  # noqa: E402
                                    N_GRID, ann, bench_0050, fit_s1, nominate,
@@ -133,7 +134,7 @@ def load_all_x(exec_pkl: str, start: str, cache: str | None,
     if MKT not in p.adj_close.columns or MKT not in ex["vwpc"].columns:
         raise RuntimeError(f"{MKT} missing from the aligned panels; the hedge proxy needs it")
     unb = flags(p, ex)["unbuyable"]
-    ok = pool_mask(p, ex, pool_def)
+    ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL)
     W_all = (ex["vwpc"] / ex["vw15"] - 1.0).where(ok)
     V_raw = ex["vw15"].shift(-1) / ex["vwpc"] - 1.0        # unmasked, for the proxy
     W_raw = ex["vwpc"] / ex["vw15"] - 1.0

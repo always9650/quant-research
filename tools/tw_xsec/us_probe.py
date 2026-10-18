@@ -35,7 +35,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from modules.us_daily import close_panel, load_adjusted  # noqa: E402
-from tools.tw_xsec.common import (Panels, board_turnover_prev, get_engine,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, Panels, board_turnover_prev, get_engine,  # noqa: E402
                                   load_daily_panels, top_n_members)
 
 DEFAULT_SYMS = ["SPY", "QQQ", "SOXX", "SMH", "TSM"]
@@ -71,7 +71,7 @@ def us_aligned(us_ret: pd.DataFrame, tw_dates: pd.DatetimeIndex,
 
 
 def build_labels(p: Panels, ex: dict, n: int) -> dict:
-    ok = (p.hygiene_mask() & ex["vwpc"].notna() & ex["vw15"].notna()
+    ok = (p.hygiene_mask(fixes=LEGACY_POOL) & ex["vwpc"].notna() & ex["vw15"].notna()
           & ex["vw30"].notna())
     mem = top_n_members(board_turnover_prev(p), ok, n, "pm")
     return {"V (overnight)": (ex["vw15"].shift(-1) / ex["vwpc"] - 1.0).where(mem),

@@ -230,7 +230,7 @@ def main() -> None:
     ac, rspc = p.adj_close, ex["rspc"]
     from tools.tw_xsec.g1_baselines import flags
     unbuy = flags(p, ex)["unbuyable"]
-    sig = signals(p, ex)["mom20"]
+    sig = signals(p, ex, same_track=False)["mom20"]
     days = dev[dev >= fold_days[0][0]]
 
     eq, nets = {}, {}

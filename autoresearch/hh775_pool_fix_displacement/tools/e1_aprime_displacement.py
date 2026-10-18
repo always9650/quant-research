@@ -99,7 +99,7 @@ def build_stack(p, ex, unb, V_raw, W_raw, fixes: tuple) -> tuple[dict, pd.DataFr
     """`g2_meta.load_all` for one N, pool_mask(fixes=) threaded through. Same logic."""
     pm = functools.partial(common.pool_mask, fixes=fixes)
     orig = g2_probe.pool_mask
-    g2_probe.pool_mask = lambda p_, ex_, pool_def: pm(p_, ex_, pool_def)
+    g2_probe.pool_mask = lambda p_, ex_, pool_def, **_: pm(p_, ex_, pool_def)
     try:
         ok = pm(p, ex, POOL_DEF)
         W_all = (ex["vwpc"] / ex["vw15"] - 1.0).where(ok)

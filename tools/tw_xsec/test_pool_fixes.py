@@ -3,8 +3,11 @@
 
 涵蓋：
 
-  1. **預設路徑逐位不變**：`pool_mask(fixes=())`、`locked_at_1300`、`board_change_intraday`、
-     strong_move `signals` 的預設輸出，等於改動前的公式（本檔內逐字抄一份當對照）
+  1. **舊池明寫後逐位不變**：`pool_mask(fixes=LEGACY_POOL)`、`locked_at_1300(same_track=False)`、
+     `hygiene_mask(LEGACY_POOL)`、strong_move `signals(same_track=False)` 與 `board_change_intraday` 的預設，
+     等於改動前的公式（本檔內逐字抄一份當對照）；真實輸入的逐位 pin 在 `test_pool_legacy_pin.py`
+  1b. **預設＝修正池**（HH-947）：`pool_mask` 預設＝`DEFAULT_FIXES[pool_def]`、`locked_at_1300`／`signals`
+     預設 same_track、`am_pool` 預設兩項；`hygiene_mask` 沒有預設；`pin_kw` 的關鍵字蓋過呼叫端
   2. 三個修正旗標各自只換一項，且與原始量測腳本的定義一致：
      `turnover_raw`＝TWD-DAT-002 `s5_turnover_term.pool(px_turn=px_last)`（fixT）、
      `floor_raw_prev`＝`s3_displacement.pool_variant(prev=True)`（fixB）、
@@ -88,16 +91,49 @@ def ref_pool(p, ex, px_floor, px_turn, den_lock):
     return ok & c.bar_complete_mask(ex) & ~lk
 
 
-def test_defaults_unchanged():
+def test_legacy_pin_unchanged():
+    L = c.LEGACY_POOL
     for seed in range(5):
         p, ex = synth(seed)
         for pd_ in c.POOL_DEFS:
-            assert c.pool_mask(p, ex, pd_).equals(old_pool(p, ex, pd_)), (seed, pd_)
-        assert c.locked_at_1300(p, ex).equals(old_locked(p, ex))
-        assert p.hygiene_mask().equals(old_hygiene(p))
+            assert c.pool_mask(p, ex, pd_, fixes=L).equals(old_pool(p, ex, pd_)), (seed, pd_)
+        assert c.locked_at_1300(p, ex, same_track=False).equals(old_locked(p, ex))
+        assert p.hygiene_mask(L).equals(old_hygiene(p))
         pre = ex["p1300"]
         assert c.board_change_intraday(p, pre).equals(pre / p.raw_close.shift(1) - 1.0)
-        assert sm.signals(p, ex)["gain1300"].equals(ex["p1300"] / p.raw_close.shift(1) - 1.0)
+        assert sm.signals(p, ex, same_track=False)["gain1300"].equals(
+            ex["p1300"] / p.raw_close.shift(1) - 1.0)
+
+
+def test_defaults_are_corrected():
+    from tools.tw_strong_move import g3_intraday_census as g3
+    assert c.DEFAULT_FIXES == {"aprime": c.POOL_FIXES, "legacy": c.HYGIENE_FIXES}
+    p, ex = synth(6)
+    px = c.px_last_aligned(p, ex)
+    for pd_ in c.POOL_DEFS:
+        got = c.pool_mask(p, ex, pd_)
+        assert got.equals(c.pool_mask(p, ex, pd_, fixes=c.DEFAULT_FIXES[pd_])), pd_
+        assert not got.equals(c.pool_mask(p, ex, pd_, fixes=c.LEGACY_POOL)), pd_
+    assert c.locked_at_1300(p, ex).equals(c.locked_at_1300(p, ex, same_track=True))
+    assert sm.signals(p, ex)["gain1300"].equals(ex["p1300"] / px.shift(1) - 1.0)
+
+    ex = {**ex, "pmid_a": ex["vw30"]}                     # g3 am_pool 多讀一欄；合成資料借 vw30 的缺值型態
+    tail = (ex["vw30"].notna() & ex["vwpc"].notna() & ex["pmid_a"].notna()
+            & c.bar_complete_mask(ex) & g3.am_move(ex).lt(g3.LIMIT_UP))
+
+    def am_ref(turn, floor):                               # g3 am_pool 原式，兩項換軌
+        liq = turn.rolling(c.LIQ_WINDOW).median()
+        return p.volume.gt(0) & floor.ge(c.MIN_PRICE) & liq.ge(c.MIN_LIQ_TWD) & tail
+
+    assert g3.am_pool(p, ex).equals(am_ref(p.volume * px, px.shift(1)))
+    assert g3.am_pool(p, ex, fixes=c.LEGACY_POOL).equals(am_ref(p.turnover, p.raw_close))
+    try:
+        p.hygiene_mask()
+        raise AssertionError("hygiene_mask() 不該有預設")
+    except TypeError:
+        pass
+    pinned = c.pin_kw(c.pool_mask, fixes=c.POOL_FIXES)
+    assert pinned(p, ex, "aprime", fixes=c.LEGACY_POOL).equals(c.pool_mask(p, ex, "aprime"))
 
 
 def test_each_fix_matches_reference():
@@ -112,7 +148,8 @@ def test_each_fix_matches_reference():
     for fixes, (fl, tu, den) in cases.items():
         got = c.pool_mask(p, ex, "aprime", fixes=fixes)
         assert got.equals(ref_pool(p, ex, fl, tu, den)), fixes
-        assert not got.equals(c.pool_mask(p, ex, "aprime")), f"{fixes} 在合成資料上沒有作用"
+        assert not got.equals(c.pool_mask(p, ex, "aprime", fixes=c.LEGACY_POOL)), \
+            f"{fixes} 在合成資料上沒有作用"
 
 
 def test_lock_same_track_skips_exec_only_day():
@@ -142,7 +179,7 @@ def test_lock_same_track_skips_exec_only_day():
 
 def test_same_track_signals_and_board():
     p, ex = synth(2)
-    a, b = sm.signals(p, ex), sm.signals(p, ex, same_track=True)
+    a, b = sm.signals(p, ex, same_track=False), sm.signals(p, ex, same_track=True)
     assert b["gain1300"].equals(ex["p1300"] / ex["px_last"].shift(1) - 1.0)
     assert all(a[k].equals(b[k]) for k in a if k != "gain1300")
     st = c.board_change_intraday(p, ex["p1300"], prev_close=c.same_track_prev_close(p, ex))
@@ -152,13 +189,23 @@ def test_same_track_signals_and_board():
 def test_guards():
     p, ex = synth(3)
     no_px = {k: v for k, v in ex.items() if k != "px_last"}
-    c.pool_mask(p, no_px, "aprime")                       # 預設路徑不需要 px_last
+    c.pool_mask(p, no_px, "aprime", fixes=c.LEGACY_POOL)  # 舊池不需要 px_last
+    sm.signals(p, no_px, same_track=False)
     for call in (lambda: c.pool_mask(p, no_px, "aprime", fixes=("turnover_raw",)),
-                 lambda: sm.signals(p, no_px, same_track=True)):
+                 lambda: c.pool_mask(p, no_px, "aprime"),  # 預設＝修正池：缺 px_last 要大聲失敗
+                 lambda: sm.signals(p, no_px, same_track=True),
+                 lambda: sm.signals(p, no_px)):
         try:
             call()
             raise AssertionError("缺 px_last 應該 KeyError")
         except KeyError:
+            pass
+    for call in (lambda: p.hygiene_mask(("turnover_raw",)),        # 有修正卻沒給 px_last
+                 lambda: p.hygiene_mask(("lock_same_track",), ex["px_last"])):
+        try:
+            call()
+            raise AssertionError("hygiene_mask 應該 ValueError")
+        except ValueError:
             pass
     for kw in ({"fixes": ("nope",)}, {"pool_def": "legacy", "fixes": ("lock_same_track",)}):
         try:

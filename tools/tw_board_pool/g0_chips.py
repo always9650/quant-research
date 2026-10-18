@@ -40,7 +40,7 @@ import pandas as pd
 from sqlalchemy import text
 
 from tools.tw_board_pool.common import PROJECT_ROOT  # noqa: F401  (path setup)
-from tools.tw_xsec.common import get_engine, norm_symbol
+from tools.tw_xsec.common import LEGACY_POOL, get_engine, norm_symbol
 
 LEGS = ("foreign", "foreign_dealer", "trust", "dealer_prop", "dealer_hedge")
 NET = [f"{leg}_net" for leg in LEGS]
@@ -90,7 +90,7 @@ def main() -> None:
     from tools.tw_strong_move.common import load_panels
     p, ex = load_panels(cache=a.cache) if a.cache else load_panels()
     from tools.tw_xsec.common import pool_mask
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     etf_col = pd.Index(p.adj_close.columns).str.startswith("00")
     ok = ok & pd.DataFrame(np.tile(~etf_col, (len(ok), 1)),
                            index=ok.index, columns=ok.columns)

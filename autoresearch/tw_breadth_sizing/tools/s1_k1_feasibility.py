@@ -33,7 +33,7 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_strong_move.common import MIN_NAMES, fwd_ret, load_panels, signals, top_k
 from tools.tw_strong_move.g1_rules import cohort_frames, day_net
-from tools.tw_xsec.common import COST_TIERS, assert_no_lookahead, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, COST_TIERS, assert_no_lookahead, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
@@ -49,7 +49,7 @@ K1_MAX_YEARS = 2
 
 def breadth_series(p, ex, ok: pd.DataFrame) -> pd.Series:
     """design §4.1 -- verbatim g2_5_market_gate.gate_vars()['breadth']."""
-    mom20 = signals(p, ex)["mom20"]                 # built from adj_close.shift(1)
+    mom20 = signals(p, ex, same_track=False)["mom20"]                 # built from adj_close.shift(1)
     b = (mom20.where(ok) > 0).sum(axis=1) / ok.sum(axis=1).replace(0, np.nan)
     fr = b.to_frame()
     fr.attrs["known_at"] = "close_t_minus_1"
@@ -106,7 +106,7 @@ def main() -> None:
 
     kw = {kk: v for kk, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)
@@ -114,7 +114,7 @@ def main() -> None:
     te = dev[np.concatenate([np.arange(len(dev))[f.test] for f in F])].sort_values()
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
 
     b = breadth_series(p, ex, ok)
     u = causal_u(b)

@@ -201,7 +201,7 @@ def cmd_script(name: str) -> None:
     print(f"inputs {P.raw_close.shape} {P.raw_close.index[0].date()}..{P.raw_close.index[-1].date()}"
           f" {time.time() - t0:.0f}s", flush=True)
     # old pool through the wrapper == the original call on the original (cache) ex
-    assert ORIG_POOL_MASK(P, EX, "aprime").equals(
+    assert ORIG_POOL_MASK(P, EX, "aprime", fixes=common.LEGACY_POOL).equals(
         functools.partial(ORIG_POOL_MASK, fixes=())(P, EX_PX, "aprime")), "old pool != original"
     memo = Memo()
     out = {"script": name, "module": SCRIPTS[name][0], "argv": SCRIPTS[name][1],

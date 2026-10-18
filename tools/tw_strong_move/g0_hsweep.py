@@ -18,7 +18,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from tools.tw_strong_move.common import (ANN, MIN_NAMES, PRIMARY_COST_BPS, fwd_ret,
+from tools.tw_strong_move.common import (LEGACY_POOL, ANN, MIN_NAMES, PRIMARY_COST_BPS, fwd_ret,
                                          load_panels, net_yr, random_topk_null,
                                          signals, top_k)
 from tools.tw_xsec.folds import dev_index, folds
@@ -42,7 +42,7 @@ def main() -> None:
     kw = {k: v for k, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
     from tools.tw_xsec.common import pool_mask
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     idx = p.adj_close.index
     dev = dev_index(idx)
     F = folds(len(dev))
@@ -53,7 +53,7 @@ def main() -> None:
     buy, ac, ao = ex["vwpc"], p.adj_close, p.adj_open
     cs_on = (ao / ac.shift(1) - 1.0).fillna(0).cumsum()      # overnight legs
     cs_in = (ac / ao - 1.0).fillna(0).cumsum()               # intraday legs
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
     n_pool = ok.sum(axis=1)
     day_ok = n_pool.ge(MIN_NAMES)
     stat = lambda s, d: float(s.reindex(d).dropna().mean()) if s.reindex(d).notna().any() else np.nan  # noqa: E731

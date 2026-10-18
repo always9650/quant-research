@@ -43,7 +43,7 @@ from tools.tw_strong_move.common import (MIN_NAMES, fwd_ret, load_panels,
                                          random_topk_null, signals, top_k)
 from tools.tw_strong_move.g1_rules import (PURGE, ROLL_OFFSETS, cohort_frames,
                                            day_net, fold_stats)
-from tools.tw_xsec.common import PRIMARY_COST_BPS, get_engine, norm_symbol, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, PRIMARY_COST_BPS, get_engine, norm_symbol, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 
 H, K = 20, 10
@@ -75,7 +75,7 @@ def main() -> None:
 
     p, ex = load_panels(**({"cache": a.cache} if a.cache else {}))
     eng = get_engine()
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     etf = pd.Index(p.adj_close.columns).str.startswith("00")
     ok = ok & pd.DataFrame(np.tile(~etf, (len(ok), 1)),
                            index=ok.index, columns=ok.columns)
@@ -93,7 +93,7 @@ def main() -> None:
 
     fgn = chips_panel(p, "foreign_net", eng)
     trs = chips_panel(p, "trust_net", eng)
-    mom = signals(p, ex)["mom20"]
+    mom = signals(p, ex, same_track=False)["mom20"]
 
     def ranks(x):
         return x.where(ok).rank(axis=1, pct=True)

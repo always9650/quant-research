@@ -35,7 +35,7 @@ from tools.tw_board_pool.common import BOARDS, board_members, load_published
 from tools.tw_strong_move.common import (MIN_NAMES, fwd_ret, load_panels,
                                          random_topk_null, signals, top_k)
 from tools.tw_strong_move.g1_rules import PURGE, cohort_frames, day_net, fold_stats
-from tools.tw_xsec.common import PRIMARY_COST_BPS, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, PRIMARY_COST_BPS, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
@@ -70,7 +70,7 @@ def main() -> None:
     t0 = time.time()
 
     p, ex = load_panels(**({"cache": a.cache} if a.cache else {}))
-    aprime = pool_mask(p, ex, "aprime")
+    aprime = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     etf = pd.Index(p.adj_close.columns).str.startswith("00")
     stock = pd.DataFrame(np.tile(~etf, (len(p.adj_close), 1)),
                          index=p.adj_close.index, columns=p.adj_close.columns)
@@ -78,7 +78,7 @@ def main() -> None:
     unbuy = flags(p, ex)["unbuyable"]
     buy, ac, rspc = ex["vwpc"], p.adj_close, ex["rspc"]
     R = fwd_ret(buy, ac, H)
-    sig = signals(p, ex)[CARRIER]
+    sig = signals(p, ex, same_track=False)[CARRIER]
 
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)

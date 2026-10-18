@@ -41,7 +41,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
                                   assert_no_lookahead, board_change_prev,
                                   board_turnover_prev, get_engine, ic_needed,
                                   load_daily_panels, locked_at_1300, pool_mask)
@@ -79,7 +79,7 @@ def universe(p: Panels, ex: dict, board: pd.DataFrame, conv: str,
     t's pool: the null must be free to pick names today's board did not.
     """
     Y, slot = labels(ex)[conv]
-    ok = pool_mask(p, ex, pool_def) & Y.notna()
+    ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL) & Y.notna()
     assert_no_lookahead(board, slot)              # red line #1, never bypassed
     rk = board.where(ok).rank(axis=1, ascending=False, method="first")
     keep = rk.le(n_top).sum(axis=1).ge(MIN_NAMES)
@@ -371,7 +371,7 @@ def flags(p: Panels, ex: dict) -> dict:
                        ).fillna(False),
         "vol_share_pm": ex["vpc"] / ex["v_day"].replace(0, np.nan),
         # §5.8.2 decision-time flag: at the ceiling on the 13:00 snapshot
-        "locked_1300": locked_at_1300(p, ex),
+        "locked_1300": locked_at_1300(p, ex, same_track=False),
         # the board entry itself was a corporate action on the RAW track
         "corp_action": (facd.shift(1) / facd.shift(2) - 1).abs().gt(1e-9).fillna(False),
     }

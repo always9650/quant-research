@@ -42,7 +42,7 @@ if PROJECT_ROOT not in sys.path:
 
 from tools.tw_strong_move.common import ANN, MIN_NAMES, fwd_ret, load_panels, signals, top_k
 from tools.tw_strong_move.g1_rules import ann, cohort_frames, day_net
-from tools.tw_xsec.common import COST_TIERS, pool_mask
+from tools.tw_xsec.common import LEGACY_POOL, COST_TIERS, pool_mask
 from tools.tw_xsec.folds import dev_index, folds
 from tools.tw_xsec.g1_baselines import flags
 
@@ -180,13 +180,13 @@ def main() -> None:
 
     kw = {kk: v for kk, v in (("exec_pkl", a.exec), ("cache", a.cache)) if v}
     p, ex = load_panels(**kw)
-    ok = pool_mask(p, ex, "aprime")
+    ok = pool_mask(p, ex, "aprime", fixes=LEGACY_POOL)
     unbuy = flags(p, ex)["unbuyable"]
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)
     R = fwd_ret(ex["vwpc"], p.adj_close, H)
     day_ok = ok.sum(axis=1).ge(MIN_NAMES)
-    sig = signals(p, ex)
+    sig = signals(p, ex, same_track=False)
     b = breadth_series(p, ex, ok)
     u = causal_u(b)
     # N2's rolled u depends only on the offset, so build the 20 of them once

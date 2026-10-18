@@ -52,8 +52,9 @@ import numpy as np
 import pandas as pd
 
 from tools.tw_strong_move.common import PROJECT_ROOT, signals
-from tools.tw_xsec.common import (LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, Panels,
-                                  bar_complete_mask, get_engine, load_daily_panels)
+from tools.tw_xsec.common import (LEGACY_POOL, HYGIENE_FIXES, LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE, Panels,
+                                  bar_complete_mask, get_engine, load_daily_panels,
+                                  px_last_aligned)
 from tools.tw_xsec.folds import dev_index, folds
 
 ANN = 245
@@ -85,13 +86,24 @@ def load(exec_pkl: str, cache: str | None = CACHE) -> tuple[Panels, dict]:
     return p, ex
 
 
-def am_pool(p: Panels, ex: dict) -> pd.DataFrame:
+def am_pool(p: Panels, ex: dict, fixes: tuple[str, ...] | list[str] | None = None) -> pd.DataFrame:
     """Universe decidable in the morning: hygiene floor + 1min completeness +
     not already pinned at the ceiling by 09:30. No 13:00 information is used
     (unlike `pool_mask('aprime')`, whose limit filter reads the 13:00 snapshot,
-    which is after the morning buy window)."""
-    liq = p.turnover.rolling(LIQ_WINDOW).median()
-    hyg = (p.volume.gt(0) & p.raw_close.ge(MIN_PRICE) & liq.ge(MIN_LIQ_TWD))
+    which is after the morning buy window).
+
+    `fixes` = subset of `HYGIENE_FIXES` re-sourced onto `ex['px_last']` as in
+    `pool_mask`; None (default, HH-947) = both. `LEGACY_POOL` = the G3 readings.
+    No raw_return term, unlike `Panels.hygiene_mask` (TWD-DAT-005 s1_census)."""
+    fixes = HYGIENE_FIXES if fixes is None else tuple(fixes)
+    bad = set(fixes) - set(HYGIENE_FIXES)
+    if bad:
+        raise ValueError(f"unknown am_pool fixes {sorted(bad)}; allowed {HYGIENE_FIXES}")
+    px = px_last_aligned(p, ex) if fixes else None
+    turn = p.volume * px if "turnover_raw" in fixes else p.turnover
+    floor = px.shift(1) if "floor_raw_prev" in fixes else p.raw_close
+    liq = turn.rolling(LIQ_WINDOW).median()
+    hyg = (p.volume.gt(0) & floor.ge(MIN_PRICE) & liq.ge(MIN_LIQ_TWD))
     up30 = am_move(ex)                       # exec track on both sides
     return (hyg & ex["vw30"].notna() & ex["vwpc"].notna() & ex["pmid_a"].notna()
             & bar_complete_mask(ex) & up30.lt(LIMIT_UP))
@@ -119,7 +131,7 @@ def slip(ex: dict, leg: str) -> pd.DataFrame:
 def rules(p: Panels, ex: dict, ok: pd.DataFrame) -> dict[str, tuple[pd.DataFrame, str, str]]:
     """name -> (signal, leg, information time). Higher signal = more attractive."""
     c1 = p.adj_close.shift(1)
-    sg = signals(p, ex)
+    sg = signals(p, ex, same_track=False)
     v30m = ex["v30"].rolling(20).median().shift(1)
     amv = am_move(ex)
     return {
@@ -173,7 +185,7 @@ def main() -> None:
     t0 = time.time()
 
     p, ex = load(a.exec, a.cache)
-    ok = am_pool(p, ex)
+    ok = am_pool(p, ex, fixes=LEGACY_POOL)
     L = legs(p, ex)
     dev = dev_index(p.adj_close.index)
     F = folds(len(dev), PURGE)

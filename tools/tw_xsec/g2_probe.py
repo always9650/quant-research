@@ -30,7 +30,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from tools.tw_xsec.common import (COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
+from tools.tw_xsec.common import (LEGACY_POOL, COST_TIERS, PRIMARY_COST_BPS, Panels,  # noqa: E402
                                   assert_no_lookahead, board_change_prev,
                                   board_turnover_prev, get_engine, load_daily_panels,
                                   pool_mask)
@@ -60,7 +60,7 @@ def build(p: Panels, ex: dict, n_top: int, pool_def: str = "legacy",
     always computed from the turnover board so the selector's information set
     is unchanged across pools.
     """
-    ok = pool_mask(p, ex, pool_def)      # §5.8: X and label sides share it
+    ok = pool_mask(p, ex, pool_def, fixes=LEGACY_POOL)      # §5.8: X and label sides share it
     tb, cb = board_turnover_prev(p), board_change_prev(p)
     assert_no_lookahead(tb, "pm")
     assert_no_lookahead(cb, "pm")
