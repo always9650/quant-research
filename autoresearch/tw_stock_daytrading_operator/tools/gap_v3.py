@@ -112,7 +112,7 @@ def random_null(leg, ok, days, k, cost_bps, rng, draws=NULL_DRAWS):
 
 def git_head() -> str:
     return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_ROOT,
-                          capture_output=True, text=True).stdout.strip()
+                          capture_output=True, text=True, check=True).stdout.strip()
 
 
 def main() -> None:
@@ -166,12 +166,11 @@ def main() -> None:
     for pn, ok in pools.items():
         day_ok = ok.sum(axis=1).ge(MIN_NAMES)
         days = dev[day_ok.reindex(dev).fillna(False).to_numpy()]
-        fdays = [d.intersection(days) for d in fold_days]
         for k in KS:
             M = {g: topk_mask(s, ok, k) for g, s in G.items()}
             for g, m in M.items():
                 gross = short_daily(m, leg, slp, days, 0.0, False)
-                gf, gmed = fold_stats(gross, fold_days)
+                _, gmed = fold_stats(gross, fold_days)
                 for cost in COSTS:
                     z = short_daily(m, leg, slp, days, cost, False)
                     s = short_daily(m, leg, slp, days, cost, True)
@@ -248,13 +247,15 @@ def main() -> None:
     pd.DataFrame(diag).to_csv(os.path.join(a.out_dir, "gap_v3_diag.tsv"), sep="\t", index=False, float_format="%.4f")
     pd.DataFrame({f"{g}|{pn}|{k}|{c}": s for (g, pn, k, c), s in daily.items()}).to_pickle(
         os.path.join(a.out_dir, "daily_zero_slip.pkl"))
+    with open(os.path.join(PROJECT_ROOT, "PLATFORM_VERSION")) as f:
+        platform_version = f.read().strip()
     t0rec = dict(issue="HH-1213", impl_issue="HH-1219", round=2, campaign="TWI-EXE-001", trial="gap_v3",
                  code_hash=git_head(), data_manifest_hash=sha, data_file="Datas/tw_strong_move_intraday.pkl",
                  inputs={"Datas/tw_strong_move_intraday.pkl": sha, "Datas/tw_min_close_panel.pkl": px_sha,
                          "raw_open (tw_min.klines first bar 09:01-09:30, raw_open.py)": ro_sha},
                  raw_open_span=ro_span,
                  **raw_track,
-                 platform_version=open(os.path.join(PROJECT_ROOT, "PLATFORM_VERSION")).read().strip(),
+                 platform_version=platform_version,
                  seed=a.seed, null_draws=NULL_DRAWS, v1_vs_v3_daily_off_event_max_abs_diff=max_off,
                  elapsed_s=round(time.time() - t0, 1))
     with open(os.path.join(a.out_dir, "t0.json"), "w") as f:
