@@ -1724,7 +1724,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（量級翻，方向更強）：rank#1 net −2.28 → −15.60 bps/day，Δ 有 83% 來自 turnover 項；已交 HypothesisLead 開重測卡"
+  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（量級翻，方向更強）：rank#1 net −2.28 → −15.60 bps/day，Δ 有 83% 來自 turnover 項；已交 HypothesisLead 開重測卡；⚠ 2026-10-18 附註（TWD-DAT-007，verdict 不動）：修正池（POOL_FIXES）rank#1 net −15.60／−16.00 bps/day，量級被 tw_daily 價格口徑錯誤（8476 raw_close 逐日 ×2）主導，號誌成立且更強；排除 |chg@c(t−1)| > 10.5% 後兩池為 −25.1／−26.4（非預註冊）；已發表的 −2.28 含 8476 約 +26 bps/day，量級待口徑修復後重發表。讀數在 pin tw_daily.bars a1248da7…／tw_xsec_exec.pkl 9b6f5b19… 下取得；S-a／S-b 的數字非預註冊，不作錨點；open thread：tw_daily 口徑錯誤（166 檔、339 個 name-day）對 TWD-DAT-005 turnover 敏感讀數的影響尚待量，待使用者決定開 [DataPlatform]／HypothesisLead 卡"
   verdict: NoGo
   class: unclassified
   instruments: []
