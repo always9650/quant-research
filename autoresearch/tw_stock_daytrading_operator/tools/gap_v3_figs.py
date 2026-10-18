@@ -15,15 +15,15 @@ import os
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from autoresearch.tw_stock_daytrading_operator.tools.gap_v3 import (CACHE, CAMPAIGN, event_mask,  # noqa: E402
+from autoresearch.tw_stock_daytrading_operator.tools.gap_v3 import (CACHE, CAMPAIGN, event_mask,
                                                                     gap_v1, topk_mask)
-from tools.tw_strong_move.g3_intraday_census import MIN_NAMES, am_pool, legs, load  # noqa: E402
-from tools.tw_xsec.common import LEGACY_POOL, PROJECT_ROOT  # noqa: E402
-from tools.tw_xsec.folds import dev_index  # noqa: E402
+from tools.tw_strong_move.g3_intraday_census import MIN_NAMES, am_pool, legs, load
+from tools.tw_xsec.common import LEGACY_POOL, PROJECT_ROOT
+from tools.tw_xsec.folds import dev_index
 
 C1, C3, CD, CN = "#7a7a7a", "#1f6fb4", "#9ecae1", "#d9d9d9"
 GAPS = (("v1", C1), ("v3_daily", CD), ("v3", C3))
