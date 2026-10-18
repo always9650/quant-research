@@ -94,3 +94,47 @@
 
 一個 run、一個 PR（`research/TWD-DAT-006`）：`tools/s1_shape_boot.py`（campaign 一次性腳本）、`t0/*.json`（每臂一筆）、
 `reports/t1_brief.md`、`reports/t2_report.md`、三張圖、本檔 §9–§11（卡片 7–9，結果後追記，§0／§7 不改）。
+
+---
+
+### §8 S1 執行紀錄（S1 追記；此節以外不改）
+
+- S1 commit `1d1d144`（HH-946）：`tools/s1_shape_boot.py` → `t0/s1_old.json`、`t0/s1_full.json`、`t0/s1_summary.json`、`t0/s1_boot_L20_dev_all.npz`（npz gitignored，腳本以 seed 946 決定性重生；sha256 `1cb60023…`）。
+  T0 每筆帶 `code_hash` `8b7652e4…`、`wrapper_sha256`、`git_head` `c9e79fc`、`data_manifest_hash`、`platform_version` 1.12.0。兩臂 n 同為 1391（2019-04-17～2024-12-31），共用起點。
+
+### §9 卡片 7：結果（S2 追記，結果後寫；§0／§7 不改）
+
+- **K1 通過**：old 臂五分位與 `stageA_k1.tsv` 差 0.00 bps（Q3 +179.5／Q4 +164.8，負步 3）；full 臂與 TWD-DAT-005 `stageA_k1_full.tsv` 差 0.00 bps（Q3 +147.9／Q4 +180.1，負步 2）。
+- **old 臂（mom60／dev_all，20 日區塊 × 1000，有效 1000／無效 0）**：P(負步 ≥ 3) ＝ **0.385**；負步數分布 0／1／2／3／4 ＝ 7／107／501／352／33。
+  Q3→Q4 步 90% CI [−269, +277] bps（中位 +14；點估計 old −14.7、full +32.2，兩者都在 CI 中段），**跨 0**。
+- **K2 觸發**（P_old ＜ 0.5）：停在 old 臂，full 臂只留 K1 點估計；結論「原形狀子句一開始就解析不了」。
+- 只報（§7.5）：L＝10 → 0.384、L＝40 → 0.440（區塊長不改結論）；dev_wvalid 0.567、inner_val 0.799。
+  相鄰步中位 −342／−88／+14／+255；點估計本身是 U 形（Q1 +654、Q5 +460），不是單調。
+  Spearman(breadth, net) 點估計／90% CI：dev_all −0.037 [−0.158, +0.099]（跨 0）、dev_wvalid −0.082 [−0.226, +0.056]（跨 0）、inner_val −0.221 [−0.347, −0.026]（不跨 0）。
+  成對差（§7.5）未算：需要 full 臂 bootstrap，K2 下不跑。
+- **凍結預測**：「成立」需兩臂都判，本次因 K2 只判得 old 臂——old 臂 P 落在 [0.3, 0.8] 內、Q3→Q4 CI 跨 0，**old 臂半句命中**；full 臂半句未測。
+  「不成立」需 P_old ≥ 0.8 → **不成立**（0.385）。卡片「期望」的 Q3→Q4 CI 寬約 ±50 bps **未命中**：實際約 ±270，寬了 5 倍以上。
+
+### §10 卡片 8：裁決草案（交 ResearchReviewer；裁決權不在本 agent）
+
+- **判準 §7.3**：「不成立」已排除（P_old 0.385 < 0.8）。「成立」的 old 臂條件滿足、full 臂依 K2 不測；照 §7.4 K2 字面，結論記為
+  **「原形狀子句一開始就解析不了」（K2 停）**，不寫成「成立」或「兩者之間」。
+- **改寫建議（交 Librarian，L-TSM06；verdict 由 ResearchReviewer 定）**：
+  - 形狀子句「mom60 × breadth 近單調階梯」降級：dev_all 上負步數本身就是 2/4 與 3/4 之間的擲幣（P 0.385），舊池的 3/4 與修正池的 2/4 都在抽樣分布中間。
+    L-TSM06 的 TWD-DAT-005 附註由「翻（形狀子句）」改記「**量測粒度不足**」——不是池改變了形狀，而是形狀從來沒被解析出來。
+  - **卡片選項 (a)「Spearman 為負；階梯解析不了」在 dev_all 也不完全成立**：dev_all 上連 Spearman(breadth, mom60 net) 的 90% CI 都跨 0（[−0.158, +0.099]），
+    dev_wvalid 也跨 0；只有 inner_val 的 Spearman 為負解析得出來（−0.221，CI [−0.347, −0.026]，與 claim 的「−0.10～−0.22」同一面）。
+    所以改寫應是「**inner-val 面 Spearman 為負（可解析）；寬面 Spearman 與五分位階梯在此樣本下皆解析不了**」，這與 claim 已寫的「強度為 inner-val 面限定」一致，但把「形狀在放寬面後仍成立」這半句拿掉。
+  - 註：registry 的決定性讀數 mom20 dev_wvalid Spearman（+0.021 → +0.016）本卡未重測，上面的 Spearman 是 mom60 的只報讀數。
+- 本卡不新增 `L-*`；改寫建議走 Librarian（ResearchReviewer Approve 後）。
+
+### §11 卡片 9：後果
+
+- **關了的軸**：「L-TSM06 形狀子句 × 池修正」——形狀在舊池就解析不了，換池不構成「翻」，不需要做 Q3／Q4 進出池名字清單（§7.3「不成立」才做）。
+  修正池臂 bootstrap 不再跑（K2）。
+- **開了的 thread（候選，交 HypothesisLead，本卡不開格）**：
+  1. **「形狀子句可解析度」篩法**：`lessons.yaml` 有 14 條 claim 含「單調」（如 L-TSM10、L-BSZ01、L-BSZ02、L-CAA07）。`tools/s1_shape_boot.py` 的
+     moving-block bootstrap（重切分位、成對重抽 x 與 y）可逐條便宜篩過；本卡的經驗值是 1391 日、5 分位時相鄰步 90% CI 約 ±250～±800 bps，
+     任何「單調」敘述若只靠點估計的步數，先過這道再寫進 claim。
+  2. 卡片期望 ±50 bps 低估 5 倍以上：日後「近單調」類卡片的凍結預測，量級先用本卡的 CI 寬當先驗。
+- **給 Librarian 的建議**（Approve 後）：L-TSM06 附註由「翻」改記「量測粒度不足」，並照 §10 改寫形狀子句與 Spearman 子句的適用面。
