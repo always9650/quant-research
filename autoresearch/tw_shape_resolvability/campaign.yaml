@@ -4,11 +4,11 @@ title: L-TSM06 形狀子句「mom60 近單調階梯」的可解析度重測（�
 universe: tw_daily
 family: data
 stage: confirmatory
-status: active
+status: closed
 owner: RLHF_Quant
 role: null
 opened: 2026-10-18
-closed: null
+closed: 2026-10-18
 parent: [TWD-DAT-005]
 hypothesis_issue: HH-946
 impl_issue: HH-946
@@ -18,7 +18,7 @@ data_artifacts:                     # data_contracts.md §4.3；tw_strong_move_p
   - {path: tw_daily.bars, sha256: a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581, source: "sql（end=2026-09-04；modules.input_pin content_sha256，非 MANIFEST 條目）"}
   - {path: tw_xsec_exec.pkl, sha256: 9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f}   # MANIFEST 單檔
 data_artifacts_hash: 9c14c98393fe415db7f380ffcab13a31a8959a5ea7cd382e89f9e61f6d194262   # 只對上面兩列套 §4 公式（含非 MANIFEST 的 SQL 列，不可與 forward_freeze 快照直接比）
-verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3
+verdict: Noise
 verdict_one_liner: "K2 停：old 臂 P(負步≥3)=0.385、Q3→Q4 90% CI [−269,+277] 跨 0；L-TSM06 形狀子句一開始就解析不了，建議由「翻」改記「量測粒度不足」"
 lessons: []              # 改寫建議交 Librarian（L-TSM06），本 campaign 不新增 lesson
 trials: 1              # S1 old 臂 bootstrap（K2 停，full 臂只做 K1 點估計）

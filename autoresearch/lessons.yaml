@@ -1945,7 +1945,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。形狀在放寬面後仍成立，但強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（形狀子句）：mom60 dev_all 五分位階梯由 3/4 負步變成 2/4；Spearman 子句不受影響（+0.021 → +0.016）；已交 HypothesisLead 開重測卡"
+  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：量測粒度不足（TWD-DAT-006 K2 停：old 臂 mom60／dev_all P(負步≥3)=0.385，Q3→Q4 90% CI [−269,+277] 跨 0；舊池 3/4 與修正池 2/4 都在同一個抽樣分布的中間）；Spearman 子句不受影響（+0.021 → +0.016）；mom60 Spearman 90% CI：dev_all [−0.158,+0.099]、dev_wvalid [−0.226,+0.056] 跨 0；inner_val [−0.347,−0.026]（只報）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -3342,7 +3342,7 @@
   legacy_dir: tw_breadth_sizing
   universe: tw_daily
   family: portfolio
-  claim: "方法論：分位形狀的 lesson 必須綁定載體與面，否則會被跨載體誤引。L-TSM06 的近單調遞減宣稱的是 mom60，而 mom60 在放寬面上仍成立（dev_wvalid／dev_all 皆 3/4 相鄰差為負、Spearman < 0）；真正衰減的是強度（Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 −0.10…−0.22 band 之外）。姊妹載體 mom20 則在四個面（含 inner-val）全部不具此形狀、寬面 Spearman 翻正（+0.021/+0.052）。另：L-TSM06 所在的 inner-val 面最低分位 140 日、85.7% 集中於 2021–22，若套 K1 式檢查會被擋下——分位形狀要立案，該分位本身須先過樣本／年度集中度檢查"
+  claim: "方法論：分位形狀的 lesson 必須綁定載體與面，否則會被跨載體誤引。L-TSM06 的近單調遞減宣稱的是 mom60，而 mom60 在放寬面上仍成立（dev_wvalid／dev_all 皆 3/4 相鄰差為負、Spearman < 0）；真正衰減的是強度（Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 −0.10…−0.22 band 之外）。姊妹載體 mom20 則在四個面（含 inner-val）全部不具此形狀、寬面 Spearman 翻正（+0.021/+0.052）。另：L-TSM06 所在的 inner-val 面最低分位 140 日、85.7% 集中於 2021–22，若套 K1 式檢查會被擋下——分位形狀要立案，該分位本身須先過樣本／年度集中度檢查；⚠ 2026-10-18 附註（TWD-DAT-006，verdict 不動）：寬面負步數不可解析（dev_all P 0.385、dev_wvalid P 0.567，只報）"
   verdict: Converge
   class: unclassified
   instruments: [autoresearch/tw_breadth_sizing/tools/s1_k1_feasibility.py]

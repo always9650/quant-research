@@ -119,7 +119,7 @@
 | TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
 | TWD-DAT-004 | exploratory | closed | — | E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池 | — | 2026-10-14 | [hh830_e1_seed_noise](hh830_e1_seed_noise/) |
 | TWD-DAT-005 | exploratory | closed | — | C-2：31（+1）條台股 lesson 池修正（lock＋turnover）位移分流 | — | 2026-10-14 | [tw_pool_fix_triage](tw_pool_fix_triage/) |
-| TWD-DAT-006 | confirmatory | active | — | L-TSM06 形狀子句「mom60 近單調階梯」的可解析度重測（修正池 3/4→2/4） | — | — | [tw_shape_resolvability](tw_shape_resolvability/) |
+| TWD-DAT-006 | confirmatory | closed | Noise | L-TSM06 形狀子句「mom60 近單調階梯」的可解析度重測（修正池 3/4→2/4） | — | 2026-10-18 | [tw_shape_resolvability](tw_shape_resolvability/) |
 | TWD-LBL-001 | forward | closed | Noise | 台股 handbook 條件 × 深度學習：隔夜腿先、當沖腿後 | L-HD01 | 2026-09-21 | [tw_stock_handbook_dl](tw_stock_handbook_dl/) |
 | TWD-LBL-002 | forward | closed | NoGo | 台股日頻橫斷面「明日相對表現」selector 三段成本/曝險/regime 檢定 | L-TWX01, L-TWX02, L-TWX03, L-TWX04, L-TWX05, L-TWX06, L-TWX07, L-TWX08, L-TWX09, L-TWX10 | 2026-09-07 | [tw_stock_xsec_daily](tw_stock_xsec_daily/) |
 | TWD-LBL-003 | forward | closed | Converge | 台股日頻「強勢延續」標籤：尾部隸屬 vs 幅度預測三段檢定 | L-TSM01, L-TSM02, L-TSM03, L-TSM04, L-TSM05, L-TSM06, L-TSM07, L-TSM08, L-TSM09, L-TSM10, L-TSM11, L-TSM12, L-TSM13, L-TSM14, L-TSM15, L-TSM16 | 2026-09-09 | [tw_stock_strong_move](tw_stock_strong_move/) |
@@ -156,12 +156,11 @@
 
 ## 進行中 / 暫停
 
-### active + paused（4）
+### active + paused（3）
 
 | id | stage | status | verdict | title | lessons | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
 | TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
-| TWD-DAT-006 | confirmatory | active | — | L-TSM06 形狀子句「mom60 近單調階梯」的可解析度重測（修正池 3/4→2/4） | — | — | [tw_shape_resolvability](tw_shape_resolvability/) |
 | BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | [well_carry2](well_carry2/) |
 
