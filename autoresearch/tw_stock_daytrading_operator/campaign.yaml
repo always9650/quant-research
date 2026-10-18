@@ -23,13 +23,14 @@ links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: oper
 reruns:
   - trial: gap_v3
     issue: HH-1213
-    impl_issue: HH-1217
+    impl_issue: [HH-1217, HH-1219]
     date: 2026-10-18
-    reason: "可證明的儀器 bug：back_adjust_ohlcv 事件日使 v1 gap = open[t]/close[t]-1（前視，HH-1201）；判準一字不改（design §8）"
-    code_hash: 0c66dea
+    reason: "可證明的儀器 bug：back_adjust_ohlcv 事件日使 v1 gap = open[t]/close[t]-1（前視，HH-1201）；判準一字不改（design §8）。第 2 輪（HH-1219）：第 1 輪 raw_close 是 tw_daily Close（非原始價），改 1min 原始軌（HH-1218 finding 1）"
+    code_hash: f6fe263
     data_manifest_hash: 8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f
+    inputs_sha256: {tw_min_close_panel.pkl: a0f70b2e25cadad7b22a6781e113765c0581d1ffc56dbccf085a9818c1f304ff, raw_open_first_bar: 2c523f3efefc2690a82f7e990c678757edf2352c067dfa1c71f3666e84d0e46c}
     platform_version: "1.13.0"
     stage: confirmatory
-    result: "v3 58.5 零滑價 census k=10 +27.54（v1 +27.91）；帶滑價 -34.05；事件日持倉 25/14330"
+    result: "v3（原始軌）58.5 零滑價 census k=10 +27.84（v1 +27.91、v3_daily +27.54）；帶滑價 -33.20；事件日持倉 25/14330；延後撮合持倉 1271/14330"
     verdict_draft: "gate 仍過；帶滑價 <= 0 -> 原 NoGo／路線 B 只准前向量測不變"
-    review_issue: null
+    review_issue: [HH-1218]
