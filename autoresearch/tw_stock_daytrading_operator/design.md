@@ -120,3 +120,31 @@ TSV 依 `_common.md` §0.2；`decision` 只用 `GateFail` / `Noise` / `Keep`（K
 - 修正後判定：P-OP-01 兩面皆走 §3.3 **第一支 KILL**（DEV c −67.0、2025–26 −79.7；fee=0 仍 −14 / −22）；H-OP-02 淨 A −29.2（原 −21.9），判定不變；H-OP-03 分箱價改分 K 軌，五箱仍全負。
 - 第一版報的「鎖死率 0.4% → 26% 的 regime 趨勢」**撤回**：修正後八個年度鎖死率 7–34%、c 全負，2021 最差。
 - 跨 campaign 影響（L-OP07）：`tw_xsec.common.locked_at_1300` 亦跨軌，2019 誤標 8.2%；列 open thread，本輪不重跑已結案 campaign。
+
+## 8. 重跑：gap 前視修正 v3（HH-1213，2026-10-18 凍結；本節先於任何 v3 讀數 commit）
+
+> 依 GateFail 硬規則的「可證明的儀器 bug」重跑：**§3–§5 判準、成本、池、切法一字不改，只換 gap 定義**。出處 HH-1201／HH-1186／使用者裁決 2026-10-18。
+
+### 8.1 bug（儀器層，可證明）
+- 日線還原軌由 `back_adjust_ohlcv`（10.5% 啟發式）產生：`|close[t]/close[t−1] − 1| > 10.5%` 時，t 之前的價格乘上 `close[t]/close[t−1]`。
+- 於是事件日 t 的 `adj_close(t−1) = raw_close(t)·fac(t)`，§3.1 的 v1 訊號 `adj_open(t)/adj_close(t−1) − 1` 退化成 **`raw_open(t)/raw_close(t) − 1`**——09:00 決策時 `close[t]` 不存在，且它與空方腿的出場 `vwpc(t)` 高度相關（訊號混入本筆交易的結果）。
+
+### 8.2 v3 定義（凍結）
+- `gap_v3 = raw_open(t)/raw_close(t−1) − 1`，兩者皆原始價。快取 `Panels` 無 `raw_open` 欄；因啟發式同日對 O/H/L/C 乘同一因子，取 `raw_open = adj_open × raw_close / adj_close`（同日、同因子，精確還原，無跨日資訊）。
+- **開盤偵測不交易**：`|gap_v3| > 10.5%` 的 (sym, t) 先剔除、再取 top-k。只用 09:00 前已知的資料。
+- 平常日（無事件）`gap_v3 ≡ gap_v1`（同軌、因子相消）；差異只在事件日。
+- 對照 v1 照舊可切換（`--gap v1|v3`）；另報 `v3_noexcl`（原始 gap、不剔除）作拆解，**不參與判讀**。
+
+### 8.3 輸入與判準（不改）
+- 輸入：`Datas/tw_strong_move_intraday.pkl`（sha256 `8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f`，與 4a803e1 凍結讀數同一份；v1 須逐位重現 `reports/short_census_pool_census.tsv` 的 gap 列，容差 0.01 bps，否則停）。
+- 池：census `am_pool`（主）＋ §3.1 雙邊池；DEV 可評分日、四折、PURGE 41、fold-median 會計同 `short_census.py`。
+- 成本：43.5（census kill line）／58.5（路線 B）；零滑價與帶滑價（0.5·rs30 + 0.5·rspc）兩線。
+- 判讀：E6＝路線 B gap k=10。**gate = 58.5 零滑價四折中位 > 0**（census kill line 的空方等價式；同 L-OP03 的「零滑價為正」）；帶滑價 ≤ 0 → 照舊「不可宣稱、只准前向量測」。43.5 線同列。路線 A（P-OP-01 鎖死尾部）已於 §7.1 KILL（c −67.0），本次不重跑 `short_exec.py`，只報 ΔG 對 c 的算術上限。
+
+### 8.4 凍結預測（跑之前寫下）
+1. v1 逐位重現凍結 TSV（58.5 零滑價 census 池 +27.914、雙邊池 +27.691）。
+2. v3 的 58.5 零滑價 gap k=10 **低於** v1（前視讓讀數偏高），降幅落在 **1–15 bps/場**。
+3. v3 的 58.5 零滑價 gap k=10 **仍 > 0**（gate 仍過）；最差折可能翻負。
+4. 帶滑價四條（43.5／58.5 × 兩池）在 v3 仍全 ≤ 0。
+5. v1 top-10 中落在事件日的持倉，空方毛利均值 **高於** 同期非事件持倉（偏向大贏家），且其 |gap_v3| 多數 > 10.5%（會被開盤偵測剔除）。
+6. k=50 的 58.5 零滑價在 v3 ≤ 0（v1 已只有 +0.5）。
