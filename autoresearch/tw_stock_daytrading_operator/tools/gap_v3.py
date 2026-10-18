@@ -129,8 +129,9 @@ def main() -> None:
     px_sha = verify_file(PX_LAST, "frozen")
     ex = attach_px_last(ex, p, source=PX_LAST, sha256="frozen")
     ro_sha = verify_file(a.raw_open, a.raw_open_sha256)
-    ro = {k: v.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
-          for k, v in pd.read_pickle(a.raw_open).items()}
+    ro_raw = pd.read_pickle(a.raw_open)
+    ro_span = [str(ro_raw["open"].index.min().date()), str(ro_raw["open"].index.max().date())]
+    ro = {k: v.reindex(index=p.raw_close.index, columns=p.raw_close.columns) for k, v in ro_raw.items()}
     raw_open, first_min = ro["open"], ro["first_min"]
     px_last = ex["px_last"]
     # the frozen 4a803e1 readings predate HH-947's corrected-pool default: pin the legacy pool explicitly
@@ -251,7 +252,7 @@ def main() -> None:
                  code_hash=git_head(), data_manifest_hash=sha, data_file="Datas/tw_strong_move_intraday.pkl",
                  inputs={"Datas/tw_strong_move_intraday.pkl": sha, "Datas/tw_min_close_panel.pkl": px_sha,
                          "raw_open (tw_min.klines first bar 09:01-09:30, raw_open.py)": ro_sha},
-                 raw_open_rows=[str(raw_open.index.min().date()), str(raw_open.index.max().date())],
+                 raw_open_span=ro_span,
                  **raw_track,
                  platform_version=open(os.path.join(PROJECT_ROOT, "PLATFORM_VERSION")).read().strip(),
                  seed=a.seed, null_draws=NULL_DRAWS, v1_vs_v3_daily_off_event_max_abs_diff=max_off,
