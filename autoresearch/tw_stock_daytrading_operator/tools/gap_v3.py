@@ -6,7 +6,7 @@ signal collapses to raw_open(t) / raw_close(t) - 1 -- close[t] is not known at 0
 
 v3 (design §8.2): gap = raw_open(t) / raw_close(t-1) - 1, both raw; |gap| > 10.5% is dropped BEFORE the
 top-k ("opening detection, no trade"). Since round 2 (HH-1219, design §8.5) both prices are on the 1min
-track, which is raw: raw_open = the 09:01 bar's open in tw_min.klines (`raw_open.py`), raw_close(t-1) =
+track, which is raw: raw_open = the open of the day's first 1min bar in 09:01-09:30 (`raw_open.py`), raw_close(t-1) =
 px_last(t-1) (`same_track_prev_close`, tw_min_close_panel.pkl). tw_daily Close is NOT raw (yfinance-style
 auto-adjust, repo CLAUDE.md; report §9).
 
@@ -18,7 +18,7 @@ v1 must reproduce reports/short_census_pool_census.tsv (gap rows) to 0.01 bps an
 reports/gap_v3/r1/gap_v3_results.tsv (its `v3` rows), or the run stops.
 
     uv run python -m autoresearch.tw_stock_daytrading_operator.tools.gap_v3 \
-        --raw-open ~/jobs/hh1219-raw-open/tw_min_open0901.pkl \
+        --raw-open ~/jobs/hh1219-raw-open/tw_min_open_first.pkl \
         --out-dir autoresearch/tw_stock_daytrading_operator/reports/gap_v3
 """
 from __future__ import annotations
@@ -118,7 +118,7 @@ def git_head() -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out-dir", default=os.path.join(CAMPAIGN, "reports", "gap_v3"))
-    ap.add_argument("--raw-open", required=True, help="raw_open.py output (09:01 bar open panel)")
+    ap.add_argument("--raw-open", required=True, help="raw_open.py output (first-bar open panel)")
     ap.add_argument("--raw-open-sha256", default=None, help="pin the raw-open panel")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -129,7 +129,9 @@ def main() -> None:
     px_sha = verify_file(PX_LAST, "frozen")
     ex = attach_px_last(ex, p, source=PX_LAST, sha256="frozen")
     ro_sha = verify_file(a.raw_open, a.raw_open_sha256)
-    raw_open = pd.read_pickle(a.raw_open).reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+    ro = {k: v.reindex(index=p.raw_close.index, columns=p.raw_close.columns)
+          for k, v in pd.read_pickle(a.raw_open).items()}
+    raw_open, first_min = ro["open"], ro["first_min"]
     px_last = ex["px_last"]
     # the frozen 4a803e1 readings predate HH-947's corrected-pool default: pin the legacy pool explicitly
     pools = {"census": am_pool(p, ex, fixes=LEGACY_POOL)}
@@ -204,6 +206,7 @@ def main() -> None:
             tsd = ts.loc[days]
             cover = ok.loc[days]
             no_open = int((cover & raw_open.loc[days].isna()).sum().sum())
+            late = first_min.loc[days].gt(1)
             det = G["v3_noexcl"].abs().gt(OPEN_DETECT) & ok
             det_d = det.loc[days]
             det_top = (det & M["v3_noexcl"]).loc[days]
@@ -214,7 +217,9 @@ def main() -> None:
             contrib = float(r.where(evh).sum(axis=1).div(k).mean() * 1e4)  # bps/session
             diag.append(dict(pool=pn, k=k, days=len(days), topk_days_differ=n_diff,
                              topk_days_differ_vs_v3_daily=n_diff_daily,
-                             pool_name_days=int(cover.sum().sum()), pool_no_0901_open=no_open,
+                             pool_name_days=int(cover.sum().sum()), pool_no_open=no_open,
+                             v3_late_open_holdings=int((mv3 & late).sum().sum()),
+                             v3_daily_late_open_holdings=int((mvd & late).sum().sum()),
                              v3_daily_track_shift_holdings=int((mvd & tsd).sum().sum()),
                              v3_track_shift_holdings=int((mv3 & tsd).sum().sum()),
                              detect_name_days=int(det_d.sum().sum()), detect_days=int(det_d.any(axis=1).sum()),
@@ -227,7 +232,7 @@ def main() -> None:
                              v1_event_contrib_bps_per_session=contrib,
                              v1_event_detected_in_v3=int((evh & det.loc[days]).sum().sum())))
             print(f"  {pn:12s} k={k:2d}: top-k differs {n_diff}/{len(days)} d (vs v3_daily {n_diff_daily}) | "
-                  f"no 09:01 open {no_open}/{int(cover.sum().sum())} | detect {diag[-1]['detect_name_days']} "
+                  f"late open in v3 top-k {int((mv3 & late).sum().sum())} | no open {no_open}/{int(cover.sum().sum())} | detect {diag[-1]['detect_name_days']} "
                   f"name-days on {diag[-1]['detect_days']} d | v1 event holdings {diag[-1]['v1_event_holdings']} "
                   f"mean {diag[-1]['v1_event_mean_short_gross_bps']:+.0f} vs {diag[-1]['v1_nonevent_mean_short_gross_bps']:+.0f} bps, "
                   f"contrib {contrib:+.2f} bps/session")
@@ -245,7 +250,7 @@ def main() -> None:
     t0rec = dict(issue="HH-1213", impl_issue="HH-1219", round=2, campaign="TWI-EXE-001", trial="gap_v3",
                  code_hash=git_head(), data_manifest_hash=sha, data_file="Datas/tw_strong_move_intraday.pkl",
                  inputs={"Datas/tw_strong_move_intraday.pkl": sha, "Datas/tw_min_close_panel.pkl": px_sha,
-                         "raw_open (tw_min.klines 09:01 bar open, raw_open.py)": ro_sha},
+                         "raw_open (tw_min.klines first bar 09:01-09:30, raw_open.py)": ro_sha},
                  raw_open_rows=[str(raw_open.index.min().date()), str(raw_open.index.max().date())],
                  **raw_track,
                  platform_version=open(os.path.join(PROJECT_ROOT, "PLATFORM_VERSION")).read().strip(),
