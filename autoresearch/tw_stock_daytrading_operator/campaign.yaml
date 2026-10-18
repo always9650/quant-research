@@ -19,7 +19,8 @@ lessons: [L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07, L-OP08]
 trials: 7
 review_issue: null
 links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: operator_results.tsv, t1: null,
-        gap_v3_t0: reports/gap_v3/t0.json, gap_v3_t1: reports/gap_v3/T1.md, gap_v3_t2: "reports/short_exec_measurement.md#10"}
+        gap_v3_t0: reports/gap_v3/t0.json, gap_v3_t1: reports/gap_v3/T1.md, gap_v3_t2: "reports/short_exec_measurement.md#10",
+        fl_pool_fixture: reports/fl_pool_fixture/README.md}
 reruns:
   - trial: gap_v3
     issue: HH-1213
