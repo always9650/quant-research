@@ -18,7 +18,7 @@ verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3；�
 verdict_one_liner: null
 lessons: []              # 補發表值交 Librarian（L-TWX02 附註），本 campaign 不新增 lesson
 trials: 2                # s1_decomp（預註冊）、s1_posthoc（非預註冊，pre_registered: false）
-review_issue: null
+review_issue: HH-1180
 links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md,
         figures: [reports/fig_cum_null.png, reports/fig_year_bar.png, reports/fig_concentration.png],
         tools: [tools/s1_decomp.py, tools/s1_posthoc.py], parent_t2: ../tw_pool_fix_triage/reports/t2_report.md,
