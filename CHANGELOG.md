@@ -19,10 +19,10 @@
   （`attach_px_last`），缺了會 `KeyError`，不會退回舊池
 - **`Panels.hygiene_mask(fixes, px_last=None)` 不再有預設**：Panels 沒有 `px_last`，裸呼叫只能默默給舊池，
   所以 `fixes` 必填（舊池＝`LEGACY_POOL`）；有修正卻沒給 `px_last` → `ValueError`。原本的 `px_turn=`／`px_floor=` 移除
-- **舊讀數 pin**：新增常數 `LEGACY_POOL = ()`。46 支產生已發表讀數的腳本（`tools/tw_xsec`、`tw_strong_move`、
+- **舊讀數 pin**：新增常數 `LEGACY_POOL = ()`。42 支產生已發表讀數的腳本（`tools/tw_xsec`、`tw_strong_move`、
   `tw_board_pool`、`tw_tristate`、`autoresearch/*/tools`）原本靠預設的呼叫一律機械改寫為明寫
   `fixes=LEGACY_POOL`／`same_track=False`，不改任何其他參數
-- **`pin_kw(fn, **kw)`**：關鍵字蓋過呼叫端的 `functools.partial`。TWD-DAT-002／005、HH-775 的 wrapper 以
+- **`pin_kw(fn, **kw)`**：關鍵字蓋過呼叫端的 `functools.partial`。TWD-DAT-002／005／007、HH-775 的 wrapper 以
   `partial(pool_mask, fixes=F)` 注入池；被包的腳本改成明寫 `fixes=LEGACY_POOL` 之後，partial 會被呼叫端的關鍵字蓋掉、
   修正臂默默變回舊池，所以這些 wrapper 一律改用 `pin_kw`（`lambda` 注入點改收 `**_`）
 - 回歸：`tools/tw_xsec/test_pool_legacy_pin.py` 以 pin 住的真實輸入（`tw_daily.bars` `end=2026-09-04` content

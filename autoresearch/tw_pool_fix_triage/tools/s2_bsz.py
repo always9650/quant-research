@@ -7,7 +7,7 @@ variant, with exactly two names swapped inside this process:
 
   * `s1k1.load_panels` -> the pinned (p, ex) of `s1_census.load_inputs`
                           (ex cut to tw_strong_move EXEC_KEYS + px_last);
-  * `s1k1.pool_mask`   -> `functools.partial(common.pool_mask, fixes=F)`,
+  * `s1k1.pool_mask`   -> `common.pin_kw(common.pool_mask, fixes=F)`,
                           F from `s1_census.VARIANTS['aprime']`.
 
 The signal also names the four inner-val gate x carrier Spearmans of

@@ -12,7 +12,7 @@ module only:
                         loaded once; for the fix variants `ex` also carries `px_last` from the
                         sha-pinned exec frame `Datas/tw_xsec_exec.pkl` via `attach_px_last`
                         (registry recipe `inputs`). The old variant gets the bare `ex`;
-  * `g4.pool_mask`   -> `functools.partial(common.pool_mask, fixes=F)`;
+  * `g4.pool_mask`   -> `common.pin_kw(common.pool_mask, fixes=F)`;
   * `g4.ann`         -> pass-through recorder (same return value), so the UNMASKED 0050 leg
                         (whole window + 4 sub-windows, g4:97-98) is compared bit-for-bit (K2).
 

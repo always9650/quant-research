@@ -9,7 +9,7 @@
     g3 `am_pool`、strong_move `signals` ＝ PR 後明寫舊池的同一呼叫
   * `fixed`：PR 前以 `fixes=` 明寫的修正池（TWD-DAT-005 s1_census 的建法）＝ PR 後的**預設**
 
-需要 `Datas/` 鏡像；`tw_daily` 優先讀 TWD-DAT-005 的 scratch 快取（manifest 相符才用），否則連 DB 並以
+需要 `Datas/` 鏡像（缺檔時 skip）；`tw_daily` 優先讀 TWD-DAT-005 的 scratch 快取（manifest 相符才用），否則連 DB 並以
 `expect_content_sha256` pin 住。
 
 執行：uv run python tools/tw_xsec/test_pool_legacy_pin.py
@@ -25,6 +25,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 import numpy as np                                    # noqa: E402
 import pandas as pd                                   # noqa: E402
+import pytest                                         # noqa: E402
 
 from modules.input_pin import verify_file             # noqa: E402
 from tools.tw_strong_move import common as sm         # noqa: E402
@@ -35,6 +36,11 @@ GOLDEN = json.loads((Path(__file__).parent / "pool_legacy_golden.json").read_tex
 START, END = "2015-01-01", "2026-09-04"
 SCRATCH = os.path.expanduser("~/.cache/twd_dat005/inputs.pkl")
 L = c.LEGACY_POOL
+
+
+def need(path) -> None:
+    if not os.path.exists(path):
+        pytest.skip(f"需要 Datas/ 鏡像：{path}")
 
 
 def h(df: pd.DataFrame) -> str:
@@ -49,7 +55,8 @@ def h(df: pd.DataFrame) -> str:
 def load_xsec():
     want = GOLDEN["xsec_inputs"]
     exec_path = REPO_ROOT / "Datas" / "tw_xsec_exec.pkl"
-    got = {"tw_xsec_exec.pkl": verify_file(str(exec_path), want["tw_xsec_exec.pkl"])}
+    need(exec_path)
+    verify_file(str(exec_path), want["tw_xsec_exec.pkl"])
     if os.path.exists(SCRATCH):
         d = pd.read_pickle(SCRATCH)
         if d["manifest"] == want:
@@ -91,6 +98,7 @@ def test_xsec_legacy_and_default():
 
 def test_strong_move_cache_legacy():
     want = GOLDEN["strong_move_inputs"]["tw_strong_move_panels.pkl"]
+    need(sm.DEFAULT_CACHE)
     p, ex = sm.load_panels(cache_sha256=want)
     got = legacy_hashes(p, ex, xsec=False)
     bad = sorted(k for k in GOLDEN["strong_move"] if got.get(k) != GOLDEN["strong_move"][k])
@@ -99,7 +107,13 @@ def test_strong_move_cache_legacy():
 
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    skipped = 0
     for t in tests:
-        t()
+        try:
+            t()
+        except pytest.skip.Exception as e:
+            skipped += 1
+            print("SKIP", t.__name__, e)
+            continue
         print("PASS", t.__name__)
-    print(f"{len(tests)} passed")
+    print(f"{len(tests) - skipped} passed, {skipped} skipped")

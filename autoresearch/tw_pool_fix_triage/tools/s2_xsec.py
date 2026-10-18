@@ -12,7 +12,7 @@ Pool injection (K4: nothing under tools/ or modules/ is edited):
     `s1_census.hygiene_pool(p, ex, F)` and binds it onto a copy of the Panels INSTANCE, then calls
     the original section function, whose `summarize_daily` is wrapped only to record full precision.
   * g1 imports `pool_mask` by name; the wrapper rebinds `g1_baselines.pool_mask` to
-    `functools.partial(common.pool_mask, fixes=F)`.
+    `common.pin_kw(common.pool_mask, fixes=F)`.
   Old pools are asserted bit-equal to the original functions' pools.
 
 G0 sample (s1_census §6.1): the published G0 numbers are the 408-symbol sample ending 2026-08-27.

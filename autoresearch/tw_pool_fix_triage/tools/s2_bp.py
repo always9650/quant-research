@@ -4,7 +4,7 @@ Each lesson is re-read through its ORIGINAL script's `main()` (recipe in registr
 run in-process with the pool swapped from inside this wrapper (K4: nothing under
 tools/ or modules/ is edited):
 
-  * `pool_mask` -> `functools.partial(common.pool_mask, fixes=F)`, patched both on the
+  * `pool_mask` -> `common.pin_kw(common.pool_mask, fixes=F)`, patched both on the
     script module (recon / g1_chips import it at module level) and on
     `tools.tw_xsec.common` (g0_chips imports it inside main()). A call counter proves
     the patched mask was the one used; F=() is asserted bit-equal to the original call.

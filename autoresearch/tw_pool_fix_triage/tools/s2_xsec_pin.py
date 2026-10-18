@@ -7,7 +7,7 @@ to s2_xsec.main unchanged (same readings, criteria, K1 tol). Only the aligned `p
 L-TWX01 and L-TWX04 are pinned; the L-TWX03 probe needs the pre-align panel, which the cache does
 not hold, so it reads tw_daily live (its hash is recorded under a separate manifest key).
 
-Usage: uv run python autoresearch/tw_pool_fix_triage/tools/s2_xsec_pin.py [--pin PATH] --part g0
+Usage: uv run python autoresearch/tw_pool_fix_triage/tools/s2_xsec_pin.py --part g0
 """
 from __future__ import annotations
 
