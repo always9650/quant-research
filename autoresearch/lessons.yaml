@@ -1707,7 +1707,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法逐位重現：tw_daily 輸入漂移（1,443 → 1,470 檔），差 0.0091 bps，容差 0.005；`ingested_at` 全為 NULL。參考 full Δ ≈ −0.05 對 m 25.45，不算分級"
+  claim: "TW 日頻動能載於隔夜、反轉載於日內；持有窗把日內段納入 = 付方差買負期望；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法逐位重現：tw_daily 輸入漂移（1,443 → 1,470 檔），差 0.0091 bps，容差 0.005；`ingested_at` 全為 NULL。參考 full Δ ≈ −0.05 對 m 25.45，不算分級；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）；無法 pin：`tw_daily` 沒有 `ingested_at`，舊池讀數無法逐位重現"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1724,7 +1724,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（量級翻，方向更強）：rank#1 net −2.28 → −15.60 bps/day，Δ 有 83% 來自 turnover 項；已交 HypothesisLead 開重測卡；⚠ 2026-10-18 附註（TWD-DAT-007，verdict 不動）：修正池（POOL_FIXES）rank#1 net −15.60／−16.00 bps/day，量級被 tw_daily 價格口徑錯誤（8476 raw_close 逐日 ×2）主導，號誌成立且更強；排除 |chg@c(t−1)| > 10.5% 後兩池為 −25.1／−26.4（非預註冊）；已發表的 −2.28 含 8476 約 +26 bps/day，量級待口徑修復後重發表。讀數在 pin tw_daily.bars a1248da7…／tw_xsec_exec.pkl 9b6f5b19… 下取得；S-a／S-b 的數字非預註冊，不作錨點；open thread：tw_daily 口徑錯誤（166 檔、339 個 name-day）對 TWD-DAT-005 turnover 敏感讀數的影響尚待量，待使用者決定開 [DataPlatform]／HypothesisLead 卡"
+  claim: "鎖死漲停 55% 於 09:30 後才觸頂；日線 close==high 過度保守；決策時點的 13:00 快照才是對的旗標，且要在池層雙邊剔除；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：翻（量級翻，方向更強）：rank#1 net −2.28 → −15.60 bps/day，Δ 有 83% 來自 turnover 項；已交 HypothesisLead 開重測卡；⚠ 2026-10-18 附註（TWD-DAT-007，verdict 不動）：修正池（POOL_FIXES）rank#1 net −15.60／−16.00 bps/day，量級被 tw_daily 價格口徑錯誤（8476 raw_close 逐日 ×2）主導，號誌成立且更強；排除 |chg@c(t−1)| > 10.5% 後兩池為 −25.1／−26.4（非預註冊）；已發表的 −2.28 含 8476 約 +26 bps/day，量級待口徑修復後重發表。讀數在 pin tw_daily.bars a1248da7…／tw_xsec_exec.pkl 9b6f5b19… 下取得；S-a／S-b 的數字非預註冊，不作錨點；open thread：tw_daily 口徑錯誤（166 檔、339 個 name-day）對 TWD-DAT-005 turnover 敏感讀數的影響尚待量，待使用者決定開 [DataPlatform]／HypothesisLead 卡；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1741,7 +1741,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：G0 §4.2 找不到產生腳本，重建最接近 43.97 對 43.7"
+  claim: "橫斷面 label 的「少數推高」分口徑而異：隔夜段分布位移、全日段右偏 → k=1 死於抽樣分布形狀；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：G0 §4.2 找不到產生腳本，重建最接近 43.97 對 43.7；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）；無法 pin：沒有產生腳本，舊池讀數無法逐位重現"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1758,7 +1758,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "執行價 proxy 均值無偏不代表排序可用：逐日 rank corr 0.662 即讓 IC_need 惡化 50%"
+  claim: "執行價 proxy 均值無偏不代表排序可用：逐日 rank corr 0.662 即讓 IC_need 惡化 50%；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）；舊池讀數 0.662374 只有在 pin 住舊的 `tw_daily` 快照 `b9a33d25…`（`~/.cache/twd_dat005/s3/a408_inputs.pkl`）時才能重現，用現行 tw_daily（`e0fe0bbb…`）會得到 0.662656（HH-1206／HH-1208）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1775,7 +1775,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：A(408) seed 0 跑出 0.73358，發表值 0.7332（原跑同為 random_state=0，原因未定）"
+  claim: "universe 偏誤有方向：只含上市股的 universe 高估 selector（AUC 一截來自「預測不可買」）、低估池（隔夜溢價）；A/B 兩段研究是量它的唯一方法；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：無法重現：A(408) seed 0 跑出 0.73358，發表值 0.7332（原跑同為 random_state=0，原因未定）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1792,7 +1792,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "「明天誰上交易所漲幅榜」在可交易口徑下不可預測（hit@1 1.12×，xboard100 AUC 0.594）；label 必須是可執行窗口的相對報酬。證據走機制排除儀器汙染（TWD-LBL-005，HH-230）：榜身（p_full.raw_return.shift(-1)）是同軌日線，2b3e341 的跨軌 bug 只透過 locked_at_1300 的 buyable 項碰到它——該路徑僅動標的 ≤3.4%、基準率 −0.26%、特徵面零接觸，機制上不足以把 1.12× 推到 1.30×；判準非 hit@1 重測。原 claim 複合句的「且榜上名字買不到」一句已拆出，另立 L-TWX10 並撤回"
+  claim: "「明天誰上交易所漲幅榜」在可交易口徑下不可預測（hit@1 1.12×，xboard100 AUC 0.594）；label 必須是可執行窗口的相對報酬。證據走機制排除儀器汙染（TWD-LBL-005，HH-230）：榜身（p_full.raw_return.shift(-1)）是同軌日線，2b3e341 的跨軌 bug 只透過 locked_at_1300 的 buyable 項碰到它——該路徑僅動標的 ≤3.4%、基準率 −0.26%、特徵面零接觸，機制上不足以把 1.12× 推到 1.30×；判準非 hit@1 重測。原 claim 複合句的「且榜上名字買不到」一句已拆出，另立 L-TWX10 並撤回；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1809,7 +1809,7 @@
   legacy_dir: tw_stock_xsec_daily
   universe: tw_daily
   family: label
-  claim: "橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：σ_seed 1.32 ≥ m 0.8。但舊池 19/20 個種子 ΔQ1 < 0、中位 −1.82，方向比單種子讀數（−0.8）更穩。只加附註"
+  claim: "橫斷面 selector 的 regime 依賴修不掉：對沖用三折溢價買一折保險，特徵層逐日 rank-ize 只是把折間收益重洗；四折協定下都不是證據；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：σ_seed 1.32 ≥ m 0.8。但舊池 19/20 個種子 ΔQ1 < 0、中位 −1.82，方向比單種子讀數（−0.8）更穩。只加附註；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -1860,7 +1860,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池跑 20 種子，16/20 是 positive control > carrier，中位 +0.77 pp/yr，σ_seed 1.02 ≥ m 0.5。「+14.8 vs +15.3」的比較方向不可讀；已交 HypothesisLead 改寫"
+  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池跑 20 種子，16/20 是 positive control > carrier，中位 +0.77 pp/yr，σ_seed 1.02 ≥ m 0.5。「+14.8 vs +15.3」的比較方向不可讀；已交 HypothesisLead 改寫；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1877,7 +1877,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "對「尾部隸屬」訓練的 GBDT 會退化成買最高波動：gain 44.9% 在 vol20、入選名字 vol20 池內 rank 0.936、逐筆 q1 比規則載體更深"
+  claim: "對「尾部隸屬」訓練的 GBDT 會退化成買最高波動：gain 44.9% 在 vol20、入選名字 vol20 池內 rank 0.936、逐筆 q1 比規則載體更深；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1894,7 +1894,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "ML 分數的增量是靜態傾斜不是時點：主臂只 1/4 折過自己的 roll null（規則載體 test 面 4/4）"
+  claim: "ML 分數的增量是靜態傾斜不是時點：主臂只 1/4 折過自己的 roll null（規則載體 test 面 4/4）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1911,7 +1911,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池 20 種子 mom20 − LightGBM 的中位 +1.50 pp/yr，σ_seed 3.82 ≥ m 2.8，12/20 個種子 mom20 勝。「第四度勝 ML」的勝負落在種子雜訊內"
+  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池 20 種子 mom20 − LightGBM 的中位 +1.50 pp/yr，σ_seed 3.82 ≥ m 2.8，12/20 個種子 mom20 勝。「第四度勝 ML」的勝負落在種子雜訊內；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1928,7 +1928,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "市場層二元棄權對 H=20 動能尾部有害且方向相反：24/24 格 maxDD 比同比例隨機棄權更深、水下期 481 → 633~696 天"
+  claim: "市場層二元棄權對 H=20 動能尾部有害且方向相反：24/24 格 maxDD 比同比例隨機棄權更深、水下期 481 → 633~696 天；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1945,7 +1945,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）；⚠ 2026-10-14 附註（TWD-DAT-005；2026-10-18 依 TWD-DAT-006 改寫，verdict 不動）：量測粒度不足（TWD-DAT-006 K2 停：old 臂 mom60／dev_all P(負步≥3)=0.385，Q3→Q4 90% CI [−269,+277] 跨 0；舊池 3/4 與修正池 2/4 都在同一個抽樣分布的中間）；Spearman 子句不受影響（+0.021 → +0.016）；mom60 Spearman 90% CI：dev_all [−0.158,+0.099]、dev_wvalid [−0.226,+0.056] 跨 0；inner_val [−0.347,−0.026]（只報）"
+  claim: "動能尾部的進場日報酬對市場強度負相關（Spearman −0.10~−0.22，四組合同號；mom60×breadth 近單調 Q1 +735 → Q5 −63 bps）。強度為 inner-val 面限定：Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 band 之外。因此『載體本質＝市場普遍走弱時買相對強勢股』屬過度外推——它把單面的幅度寫成了載體的本質。且不可跨載體外推：姊妹載體 mom20 在四個面（含 inner-val）都不具此形狀，寬面 Spearman 翻正。另：本條所在的 inner-val 面，其最低 breadth 分位僅 140 日且 85.7% 集中在 2021–2022 兩年（TWD-PTF-001 重測，錨點數字逐位重現）；⚠ 2026-10-14 附註（TWD-DAT-005；2026-10-18 依 TWD-DAT-006 改寫，verdict 不動）：量測粒度不足（TWD-DAT-006 K2 停：old 臂 mom60／dev_all P(負步≥3)=0.385，Q3→Q4 90% CI [−269,+277] 跨 0；舊池 3/4 與修正池 2/4 都在同一個抽樣分布的中間）；Spearman 子句不受影響（+0.021 → +0.016）；mom60 Spearman 90% CI：dev_all [−0.158,+0.099]、dev_wvalid [−0.226,+0.056] 跨 0；inner_val [−0.347,−0.026]（只報）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1962,7 +1962,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "棄權類研究必須用資本中性會計（棄權日記 0）並配同比例隨機棄權 null 與純降曝險 scaled 線；否則 f=0.13 的格子會印出「品質提升」假象"
+  claim: "棄權類研究必須用資本中性會計（棄權日記 0）並配同比例隨機棄權 null 與純降曝險 scaled 線；否則 f=0.13 的格子會印出「品質提升」假象；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1979,7 +1979,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "（方法）路徑軸的判準不要寫成「中位不降」——正漂移策略上任何棄權都結構性壓中位；改用 Q1/maxDD 或 Sharpe"
+  claim: "（方法）路徑軸的判準不要寫成「中位不降」——正漂移策略上任何棄權都結構性壓中位；改用 Q1/maxDD 或 Sharpe；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1996,7 +1996,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "台股日內腿有系統性負漂移：池平均 −24.3 bps/場、勝率 0.417（日線軌 close/open 獨立佐證 −28.9）→ 買進持有整個交易時段是負期望，與成本無關"
+  claim: "台股日內腿有系統性負漂移：池平均 −24.3 bps/場、勝率 0.417（日線軌 close/open 獨立佐證 −28.9）→ 買進持有整個交易時段是負期望，與成本無關；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2013,7 +2013,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "當沖三大選股指標（跳空 / 動能漲幅 / 量能暴增）在日內腿上是單調反向指標：六條規則的 Q5 全是各自最負分位、前 10 檔籃子比隨機選股更差"
+  claim: "當沖三大選股指標（跳空 / 動能漲幅 / 量能暴增）在日內腿上是單調反向指標：六條規則的 Q5 全是各自最負分位、前 10 檔籃子比隨機選股更差；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2030,7 +2030,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "唯一有毛利的方向是空方，但整個落在滑價假設上（gap top-10：零滑價 +105%/yr、帶滑價 −47%/yr）；借券/平盤下放空/處置股限制在這批名字上最緊 → 開放問題非機會"
+  claim: "唯一有毛利的方向是空方，但整個落在滑價假設上（gap top-10：零滑價 +105%/yr、帶滑價 −47%/yr）；借券/平盤下放空/處置股限制在這批名字上最緊 → 開放問題非機會；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2064,7 +2064,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "載體在 frozen 存活（+117.2%/yr、過 null、相對 0050 +65.4 pp）但同期 0050 +51.8（DEV +18.5）；載體 3.4× / 指數 2.8× 同向放大 → 幅度是 regime 不是 alpha 的證據"
+  claim: "載體在 frozen 存活（+117.2%/yr、過 null、相對 0050 +65.4 pp）但同期 0050 +51.8（DEV +18.5）；載體 3.4× / 指數 2.8× 同向放大 → 幅度是 regime 不是 alpha 的證據；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2081,7 +2081,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "DEV 的「動態排序」歸因在 OOS 沒有重現：DEV 4/4 過 roll null（p95 +10~13）→ frozen 輸給 roll null（+315.9 vs +117.2）→ 單向多頭區間無法分離時點與高 beta 靜態傾斜"
+  claim: "DEV 的「動態排序」歸因在 OOS 沒有重現：DEV 4/4 過 roll null（p95 +10~13）→ frozen 輸給 roll null（+315.9 vs +117.2）→ 單向多頭區間無法分離時點與高 beta 靜態傾斜；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2098,7 +2098,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "G2.5 反向閘門在唯一一次預註冊檢定中未過：net −44 pp、maxDD 未達半數門檻、最長水下期 108 → 235 天惡化、僅 1/4 子窗過 null"
+  claim: "G2.5 反向閘門在唯一一次預註冊檢定中未過：net −44 pp、maxDD 未達半數門檻、最長水下期 108 → 235 天惡化、僅 1/4 子窗過 null；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2115,7 +2115,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "（方法）預註冊的幅度預測比方向預測有資訊量：P-FZ-01（方向）成立卻幾乎不含資訊，P-FZ-02/03/04（幅度與關係）三條全失敗才揭露 regime 主導與載體不可分辨"
+  claim: "（方法）預註冊的幅度預測比方向預測有資訊量：P-FZ-01（方向）成立卻幾乎不含資訊，P-FZ-02/03/04（幅度與關係）三條全失敗才揭露 regime 主導與載體不可分辨；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -2132,7 +2132,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：穩，但 null 腿只抽一次 MC，雜訊約 1 pp/yr ≈ 0.5·m，穩／動搖之間還分不出來"
+  claim: "榜單本身就是選擇。池從 556 縮到 40~86 檔，隨機 k=10 的 null 從 +10.2 抬到 +12~+27，載體只掉到 +17~+31 → 縮池與選股不疊加，抬 null 的幅度大於抬載體；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：穩，但 null 腿只抽一次 MC，雜訊約 1 pp/yr ≈ 0.5·m，穩／動搖之間還分不出來；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2149,7 +2149,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：動搖：池修正位移 Δ = +0.0012、m = 0.0043（IC −0.0043 → −0.0030，仍 < 0）"
+  claim: "盤後公布的資料，其「次日 IC」必須先拆出隔夜段。外資 close→close IC +0.038，其中 close→open 跳空 +0.105，兩條可交易腿皆負（−0.004／−0.005）。以 close-to-close 計 IC 等於假設能用公布後的資訊買公布前的收盤價；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：動搖：池修正位移 Δ = +0.0012、m = 0.0043（IC −0.0043 → −0.0030，仍 < 0）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2166,7 +2166,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "覆蓋率要問對方向。「新資料有多少在既有資料裡」= 0.579 是給錯的 universe 打分；「交易池有多少有新資料」= 0.9950 才是判準。缺的一半是池從不持有的興櫃／低流動性名字"
+  claim: "覆蓋率要問對方向。「新資料有多少在既有資料裡」= 0.579 是給錯的 universe 打分；「交易池有多少有新資料」= 0.9950 才是判準。缺的一半是池從不持有的興櫃／低流動性名字；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2217,7 +2217,7 @@
   legacy_dir: tw_stock_board_pool
   universe: tw_daily
   family: data
-  claim: "零參數規則第五度勝過新資料源（L-CAA02／L-UNI-02／L-TSM04 家族）：同面同會計下 mom20 +34.4 vs 外資 +10.0 vs 籌碼×動能 +16.6"
+  claim: "零參數規則第五度勝過新資料源（L-CAA02／L-UNI-02／L-TSM04 家族）：同面同會計下 mom20 +34.4 vs 外資 +10.0 vs 籌碼×動能 +16.6；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2353,7 +2353,7 @@
   legacy_dir: tw_stock_tristate
   universe: tw_daily
   family: label
-  claim: "A1 隔日沖四池臂全死於凍結 kill：最接近的池臂 1（振幅 × S）net@38.0 +9.8 vs 隨機 p95 +10.9（差 1.1）；S 本身不含選擇資訊（套全衛生池 +22.7 < 隨機 p50 +31）= L-TWX01 重述"
+  claim: "A1 隔日沖四池臂全死於凍結 kill：最接近的池臂 1（振幅 × S）net@38.0 +9.8 vs 隨機 p95 +10.9（差 1.1）；S 本身不含選擇資訊（套全衛生池 +22.7 < 隨機 p50 +31）= L-TWX01 重述；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2370,7 +2370,7 @@
   legacy_dir: tw_stock_tristate
   universe: tw_daily
   family: label
-  claim: "T001 非預註冊參考臂 gainer-1300 以 1min 軌前收算漲幅榜 net@38.0 +26.4（Q1 +18.8），比 A′ 同臂高 30 bps，差異來源 = A′ 用 raw_close(t−1) 跨軌（L-OP07）。open thread 已結（TWD-LBL-005，HH-230）：+30 bps 位移以同池 2×2 獨立重現為 +29.17 bps（k=10，兩個位點一起換），位移的是 13:00 決策時點的 p1300 榜，不是 production common.py:197 board_change_intraday 用的 ppc_a（該行改同軌值多少未測）；L-TWX06 的可預測性（1.12×）未受牽連，可買性半句已拆出另立 L-TWX10 並撤回"
+  claim: "T001 非預註冊參考臂 gainer-1300 以 1min 軌前收算漲幅榜 net@38.0 +26.4（Q1 +18.8），比 A′ 同臂高 30 bps，差異來源 = A′ 用 raw_close(t−1) 跨軌（L-OP07）。open thread 已結（TWD-LBL-005，HH-230）：+30 bps 位移以同池 2×2 獨立重現為 +29.17 bps（k=10，兩個位點一起換），位移的是 13:00 決策時點的 p1300 榜，不是 production common.py:197 board_change_intraday 用的 ppc_a（該行改同軌值多少未測）；L-TWX06 的可預測性（1.12×）未受牽連，可買性半句已拆出另立 L-TWX10 並撤回；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -2472,7 +2472,7 @@
   legacy_dir: tw_stock_tristate
   universe: tw_daily
   family: label
-  claim: "Phase 0 四組資料層（flags / daytrade / margin / theme）2018-11 起回補 + 每日 cron 落地，可供任何後續 campaign 使用"
+  claim: "Phase 0 四組資料層（flags / daytrade / margin / theme）2018-11 起回補 + 每日 cron 落地，可供任何後續 campaign 使用；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: NoGo
   class: unclassified
   instruments: []
@@ -3235,7 +3235,7 @@
   legacy_dir: tw_pool_exposure_calib
   universe: tw_daily
   family: data
-  claim: "衛生篩的 `>= 5 元` 在 `median_20(turnover) >= 2e7` 之下冗餘：流動性篩過後價格 1% 分位已 7-11 元（7.10～10.85，`recon_why_price_dist.csv`）。源頭錯 17%（tw_daily.bars.close 是還原價）與讀數只動 0.02 bps/場可以同時成立——錯的那一軌決定不了池籍"
+  claim: "衛生篩的 `>= 5 元` 在 `median_20(turnover) >= 2e7` 之下冗餘：流動性篩過後價格 1% 分位已 7-11 元（7.10～10.85，`recon_why_price_dist.csv`）。源頭錯 17%（tw_daily.bars.close 是還原價）與讀數只動 0.02 bps/場可以同時成立——錯的那一軌決定不了池籍；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: GREY
   class: instrument_dependent
   attacked_assumption: "31 條台股 lesson 的 aprime 池是乾淨的（從未檢驗，只被標為待評估）"
@@ -3253,7 +3253,7 @@
   legacy_dir: tw_pool_exposure_calib
   universe: tw_daily
   family: data
-  claim: "（方法）量了一項不等於清了整個池：同一個 bug 有三個出口（價格門檻／turnover／raw_return），卡片只指定了最不會咬的那一項。單軸卡在選軸之前應先問「哪一項在咬」，否則讀數為真但推論超出量測範圍"
+  claim: "（方法）量了一項不等於清了整個池：同一個 bug 有三個出口（價格門檻／turnover／raw_return），卡片只指定了最不會咬的那一項。單軸卡在選軸之前應先問「哪一項在咬」，否則讀數為真但推論超出量測範圍；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Keep
   class: unclassified
   attacked_assumption: "單軸卡選定的那一軸就是該機制的主要傳導路徑"
@@ -3289,7 +3289,7 @@
   legacy_dir: tw_pool_exposure_calib
   universe: tw_daily
   family: data
-  claim: "（方法）自述的量化數字可能數字對、歸因錯：`2b3e341` 記的「2019-22 多剔 4-6% 名字」在它指名的價格項上複現失敗（實測 -0.55%、方向相反），但在同一個 bug 的 turnover 項上精準複現（3.1-8.1%）。複現失敗時先找同量級的別的機制，不要直接判原記錄有誤"
+  claim: "（方法）自述的量化數字可能數字對、歸因錯：`2b3e341` 記的「2019-22 多剔 4-6% 名字」在它指名的價格項上複現失敗（實測 -0.55%、方向相反），但在同一個 bug 的 turnover 項上精準複現（3.1-8.1%）。複現失敗時先找同量級的別的機制，不要直接判原記錄有誤；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Keep
   class: unclassified
   attacked_assumption: "複現不出來的自述數字就是記錯了"
@@ -3325,7 +3325,7 @@
   legacy_dir: tw_breadth_sizing
   universe: tw_daily
   family: portfolio
-  claim: "橫斷面 breadth 當 sizing 分母（弱市加碼、強市減碼，連續 tilt w=1+λ(1−2u)）在 H=20 動能尾部沒有擇時內容：主載體 mom20 的 inner-val ΔSharpe +0.22 落在環狀位移 null 的 p≈0.25（20 個 offset 有 5 個更好），test 對照面只剩 +0.03。K2 未觸發——加碼腿的 Q1 與水下期在兩個面皆改善，故符號方向確比 L-TSM05 的棄權好；但 maxDD 僅 inner-val 改善，test 面隨 λ 單調惡化（mom20 −29.2%→−33.6%、mom60 −27.2%→−31.2%），故此讓步本身為 inner-val 面限定。結論：signed breadth 兩個符號都不帶擇時"
+  claim: "橫斷面 breadth 當 sizing 分母（弱市加碼、強市減碼，連續 tilt w=1+λ(1−2u)）在 H=20 動能尾部沒有擇時內容：主載體 mom20 的 inner-val ΔSharpe +0.22 落在環狀位移 null 的 p≈0.25（20 個 offset 有 5 個更好），test 對照面只剩 +0.03。K2 未觸發——加碼腿的 Q1 與水下期在兩個面皆改善，故符號方向確比 L-TSM05 的棄權好；但 maxDD 僅 inner-val 改善，test 面隨 λ 單調惡化（mom20 −29.2%→−33.6%、mom60 −27.2%→−31.2%），故此讓步本身為 inner-val 面限定。結論：signed breadth 兩個符號都不帶擇時；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: [autoresearch/tw_breadth_sizing/tools/s2_breadth_sizing.py]
@@ -3342,7 +3342,7 @@
   legacy_dir: tw_breadth_sizing
   universe: tw_daily
   family: portfolio
-  claim: "方法論：分位形狀的 lesson 必須綁定載體與面，否則會被跨載體誤引。L-TSM06 的近單調遞減宣稱的是 mom60，而 mom60 在放寬面上仍成立（dev_wvalid／dev_all 皆 3/4 相鄰差為負、Spearman < 0）；真正衰減的是強度（Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 −0.10…−0.22 band 之外）。姊妹載體 mom20 則在四個面（含 inner-val）全部不具此形狀、寬面 Spearman 翻正（+0.021/+0.052）。另：L-TSM06 所在的 inner-val 面最低分位 140 日、85.7% 集中於 2021–22，若套 K1 式檢查會被擋下——分位形狀要立案，該分位本身須先過樣本／年度集中度檢查；⚠ 2026-10-18 附註（TWD-DAT-006，verdict 不動）：寬面負步數不可解析（dev_all P 0.385、dev_wvalid P 0.567，只報）"
+  claim: "方法論：分位形狀的 lesson 必須綁定載體與面，否則會被跨載體誤引。L-TSM06 的近單調遞減宣稱的是 mom60，而 mom60 在放寬面上仍成立（dev_wvalid／dev_all 皆 3/4 相鄰差為負、Spearman < 0）；真正衰減的是強度（Q1−Q5 跨度 +798 → +194、Q5 由 −63 翻為 +460、Spearman 落到自述 −0.10…−0.22 band 之外）。姊妹載體 mom20 則在四個面（含 inner-val）全部不具此形狀、寬面 Spearman 翻正（+0.021/+0.052）。另：L-TSM06 所在的 inner-val 面最低分位 140 日、85.7% 集中於 2021–22，若套 K1 式檢查會被擋下——分位形狀要立案，該分位本身須先過樣本／年度集中度檢查；⚠ 2026-10-18 附註（TWD-DAT-006，verdict 不動）：寬面負步數不可解析（dev_all P 0.385、dev_wvalid P 0.567，只報）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: [autoresearch/tw_breadth_sizing/tools/s1_k1_feasibility.py]
@@ -3376,7 +3376,7 @@
   legacy_dir: tw_xsec_gainer_track
   universe: tw_daily
   family: label
-  claim: "13:00 漲幅榜若以日線還原價當分母、1min 價當分子（跨軌），2019 年有 77.0% 的榜格子要求超過台股 ±10% 漲跌幅上限的漲幅（2020–24 衰減 70.5→2.1%，2025 後歸零，形狀即還原因子往其 2024 錨點收斂）；同軌分母全期 0.02–0.12%。兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101 ⇒ 這是母體誤差（榜上九成是另一批名字），不是數字誤差。※ 位移 +29.17 bps 量的是 p1300 榜（13:00 決策時點最後一筆）的換軌差；production common.py:197 board_change_intraday 用的是 ppc_a（13:00–13:25 均價），該行改同軌值多少未測，不得引用本數字代替"
+  claim: "13:00 漲幅榜若以日線還原價當分母、1min 價當分子（跨軌），2019 年有 77.0% 的榜格子要求超過台股 ±10% 漲跌幅上限的漲幅（2020–24 衰減 70.5→2.1%，2025 後歸零，形狀即還原因子往其 2024 錨點收斂）；同軌分母全期 0.02–0.12%。兩張榜 k=10 日均 Jaccard 僅 0.082、名字重疊率 0.101 ⇒ 這是母體誤差（榜上九成是另一批名字），不是數字誤差。※ 位移 +29.17 bps 量的是 p1300 榜（13:00 決策時點最後一筆）的換軌差；production common.py:197 board_change_intraday 用的是 ppc_a（13:00–13:25 均價），該行改同軌值多少未測，不得引用本數字代替；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: [s1_track_displacement.py]
@@ -3393,7 +3393,7 @@
   legacy_dir: tw_xsec_gainer_track
   universe: tw_daily
   family: label
-  claim: "同一個跨軌 bug 打在不同門檻上，效果差兩個數量級：locked_at_1300 的 9.5% 漲幅門檻在 2019 有 95.1% 假陽性（21,337 旗標中 20,284 為假）、aprime 池日均 550.6→561.2 檔；而 hygiene_mask 的 5 元價格門檻只動 0.018% 名字、0.02 bps（HH-101 實測）。判斷一個分母誤差咬不咬，要看門檻的相對尺度，不是看誤差大小"
+  claim: "同一個跨軌 bug 打在不同門檻上，效果差兩個數量級：locked_at_1300 的 9.5% 漲幅門檻在 2019 有 95.1% 假陽性（21,337 旗標中 20,284 為假）、aprime 池日均 550.6→561.2 檔；而 hygiene_mask 的 5 元價格門檻只動 0.018% 名字、0.02 bps（HH-101 實測）。判斷一個分母誤差咬不咬，要看門檻的相對尺度，不是看誤差大小；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -3410,7 +3410,7 @@
   legacy_dir: tw_xsec_gainer_track
   universe: tw_daily
   family: label
-  claim: "（方法）比較兩條同 K、同 non-sticky、同交易次數的臂時，成本是共同常數 ⇒ 位移在 gross / net@58.5 / net@47.1 / net@38.0 四者完全相同（實測 k=10 皆 +29.17、k=1 皆 +25.21）。位移量測因此沒有挑成本檔的自由度——這是預先可證的，不需事後挑"
+  claim: "（方法）比較兩條同 K、同 non-sticky、同交易次數的臂時，成本是共同常數 ⇒ 位移在 gross / net@58.5 / net@47.1 / net@38.0 四者完全相同（實測 k=10 皆 +29.17、k=1 皆 +25.21）。位移量測因此沒有挑成本檔的自由度——這是預先可證的，不需事後挑；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -3427,7 +3427,7 @@
   legacy_dir: tw_xsec_gainer_track
   universe: tw_daily
   family: label
-  claim: "（方法）隨機選股 null 與 circular-roll null 對同一條持續性選股臂給出的不是程度差異、是質的差異：k=10 同軌 gainer-1300 臂 gross 折中位 +51.40，對隨機選股 p95(+30.43) 裕度 +20.97 bps『大幅領先』，對 circular-roll null 卻是『無法區分』（20 個 offset 折中位有一個 +56.56 > 實測，名次 2/21、單尾 p=0.095）。隨機抽樣把訊號自相關一起丟掉，量到的是『比亂選好多少』；roll null 保留自相關，量的是『比同一訊號錯開時間好多少』。靠持續性選股的臂只報 random-k null 會得到相反結論。附帶兩條操作紀律：(a) n=20 時 np.percentile(a,95) 內插於索引 18.05，落在第 2 大與最大之間，故 obs>p95 不等於 obs>max——必須報名次而非分位數比較；(b) roll 的面要與計分窗同一面，否則負 offset 會把計分窗尾端的 null 訊號取自窗外"
+  claim: "（方法）隨機選股 null 與 circular-roll null 對同一條持續性選股臂給出的不是程度差異、是質的差異：k=10 同軌 gainer-1300 臂 gross 折中位 +51.40，對隨機選股 p95(+30.43) 裕度 +20.97 bps『大幅領先』，對 circular-roll null 卻是『無法區分』（20 個 offset 折中位有一個 +56.56 > 實測，名次 2/21、單尾 p=0.095）。隨機抽樣把訊號自相關一起丟掉，量到的是『比亂選好多少』；roll null 保留自相關，量的是『比同一訊號錯開時間好多少』。靠持續性選股的臂只報 random-k null 會得到相反結論。附帶兩條操作紀律：(a) n=20 時 np.percentile(a,95) 內插於索引 18.05，落在第 2 大與最大之間，故 obs>p95 不等於 obs>max——必須報名次而非分位數比較；(b) roll 的面要與計分窗同一面，否則負 offset 會把計分窗尾端的 null 訊號取自窗外；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
