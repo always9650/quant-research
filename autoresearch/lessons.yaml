@@ -2331,6 +2331,23 @@
   date: 2026-09-11
   links: {closure: autoresearch/tw_stock_daytrading_operator/closure.md}
 
+- id: L-OP08
+  campaign: TWI-EXE-001
+  legacy_dir: tw_stock_daytrading_operator
+  universe: tw_intraday
+  family: execution
+  claim: "gap 前視修正（HH-1201 的 back_adjust_ohlcv 事件日使 v1 gap = open[t]/close[t]−1）的量級很小：E6（路線 B gap k=10，census 池）零滑價 58.5 bps 讀數 v1 +27.91 → v3（1min 原始軌）+27.84，只降 0.08 bps/場，事件日持倉 332→98 筆（第 2 輪 25/14330），『E6 凍結讀數被前視灌水』的疑慮結案；gate 仍過（最差折 +1.20），帶滑價 −33.20 仍 ≤ 0，原 NoGo／路線 B 只准前向量測不變。附帶兩條儀器發現：(a) tw_daily 的 Open 在大跳空尾部不可靠（池內 0.2% 落在當日 1min 高低區間外，例如 2020-02-04 多檔開盤被記成漲停價），用日線開盤做 gap 的配方都要改用 1min 第一筆（審查端用 tw_daily Open 的近似 +25.19 vs 原始軌 +27.84）；(b) 延後撮合：v3 top-10 有 1271/14330 筆（約 9%）第一筆成交在 09:01 之後，只取 09:01 那根 bar 會丟掉這條尾部（讀數變 +14.27）；前向 E6 若在 09:00 下單必須處理這點"
+  verdict: NoGo
+  class: unclassified
+  instruments: [back_adjust_ohlcv, tw_daily.bars, gap_v3.py]
+  cost_assumptions: {round_trip_bps: 58.5, route: B_margin_short}
+  platform_version: "1.13.0"
+  code_hash: f6fe263
+  invalidated_by: null
+  flips_if: null
+  date: 2026-10-18
+  links: {report: autoresearch/tw_stock_daytrading_operator/reports/gap_v3/T1.md, t0: autoresearch/tw_stock_daytrading_operator/reports/gap_v3/t0.json, t2: autoresearch/tw_stock_daytrading_operator/reports/short_exec_measurement.md, closure: autoresearch/tw_stock_daytrading_operator/closure.md}
+
 - id: L-TRI01
   campaign: TWD-LBL-004
   legacy_dir: tw_stock_tristate
