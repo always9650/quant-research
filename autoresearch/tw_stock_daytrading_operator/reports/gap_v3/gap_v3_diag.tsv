@@ -1,0 +1,5 @@
+pool	k	days	topk_days_differ	topk_days_differ_vs_v3_daily	pool_name_days	pool_no_open	v3_late_open_holdings	v3_daily_late_open_holdings	v3_daily_track_shift_holdings	v3_track_shift_holdings	detect_name_days	detect_days	detect_in_raw_topk	v1_holdings	v1_event_holdings	v1_event_mean_short_gross_bps	v1_event_median_short_gross_bps	v1_event_pos	v1_nonevent_mean_short_gross_bps	v1_event_contrib_bps_per_session	v1_event_detected_in_v3
+census	10	1433	371	357	825722	0	1271	1313	332	98	226	164	10	14330	25	289.8453	400.8004	0.8000	73.4386	0.5057	2
+census	50	1433	924	922	825722	0	4397	4503	1335	438	226	164	32	71650	33	265.4018	280.7027	0.8485	54.7855	0.1222	5
+double_sided	10	1433	355	342	824921	0	1272	1313	308	96	78	46	10	14330	23	289.4130	400.8004	0.7826	73.4676	0.4645	2
+double_sided	50	1433	916	916	824921	0	4397	4503	1276	436	78	46	32	71650	26	275.3681	374.0023	0.8077	54.7383	0.0999	5

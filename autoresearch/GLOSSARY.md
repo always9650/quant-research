@@ -86,6 +86,11 @@
 | E3 | 前向登錄 E 組：handbook_dl F001（HD002＋HD011 兩條 LightGBM 臂），來源 TWD-LBL-001 | `forward_register.md` |
 | E5a | 前向登錄 E 組：隔夜 selector W004（微結構 GBDT 隔夜臂），來源 TWI-MIC-001 | `forward_register.md` |
 | E5b | 前向登錄 E 組：隔夜 selector T001 gainer-1300 rank1-10（規則臂，非預註冊參考臂），來源 TWD-LBL-004 | `forward_register.md` |
+| E6 | 前向登錄 E 組：台股當沖空方「路線 B gap k=10」——09:00 依開盤跳空（gap）取池內前 10 檔，空 09:01–09:30 VWAP、補 13:00–13:25 VWAP，成本 58.5 bps；來源 TWI-EXE-001 | `forward_register.md`；`tw_stock_daytrading_operator/reports/gap_v3/T1.md` |
+| 路線 A／路線 B | 台股當沖放空的兩條制度路線：A = 現股當沖放空（稅減半，來回 43.5 bps，尾部是鎖漲停買不回的借券費）；B = 融券（資券當沖，稅不減半，來回 58.5 bps，尾部是標借） | `tw_stock_daytrading_operator/design.md` §1 |
+| leg A（gap 腿） | 日內 census 的 A 腿：09:00 已知的開盤跳空訊號，買賣窗 09:01–09:30 VWAP → 13:00–13:25 VWAP（另有 B 腿 = 09:30 訊號、C 腿 = 前日收盤訊號） | `tools/tw_strong_move/g3_intraday_census.py` docstring |
+| census 池／雙邊池 | census 池 = `am_pool`：衛生篩＋20 日 1min 完備＋早盤漲幅 `vw30/vwpc(t−1) − 1 < +9.5%`，設計上只用 09:30 前已知資訊（凍結的舊池 `LEGACY_POOL` 另有兩個同日項，見 design §8.5）；雙邊池 = census 池再加 `> −9.5%` | `tw_stock_daytrading_operator/design.md` §3.1 |
+| gap v1／v3／v3_daily | gap 訊號版本：v1 = 日線還原軌 `adj_open/adj_close(t−1) − 1`（事件日有前視）；v3 = 1min 原始軌 `09:01 bar open / px_last(t−1) − 1`，gap 絕對值 > 10.5% 先剔除（開盤偵測）；v3_daily = 第 1 輪誤用 `tw_daily` Close（非原始價）的版本，只作拆解 | `tw_stock_daytrading_operator/design.md` §8 |
 | T001 | tristate 的 A1 隔日沖 handbook 載體任務（四池臂全死）；HH-775 E5b 引用其非預註冊參考臂 gainer-1300 rank1-10 | `tw_stock_tristate/design.md`（2026-09-16 T001 條）、`hh775_pool_fix_displacement/reports/t1_brief.md` |
 | xboard100 | 標的定義：明日進交易所（衛生名單內）漲幅榜 top-100 且 13:00 可買 | `tw_stock_xsec_daily/design.md` §5.10.3（定義處）；`tw_xsec_gainer_track/design.md`（P2）引用 |
 | 隔夜腿 / 日內腿 | 隔日沖（買 13:00–13:25 VWAP → 賣隔日 09:01–09:15 VWAP）/ 當沖（τ 買 → 13:00–13:25 賣） | `tw_stock_tristate/design.md` |

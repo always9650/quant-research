@@ -1,0 +1,13 @@
+{
+  "issue": "HH-1213",
+  "campaign": "TWI-EXE-001",
+  "trial": "gap_v3",
+  "code_hash": "0c66dea",
+  "data_manifest_hash": "8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f",
+  "data_file": "Datas/tw_strong_move_intraday.pkl",
+  "platform_version": "1.13.0",
+  "seed": 0,
+  "null_draws": 200,
+  "v1_off_event_max_abs_diff": 4.440892098500626e-16,
+  "elapsed_s": 6.7
+}
