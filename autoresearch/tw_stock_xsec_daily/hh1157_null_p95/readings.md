@@ -14,6 +14,7 @@
 - 模型：四折＝凍結配方（126 棵、seed 0、不早停）在各折 inner-train 重擬（＝F4 `reconcile`，逐折重現差 0.00 pp）；frozen_test＝production 那一顆（`model.skops` sha256 `529ea5d4…`）。
 - 資料：四折用 F4 凍結 stack（sha256 `cea6072c…`）。frozen_test 段沒有凍結版，`tw_daily.bars`（≤ 2026-09-04）現值 content sha 已是 `9fb77776…`（HH-830 釘的是 `a1248da7…`），只能讀現值（stack `41e7131f…`）。
   漂移對照：同一批日與列（DEV 1433 日、143,300 列一致），但特徵值變了，四折 @58.5 讀數 fold1 +103.72（凍結 stack +98.00）；fold2 +7.90（凍結 stack +24.76）；fold3 +34.28（凍結 stack +26.81）；fold4 +77.78（凍結 stack +92.69）。
+- 重跑：`build --unpinned --datas ~/jobs/hh918-e1-fixpool/snapshot`，再 `measure --dev-stack ~/jobs/hh918-e1-fixpool/snapshot/tw_xsec_aprime_fixpool_stack.pkl`（F4 凍結 stack，`forward_freeze_e1_fixpool.py` 的產物，sha256 `cea6072c…`）；完整指令見腳本 docstring。兩個旗標缺一就產不出本檔讀數：不帶 `--unpinned` 會被 content sha 檢查擋下，不帶 `--dev-stack` 四折會改用現值 stack。
 - **frozen_test 已消費**（`frozen_index(unlock=…)`，L-FT01）：使用者在 HH-1157 指名要這一段；它原本就是檢疫區（G0／G1／G2.5 看過）。此後該段任何調參／選點＝in-sample。
 
 ## 讀數
