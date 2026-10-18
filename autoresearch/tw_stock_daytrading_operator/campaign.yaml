@@ -16,6 +16,20 @@ data_manifest_hash: null
 verdict: NoGo
 verdict_one_liner: 鎖死尾部每年致命、路線 B 不可宣稱、breakdown 確認成本 49 bps、價位分箱死；BFIF8U/intraday-fee 與 tw_daily.bars 除權息還原價／locked_at_1300 皆為跨 campaign 儀器落差
 lessons: [L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07]
-trials: 6
+trials: 7
 review_issue: null
-links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: operator_results.tsv, t1: null}
+links: {design: design.md, tree: research_tree.md, closure: closure.md, t0: operator_results.tsv, t1: null,
+        gap_v3_t0: reports/gap_v3/t0.json, gap_v3_t1: reports/gap_v3/T1.md, gap_v3_t2: "reports/short_exec_measurement.md#10"}
+reruns:
+  - trial: gap_v3
+    issue: HH-1213
+    impl_issue: HH-1217
+    date: 2026-10-18
+    reason: "可證明的儀器 bug：back_adjust_ohlcv 事件日使 v1 gap = open[t]/close[t]-1（前視，HH-1201）；判準一字不改（design §8）"
+    code_hash: 0c66dea
+    data_manifest_hash: 8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f
+    platform_version: "1.13.0"
+    stage: confirmatory
+    result: "v3 58.5 零滑價 census k=10 +27.54（v1 +27.91）；帶滑價 -34.05；事件日持倉 25/14330"
+    verdict_draft: "gate 仍過；帶滑價 <= 0 -> 原 NoGo／路線 B 只准前向量測不變"
+    review_issue: null

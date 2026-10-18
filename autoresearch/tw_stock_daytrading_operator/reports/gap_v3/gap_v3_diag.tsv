@@ -1,0 +1,5 @@
+pool	k	days	topk_days_differ	detect_name_days	detect_days	detect_in_raw_topk	v1_holdings	v1_event_holdings	v1_event_mean_short_gross_bps	v1_event_median_short_gross_bps	v1_event_pos	v1_nonevent_mean_short_gross_bps	v1_event_contrib_bps_per_session	v1_event_detected_in_v3
+census	10	1433	41	196	44	48	14330	25	289.8453	400.8004	0.8000	73.4386	0.5057	4
+census	50	1433	87	196	44	110	71650	33	265.4018	280.7027	0.8485	54.7855	0.1222	12
+double_sided	10	1433	37	170	19	26	14330	23	289.4130	400.8004	0.7826	73.4676	0.4645	2
+double_sided	50	1433	75	170	19	88	71650	26	275.3681	374.0023	0.8077	54.7383	0.0999	5
