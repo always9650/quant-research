@@ -2,8 +2,8 @@
 
     uv run python -m autoresearch.tw_stock_daytrading_operator.tools.gap_v3_figs
 
-1. cumulative net (census pool, k=10, 58.5 bps, zero slip): v1 vs v3 vs random-10 null band p5-p95
-2. per-fold bars (v1 / v3) with Q1 and median lines
+1. cumulative net (census pool, k=10, 58.5 bps, zero slip): v1 / v3 / v3_daily vs random-10 null band p5-p95
+2. per-fold bars (v1 / v3_daily / v3) with Q1 and median lines
 3. verdict diagnostic: v3 per-fold vs gate 0 (both pools, both cost lines) + short gross per holding,
    v1 event-day holdings vs non-event holdings (recomputed from the same cache as gap_v3.py)
 """
@@ -20,12 +20,13 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from autoresearch.tw_stock_daytrading_operator.tools.gap_v3 import (CACHE, CAMPAIGN, event_mask,  # noqa: E402
-                                                                    gap_tracks, topk_mask)
+                                                                    gap_v1, topk_mask)
 from tools.tw_strong_move.g3_intraday_census import MIN_NAMES, am_pool, legs, load  # noqa: E402
 from tools.tw_xsec.common import LEGACY_POOL, PROJECT_ROOT  # noqa: E402
 from tools.tw_xsec.folds import dev_index  # noqa: E402
 
-C1, C3, CN = "#7a7a7a", "#1f6fb4", "#d9d9d9"
+C1, C3, CD, CN = "#7a7a7a", "#1f6fb4", "#9ecae1", "#d9d9d9"
+GAPS = (("v1", C1), ("v3_daily", CD), ("v3", C3))
 
 
 def main() -> None:
@@ -42,9 +43,10 @@ def main() -> None:
     cn = np.nancumsum(nul, axis=1) / 1e4
     ax.fill_between(ndays, np.percentile(cn, 5, axis=0), np.percentile(cn, 95, axis=0), color=CN,
                     label="random 10 names, p5-p95 (200 draws)")
-    for g, c in (("v1", C1), ("v3", C3)):
+    for g, c in GAPS:
         s = daily[f"{g}|census|10|58.5"].reindex(ndays.values).fillna(0.0)
-        ax.plot(ndays, s.cumsum().to_numpy(), color=c, lw=1.4, label=f"gap {g} top-10")
+        ax.plot(ndays, s.cumsum().to_numpy(), color=c, lw=1.4 if g != "v3_daily" else 1.0,
+                ls="-" if g != "v3_daily" else "--", label=f"gap {g} top-10")
     ax.axhline(0, color="k", lw=0.6)
     ax.set_title("Short am leg, census pool, k=10, 58.5 bps, zero slip -- cumulative (sum of daily returns)")
     ax.set_ylabel("cumulative return (sum)")
@@ -54,20 +56,21 @@ def main() -> None:
     plt.close(fig)
 
     # 2. per-fold bars, Q1 / median
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.3), sharey=True)
     for ax, col, ttl in ((axes[0], "folds_zero_slip_bps", "zero slip"), (axes[1], "folds_with_slip_bps", "with slip")):
         x = np.arange(4)
-        for i, (g, c) in enumerate((("v1", C1), ("v3", C3))):
+        for i, (g, c) in enumerate(GAPS):
             r = res.query("gap == @g and pool == 'census' and k == 10 and cost_bps == 58.5").iloc[0]
             f = np.array([float(v) for v in r[col].split(",")])
-            ax.bar(x + (i - 0.5) * 0.38, f, width=0.38, color=c, label=f"gap {g}")
+            ax.bar(x + (i - 1) * 0.27, f, width=0.27, color=c, label=f"gap {g}")
             for q, ls in ((np.percentile(f, 25), ":"), (np.median(f), "--")):
                 ax.axhline(q, color=c, ls=ls, lw=1)
         ax.axhline(0, color="k", lw=0.6)
         ax.set_xticks(x, [f"fold {i + 1}" for i in x])
-        ax.set_title(f"census k=10 @58.5, {ttl} (dashed = median, dotted = Q1)")
+        ax.set_title(ttl)
     axes[0].set_ylabel("bps / session")
     axes[0].legend(frameon=False)
+    fig.suptitle("census pool, k=10, 58.5 bps per fold (dashed = median, dotted = Q1)")
     fig.tight_layout()
     fig.savefig(os.path.join(d, "fig2_folds.png"), dpi=130)
     plt.close(fig)
@@ -77,7 +80,7 @@ def main() -> None:
     ok = am_pool(p, ex, fixes=LEGACY_POOL)
     days = dev_index(p.adj_close.index)
     days = days[ok.sum(axis=1).ge(MIN_NAMES).reindex(days).fillna(False).to_numpy()]
-    m1 = topk_mask(gap_tracks(p)["v1"], ok, 10).loc[days]
+    m1 = topk_mask(gap_v1(p), ok, 10).loc[days]
     ev = event_mask(p).loc[days]
     r = -legs(p, ex)["am"].loc[days] * 1e4
     h_ev, h_non = r.where(m1 & ev).stack().to_numpy(), r.where(m1 & ~ev).stack().to_numpy()
