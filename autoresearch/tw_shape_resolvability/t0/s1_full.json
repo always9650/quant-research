@@ -1,0 +1,114 @@
+{
+ "campaign_id": "TWD-DAT-006",
+ "stage": "S1",
+ "arm": "full",
+ "fixes": [
+  "turnover_raw",
+  "floor_raw_prev",
+  "lock_same_track"
+ ],
+ "carrier": "mom60",
+ "face": "dev_all",
+ "pool_def": "aprime",
+ "B": 1000,
+ "L_main": 20,
+ "L_sens": [
+  10,
+  40
+ ],
+ "seed": 946,
+ "paired_starts": true,
+ "bootstrap": "moving-block over trading days, (b, net) pairs, re-qcut per replicate",
+ "n_days": 1391,
+ "date_range": [
+  "2019-04-17",
+  "2024-12-31"
+ ],
+ "point": {
+  "dev_all": {
+   "q_bps": [
+    654.7722155913417,
+    300.0938819152855,
+    147.88239436519342,
+    180.0779592684721,
+    472.02622925323146
+   ],
+   "spearman": -0.03573865129550406,
+   "neg_steps": 2,
+   "n": 1391
+  },
+  "dev_wvalid": {
+   "q_bps": [
+    797.3615294222841,
+    352.0585130787686,
+    198.75098244393493,
+    179.54966859780527,
+    431.71023960894166
+   ],
+   "spearman": -0.08220462704278943,
+   "neg_steps": 3,
+   "n": 1184
+  },
+  "inner_val": {
+   "q_bps": [
+    758.9605485917914,
+    474.9706901085234,
+    140.89674508905838,
+    -214.54449103665226,
+    -66.55520393407915
+   ],
+   "spearman": -0.22048668114389894,
+   "neg_steps": 3,
+   "n": 700
+  }
+ },
+ "k1": {
+  "pass": true,
+  "ref_file": "~/.cache/twd_dat005/s2_bsz/stageA_k1_full.tsv",
+  "ref_sha256": "f5fe2ff899960654002385fd7173616815887eb238d83d0b09901284146d04b6",
+  "ref_q_bps": [
+   654.7722,
+   300.0939,
+   147.8824,
+   180.078,
+   472.0262
+  ],
+  "q_bps": [
+   654.7722155913417,
+   300.0938819152855,
+   147.88239436519342,
+   180.0779592684721,
+   472.02622925323146
+  ],
+  "diff_bps": [
+   1.5591341707477113e-05,
+   -1.8084714497490495e-05,
+   -5.634806569787543e-06,
+   -4.0731527889192876e-05,
+   2.9253231446091377e-05
+  ],
+  "tol_bps_q3q4": 1.0,
+  "neg_steps": 2,
+  "ref_neg_steps": 2
+ },
+ "boot": null,
+ "stopped": "K2",
+ "code_hash": "8b7652e464d0c90616b0e991573c6295bb51b882c26e16165dbc1b113ce11b80",
+ "wrapper_sha256": "cd896124327ca3721fc77ff4e9d2fb54ee5d88c6324620315bda6ca5e95b85bf",
+ "git_head": "c9e79fcfe658bceada88a7836301b3421026e0e4",
+ "script_sha256": {
+  "g2_tail_clf": "7dd4e5d0b370487683b800b0b5f5ee01648721b5ab298277dedb7a361be85ec9",
+  "g2_5_market_gate": "e8924cc009e0d6344a048274f05ab341435cf901a020778dfbc339887994cd4d",
+  "g1_rules": "5421f7380a17aa7da48e05f605693703814a9b78b7e1945de620191d9e04ed15",
+  "tw_strong_move_common": "c679d47c977c9f1eb3d59ee8d11e471f75154b35f4d4eaa12426152a8cba000c",
+  "tw_xsec_common": "fe2a9de71c21cde01ab0183bae78acaa779609a16684c503ea101089149fe3ce",
+  "s1_k1_feasibility": "535bc9dc7bf2d67f8a0af087c8ca42c322f475d1391803e9892fe05f3f56e86f"
+ },
+ "data_manifest_hash": {
+  "tw_xsec_exec.pkl": "9b6f5b19a223280c8742614353257063018e746161ca368f84de6adde8803a5f",
+  "tw_daily.bars": "a1248da703ad1854fe16eb26be890e20b38b38623b8ff90c391bddc501f21581"
+ },
+ "platform_version": "1.12.0",
+ "runtime_s": 5.4,
+ "generated_at": "2026-10-18T09:43:59.855376+00:00"
+}

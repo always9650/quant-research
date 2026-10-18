@@ -117,6 +117,10 @@
 | T0／T1／T2（分流層） | TWD-DAT-005 對讀數性質的分層，與上列報告層級 T0–T3 無關：T0 = 讀數路徑不經池，不重算；T1 = 零參數、決定性，直接比 Δ；T2 = 需 refit，看 20 種子中位 Δ | `tw_pool_fix_triage/design.md` §0 |
 | R（選股籍比值） | `R = sel_rate / rate(full)`：選股籍變動（(日, 入選名字) 對稱差 ÷ 舊入選數）除以同面池籍對稱差；R ≥ 2 表示池修正集中在選股尾端。以後任何池定義變更的便宜前哨，R ≤ 1 的載體可免量 | `tw_pool_fix_triage/design.md` §7.4 |
 | C-5 | 把 `hygiene_mask()`／`pool_mask` 的預設改成修正池（`POOL_FIXES`）的 A 級 PR；TWD-DAT-005 有任一條 lesson「翻」即升為必要（D2 觸發），不在該 campaign 內執行 | `tw_pool_fix_triage/design.md` §0、§7.4 |
+| dev_all／dev_wvalid／inner_val | 台股研究的評估面名稱：dev_all = DEV 中 breadth 有效日（`b_dev.index`）、dev_wvalid = 1184 日的 breadth＋載體皆有效面（K1 凍結面）、inner_val = 內層驗證面（4 × 175 = 700 日，L-TSM05／L-TSM06 的原算面）；三者都是已花面 | `tw_breadth_sizing/tools/s1_k1_feasibility.py` L127、`tw_breadth_sizing/design.md` §評估面、`tw_shape_resolvability/design.md` §7.1 |
+| mom60／mom20 | 台股動能載體：過去 60／20 日報酬排名選股的零參數規則；L-TSM06 的分位形狀宣稱的是 mom60，mom20 是姊妹載體 | `tw_breadth_sizing/design.md` §4.3、L-TSM06 |
+| 已花面 | 已被前序 campaign 的 test 檢定用掉的資料面；在其上的新讀數屬 in-sample，不能宣稱，只能只報 | `tw_breadth_sizing/design.md` §評估面（L-TWX09） |
+| 負步 | 五分位階梯中相鄰兩格差為負的個數（共 4 步）；「近單調」宣稱以 ≥ 3/4 負步為準，P(負步≥3) 為其 bootstrap 機率 | `tw_shape_resolvability/design.md`、L-TSM06 |
 
 ## 資料與平台
 
