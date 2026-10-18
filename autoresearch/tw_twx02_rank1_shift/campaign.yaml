@@ -14,9 +14,12 @@ hypothesis_issue: HH-948
 impl_issue: HH-948
 platform_version: "1.12.0"
 data_manifest_hash: per-trial（見 t0/*.json；輸入過 modules.input_pin，tw_daily end=2026-09-04 a1248da7…、tw_xsec_exec.pkl 9b6f5b19…）
-verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3
+verdict: null            # 裁決由 ResearchReviewer 對照 design.md §7.3；草案見 design.md §8.2
 verdict_one_liner: null
 lessons: []              # 補發表值交 Librarian（L-TWX02 附註），本 campaign 不新增 lesson
-trials: 0
+trials: 2                # s1_decomp（預註冊）、s1_posthoc（非預註冊，pre_registered: false）
 review_issue: null
-links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md}
+links: {design: design.md, tree: null, closure: null, t0: t0/, t1: reports/t1_brief.md, t2: reports/t2_report.md,
+        figures: [reports/fig_cum_null.png, reports/fig_year_bar.png, reports/fig_concentration.png],
+        tools: [tools/s1_decomp.py, tools/s1_posthoc.py], parent_t2: ../tw_pool_fix_triage/reports/t2_report.md,
+        impl_issues: [HH-948, HH-1177]}

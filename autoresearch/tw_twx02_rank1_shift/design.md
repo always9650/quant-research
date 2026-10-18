@@ -102,3 +102,46 @@
 - 圖：`reports/fig_cum_null.png`（累積 net vs roll-null 帶）、`reports/fig_year_bar.png`（逐年 bar：Δ 的同名／換名貢獻＋逐日 net 的 Q1／中位）、
   `reports/fig_concentration.png`（裁決診斷：換名天貢獻集中度曲線）。
 - T1 `reports/t1_brief.md`、T2 `reports/t2_report.md`，`design.md` §8 追記卡片 7–9。
+
+---
+
+### §8 卡片 7–9（S2 追記，結果後寫；§0–§7 自 `bbf7516` 起不改）
+
+S1 讀數：`ac1bcaa`（`t0/s1_decomp.json`、`t0/s1_daily.csv`；**非預註冊**的敏感度分析 `t0/s1_posthoc.json`）。報告：`reports/t1_brief.md`、`reports/t2_report.md`。
+
+#### 8.1 卡片 7：結果
+
+- **K1 通過**：old as-quoted −2.2794（差 +0.0006）、buyable-only −2.1141（差 −0.0041）。**K1b 通過**：full −15.5979／−15.9997，與 TWD-DAT-005 T0 逐位相等。三臂六讀數對 parent T0 差 0.0。
+- **Δ（full − old）**：as-quoted −13.32、buyable-only −13.89 bps/day；turnover_raw 單項 −11.00（佔 83%，重現卡片動機欄）。日集合差 0／0。
+- **P1 命中**：full −15.60／−16.00 ≤ −10，兩臂 net ≤ 0。**P2 命中**：換名天 78/1816 ＝ 4.3%（buyable 71 ＝ 3.9%）。
+  **P3 命中**：share_W ＝ 100%，同名天 |d| 最大 0.0（恆等式成立，儀器正常）。「不成立」分支未觸發。
+- 換名天分類（as-quoted）：(a) 被修正剔除 18 天、佔 Δ 20%；(b) 新進者勝出 60 天、佔 80%；(c) 0 天。(a) 類逐一 fix 單獨命中：lock_same_track 14、turnover_raw 8、floor_raw_prev 1。
+- **集中度**：3 天累積到 Σ_W d 的 50%、4 天到 80%（buyable 3／5）。前 4 天（2021-10-25、10-27、2023-05-11、08-02）都是 (b) 類，full 的 rank#1 都是 **8476**、單日 net 約 −5,000 bps（label ≈ −50%），合計 −10.71 bps/day，佔 Δ 80.4%。
+- **資料錯誤（S1 診斷發現，非預註冊）**：8476 在 `tw_daily` 的 raw_close 逐日 ×2 跳動（例 2021-10-20..28：49.8／24.1／49.2／24.9／49.9／26.3／52.7），同日 13:00 快照 p1300 平穩在 54–59，
+  exec `fac` 也跟著 0.94↔0.47 跳——是價格口徑混列（`docs/data_sources.md`「`tw_daily.bars` 的價格口徑」），不是市場行為。
+  old 池也有 17 天 rank#1 是 8476（7 天 net ≈ +100%、5 天 ≈ −50%），合計對 old 平均貢獻 **+26.0 bps/day**——已發表的 −2.28 本身也被污染。
+- **post-hoc（非預註冊，不作 gate）**：S-a（決策時點可知：排除 |chg@c(t−1)| > 10.5% 的 name-day 後重排）old −25.14／full −26.41（buyable −24.74／−26.37）；
+  S-b（事後依 label 剔除兩臂任一 rank#1 |Y| > 25% 的 16 天）old −28.21／full −30.84（buyable −28.05／−31.25）。
+  池間差（full − old）在 S-a 為 −1.27／−1.63、在 S-b 為 −2.63／−3.20 bps/day。census：full 池內 |chg| > 10.5% 的 name-day 339 個、分布在 166 檔（8476 54、6550 19、6763 11…），其中 122 個是 rank#1 天。
+- roll-null（只供圖，不是 gate）：old null 平均 −9.97 [p5 −19.9, p95 +4.8]；full −6.06 [−22.6, +22.3]。兩臂點估計都落在 null 帶內。
+
+#### 8.2 卡片 8：裁決草案（交 ResearchReviewer；裁決權不在本 agent）
+
+- 依 §7.3：**P1∧P2∧P3 → 照字面「成立：只是量級翻」**。
+- 但 P1 的量級依賴資料錯誤：Δ 的 80% 來自 4 個 8476 口徑錯誤天，old 的 −2.28 也含 8476 的 +26.0 bps/day。
+  **建議記為「號誌成立且更強；量級無法以現行 `tw_daily` 發表」**：號誌（net ≤ 0）在預註冊讀數與兩種 post-hoc 處理下都成立、而且更負（−25～−31）；
+  乾淨的池間差約 1.3–2.6 bps/day（as-quoted；buyable 1.6–3.2），S-a 下 < m ＝ 2.28——「−2.28 → −15.60 的量級翻」主要是 8476 造成的，不是池修正。
+- L-TWX02 verdict（NoGo）不動。建議 Librarian 在 L-TWX02 加附註（不新增 lesson）：
+  「修正池 −15.60／−16.00 的量級被 tw_daily 價格口徑錯誤（8476）主導；排除 |chg| > 10.5% 後兩池為 −25.1／−26.4；量級待口徑修復後重發表，號誌穩」。
+- 前哨（卡片期望欄）：換名天比例 4.3% 確實小、Δ 確實集中在換名天，但集中的原因是資料錯誤名字進出池，**「換名天比例」不宜在口徑修復前當前哨**——建議不開這個候選軸。
+
+#### 8.3 卡片 9：後果
+
+- **關了的軸**：「L-TWX02 的池修正位移是同名天計算路徑問題」——同名天恆等式為 0，不用再查（P3 是儀器檢查，通過）。
+- **不開的軸**：「換名天比例 × k=1 讀數前哨」——在現行 tw_daily 下，它量到的是資料錯誤名字的進出，不是池邊界效應（§8.2）。
+- **開了的 thread（交 ResearchReviewer／HypothesisLead 決定，本卡不開 issue）**：
+  1. **「tw_daily 價格口徑錯誤（8476 等 166 檔 |chg| > 10.5%）對 turnover_raw 修正與 TWD-DAT-005 全部讀數的影響」**。
+     建議開 `role:research_engineer` issue（量：A′ 漲幅榜／turnover 類讀數在排除口徑錯誤 name-day 後的位移）或 `[DataPlatform]` issue（修：8476 等的 raw_close 混列，對應 `tw_price_basis` 重建）。
+     turnover_raw 修正用的正是 raw 價，口徑錯誤會直接進池籍判定，所以 TWD-DAT-005 的 L-TWX02（以及其他 turnover 敏感讀數）都可能受影響。
+  2. L-TWX02 附註交 Librarian（§8.2）。
+- 本卡為 confirmatory，但不新增 `L-*`；`lessons.yaml` 不動。
