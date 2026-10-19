@@ -1860,7 +1860,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到 0.389（18.7× 基準）而 econ 紋風不動（+14.8 vs +12.5 / +15.3）→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池跑 20 種子，16/20 是 positive control > carrier，中位 +0.77 pp/yr，σ_seed 1.02 ≥ m 0.5。「+14.8 vs +15.3」的比較方向不可讀；已交 HypothesisLead 改寫；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
+  claim: "尾部隸屬機率最大化 ≠ 報酬最大化：positive control 把 precision@10 拉到主臂的約 4×（0.389 vs 0.095），但 econ 與載體 mom20 在種子雜訊內打平（20 種子：PC − carrier 中位 +0.77 pp/yr，σ_seed 1.02 ≥ m 0.5，16/20 種子 PC > carrier）。原讀數 +14.8 vs +15.3 是 seed 0 的單點。precision 倍數未經種子分布確認。→ 要 econ 就得把 econ 放進 label 或改成 sizing 層問題；2026-10-19 改寫（TWD-DAT-005 S3 20 種子，HH-913，verdict 不動）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
@@ -1911,7 +1911,7 @@
   legacy_dir: tw_stock_strong_move
   universe: tw_daily
   family: label
-  claim: "零參數規則第四度勝 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5；⚠ 2026-10-14 附註（TWD-DAT-005，verdict 不動）：原讀數只用單一種子：舊池 20 種子 mom20 − LightGBM 的中位 +1.50 pp/yr，σ_seed 3.82 ≥ m 2.8，12/20 個種子 mom20 勝。「第四度勝 ML」的勝負落在種子雜訊內；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
+  claim: "第四例：零參數規則不輸 ML（L-CAA02 / L-UNI-02 家族）：同面同會計下 mom20 +15.3 vs LightGBM +12.5 是 seed 0 單點；舊池 20 種子 mom20 − LightGBM 中位 +1.50 pp/yr，σ_seed 3.82 ≥ m 2.8，12/20 種子 mom20 勝，勝負落在種子雜訊內。家族計數在「不輸」意義下成立，在「勝」意義下這一例不算數；2026-10-19 改寫（TWD-DAT-005 S3 20 種子，HH-913，verdict 不動）；⚠ 2026-10-18 附註（platform 1.13.0，HH-947，verdict 不動）：讀數取自舊池；1.13.0 起台股池預設為修正池，重現時請用明寫 `fixes=LEGACY_POOL`／`same_track=False` 的腳本（PR #95 已改寫，逐位回歸見 `test_pool_legacy_pin.py`）"
   verdict: Converge
   class: unclassified
   instruments: []
