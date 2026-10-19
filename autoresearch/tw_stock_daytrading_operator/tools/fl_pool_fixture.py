@@ -34,8 +34,19 @@ import numpy as np
 import pandas as pd
 
 from modules.input_pin import verify_file
-from tools.tw_strong_move.g3_intraday_census import CACHE, LIMIT_UP, am_move, am_pool, load
-from tools.tw_xsec.common import HYGIENE_FIXES, LEGACY_POOL, PROJECT_ROOT, attach_px_last
+from tools.tw_strong_move.g3_intraday_census import (
+    CACHE,
+    LIMIT_UP,
+    am_move,
+    am_pool,
+    load,
+)
+from tools.tw_xsec.common import (
+    HYGIENE_FIXES,
+    LEGACY_POOL,
+    PROJECT_ROOT,
+    attach_px_last,
+)
 
 CACHE_SHA = "8b8693776295410705556e00006467ba584bf38a09f014d953c72e04a1be914f"   # = gap_v3
 EXEC = os.path.join(PROJECT_ROOT, "Datas", "tw_xsec_exec.pkl")
@@ -58,10 +69,6 @@ def sha256(path: str) -> str:
 def stack_bool(m: pd.DataFrame) -> pd.Series:
     s = m.stack()
     return s[s.astype(bool)]
-
-
-def fl_members(fl, minute: pd.DataFrame, fac: pd.DataFrame, day: pd.Timestamp) -> set[str]:
-    return set(fl.am_pool_members(minute, fac, day))
 
 
 def main() -> None:
@@ -92,7 +99,7 @@ def main() -> None:
     vmin = ex["v_day"].reindex_like(p.volume)
     r = (p.volume / vmin).stack()
     r = r[np.isfinite(r) & (r > 0)]
-    diag["units"] = {"n": int(len(r)),
+    diag["units"] = {"n": len(r),
                      "ratio_quantiles": {str(q): float(r.quantile(q)) for q in (.01, .05, .25, .5, .75, .95, .99)},
                      "share_within_1pct_of_1000": float(((r / 1000 - 1).abs() < 0.01).mean()),
                      "share_within_1pct_of_1": float(((r - 1).abs() < 0.01).mean())}
@@ -129,7 +136,8 @@ def main() -> None:
     # 5. fixture ----------------------------------------------------------------------------------
     grid = p.raw_close.index
     win = grid[-WINDOW:]
-    assert not set(win) & set(exec_only), "fixture window contains an exec-only date"
+    assert not exec_only[(exec_only >= win[0]) & (exec_only <= win[-1])].size, \
+        "fixture window contains an exec-only date"
     dec = win[FIRST_DECISION:]
     # stratified symbols: in-pool, hygiene-vs-legacy differ, and each single-condition exclusion
     w_exp, w_leg = exp.loc[dec], pools["legacy"].loc[dec]
@@ -139,7 +147,7 @@ def main() -> None:
             "out_of_pool": ~w_exp.any() & ex["v_day"].loc[win].notna().any()}
     per = a.n_symbols // len(cand)
     syms: list[str] = []
-    for k, m in cand.items():
+    for m in cand.values():
         pool_k = sorted(set(m.index[m.to_numpy(bool)]) - set(syms))
         take = min(per, len(pool_k))
         syms += list(rng.choice(pool_k, size=take, replace=False)) if take else []
@@ -158,7 +166,7 @@ def main() -> None:
         df.to_csv(os.path.join(a.out_dir, name), index=False, date_format="%Y-%m-%d")
     diag["fixture"] = {"window": [str(win[0].date()), str(win[-1].date())],
                        "decision_days": [str(d.date()) for d in dec], "symbols": len(syms),
-                       "expected_name_days": int(len(expected)),
+                       "expected_name_days": len(expected),
                        "strata": {k: int(m.reindex(syms).fillna(False).sum()) for k, m in cand.items()},
                        "sha256": {n: sha256(os.path.join(a.out_dir, n)) for n in files}}
 
@@ -179,7 +187,7 @@ def main() -> None:
                 if use_daily_volume:
                     dv = p.volume.loc[w, symbols].stack()
                     m["v_day"] = [dv.get((d, s), np.nan) for d, s in zip(m["d"], m["symbol"])]
-                got = fl_members(fl, m, f, day)
+                got = set(fl.am_pool_members(m, f, day))
                 ref = set(exp.loc[day, symbols][exp.loc[day, symbols]].index)
                 got_n, want_n = got_n + len(got), want_n + len(ref)
                 if got != ref:
@@ -189,8 +197,8 @@ def main() -> None:
 
         idx = np.arange(WINDOW, len(grid))
         # skip days whose window contains an exec-only date (FL grid != research grid there)
-        ok_days = [grid[i] for i in idx if not set(grid[i - WINDOW + 1: i + 1]) & set(exec_only)
-                   and not (exec_only[(exec_only > grid[i - WINDOW + 1]) & (exec_only < grid[i])].size)]
+        ok_days = [grid[i] for i in idx
+                   if not exec_only[(exec_only > grid[i - WINDOW + 1]) & (exec_only < grid[i])].size]
         sample = sorted(rng.choice(ok_days, size=min(N_REPLAY, len(ok_days)), replace=False))
         all_syms = list(p.raw_close.columns)
         diag["fl_replay"] = {
@@ -200,7 +208,7 @@ def main() -> None:
             "sampled_all_symbols_daily_volume": replay(sample, all_syms, use_daily_volume=True)}
 
     diag["code_hash"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True,
-                                       text=True, cwd=PROJECT_ROOT).stdout.strip()
+                                       text=True, cwd=PROJECT_ROOT, check=False).stdout.strip()
     with open(os.path.join(a.out_dir, "diag.json"), "w") as f:
         json.dump(diag, f, indent=1, ensure_ascii=False, default=str)
     print(json.dumps(diag, indent=1, ensure_ascii=False, default=str))
@@ -208,7 +216,11 @@ def main() -> None:
 
 def am_pool_no_pm(p, ex) -> pd.DataFrame:
     """`am_pool(p, ex, HYGIENE_FIXES)` without the vwpc(t) / pmid_a(t) notna terms."""
-    from tools.tw_strong_move.g3_intraday_census import LIQ_WINDOW, MIN_LIQ_TWD, MIN_PRICE
+    from tools.tw_strong_move.g3_intraday_census import (
+        LIQ_WINDOW,
+        MIN_LIQ_TWD,
+        MIN_PRICE,
+    )
     from tools.tw_xsec.common import bar_complete_mask, px_last_aligned
     px = px_last_aligned(p, ex)
     liq = (p.volume * px).rolling(LIQ_WINDOW).median()
