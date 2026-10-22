@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from research_index.lessons import LESSONS_FILE, _load_list  # noqa: E402
+from research_index.lessons import LESSONS_FILE, load_list  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "autoresearch"
 LEVER_THRESHOLD = 3
@@ -60,7 +60,7 @@ def closure_conditions(root: Path, entry: dict) -> list[str]:
         if named and named.group(1) != entry["id"]:
             continue
         m = CLOSURE_COND.search(ln)
-        start = max(ln.rfind("。", 0, m.start()), ln.rfind("；", 0, m.start()), ln.rfind("- ", 0, m.start())) + 1
+        start = max(ln.rfind(sep, 0, m.start()) for sep in ("。", "；", ";", "- ")) + 1
         text, j = ln[start:].strip(), i + 1
         # 條件句常跨多行（markdown 折行）：接到句號、空行、標題或表格為止
         while "。" not in text and j < len(lines) and lines[j].strip() and not lines[j].lstrip().startswith(("#", "|")):
@@ -87,7 +87,7 @@ def group(texts: list[str]) -> list[str]:
 
 
 def build(root: Path) -> str:
-    entries, _ = _load_list(root / LESSONS_FILE)
+    entries, _ = load_list(root / LESSONS_FILE)
     controllable = {name: ctl for name, ctl, _ in LEVERS}
     by_lever: dict[str, list[tuple[dict, str, list[str]]]] = {}
     without: list[str] = []

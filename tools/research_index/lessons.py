@@ -18,7 +18,7 @@ CLASSES = ("instrument_dependent", "grid_bounded", "cost_conditional", "unclassi
 FIX_REQUIRED = ("fix_commit", "date", "instrument", "bug")
 
 
-def _load_list(path: Path) -> tuple[list, tuple[str, ...]]:
+def load_list(path: Path) -> tuple[list, tuple[str, ...]]:
     """讀一個頂層為 list 的 YAML；檔案不存在回 ([], ())，由呼叫端決定是否算錯。"""
     if not path.exists():
         return [], ()
@@ -116,8 +116,8 @@ def check_all(root: Path, campaigns: list[Campaign] | None = None) -> tuple[tupl
 
     campaigns 由呼叫端傳入可免去重讀一次 */campaign.yaml；未傳則自行載入。
     """
-    lessons, lesson_errors = _load_list(root / LESSONS_FILE)
-    fixes, fix_errors = _load_list(root / FIXES_FILE)
+    lessons, lesson_errors = load_list(root / LESSONS_FILE)
+    fixes, fix_errors = load_list(root / FIXES_FILE)
     has_lessons = (root / LESSONS_FILE).exists()
     trusted = has_lessons and not lesson_errors
     notes = () if has_lessons else (

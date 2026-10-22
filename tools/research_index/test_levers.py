@@ -42,6 +42,14 @@ def test_closure_condition_spanning_lines(tmp_path):
     assert "## 成本結構" in text
 
 
+def test_closure_condition_starts_after_halfwidth_semicolon(tmp_path):
+    lessons = "- {id: L-1, claim: a, verdict: NoGo, links: {closure: autoresearch/x/closure.md}}\n"
+    closure = "前句結論;復活條件 = 成本 <1bp/RT。\n"
+    text = build(_root(tmp_path, lessons, closure))
+    assert "復活條件 = 成本 <1bp/RT。" in text
+    assert "前句結論" not in text
+
+
 def test_named_paragraph_only_counts_for_that_lesson(tmp_path):
     lessons = (
         "- {id: L-A-1, claim: a, verdict: NoGo, links: {closure: autoresearch/x/closure.md}}\n"
