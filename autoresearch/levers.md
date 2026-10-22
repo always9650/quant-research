@@ -14,11 +14,11 @@
   - 條件原文（closure.md）：出場擇時復活條件 收緊為:新資訊源必須實際壓縮 τ 的條件 IQR(qdiag 可直接驗,門檻: predicted IQR ≪ 邊際 IQR),或成本 <1bp/RT。
 - **L-HP01**（NoGo）HGB 超參數（容量/正則/boosting）軸關閉：GT-H1 0/3、GT-H2 fail；前六輪統計層結論獲容量軸免疫背書，錨不換 [report](btcusdt_1min_gbdt_hgbparam/closure.md) [closure](btcusdt_1min_gbdt_hgbparam/closure.md)
   - 條件原文（closure.md）：輕更不行),出場擇時復活條件(新資訊源實壓條件 IQR)未被觸碰, 維持關閉。
-  - 條件原文（closure.md）：先過離線 oracle-MI gate**;出場擇時復活條件維持收緊版(新資訊源實壓 τ 條件 IQR 或成本 <1bp/RT)。
+  - 條件原文（closure.md）：出場擇時復活條件維持收緊版(新資訊源實壓 τ 條件 IQR 或成本 <1bp/RT)。
 - **L-HP02**（NoGo）HGB 超參數 × v5 交互軸關閉：GT-V2 0/4、GT-V1 交互項≈0、GT-Q 未觸碰；L-3C03 獲超參數不變性背書（v5 表徵軸雙重終局） [report](btcusdt_1min_gbdt_hgbparam_v5/closure.md) [closure](btcusdt_1min_gbdt_hgbparam_v5/closure.md)
-  - 條件原文（closure.md）：on-chain / cross-asset)先過離線 oracle-MI gate**;出場擇時復活條件維持 收緊版(新資訊源實壓 τ 條件 IQR 兩折同向 + 經濟 <1bp/RT)。
+  - 條件原文（closure.md）：出場擇時復活條件維持 收緊版(新資訊源實壓 τ 條件 IQR 兩折同向 + 經濟 <1bp/RT)。
 - **L-XD01**（NoGo）執行域選點軸：Phase 1 GT-F 1/4 FAIL，選點軸關閉為記錄件 [report](btcusdt_1min_gbdt_execdom/closure.md) [closure](btcusdt_1min_gbdt_execdom/closure.md)
-  - 條件原文（closure.md）：關閉**;復活條件 = 換選點資訊源(獨立持出段),非換規則形。
+  - 條件原文（closure.md）：復活條件 = 換選點資訊源(獨立持出段),非換規則形。
 
 ## 成本結構（maker 費率／現貨腿成本／持倉成本 h）（7 條）　⬆ 升格候選
 
@@ -32,9 +32,9 @@
   - 條件原文（closure.md）：出場擇時復活條件 收緊為:新資訊源必須實際壓縮 τ 的條件 IQR(qdiag 可直接驗,門檻: predicted IQR ≪ 邊際 IQR),或成本 <1bp/RT。
 - **L-HP01**（NoGo）HGB 超參數（容量/正則/boosting）軸關閉：GT-H1 0/3、GT-H2 fail；前六輪統計層結論獲容量軸免疫背書，錨不換 [report](btcusdt_1min_gbdt_hgbparam/closure.md) [closure](btcusdt_1min_gbdt_hgbparam/closure.md)
   - 條件原文（closure.md）：輕更不行),出場擇時復活條件(新資訊源實壓條件 IQR)未被觸碰, 維持關閉。
-  - 條件原文（closure.md）：先過離線 oracle-MI gate**;出場擇時復活條件維持收緊版(新資訊源實壓 τ 條件 IQR 或成本 <1bp/RT)。
+  - 條件原文（closure.md）：出場擇時復活條件維持收緊版(新資訊源實壓 τ 條件 IQR 或成本 <1bp/RT)。
 - **L-HP02**（NoGo）HGB 超參數 × v5 交互軸關閉：GT-V2 0/4、GT-V1 交互項≈0、GT-Q 未觸碰；L-3C03 獲超參數不變性背書（v5 表徵軸雙重終局） [report](btcusdt_1min_gbdt_hgbparam_v5/closure.md) [closure](btcusdt_1min_gbdt_hgbparam_v5/closure.md)
-  - 條件原文（closure.md）：on-chain / cross-asset)先過離線 oracle-MI gate**;出場擇時復活條件維持 收緊版(新資訊源實壓 τ 條件 IQR 兩折同向 + 經濟 <1bp/RT)。
+  - 條件原文（closure.md）：出場擇時復活條件維持 收緊版(新資訊源實壓 τ 條件 IQR 兩折同向 + 經濟 <1bp/RT)。
 - **L-RL1-06**（NoGo）成交量條件性複驗收口：條件性符號普遍但顯著性不足（10/10 為正、中位 +0.846，遮罩 shift null p95 0.54–0.78，僅 2/10 過… [closure](rulelib_htf1/closure.md)
   - 條件原文（closure.md）：可重開條件：W1 執行成本確定落在 maker 域 **且** 改用 4h 決策時鐘——兩個前提目前都不成立（L-S6M-01 maker 重放有效成本 ≈ taker；L-WC1-01 快時鐘零價值）。
 - **L-CR2-01**（GateFail）funding carry 的跨幣排序訊號真實存在（X1_3 年化 +6.3413% 高於 random-3 200 抽的 max +6.3177%，經驗 p … [closure](well_carry2/closure.md)
