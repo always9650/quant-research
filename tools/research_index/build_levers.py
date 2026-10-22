@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -60,11 +61,12 @@ def closure_conditions(root: Path, entry: dict) -> list[str]:
             continue
         m = CLOSURE_COND.search(ln)
         start = max(ln.rfind("。", 0, m.start()), ln.rfind("；", 0, m.start()), ln.rfind("- ", 0, m.start())) + 1
-        stop = ln.find("。", m.end())
-        para = ln[start : stop + 1 if 0 <= stop < m.end() + PARA_MAX else m.end() + PARA_MAX].strip()
-        # 條件句常跨行（markdown 折行）：句子沒收尾就接下一行
-        if stop < 0 and i + 1 < len(lines):
-            para = (para + " " + lines[i + 1].strip())[: PARA_MAX]
+        text, j = ln[start:].strip(), i + 1
+        # 條件句常跨多行（markdown 折行）：接到句號、空行、標題或表格為止
+        while "。" not in text and j < len(lines) and lines[j].strip() and not lines[j].lstrip().startswith(("#", "|")):
+            text, j = text + " " + lines[j].strip(), j + 1
+        stop = text.find("。")
+        para = text[: stop + 1] if 0 <= stop < PARA_MAX else text[:PARA_MAX]
         if para not in out:
             out.append(para)
     return out
@@ -112,7 +114,7 @@ def build(root: Path) -> str:
         flag = "　⬆ 升格候選" if len(items) >= LEVER_THRESHOLD and lever != UNCLASSIFIED else ""
         out += [f"## {lever}（{len(items)} 條）{flag}", "", f"使用者控制得了嗎：{controllable.get(lever, '—（需人判讀）')}", ""]
         for e, source, texts in items:
-            links = " ".join(f"[{k}]({v})" for k, v in (e.get("links") or {}).items() if k in ("report", "closure"))
+            links = " ".join(f"[{k}]({posixpath.relpath(v, 'autoresearch')})" for k, v in (e.get("links") or {}).items() if k in ("report", "closure"))
             claim = str(e["claim"]).replace("\n", " ")
             claim = claim if len(claim) <= 80 else claim[:80] + "…"
             out += [f"- **{e['id']}**（{e['verdict']}）{claim} {links}"]
