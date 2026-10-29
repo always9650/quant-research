@@ -480,7 +480,7 @@ main                                  ← 唯一 trunk：平台 code + 研究文
 
 1. **開**：HypothesisLead 卡片批准（issue `todo`）→ `git switch -c research/<campaign-id> main` → 建目錄、`campaign.yaml`（`schemas/campaign.schema.yaml`）、TSV、`research_tree.md`、`closure.md` 骨架
 2. **跑**：每 phase 一個 `/worktree`；長任務 detached + job card（內部營運文件，未公開）
-3. **結案**：`closure.md`、`campaign.yaml` 的 `verdict` / `lessons`、T1 簡報 → issue `in_review` → `[ResearchReviewer]`
+3. **結案**：`closure.md`、`campaign.yaml` 的 `verdict` / `lessons` / `consumers`、T1 簡報（含「建議參數」，§12.5）→ issue `in_review` → `[ResearchReviewer]`
 4. **合併**：Approve 後開 PR `research/<id>` → `main`；CodeReviewer 審其中的平台 code（campaign 腳本低門檻）；merge 後刪分支；Librarian 更新 `lessons.yaml` 與索引
 
 ### 12.4 Branch 命名
@@ -492,3 +492,24 @@ main                                  ← 唯一 trunk：平台 code + 研究文
 | Bug 調查 | `debug/<config>-bug-NNN` |
 | Phase 隔離 | `worktree/<campaign>-<phase>` |
 | 封存 | `archive/<name>-<YYYYMMDD>` tag（不是分支） |
+
+### 12.5 研究 → 消費者交付（HH-1637，2026-10-29 起）
+
+研究結果要給別的系統用，就在研究端把「誰用、用什麼值」寫明，下游只剩人批准那一下。
+起因：FX1H-EVT-001（HH-1620）的結論沒有任何機制送進 交易端。
+
+1. **研究 issue 設 metadata `consumer`**（agent 名，多個用逗號）：
+   `tracker issue metadata set <id> --key consumer --value 交易端 --type string`。沒有下游就不設
+2. **`campaign.yaml` 填 `consumers:`**（清單，與 issue metadata 一致；沒有下游寫 `[]`，不省略）。
+   2026-10-30 起開的 campaign 缺這欄，`build_index.py --check` 報錯；`index.md` 多一欄 consumers
+3. **T1 結尾固定一節「建議參數」**（在「改變了什麼」之後；表格不計入 800 字上限）：
+
+   | 參數名 | 建議值或範圍 | 依據（T0 路徑、格） | 信心（exploratory／confirmatory） | 適用條件與失效條件 |
+   |---|---|---|---|---|
+
+   - 參數名用消費者那邊的名字（不知道就寫語意＋「名稱待消費者對照」）；值帶單位
+   - 依據指到 T0 檔與格（`t0/<file>.tsv` 的 `trial` 或列鍵），讀者不必重跑就能核對
+   - **exploratory 的建議一律標「不得直接凍結」**：只能當先驗或預註冊的起點，凍結要等 confirmatory
+   - 沒有建議就寫「無」並說明原因（例：null、只有描述性讀數、下游介面還沒有對應參數）
+
+role 檔各自的回報格式之外，一律附這一節。

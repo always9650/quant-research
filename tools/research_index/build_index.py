@@ -3,7 +3,7 @@
 
 用法：
   uv run python tools/research_index/build_index.py            # 寫 autoresearch/index.md
-  uv run python tools/research_index/build_index.py --check    # 只驗證 campaign.yaml（含 data_artifacts）、lessons.yaml、instrument_fixes.yaml，不寫；有錯誤 exit 1
+  uv run python tools/research_index/build_index.py --check    # 只驗證 campaign.yaml（含 data_artifacts、consumers）、lessons.yaml、instrument_fixes.yaml，不寫；有錯誤 exit 1
 """
 from __future__ import annotations
 
@@ -13,18 +13,19 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from research_index.common import Campaign, check_data_artifacts, load_campaigns  # noqa: E402
+from research_index.common import Campaign, check_consumers, check_data_artifacts, load_campaigns  # noqa: E402
 from research_index.lessons import check_all as check_lessons  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "autoresearch"
-COLUMNS = ("id", "stage", "status", "verdict", "title", "lessons", "closed", "legacy_dir")
+COLUMNS = ("id", "stage", "status", "verdict", "title", "lessons", "consumers", "closed", "legacy_dir")
 
 
 def _row(c: Campaign) -> str:
     lessons = ", ".join(c.get("lessons") or []) or "—"
+    consumers = ", ".join(c.get("consumers") or []) or "—"
     link = f"[{c.get('legacy_dir')}]({c.get('legacy_dir')}/)"
     cells = (c.id, c.get("stage", "—"), c.get("status", "—"), c.get("verdict") or "—",
-             str(c.get("title", "")).replace("|", "／"), lessons, str(c.get("closed") or "—"), link)
+             str(c.get("title", "")).replace("|", "／"), lessons, consumers, str(c.get("closed") or "—"), link)
     return "| " + " | ".join(cells) + " |"
 
 
@@ -69,12 +70,16 @@ def main() -> int:
     artifact_errors, artifact_notes = check_data_artifacts(campaigns)
     for line in (*(f"✗ {e}" for e in artifact_errors), *(f"· {n}" for n in artifact_notes)):
         print(line, file=sys.stderr)
-    print(f"campaign.yaml：{len(campaigns)} 份，{len(bad)} 份有錯；data_artifacts {len(artifact_errors)} 項錯誤", file=sys.stderr)
+    consumer_errors = check_consumers(campaigns)
+    for e in consumer_errors:
+        print(f"✗ {e}", file=sys.stderr)
+    print(f"campaign.yaml：{len(campaigns)} 份，{len(bad)} 份有錯；data_artifacts {len(artifact_errors)} 項錯誤；"
+          f"consumers {len(consumer_errors)} 項錯誤", file=sys.stderr)
     lesson_errors, notes = check_lessons(args.root, campaigns)
     for line in (*(f"✗ {e}" for e in lesson_errors), *(f"· {n}" for n in notes)):
         print(line, file=sys.stderr)
     print(f"lessons / instrument_fixes：{len(lesson_errors)} 項錯誤", file=sys.stderr)
-    failed = bool(bad or artifact_errors or lesson_errors)
+    failed = bool(bad or artifact_errors or consumer_errors or lesson_errors)
     if args.check:
         return 1 if failed else 0
     out = args.root / "index.md"

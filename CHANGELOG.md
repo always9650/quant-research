@@ -8,6 +8,17 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.0 — 2026-10-29
+
+研究紀錄契約：研究結果標明消費者與「建議參數」（HH-1637；研究 → 參數接線第 1 步，起因 FX1H-EVT-001 結論沒有路徑送進 交易端）。
+
+- `schemas/campaign.schema.yaml`：新增 `consumers:`（agent 名清單，沒有下游寫 `[]`）
+- `tools/research_index/common.py`：新增 `check_consumers`；`opened` ≥ 2026-10-30 的 campaign 缺欄即錯，之前開的不追溯。
+  `build_index.py --check` 一併驗證，`index.md` 多一欄 consumers
+- `_common.md` §12.5：研究 issue metadata `consumer`、`campaign.yaml` `consumers:`、T1 結尾固定「建議參數」表
+  （exploratory 的建議標「不得直接凍結」）；`program.md` Step 9 與四個 role 檔指向此節
+- 回填 FX1H-EVT-001：`consumers: [交易端]`，T1 補「建議參數」。不影響任何 lesson
+
 ## 1.13.0 — 2026-10-18
 
 儀器：台股池預設改為修正池，舊讀數以 `LEGACY_POOL` 明寫釘住（HH-947；TWD-DAT-002 C-5，TWD-DAT-005 D2 觸發）。
