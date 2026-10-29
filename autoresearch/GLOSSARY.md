@@ -144,9 +144,10 @@
 | FX1H / fx_1h | universe：yfinance 外匯 1 小時線（EUR、GBP、JPY、ILS、KRW、MXN 等） | `fx_handoff_exitpoll/campaign.yaml` |
 | 換班點（handoff） | 兩個交易時區交接的整點（當地時間、隨 DST）：東京 09:00、台北 14:00、倫敦 08:00、紐約 08:00、紐約 09:00（含 09:30 美股開盤那根）。假說：換班前 9 小時的漂移會在換班後 3 小時被修正 | `fx_handoff_exitpoll/design.md` §3 |
 | 漂移／修正 | 漂移 = 換班點前 9h 的報酬 P(h)/P(h−9h)；修正 = 換班點後 3h 的報酬 P(h+3h)/P(h)；反向比例 = 修正與漂移異號的日子占比 | 同上 |
-| gap −1／0／1 | 分辨「真修正」與「邊界報價雜訊」的三個版本：gap 0 漂移與修正共用換班價 P(h)；gap −1 漂移提前 1h 結束、不共用報價；gap 1 跳過換班後第一小時（修正窗 h+1→h+4） | 同上 |
+| gap −1／0／1 | （與台股「gap v1／v3」不同：那是開盤跳空訊號的版本，此處是換班點窗口的偏移）分辨「真修正」與「邊界報價雜訊」的三個版本：gap 0 漂移與修正共用換班價 P(h)；gap −1 漂移提前 1h 結束、不共用報價；gap 1 跳過換班後第一小時（修正窗 h+1→h+4） | 同上 |
+| hub | 以色列開票夜行情觀察（hub 原定義：換班點含台北 14:00；其「10-28」是台北日期） | `fx_handoff_exitpoll/design.md` §1、§3 |
 | adj／raw | adj = 逐根報酬減去「紐約當地小時」平均，去掉 NY 17:00 rollover 的報價假象（台北 04–06 點約 −3 bp）；raw = 未調整 | 同上 |
 | 最深回吐 p50/p75/p90 | 修正窗內價格逆著漂移方向走的最大幅度（High/Low，bp）的第 50/75/90 百分位；用於決定停損要放在哪 | 同上 |
 | fade_net_bp | 反向單（逆漂移方向做修正窗）扣成本後的平均 bp = 平均損益 − 2 ×（單邊成本 cost_side_bp） | `fx_handoff_exitpoll/tools/handoff.py` |
 | perm_p／perm_q_bh | 每格 1000 次打亂修正報酬的置換檢定 p（0 表示 < 0.001）；q = 每個 (variant, gap) 的 30 格內做 Benjamini-Hochberg 多重檢定校正 | `fx_handoff_exitpoll/design.md` §3 |
-| 出口民調順勢 | 選舉出口民調公布後，順著第一段價格方向進場；觸發條件為事件 bar 的 |r| > 前 60 個工作日同 UTC 小時 |r| 中位 × 3 | `fx_handoff_exitpoll/design.md` §4 |
+| 出口民調順勢 | 選舉出口民調公布後，順著第一段價格方向進場；觸發條件為事件 bar 的絕對報酬 > 前 60 個工作日同 UTC 小時絕對報酬中位 × 3 | `fx_handoff_exitpoll/design.md` §4 |
