@@ -1,0 +1,33 @@
+id: FX1H-EVT-001                    # 新 UNIVERSE「FX1H」（yfinance FX 1h），schema 尚無此列，待 Librarian 決定是否收編
+legacy_dir: fx_handoff_exitpoll
+title: 外匯時區換班修正與選舉出口民調後順勢訊號（exploratory）
+universe: fx_1h                     # 新值：EURUSD/GBPUSD/USDJPY/USDILS/USDKRW/USDMXN 為主，Q3 另含 9 個事件幣別
+family: event
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-10-29
+closed: 2026-10-29
+parent: []
+hypothesis_issue: HH-1620           # 使用者直接開卡（來源：israel-knesset-2026 REVIEW_20261028 §7）
+platform_version: "1.13.0 (9f7e825)"
+data_manifest_hash: e5ebb417885b2a9fe12023cc43d96115c8fe1743317fc6246a5593dd58a558be   # data/MANIFEST.json
+data_artifacts:
+  - {path: fx_handoff_exitpoll/data/MANIFEST.json, sha256: 68b40c59c1bee504cbdcd7fb620bf68f3ec4b3ab771478171363e5b48804feff, source: "yfinance 1.4.1 快照 2026-10-29T03:47Z；逐檔 sha256 見該檔，未入 Datas/MANIFEST"}
+data_artifacts_hash: null
+code_hash:                          # 產出 t0/*.tsv 的版本（每列也帶 code_hash 欄）
+  handoff: 67fd48894b01             # 第 1 輪 9c741fedd76e；只改輸出路徑、docstring、加 perm_q_bh 欄，其餘欄位逐格相同
+  exitpoll: 43a9e91a5b40            # 第 1 輪 94c394481a1a；只改輸出路徑，輸出逐格相同
+verdict: null                       # exploratory 不裁決；候選方向交 HypothesisLead
+verdict_one_liner: 換班反轉不是普遍現象——只集中在東京開盤（EUR/GBP；KRW 報價停滯待查）與 ILS 台北 14 點，且只活在換班後第一小時；出口民調順勢在手挑樣本 3–6h 全正、24h 擲硬幣
+lessons: []                         # exploratory 不進 lessons.yaml
+trials: 180                         # t0/t0_cells.tsv：6 對 × 5 換班點 × {adj,raw} × gap{0,-1,1}；另 26 事件列見 q3_events_1h.tsv
+review_issue: HH-1624
+links:
+  design: design.md
+  tree: null
+  closure: null
+  t0: t0/t0_cells.tsv
+  t1: reports/brief.md
+  candidates: reports/candidates.md
