@@ -20,7 +20,7 @@ code_hash:                          # 產出 t0/*.tsv 的版本（每列也帶 c
   handoff: 67fd48894b01             # 第 1 輪 9c741fedd76e；只改輸出路徑、docstring、加 perm_q_bh 欄，其餘欄位逐格相同
   exitpoll: 43a9e91a5b40            # 第 1 輪 94c394481a1a；只改輸出路徑，輸出逐格相同
 verdict: null                       # exploratory 不裁決；候選方向交 HypothesisLead
-verdict_one_liner: 換班反轉不是普遍現象——只集中在東京開盤（EUR/GBP/KRW）與 ILS 台北 14 點，且只活在換班後第一小時；出口民調順勢在手挑樣本 3–6h 全正、24h 擲硬幣
+verdict_one_liner: 換班反轉不是普遍現象——只集中在東京開盤（EUR/GBP；KRW 報價停滯待查）與 ILS 台北 14 點，且只活在換班後第一小時；出口民調順勢在手挑樣本 3–6h 全正、24h 擲硬幣
 lessons: []                         # exploratory 不進 lessons.yaml
 trials: 180                         # t0/t0_cells.tsv：6 對 × 5 換班點 × {adj,raw} × gap{0,-1,1}；另 26 事件列見 q3_events_1h.tsv
 review_issue: HH-1624
