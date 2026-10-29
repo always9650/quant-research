@@ -71,6 +71,33 @@ def check_data_artifacts(campaigns: list[Campaign]) -> tuple[tuple[str, ...], tu
     return tuple(errors), tuple(notes)
 
 
+CONSUMERS_SINCE = "2026-10-30"
+"""這天起開的 campaign 缺 `consumers` 即報錯（HH-1637：研究 → 參數接線第 1 步）。之前開的不追溯；
+沒有下游就寫 `consumers: []`，不省略——省略與「沒人用」分不開。"""
+
+
+def _consumers_error(value) -> str | None:
+    if not isinstance(value, list):
+        return f"consumers 必須是 agent 名清單（沒有下游寫 []），拿到 {value!r}"
+    for i, name in enumerate(value):
+        if not isinstance(name, str) or not name.strip() or "," in name:
+            return f"consumers[{i}] 必須是單一 agent 名（非空字串、不含逗號），拿到 {name!r}"
+    return None
+
+
+def check_consumers(campaigns: list[Campaign]) -> tuple[str, ...]:
+    """有寫就驗格式；缺欄且 `opened` ≥ CONSUMERS_SINCE 是錯誤，之前開的不報。"""
+    errors: list[str] = []
+    for c in campaigns:
+        if "consumers" in c.data:
+            err = _consumers_error(c.get("consumers"))
+            if err:
+                errors.append(f"{c.id}: {err}")
+        elif str(c.get("opened") or "") >= CONSUMERS_SINCE:
+            errors.append(f"{c.id}: 缺 consumers（{CONSUMERS_SINCE} 起開的 campaign 必填，_common.md §12.5）")
+    return tuple(errors)
+
+
 def load_campaigns(root: Path) -> list[Campaign]:
     """讀 root 下所有 */campaign.yaml（不含 schemas/）；解析失敗也回傳一筆帶 errors 的 Campaign。"""
     found = sorted(p for p in root.glob("*/campaign.yaml") if p.parent.name != "schemas")

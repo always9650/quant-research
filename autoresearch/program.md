@@ -174,6 +174,8 @@ Git Hash 使用訓練啟動前 `git rev-parse --short HEAD`。
 
 ### Step 9 — Campaign Merge（結案後）
 
+結果要給別的系統用：先照 [_common.md §12.5](./_common.md) 設 issue metadata `consumer`、填 `campaign.yaml` 的 `consumers:`、T1 結尾補「建議參數」表。
+
 依 [_common.md §12.3](./_common.md)：
 ```bash
 # 結案：填 campaign.yaml verdict/lessons → issue in_review → [ResearchReviewer] Approve 後開 PR research/<id> → main
