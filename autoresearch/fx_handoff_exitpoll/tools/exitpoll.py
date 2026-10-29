@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA, RUNS = ROOT / "data", ROOT / "runs"
+DATA, T0 = ROOT / "data", ROOT / "t0"
 COST = {"EURUSD": .5, "GBPUSD": .8, "JPY": .7, "AUDUSD": .8, "CAD": .8, "SEK": 3, "PLN": 3, "HUF": 4, "MXN": 3,
         "ILS": 5, "KRW": 5, "INR": 5, "TWD": 5, "IDR": 8, "BRL": 5}
 HZ = [1, 3, 6, 24, 48]
@@ -83,7 +83,7 @@ def weekend_gaps(df):
 
 
 def main():
-    RUNS.mkdir(exist_ok=True)
+    T0.mkdir(exist_ok=True)
     man = json.loads((DATA / "MANIFEST.json").read_text())
     meta = dict(code_hash=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12],
                 data_manifest_hash=man["data_manifest_hash"][:12],
@@ -117,7 +117,7 @@ def main():
                          ratio=abs(ev) / nm, signal=int(abs(ev) > 3 * nm), **f,
                          stale=int((np.diff(lc[i:i + 25]) == 0).mean() > .3), mae24_bp=path.min(), mfe24_bp=path.max(), cost_rt_bp=2 * COST[pair], **meta))
     ev = pd.DataFrame(rows)
-    ev.to_csv(RUNS / "q3_events_1h.tsv", sep="\t", index=False, float_format="%.2f")
+    ev.to_csv(T0 / "q3_events_1h.tsv", sep="\t", index=False, float_format="%.2f")
 
     # 15-min version for events inside the 15m snapshot window
     r15 = []
@@ -130,7 +130,7 @@ def main():
         f = {k: s * v for k, v in fwd(lc, i, {"f15m": 1, "f1h": 4, "f3h": 12, "f6h": 24, "f24h": 96}).items()}
         r15.append(dict(event=name, pair=pair, t_utc=ts, bar=str(df.index[i]), ev_bp=r.iloc[i] * 1e4,
                         norm_bp=norm.iloc[i] * 1e4, ratio=abs(r.iloc[i] / norm.iloc[i]), **f, **meta))
-    pd.DataFrame(r15).to_csv(RUNS / "q3_events_15m.tsv", sep="\t", index=False, float_format="%.2f")
+    pd.DataFrame(r15).to_csv(T0 / "q3_events_15m.tsv", sep="\t", index=False, float_format="%.2f")
 
     # null band: rule fired on every weekday 1h bar of every pair
     nul = []
@@ -147,8 +147,8 @@ def main():
     allrow = nul.agg({**{f"f{h}h": "mean" for h in HZ}}).rename(lambda k: k + "_mean")
     summ.loc["ALL"] = {"n": len(nul), **allrow.to_dict(), **{f"f{h}h_win": (nul[f"f{h}h"] > 0).mean() for h in (1, 6, 24)}}
     q = nul[[f"f{h}h" for h in HZ]].quantile([.05, .25, .5, .75, .95])
-    summ.to_csv(RUNS / "q3_null_band.tsv", sep="\t", float_format="%.3f")
-    q.to_csv(RUNS / "q3_null_quantiles.tsv", sep="\t", float_format="%.2f")
+    summ.to_csv(T0 / "q3_null_band.tsv", sep="\t", float_format="%.3f")
+    q.to_csv(T0 / "q3_null_quantiles.tsv", sep="\t", float_format="%.2f")
     print(meta)
 
 

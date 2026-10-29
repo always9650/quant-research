@@ -1,8 +1,11 @@
 """Q1/Q2: session-handoff reversal across FX pairs (exploratory, FX1H-EVT-001).
 
 drift  = log P(h) - log P(h-9h)       (9 hourly bars before handoff h)
-corr   = log P(h+3h) - log P(h)       (gap=0) or log P(h+3h) - log P(h+1h) (gap=1, kills boundary-quote noise)
-depth  = deepest move against the drift inside [h, h+3h) from P(h), using bar High/Low
+corr   = log P(h+3h) - log P(h)       (gap=0) or log P(h+4h) - log P(h+1h) (gap=1: 3 bars h+1 -> h+4, skips the first hour)
+depth  = deepest move against the drift inside [h, h+3h) from P(h), using bar High/Low.
+         Computed once per day from sign(drift_adj) on the gap-0 window, so the p80/p90_depth_* columns of every
+         variant/gap row in t0_cells.tsv are adj gap-0 depths (only the top-quantile day selection follows the row).
+perm_q_bh = Benjamini-Hochberg q of perm_p within each (variant, gap) family of 30 pair x handoff cells.
 P(T)   = Close of the bar that starts at T-1h (yfinance bars are labelled by start, UTC)
 adj    = hourly returns minus their NY-local-hour mean (removes the 17:00 NY rollover quote artefact)
 """
@@ -11,7 +14,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA, RUNS = ROOT / "data", ROOT / "runs"
+DATA, RUNS, T0 = ROOT / "data", ROOT / "runs", ROOT / "t0"   # runs/ = gitignored scratch
 PAIRS = {"EURUSD": 0.5, "GBPUSD": 0.8, "JPY": 0.7, "ILS": 5.0, "KRW": 5.0, "MXN": 3.0}   # assumed one-side cost, bp
 HANDOFFS = {  # name: (local hour, tz)
     "asia_open": (9, "Asia/Tokyo"),
@@ -102,6 +105,15 @@ def ctest(x, y, nperm=1000):
     return n, r, t, (np.abs(perm) >= abs(r)).mean()
 
 
+def bh(p):
+    p = np.asarray(p, float)
+    n, o = len(p), np.argsort(p, kind="stable")
+    q = np.minimum.accumulate((p[o] * n / np.arange(1, n + 1))[::-1])[::-1]
+    out = np.empty(n)
+    out[o] = np.minimum(q, 1.0)
+    return out
+
+
 def strata(df, dcol, ccol, q):
     a = df[dcol].abs()
     top = df[a >= a.quantile(q)]
@@ -115,6 +127,7 @@ def strata(df, dcol, ccol, q):
 
 def main():
     RUNS.mkdir(exist_ok=True)
+    T0.mkdir(exist_ok=True)
     man = json.loads((DATA / "MANIFEST.json").read_text())
     meta = dict(code_hash=code_hash(), data_manifest_hash=man["data_manifest_hash"][:12],
                 platform_version=(ROOT.parents[1] / "PLATFORM_VERSION").read_text().strip())
@@ -126,7 +139,7 @@ def main():
         hods.append(hod.assign(pair=pair))
     days = pd.concat(days, ignore_index=True)
     days.to_csv(RUNS / "handoff_days.csv.gz", index=False, float_format="%.3f")
-    pd.concat(hods).to_csv(RUNS / "hour_of_day_artifact.tsv", sep="\t", index=False, float_format="%.2f")
+    pd.concat(hods).to_csv(T0 / "hour_of_day_artifact.tsv", sep="\t", index=False, float_format="%.2f")
 
     cells = []
     for (pair, ho), df in days.groupby(["pair", "handoff"], sort=False):
@@ -148,7 +161,9 @@ def main():
                            fade_net_bp=pnl.mean() - 2 * PAIRS[pair], cost_side_bp=PAIRS[pair])
                 cells.append(row)
     cells = pd.DataFrame(cells)
-    cells.to_csv(RUNS / "t0_cells.tsv", sep="\t", index=False, float_format="%.4f")
+    cells.insert(cells.columns.get_loc("perm_p") + 1, "perm_q_bh",
+                 cells.groupby(["variant", "gap"]).perm_p.transform(lambda s: pd.Series(bh(s), index=s.index)))
+    cells.to_csv(T0 / "t0_cells.tsv", sep="\t", index=False, float_format="%.4f")
 
     # Q2: conditioning on adj gap=1 (noise-robust) and gap=0, pooled over pair x handoff via within-cell z-scores
     cond = []
@@ -185,8 +200,8 @@ def main():
                 back = -np.sign(tp[dc]) * tp[cc]
                 foc.append(dict(pair=pair, handoff=ho, subset=key, gap=gap, n=n, corr=r, t=t, n_top20=len(tp),
                                 reverse_share_top20=(back > 0).mean(), retrace_med_top20=(back / tp[dc].abs()).median(), **meta))
-    pd.DataFrame(foc).to_csv(RUNS / "q2_focus_cells.tsv", sep="\t", index=False, float_format="%.4f")
-    pd.DataFrame(cond).to_csv(RUNS / "q2_conditions.tsv", sep="\t", index=False, float_format="%.4f")
+    pd.DataFrame(foc).to_csv(T0 / "q2_focus_cells.tsv", sep="\t", index=False, float_format="%.4f")
+    pd.DataFrame(cond).to_csv(T0 / "q2_conditions.tsv", sep="\t", index=False, float_format="%.4f")
     print(meta)
 
 

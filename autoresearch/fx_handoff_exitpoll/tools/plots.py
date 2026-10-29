@@ -6,16 +6,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNS, OUT = ROOT / "runs", ROOT / "reports"
+T0, OUT = ROOT / "t0", ROOT / "reports"
 HO = ["asia_open", "tpe14_ils_eu", "europe_open", "ny_open", "us_equity_open"]
 PR = ["EURUSD", "GBPUSD", "JPY", "ILS", "KRW", "MXN"]
 EXCLUDE = {"IDR", "BRL"}   # stale yfinance quotes around the events
 
 
 def heatmap():
-    c = pd.read_csv(RUNS / "t0_cells.tsv", sep="\t")
+    c = pd.read_csv(T0 / "t0_cells.tsv", sep="\t")
     c = c[c.variant == "adj"]
-    titles = {0: "gap 0: drift→P(h)→+3h", -1: "drift ends h−1h (no shared quote)", 1: "skip first hour (h+1h→h+3h)"}
+    titles = {0: "gap 0: drift→P(h)→+3h", -1: "drift ends h−1h (no shared quote)", 1: "skip first hour (h+1→h+4)"}
     fig, axs = plt.subplots(1, 3, figsize=(13, 3.6), sharey=True)
     for ax, gap in zip(axs, (0, -1, 1)):
         m = c[c.gap == gap].pivot(index="pair", columns="handoff", values="t").loc[PR, HO]
@@ -33,9 +33,9 @@ def heatmap():
 
 
 def events():
-    e = pd.read_csv(RUNS / "q3_events_1h.tsv", sep="\t")
+    e = pd.read_csv(T0 / "q3_events_1h.tsv", sep="\t")
     e = e[~e.pair.isin(EXCLUDE) & e.ev_bp.notna()]
-    q = pd.read_csv(RUNS / "q3_null_quantiles.tsv", sep="\t", index_col=0)
+    q = pd.read_csv(T0 / "q3_null_quantiles.tsv", sep="\t", index_col=0)
     hz = ["f1h", "f3h", "f6h", "f24h", "f48h"]
     x = np.arange(len(hz))
     fig, ax = plt.subplots(figsize=(8, 4.2))
