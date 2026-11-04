@@ -1,0 +1,27 @@
+id: FX1H-EVT-002
+legacy_dir: fx_tokyo_open_oos
+title: 東京開盤第一小時反轉（EUR／GBP）2015–2023 樣本外（confirmatory）
+universe: fx_1h
+family: execution                   # 卡片「打開的新軸」：交易端的時段條件層
+stage: confirmatory
+status: open
+owner: RLHF_Quant
+role: null
+opened: 2026-11-04
+closed: null
+parent: [FX1H-EVT-001]
+hypothesis_issue: HH-1628           # HypothesisLead HH-1625 篩選 C1 + C2（C3 次要讀數）
+platform_version: "1.14.0"
+data_manifest_hash: null            # 抓取 job 完成後回填（data/MANIFEST.json）
+code_hash:
+  fetch_dukascopy: null             # 抓取 job 完成後回填
+verdict: null                       # ResearchReviewer 裁決
+lessons: []
+consumers: [交易端]
+trials: null
+review_issue: null
+links:
+  design: design.md
+  t0: null
+  t1: null
+  t2: null
