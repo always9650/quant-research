@@ -3473,3 +3473,21 @@
   flips_if: "X1n_* 無遲滯臂的可行性——現貨腿成本降到 ≤ 2 bps/腿時重測該臂（其唯一死因是換手成本 −4.98%/yr）。明確不是『成本下降則橫斷面臂翻身』：成本對 cost_ann 完全線性，外推到現貨 2 bps/腿仍差 5.62pp、現貨全免費仍差 5.56pp，且離 P-1 的 +15.9% 更遠——成本軸已被本卡自身封死"
   date: 2026-09-30
   links: {design: autoresearch/well_carry2/design.md, closure: autoresearch/well_carry2/closure.md, t0: autoresearch/well_carry2/wcr2_results.tsv, t1: autoresearch/well_carry2/reports/brief.md, record: autoresearch/well_carry2/reports/wcr2_p1_scaling.tsv}
+
+- id: L-FX1H-01
+  campaign: FX1H-EVT-002
+  legacy_dir: fx_tokyo_open_oos
+  universe: fx_1h
+  family: execution
+  claim: "（觀察，單一案例，不是規則）用 2.8 年、30 格同時檢定挑出的 FX 東京開盤第一小時反轉（corr −0.18／−0.12），在 9 年未看過的期間（Dukascopy 2015–2023）縮到約 −0.05（EUR 約三分之一、GBP 約一半且 gap 0 翻正），年度方向不穩（EUR 年度不穩、GBP 靠脫歐公投夜）。短樣本多格篩選出的 corr 量級在樣本外大幅縮水；同類預註冊若照原量級設門檻，應預期 null"
+  verdict: NoGo
+  class: grid_bounded
+  attacked_assumption: "短樣本多格篩選出的換班點反轉 corr 可在樣本外維持原量級，作為 交易端 的時點條件"
+  instruments: []
+  cost_assumptions: {}
+  platform_version: "1.14.0"
+  code_hash: 0e32545163d1
+  invalidated_by: null
+  flips_if: null
+  date: 2026-11-05
+  links: {report: autoresearch/fx_tokyo_open_oos/reports/t1_brief.md, closure: autoresearch/fx_tokyo_open_oos/closure.md, design: autoresearch/fx_tokyo_open_oos/design.md}

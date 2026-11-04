@@ -115,7 +115,7 @@
 | id | stage | status | verdict | title | lessons | consumers | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|---|
 | FX1H-EVT-001 | exploratory | closed | — | 外匯時區換班修正與選舉出口民調後順勢訊號（exploratory） | — | 交易端 | 2026-10-29 | [fx_handoff_exitpoll](fx_handoff_exitpoll/) |
-| FX1H-EVT-002 | confirmatory | closed | NoGo | 東京開盤第一小時反轉（EUR／GBP）2015–2023 樣本外（confirmatory） | — | 交易端 | 2026-11-05 | [fx_tokyo_open_oos](fx_tokyo_open_oos/) |
+| FX1H-EVT-002 | confirmatory | closed | NoGo | 東京開盤第一小時反轉（EUR／GBP）2015–2023 樣本外（confirmatory） | L-FX1H-01 | 交易端 | 2026-11-05 | [fx_tokyo_open_oos](fx_tokyo_open_oos/) |
 
 ### tw_daily（13）
 
