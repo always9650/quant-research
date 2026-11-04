@@ -72,8 +72,9 @@ def fig2():
                label=f"{pair} (negative {int((s < 0).sum())}/9)")
         for q, ls, name in ((.5, "-", "median"), (.25, ":", "Q1")):
             v = s.quantile(q)
-            ax.axhline(v, color=COLOR[pair], ls=ls, lw=1)
-            ax.text(len(years) - .45, v, f"{pair[:3]} {name} {v:+.3f}", fontsize=7, color=COLOR[pair], va="center")
+            ax.hlines(v, -.6, len(years) - .5, color=COLOR[pair], ls=ls, lw=1)
+            ax.text(len(years) - .4, v, f"{pair[:3]} {name} {v:+.3f}", fontsize=7, color=COLOR[pair], va="center",
+                    bbox=dict(fc="white", ec="none", pad=.5), zorder=3)
     ax.axhline(0, color="k", lw=.6)
     ax.set_xticks(x, years)
     ax.set_xlim(-.6, len(years) + 1.2)
