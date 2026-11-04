@@ -1,6 +1,6 @@
 id: FX1H-EVT-001                    # 新 UNIVERSE「FX1H」（yfinance FX 1h），schema 尚無此列，待 Librarian 決定是否收編
 legacy_dir: fx_handoff_exitpoll
-title: 外匯時區換班修正與選舉出口民調後順勢訊號（exploratory）
+title: 外匯時區換班修正與選舉出口民調後順勢訊號（exploratory；EUR/GBP 東京開盤建議已由 FX1H-EVT-002 取代為「不建議」）
 universe: fx_1h                     # 新值：EURUSD/GBPUSD/USDJPY/USDILS/USDKRW/USDMXN 為主，Q3 另含 9 個事件幣別
 family: event
 stage: exploratory
