@@ -176,28 +176,43 @@ def p6_depth(days, meta):
     return pd.DataFrame(rows)
 
 
+def desc_robust(days, meta):
+    """Descriptive only (design 5: no sample exclusion in the verdict): Spearman and drop the 3 largest |corr0_adj| days."""
+    rows = []
+    for pair, df in days.groupby("pair", sort=False):
+        k = df.corr0_adj.abs().nlargest(3)
+        ex = df.drop(k.index)
+        for gap in GAPS:
+            dcol, ccol = cols(gap, "adj")
+            rows.append(dict(trial=f"{pair}.asia_open.adj.g{gap}.desc", pair=pair, gap=gap,
+                             corr_all=np.corrcoef(df[dcol], df[ccol])[0, 1], spearman_all=df[[dcol, ccol]].corr("spearman").iloc[0, 1],
+                             corr_ex_top3=np.corrcoef(ex[dcol], ex[ccol])[0, 1], t_ex_top3=ctest(ex[dcol].to_numpy(), ex[ccol].to_numpy(), nperm=0)[2],
+                             dropped=";".join(df.loc[k.index, "h_utc"].dt.strftime("%Y-%m-%d")), **meta))
+    return pd.DataFrame(rows)
+
+
 def predictions(c, yrs, fo, p6):
     """Mechanical check of the frozen predictions (design.md section 3 / card section 5); verdict is ResearchReviewer's."""
     out = []
     for pair in PAIRS:
         a = c[(c.pair == pair) & (c.variant == "adj")].set_index("gap")
         g1, g3 = a.loc[-1], a.loc[-3]
-        p1 = (g1.corr <= -.08) & (g1.t <= -2.5) & (g3.corr <= -.08) & (g3.t <= -2.5) & (g1.p80_reverse_share >= .56)
-        ny = int((yrs[(yrs.pair == pair) & (yrs.variant == "adj")].corr < 0).sum())
-        fail = (g1.corr > -.03) | (ny <= 5)
+        p1 = (g1['corr'] <= -.08) & (g1.t <= -2.5) & (g3['corr'] <= -.08) & (g3.t <= -2.5) & (g1.p80_reverse_share >= .56)
+        ny = int((yrs[(yrs.pair == pair) & (yrs.variant == "adj")]['corr'] < 0).sum())
+        fail = (g1['corr'] > -.03) | (ny <= 5)
         p1v = "HIT" if p1 else ("FAIL" if fail else "WEAK")
         f = fo[(fo.pair == pair) & (fo.variant == "adj")].iloc[0]
         e = p6[p6.pair == pair].iloc[0]
         out += [
-            dict(pair=pair, pred="P1", reading=f"g-1 corr {g1.corr:.4f} t {g1.t:.2f}; g-3 corr {g3.corr:.4f} t {g3.t:.2f}; "
+            dict(pair=pair, pred="P1", reading=f"g-1 corr {g1['corr']:.4f} t {g1.t:.2f}; g-3 corr {g3['corr']:.4f} t {g3.t:.2f}; "
                                                f"g-1 top20 reverse {g1.p80_reverse_share:.3f}", result=p1v),
-            dict(pair=pair, pred="P2", reading=f"g1 corr {a.loc[1].corr:.4f}", result="HIT" if abs(a.loc[1].corr) < .05 else "MISS"),
+            dict(pair=pair, pred="P2", reading=f"g1 corr {a.loc[1]['corr']:.4f}", result="HIT" if abs(a.loc[1]['corr']) < .05 else "MISS"),
             dict(pair=pair, pred="P3", reading=f"negative years {ny}/9", result="HIT" if ny >= 7 else "MISS"),
             dict(pair=pair, pred="P4", reading=f"dcorr {f.dcorr:.4f} CI [{f.dcorr_ci_lo:.3f}, {f.dcorr_ci_hi:.3f}] n_fomc {f.n_fomc}",
                  result="HIT" if f.dcorr <= -.15 else "MISS"),
             dict(pair=pair, pred="P6", reading=f"2020-2023 exceed share {e.exceed_share_oos:.3f} (thr p90 {e.depth_p90_est:.1f} bp)",
                  result="HIT" if e.exceed_share_oos <= .15 else "MISS"),
-            dict(pair=pair, pred="not_holding", reading=f"g-1 corr {g1.corr:.4f} > -0.03 or negative years {ny} <= 5",
+            dict(pair=pair, pred="not_holding", reading=f"g-1 corr {g1['corr']:.4f} > -0.03 or negative years {ny} <= 5",
                  result="TRIGGERED" if fail else "not triggered"),
         ]
     return pd.DataFrame(out)
@@ -221,7 +236,7 @@ def main():
     days = days[(yr >= YEARS[0]) & (yr <= YEARS[1]) & (days.warmup_short == 0)].reset_index(drop=True)
     days.to_csv(RUNS / "days.csv.gz", index=False, float_format="%.4f")
     c, yrs, fo, p6 = p1_cells(days, meta), p3_years(days, meta), p4_fomc(days, meta), p6_depth(days, meta)
-    for name, d in (("p1_cells", c), ("p3_years", yrs), ("p4_fomc", fo), ("p6_depth", p6)):
+    for name, d in (("p1_cells", c), ("p3_years", yrs), ("p4_fomc", fo), ("p6_depth", p6), ("desc_robust", desc_robust(days, meta))):
         d.to_csv(T0 / f"{name}.tsv", sep="\t", index=False, float_format="%.4f")
     pr = predictions(c, yrs, fo, p6).assign(**meta)
     pr.to_csv(T0 / "predictions.tsv", sep="\t", index=False)

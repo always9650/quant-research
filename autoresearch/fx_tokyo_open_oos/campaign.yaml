@@ -12,16 +12,18 @@ closed: null
 parent: [FX1H-EVT-001]
 hypothesis_issue: HH-1628           # HypothesisLead HH-1625 篩選 C1 + C2（C3 次要讀數）
 platform_version: "1.14.0"
-data_manifest_hash: null            # 抓取 job 完成後回填（data/MANIFEST.json）
+data_manifest_hash: "7c55ab37bbcc5be636b740f5451aa5564f61d736eda0a4c085209e5637107f40"   # data/MANIFEST.json（HH-1628 job hh1628-fetch）
 code_hash:
-  fetch_dukascopy: null             # 抓取 job 完成後回填
+  fetch_dukascopy: 2d3b726d8715     # sha256[:12] of tools/fetch_dukascopy.py
+  gate: baebec896c3b                # tools/gate.py（stage-A 資料閘，t0/gate_a.tsv）
+  analyze: 0e32545163d1             # sha256[:12] of tools/analyze.py + tools/gate.py（t0/p*.tsv）
 verdict: null                       # ResearchReviewer 裁決
 lessons: []
 consumers: [交易端]
-trials: null
+trials: 20                          # t0/p1_cells.tsv：2 幣 × 2 變體(adj/raw) × 5 gap；附屬列 p3 36、p4 4、p6 2、desc_robust 10
 review_issue: null
 links:
   design: design.md
-  t0: null
+  t0: t0/
   t1: null
   t2: null
