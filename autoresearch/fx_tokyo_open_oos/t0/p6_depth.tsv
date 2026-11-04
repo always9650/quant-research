@@ -1,0 +1,3 @@
+trial	pair	est	oos	drift_p80_est_bp	n_top_est	depth_p50_est	depth_p90_est	n_top_oos	exceed_share_oos	depth_p90_oos	code_hash	data_manifest_hash	platform_version
+EURUSD.asia_open.adj.g0.p6	EURUSD	2015-2019	2020-2023	27.8592	207	7.2176	21.8307	173	0.1792	26.0631	0e32545163d1	7c55ab37bbcc	1.14.0
+GBPUSD.asia_open.adj.g0.p6	GBPUSD	2015-2019	2020-2023	29.5533	207	7.5289	21.1999	191	0.2042	27.2649	0e32545163d1	7c55ab37bbcc	1.14.0

@@ -1,0 +1,5 @@
+trial	pair	variant	gap	n_fomc	corr_fomc	t_fomc	n_non	corr_non	t_non	dcorr	dcorr_ci_lo	dcorr_ci_hi	nboot	code_hash	data_manifest_hash	platform_version
+EURUSD.asia_open.adj.g-1.fomc	EURUSD	adj	-1	72	-0.0416	-0.3483	1793	-0.0488	-2.0697	0.0073	-0.3143	0.3464	1000	0e32545163d1	7c55ab37bbcc	1.14.0
+EURUSD.asia_open.raw.g-1.fomc	EURUSD	raw	-1	72	-0.0343	-0.2874	1793	-0.0499	-2.1133	0.0155	-0.2846	0.3417	1000	0e32545163d1	7c55ab37bbcc	1.14.0
+GBPUSD.asia_open.adj.g-1.fomc	GBPUSD	adj	-1	72	-0.0834	-0.7002	1793	-0.0594	-2.5200	-0.0240	-0.2897	0.2884	1000	0e32545163d1	7c55ab37bbcc	1.14.0
+GBPUSD.asia_open.raw.g-1.fomc	GBPUSD	raw	-1	72	-0.0702	-0.5891	1793	-0.0627	-2.6587	-0.0075	-0.2815	0.2977	1000	0e32545163d1	7c55ab37bbcc	1.14.0

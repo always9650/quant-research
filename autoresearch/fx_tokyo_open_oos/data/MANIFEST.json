@@ -1,0 +1,18 @@
+{
+ "source": "Dukascopy datafeed candles (BID/ASK)",
+ "fetched_utc": "2026-11-04T18:53:26.475265+00:00",
+ "code_hash": "2d3b726d8715",
+ "range": [
+  "2014-07",
+  "2023-12"
+ ],
+ "fetch_stats": {
+  "cached": 49,
+  "ok": 407
+ },
+ "files": {
+  "EURUSD_1h_bidask.csv.gz": "71a02cb95b16533c6e5c8fd2c5bf89a617e60c802ce092277912609e46d098ef",
+  "GBPUSD_1h_bidask.csv.gz": "c49b0ea6adbcb4e121dcd9a367689e266139251169ed9c4ee2201dc2556c1a88"
+ },
+ "data_manifest_hash": "7c55ab37bbcc5be636b740f5451aa5564f61d736eda0a4c085209e5637107f40"
+}

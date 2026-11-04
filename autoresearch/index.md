@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-10-29 從 102 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-11-05 從 103 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -110,11 +110,12 @@
 |---|---|---|---|---|---|---|---|---|
 | XASSET-PTF-003 | confirmatory | closed | Converge | 三口井獨立性與疊加（meta-campaign，跨井 meta 層，無自身 RL config） | L-ES-01, L-ES-02, L-ES-03 | — | 2026-08-31 | [edge_stack](edge_stack/) |
 
-### fx_1h（1）
+### fx_1h（2）
 
 | id | stage | status | verdict | title | lessons | consumers | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|---|
 | FX1H-EVT-001 | exploratory | closed | — | 外匯時區換班修正與選舉出口民調後順勢訊號（exploratory） | — | 交易端 | 2026-10-29 | [fx_handoff_exitpoll](fx_handoff_exitpoll/) |
+| FX1H-EVT-002 | confirmatory | closed | — | 東京開盤第一小時反轉（EUR／GBP）2015–2023 樣本外（confirmatory） | — | 交易端 | 2026-11-05 | [fx_tokyo_open_oos](fx_tokyo_open_oos/) |
 
 ### tw_daily（13）
 
