@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The source repository is mirrored from a self-hosted forge whose Actions runner also
+    # reads .github/workflows when no forge-specific workflow directory exists. Run on
+    # GitHub only; elsewhere the job is skipped.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Tests (synthetic data only)
+        run: |
+          uv run --with pyarrow pytest -n auto \
+            --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*' \
+            --ignore=tools/mcts_oracle/test_hysteresis_semantics.py
+
+      - name: Script-style test
+        run: uv run python tools/mcts_oracle/test_hysteresis_semantics.py

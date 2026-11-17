@@ -1,5 +1,7 @@
 # quant-research
 
+[![CI](https://github.com/always9650/quant-research/actions/workflows/ci.yml/badge.svg)](https://github.com/always9650/quant-research/actions/workflows/ci.yml)
+
 *Formerly `RLHF_Quant`.*
 
 A multi-market quantitative research platform, and the record of how it was run: a human
@@ -169,7 +171,7 @@ Requires Python 3.13 and [uv](https://docs.astral.sh/uv/).
 ```bash
 git clone <this repository>
 cd quant-research
-uv sync            # creates .venv from uv.lock, including the dev group (pytest, pytest-xdist)
+uv sync            # creates .venv from uv.lock, including the dev group (pytest, pytest-xdist, ruff)
 ```
 
 ## Running the tests
@@ -183,7 +185,12 @@ uv run --with pyarrow pytest -n auto \
 
 # script-style test (exits at import, so it is run directly rather than collected by pytest)
 uv run python tools/mcts_oracle/test_hysteresis_semantics.py
+
+# lint (rule set in pyproject.toml)
+uv run ruff check .
 ```
+
+The same steps run in CI on every push and pull request (`.github/workflows/ci.yml`).
 
 `pyarrow` is only needed by a few parquet-based smoke tests and is not a project dependency.
 A handful of smoke tests (for example `tools/mcts_oracle/test_s6_smoke.py`) read prepared
