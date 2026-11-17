@@ -8,6 +8,16 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.2 — 2026-11-17
+
+重構（純搬移，不改行為）：把超過 800 行的 Python 檔拆成同目錄的子模組，原檔 re-export 所有搬出去的名字。
+
+- `modules/params.py` → `params_data.py`（DataConfig）、`params_trade.py`（Trade／Network／PPOConfig）、`params_run.py`（Feedback／RunConfig）；
+  `params.py` 保留 `SECTION_MAP`、`Hyperparameters`、`__main__`。六個 Config 的 `__module__` 改變；舊 pickle 透過 re-export 仍可載入
+- `tools/feature_diagnostics/gbdt_{extremum,3class,exitoracle}_probe.py` 拆出 `*_core.py`（以及 `gbdt_extremum_s1.py`、`gbdt_extremum_ortho.py`）；既有 import 路徑與 CLI 不變
+- 涵蓋這些檔案的 `code_hash` 會改變，但這是搬檔造成的，不代表程式行為不同
+- 受影響儀器：無（不改變任何訓練、評估或研究讀數）；不影響任何 lesson
+
 ## 1.14.1 — 2026-11-17
 
 修正：`main.py --help` 因說明文字含字面 `%` 而丟 `ValueError`。
