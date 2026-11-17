@@ -148,11 +148,16 @@ def test_alignment():
     ok("expand_to_1min 次 bar 語義", bool((t == exp).all()))
 
 
+def _run_script_step(label: str, fn) -> None:
+    print(label)
+    try:
+        fn()
+    except pytest.skip.Exception as e:
+        print(f"  skip: {e}")
+
+
 if __name__ == "__main__":
-    print("[1/3] 截斷不變性（禁重繪）")
-    test_truncation()
-    print("[2/3] Track B 形狀濾波")
-    test_shape_filter()
-    print("[3/3] 對齊")
-    test_alignment()
+    _run_script_step("[1/3] 截斷不變性（禁重繪）", test_truncation)
+    _run_script_step("[2/3] Track B 形狀濾波", test_shape_filter)
+    _run_script_step("[3/3] 對齊", test_alignment)
     print(f"\nSMOKE ALL PASS ({PASS} checks)")

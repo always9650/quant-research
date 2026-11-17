@@ -48,7 +48,7 @@ Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md).
 A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
 any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
 another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
-([`design.md`](autoresearch/well_carry2/design.md), §6.4). The observed stressed Sharpe was
+([`design.md`](autoresearch/well_carry2/design.md), note under §4.1). The observed stressed Sharpe was
 **0.9987** — and an early draft that rounded it to "1.00" was corrected to four decimals, because
 the card's own falsification line was "Sharpe < 1.0". A later bug fix in a helper outside the
 gates was allowed only with the criteria unchanged, and the main readings did not move.
