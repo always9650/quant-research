@@ -31,4 +31,23 @@ dependencies = [
 dev = [
     "pytest>=8",
     "pytest-xdist>=3.8.0",
+    "ruff==0.17.5",
 ]
+
+[tool.ruff]
+target-version = "py313"
+# Generated or vendored trees that are not ours to lint.
+extend-exclude = ["tools/feature_diagnostics/kronos_vendor"]
+
+[tool.ruff.lint]
+# Deliberately narrow: syntax errors, invalid comparisons, misplaced statements and
+# undefined names. The existing code passes this set without edits; widen it in
+# separate changes rather than reformatting research instruments in bulk.
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.ruff.lint.per-file-ignores]
+# False positives: a nested function closes over a variable that the enclosing
+# scope `del`s after the closure has run (valid Python; ruff reports it as F821).
+# Silenced per file instead of editing the files, so their code hash is unchanged.
+"tools/device_bench/micro.py" = ["F821"]
+"tools/feature_diagnostics/gbdt_wf_pool_probe.py" = ["F821"]
