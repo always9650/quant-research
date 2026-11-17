@@ -148,16 +148,27 @@ def test_alignment():
     ok("expand_to_1min 次 bar 語義", bool((t == exp).all()))
 
 
-def _run_script_step(label: str, fn) -> None:
+def _run_script_step(label: str, fn) -> bool:
+    """跑一個步驟；缺資料被 skip 時回 True（腳本模式結尾據此如實回報）。"""
     print(label)
     try:
         fn()
     except pytest.skip.Exception as e:
         print(f"  skip: {e}")
+        return True
+    return False
+
+
+def _summary(n_pass: int, n_skipped: int) -> str:
+    if n_skipped:
+        return f"SMOKE PASS ({n_pass} checks, {n_skipped} steps skipped)"
+    return f"SMOKE ALL PASS ({n_pass} checks)"
 
 
 if __name__ == "__main__":
-    _run_script_step("[1/3] 截斷不變性（禁重繪）", test_truncation)
-    _run_script_step("[2/3] Track B 形狀濾波", test_shape_filter)
-    _run_script_step("[3/3] 對齊", test_alignment)
-    print(f"\nSMOKE ALL PASS ({PASS} checks)")
+    skipped = [
+        _run_script_step("[1/3] 截斷不變性（禁重繪）", test_truncation),
+        _run_script_step("[2/3] Track B 形狀濾波", test_shape_filter),
+        _run_script_step("[3/3] 對齊", test_alignment),
+    ]
+    print("\n" + _summary(PASS, sum(skipped)))
