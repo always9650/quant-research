@@ -1,11 +1,15 @@
-# RLHF_Quant
+# quant-research
 
-A multi-market quantitative research platform. It started as a reinforcement-learning
-trading system (PPO with action masking, Transformer/LSTM state encoders, reward
-shaping from expert feedback) and grew into a broader research workbench covering
-supervised labelling, execution, representation learning and cross-sectional studies.
+*Formerly `RLHF_Quant`.*
 
-Markets studied:
+A multi-market quantitative research platform, and the record of how it was run: a human
+and a small team of AI agents working under written rules — pre-registered criteria,
+pull-request review, and verdicts that cannot be changed after the results are in.
+
+It started as a reinforcement-learning trading system (PPO with action masking,
+Transformer/LSTM state encoders, reward shaping from expert feedback) and grew into a
+broader research workbench covering supervised labelling, execution, representation
+learning and cross-sectional studies, across:
 
 - **Crypto** — BTCUSDT 1-minute bars (the original and largest line of work), plus
   15-minute / 4-hour / daily variants and a multi-asset crypto pool
@@ -17,6 +21,107 @@ The repository is as much a research log as it is code: about 100 research campa
 each with a frozen design, structured per-trial results, a report and a verdict.
 Most verdicts are negative (`NoGo`, `GateFail`); they are kept on purpose, because a
 documented null is what closes a research axis.
+
+## Start here
+
+Three campaigns that show the method end to end. All figures are **historical simulations**
+on past data under the stated cost assumptions; none is live trading.
+
+**1. A result that survived — [`cross_asset_alloc`](autoresearch/cross_asset_alloc/)** (verdict `Go`).
+A model-driven tilt across 34 assets (25 US equities, 9 crypto; daily bars) against a fixed
+equal-weight allocation. On the frozen test window (2024-01-11 → 2026-04-09, 7 folds, never used
+for development) the tilt reached Sharpe **+0.645 vs +0.517** for equal weight, with costs
+included (crypto 2 bps, equities 10 bps per side). The closure also records what it does *not*
+show: plain buy-and-hold had Sharpe 0.83 over the same window, the window contains no bear market,
+and a cost stress test was not run.
+Result table: [`reports/cae_alloc_012.md`](autoresearch/cross_asset_alloc/reports/cae_alloc_012.md) ·
+limits: [`closure.md`](autoresearch/cross_asset_alloc/closure.md).
+
+**2. Two champions overturned — [`btcusdt_1min_frozen_test`](autoresearch/btcusdt_1min_frozen_test/)** (verdict `NoGo`).
+The two best BTC 1-minute strategies from earlier campaigns (R-CT01, R-DC01) were run once on a
+held-out period (2022-01-01 → 2025-05-02, 1.75 million bars). At maker cost (2 bps round trip)
+their annualised Sharpe was **+0.049** and **−0.250**; at taker cost (10 bps) both collapsed
+(Sharpe −2.93 and −4.24). Retraining on a rolling schedule did not bring the edge back.
+Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md).
+
+**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`).
+A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
+any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
+another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
+([`design.md`](autoresearch/well_carry2/design.md), note under §4.1). The observed stressed Sharpe was
+**0.9987** — and an early draft that rounded it to "1.00" was corrected to four decimals, because
+the card's own falsification line was "Sharpe < 1.0". A later bug fix in a helper outside the
+gates was allowed only with the criteria unchanged, and the main readings did not move.
+Figure: [`reports/wcr2_fig_verdict.png`](autoresearch/well_carry2/reports/wcr2_fig_verdict.png) ·
+predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md).
+
+## How this was built
+
+Most of the code, experiments and reports in this repository were produced by AI coding agents.
+The point of publishing it is less any single result than the system around them: who decides
+what, how work is checked, and which rules hold when an agent (or a human) would rather they did not.
+
+### Division of labour
+
+| Who | Does | Does not |
+|---|---|---|
+| **Human** (Hsuan) | Chooses research questions; approves hypothesis cards; sets the review rules and the evidence standard; rules on disputes and on anything that needs production keys or account access | Write most of the implementation |
+| **Research agent** (AI) | Implements, runs experiments, writes the T0 records, briefs and full reports; opens pull requests | Generate its own hypotheses, judge its own results, or merge its own code |
+| **Hypothesis agent** (AI) | Drafts hypothesis cards from the lessons so far | Run them; a card only runs once the human approves it |
+| **Reviewers** (AI, separate agents) | A code reviewer reviews each pull request and merges it; a research reviewer checks evidence and issues the verdict | Implement the changes they review |
+
+The agents run on a third-party, open-source agent orchestration platform with commercial
+language models. **What was designed here is the organisation on top of it** — roles, review
+tiers, hand-off and wake-up rules, budgets and the research protocol — not the platform itself.
+
+### Rules that every change goes through
+
+- **Pull request plus review, always.** Nothing reaches `main` without a review by a different
+  agent. Review is tiered by path: **tier A** (code, configuration, tests) must reach zero
+  critical, high and medium findings, with each fix round reviewed as a new round; **tier B**
+  (research records, documentation) gets one round, and remaining minor findings come back as
+  follow-up tasks rather than blocking the merge.
+- **Pre-registration.** A confirmatory campaign freezes its hypothesis card — predictions, gates
+  and kill conditions — in `design.md` and commits it before the first result, so the ordering is
+  checkable in git. Exploratory runs are cheap and allowed to be wrong, but their findings are not
+  recorded as lessons.
+- **A GateFail stands.** After a GateFail the author may not rerun. If the instrument is suspected,
+  a separate engineering task has to prove the bug (a smoke test, a failed identity, or the
+  offending commit); only then is the run repeated, **with the criteria unchanged**. Changing a
+  criterion to make a run pass is a critical rejection
+  ([`principles/evidence_rules.md`](autoresearch/principles/evidence_rules.md), §4).
+- **Predictions are checked line by line.** Every report ends with a table of each frozen
+  prediction and whether it hit; an unlisted miss counts as a failure, a listed miss does not.
+- **Every result records its platform version, code hash and data hash**
+  ([`CHANGELOG.md`](CHANGELOG.md), [`PLATFORM_VERSION`](PLATFORM_VERSION)), so a lesson can be
+  tied to the exact instrument that produced it. Hashes recorded before publication refer to the private source repository; look them up in [`commit-map.tsv`](https://github.com/always9650/quant-research/blob/history-map/commit-map.tsv) on the `history-map` branch.
+
+### Rules for running agents
+
+- **A per-run budget.** The cost of an agent run grows roughly with the square of its number of
+  turns, because every turn re-reads the whole context. Each run has a soft budget (about 40 tool
+  calls); a hook warns at 70%, at which point the agent must commit, push and leave a progress
+  note, and hand the rest off as a staged sub-task instead of pushing on.
+- **The conversation is not the state.** Agents are interrupted by usage limits, watchdogs and
+  restarts, so every step is written to be idempotent and every resumption starts from the task
+  record and the files on disk, not from memory.
+- **Agents are executors, not clocks.** Long jobs (training, sweeps) are started detached with a
+  job card; their completion triggers a webhook that starts a new agent run. No agent sits and
+  polls.
+
+### Evidence you can check in this repository
+
+- **Git history.** Commits are attributed to `Hsuan`, `Ai-agent` (the research agents) and
+  `Ai-reviewer` (the code reviewer); since October 2026 merges into `main` are made by the reviewer
+  (39 of the last 40 merge commits). Authorship is only a rough guide: commits from the human's own interactive sessions, often AI-assisted, carry the
+  human's name.
+- **Closure files** such as [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md) record the
+  review chain, what was challenged and what changed between rounds.
+- [`autoresearch/principles/`](autoresearch/principles/) — the evidence rules, cost model and data
+  contracts the reviewers apply; [`autoresearch/lessons.yaml`](autoresearch/lessons.yaml) — about
+  200 lessons that survived review.
+- The operating documents written for the agents themselves are not published (see
+  [“Not included”](#not-included-in-this-repository)).
 
 ## How the research is organised
 
@@ -63,7 +168,7 @@ Requires Python 3.13 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone <this repository>
-cd RLHF_Quant
+cd quant-research
 uv sync            # creates .venv from uv.lock, including the dev group (pytest, pytest-xdist)
 ```
 
@@ -82,7 +187,8 @@ uv run python tools/mcts_oracle/test_hysteresis_semantics.py
 
 `pyarrow` is only needed by a few parquet-based smoke tests and is not a project dependency.
 A handful of smoke tests (for example `tools/mcts_oracle/test_s6_smoke.py`) read prepared
-data files and fail or skip without them. Test placement rules: [`tests/README.md`](tests/README.md).
+data files that are not distributed; without them they are skipped and the skip reason names the
+missing files. The command above should finish with `0 failed`. Test placement rules: [`tests/README.md`](tests/README.md).
 
 ## Running the platform
 
@@ -156,11 +262,15 @@ historical data under stated cost assumptions and do not predict future returns.
 
 ## 中文摘要
 
-RLHF_Quant 是多市場量化研究平台：從強化學習（MaskablePPO、Transformer／LSTM 狀態編碼、
+quant-research（原名 RLHF_Quant）是多市場量化研究平台：從強化學習（MaskablePPO、Transformer／LSTM 狀態編碼、
 專家回饋的獎勵塑形）起家，之後擴展到監督式標籤、執行、表徵學習與橫斷面研究，涵蓋 BTC 1 分鐘、
 台股日內與日線橫斷面、外匯與跨資產。研究以 `autoresearch/` 的 campaign 制度組織：每個 campaign 有
 `campaign.yaml` 座標、事先凍結的假說卡（預測與 kill 條件）、逐 trial 結構化紀錄、報告與裁決，
 通過審核的教訓收進 `lessons.yaml`。多數裁決是否定的，刻意保留——有紀錄的 null 才能關掉一條研究軸。
+
+程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
+另有獨立的 AI reviewer 審程式碼與證據。每個變更走 PR＋審核（A／B 級分流），GateFail 後不得改判準重跑，
+每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
 
 程式碼採 MIT 授權；`autoresearch/` 與 `docs/` 的研究報告與文件採 CC BY 4.0；
 `kronos_vendor/` 依其原授權。市場資料、模型預測（`.npz`）、執行 log 與 YouTube 逐字稿不隨 repo 公開，

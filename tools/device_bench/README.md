@@ -161,7 +161,7 @@ N=1 也用同樣設定，確保 scaling 曲線內部自洽——因此 **L4 的 
 
 ## 環境需求
 
-除 `requirements.txt` 既有套件外**無新增依賴**。`psutil` 若已安裝會提供更準確的
+除 `pyproject.toml`（`uv.lock`）既有套件外**無新增依賴**。`psutil` 若已安裝會提供更準確的
 記憶體統計，缺席時自動改用 `ps`（macOS / Linux 皆預裝）；GPU 統計需要 `nvidia-smi`，
 缺席時該欄位留空而不中斷量測。
 

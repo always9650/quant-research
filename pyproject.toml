@@ -1,7 +1,7 @@
 [project]
-name = "rlhf-quant"
+name = "quant-research"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-market quantitative research platform (RL trading, supervised labelling, execution) with pre-registered research campaigns"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

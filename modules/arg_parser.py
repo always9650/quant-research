@@ -49,7 +49,8 @@ def _add_field_arg(parser: argparse.ArgumentParser, prefix: str,
         default = None
 
     description = f.metadata.get("說明", "")
-    help_str = f"{description} (預設: {default})"
+    # argparse 把 help 當 `%` 樣板展開；說明與預設值都是純文字，字面 % 一律跳脫
+    help_str = f"{description} (預設: {default})".replace("%", "%%")
 
     ftype = type_hints.get(name)
     if ftype is None:
