@@ -27,7 +27,8 @@ documented null is what closes a research axis.
 ## Start here
 
 Three campaigns that show the method end to end. All figures are **historical simulations**
-on past data under the stated cost assumptions; none is live trading.
+on past data under the stated cost assumptions; none is live trading. Each campaign has a
+one-page English summary (`SUMMARY.en.md`); the full reports are mostly in Traditional Chinese.
 
 **1. A result that survived — [`cross_asset_alloc`](autoresearch/cross_asset_alloc/)** (verdict `Go`).
 A model-driven tilt across 34 assets (25 US equities, 9 crypto; daily bars) against a fixed
@@ -37,14 +38,16 @@ included (crypto 2 bps, equities 10 bps per side). The closure also records what
 show: plain buy-and-hold had Sharpe 0.83 over the same window, the window contains no bear market,
 and a cost stress test was not run.
 Result table: [`reports/cae_alloc_012.md`](autoresearch/cross_asset_alloc/reports/cae_alloc_012.md) ·
-limits: [`closure.md`](autoresearch/cross_asset_alloc/closure.md).
+limits: [`closure.md`](autoresearch/cross_asset_alloc/closure.md) ·
+English summary: [`SUMMARY.en.md`](autoresearch/cross_asset_alloc/SUMMARY.en.md).
 
 **2. Two champions overturned — [`btcusdt_1min_frozen_test`](autoresearch/btcusdt_1min_frozen_test/)** (verdict `NoGo`).
 The two best BTC 1-minute strategies from earlier campaigns (R-CT01, R-DC01) were run once on a
 held-out period (2022-01-01 → 2025-05-02, 1.75 million bars). At maker cost (2 bps round trip)
 their annualised Sharpe was **+0.049** and **−0.250**; at taker cost (10 bps) both collapsed
 (Sharpe −2.93 and −4.24). Retraining on a rolling schedule did not bring the edge back.
-Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md).
+Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md) ·
+English summary: [`SUMMARY.en.md`](autoresearch/btcusdt_1min_frozen_test/SUMMARY.en.md).
 
 **3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`).
 A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
@@ -55,7 +58,8 @@ another threshold turned out to rest on a wrong premise; the threshold was still
 the card's own falsification line was "Sharpe < 1.0". A later bug fix in a helper outside the
 gates was allowed only with the criteria unchanged, and the main readings did not move.
 Figure: [`reports/wcr2_fig_verdict.png`](autoresearch/well_carry2/reports/wcr2_fig_verdict.png) ·
-predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md).
+predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md) ·
+English summary: [`SUMMARY.en.md`](autoresearch/well_carry2/SUMMARY.en.md).
 
 ## How this was built
 
