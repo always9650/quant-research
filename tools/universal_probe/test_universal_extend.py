@@ -16,6 +16,10 @@ import numpy as np                                        # noqa: E402
 import pandas as pd                                       # noqa: E402
 import pytest                                             # noqa: E402
 
+# 資料同步工具 tools/data_manifest 不隨公開版發佈；缺模組時整檔 skip 而非收集錯誤
+pytest.importorskip(
+    "tools.data_manifest.pack",
+    reason="需要 tools/data_manifest（內部資料同步工具，不隨 repo 發佈）")
 from tools.data_manifest.pack import read_pack            # noqa: E402
 from tools.universal_probe.equity_fetch import to_universal_npy  # noqa: E402
 from tools.universal_probe.universal_extend import (      # noqa: E402
