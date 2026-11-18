@@ -46,7 +46,7 @@ def synthetic_frame(n=N_BARS, seed=0):
     return df
 
 
-def make_env(hp=None, n=N_BARS):
+def make_env(hp=None, n=N_BARS, action_masks=None):
     hp = hp or make_hp()
     account = AccountManager(
         initial_cash=hp.initial_balance, leverage=hp.leverage,
@@ -63,6 +63,7 @@ def make_env(hp=None, n=N_BARS):
         total_feature_dim=N_FEATURES, buy=BUY, sell=SELL, hold=HOLD, hp=hp,
         initial_balance=hp.initial_balance, slide_window=SLIDE_WINDOW, mode="train",
         datas={"SYN": synthetic_frame(n)},
+        action_masks=action_masks,
     )
 
 
@@ -150,6 +151,33 @@ def test_mask_length_with_leverage_dimension():
     assert len(mask) == 3 + n_lev
     assert all(mask[3:])
     assert len(make_env().action_masks()) == 3
+
+
+class SpyMasks:
+    """記錄 env 傳給遮罩的 entry_dt；不禁止任何動作。"""
+
+    def __init__(self):
+        self.seen_entry_dt = []
+
+    def get_forbidden_actions(self, current_dt, entry_dt, position):
+        self.seen_entry_dt.append(entry_dt)
+        return []
+
+
+def test_mask_receives_broker_entry_datetime():
+    """§E2：當沖／隔夜遮罩拿到的 entry_dt 就是 broker 的進場時間——
+    無倉時為 None，持倉後等於 `Broker.entry_datetime`（防止屬性改名後靜默退回 None、遮罩失效）。"""
+    spy = SpyMasks()
+    env = make_env(action_masks=spy)
+    env.reset(seed=0)
+    env.action_masks()
+    assert spy.seen_entry_dt[-1] is None
+    env.step(np.array([BUY]))
+    assert env.account.position > 0
+    env.action_masks()
+    entry = env.broker_module.entry_datetime
+    assert entry is not None
+    assert spy.seen_entry_dt[-1] == entry
 
 
 # ── §E3 step ──────────────────────────────────────────────────────────────────

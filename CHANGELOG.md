@@ -8,6 +8,16 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.5 — 2026-11-19
+
+`[追補]` HH-2235（PR #123 審核 HH-2234 的 LOW）：env 讀進場時間不再靜默退回 `None`。
+
+- `modules/env/base_trading_env.py` 的 `_get_valid_actions`／`_get_valid_targets` 改直接讀 `Broker.entry_datetime`，
+  取代 `getattr(..., 'entry_datetime', None)`——屬性若再改名會直接拋 `AttributeError`，不會默默關掉當沖／隔夜遮罩
+- `tests/test_env.py` 新增 `test_mask_receives_broker_entry_datetime`：無倉時遮罩拿到 `None`、持倉後拿到 `Broker.entry_datetime`
+  （已驗證：把讀取改回錯名 `getattr` 時此測試失敗）
+- 受影響儀器：無（現行屬性名正確，讀數不變）；不影響任何 lesson。`modules/` 的 `code_hash` 會改變
+
 ## 1.14.4 — 2026-11-18
 
 平台核心單元測試第 2 段＋行為不變的重構（不改任何計算結果）。
