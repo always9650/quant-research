@@ -8,14 +8,10 @@ import argparse
 import dataclasses
 import sys
 import typing
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]   # tests/ 位於 repo 根下一層
-sys.path.insert(0, str(REPO_ROOT))
-
-from modules import arg_parser  # noqa: E402
+from modules import arg_parser
 
 
 @dataclasses.dataclass
@@ -54,7 +50,3 @@ def test_main_help_exits_cleanly(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "--config" in out
     assert "--trade.leverage" in out
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-q"]))

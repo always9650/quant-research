@@ -39,9 +39,5 @@ jobs:
 
       - name: Tests (synthetic data only)
         run: |
-          uv run pytest -n auto \
-            --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*' \
-            --ignore=tools/mcts_oracle/test_hysteresis_semantics.py
-
-      - name: Script-style test
-        run: uv run python tools/mcts_oracle/test_hysteresis_semantics.py
+          uv run pytest -n auto --cov=modules --cov-report=term-missing:skip-covered \
+            --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'

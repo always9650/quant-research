@@ -7,23 +7,18 @@
   3. 旗標預設 False → reset() 後 current_step == _episode_start == slide_window（既有行為）
 另加：旗標開啟且區間合法時起點確實落在 [slide_window, n − min_episode_len] 且可由 seed 重現。
 
-執行：uv run python tests/test_random_episode_start.py
+執行：uv run pytest tests/test_random_episode_start.py
 """
-import sys
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]   # tests/ 位於 repo 根下一層
-sys.path.insert(0, str(REPO_ROOT))
+import numpy as np
+import pandas as pd
 
-import numpy as np                                      # noqa: E402
-import pandas as pd                                     # noqa: E402
-
-from modules.account import AccountManager               # noqa: E402
-from modules.broker import Broker                        # noqa: E402
-from modules.env import MultiTargetEnv, SingleTargetEnv  # noqa: E402
-from modules.expert_feedback import make_expert_feedback  # noqa: E402
-from modules.params import Hyperparameters               # noqa: E402
-from modules.trading_rules import TradingRules           # noqa: E402
+from modules.account import AccountManager
+from modules.broker import Broker
+from modules.env import MultiTargetEnv, SingleTargetEnv
+from modules.expert_feedback import make_expert_feedback
+from modules.params import Hyperparameters
+from modules.trading_rules import TradingRules
 
 N_BARS = 600
 SLIDE_WINDOW = 20
@@ -172,17 +167,3 @@ def test_obs_buffer_aligned_to_start():
     assert np.array_equal(obs[:, :fd], env._data_array[t0 - SLIDE_WINDOW:t0]), "obs buffer 未對齊 t0"
     assert (obs[:, fd:] == 0).all(), "position 維度應為 0"
     print(f"[ok] obs buffer == _data_array[t0−{SLIDE_WINDOW}:t0]（t0={t0}）")
-
-
-if __name__ == "__main__":
-    tests = [
-        test_default_off_keeps_fixed_start,
-        test_min_episode_len_too_large_raises,
-        test_multi_target_env_raises,
-        test_multi_target_env_unaffected_when_off,
-        test_random_start_in_range_and_reproducible,
-        test_obs_buffer_aligned_to_start,
-    ]
-    for t in tests:
-        t()
-    print(f"\n{len(tests)} passed")

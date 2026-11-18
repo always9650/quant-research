@@ -9,18 +9,13 @@
   4. 單日報酬差被 `max_dret`／`argmax_dret`／`n_dret_gt_1e-3` 抓到
   5. 兩邊都有 volume 才報 `vol_ratio_med`
 
-執行：uv run python tests/test_us_daily_compare.py
+執行：uv run pytest tests/test_us_daily_compare.py
 """
-import sys
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]   # tests/ 位於 repo 根下一層
-sys.path.insert(0, str(REPO_ROOT))
+import numpy as np
+import pandas as pd
 
-import numpy as np                                # noqa: E402
-import pandas as pd                               # noqa: E402
-
-from tools.universal_probe.us_daily_compare import compare_one  # noqa: E402
+from tools.universal_probe.us_daily_compare import compare_one
 
 
 def _frame(dates, close, volume=None):
@@ -79,12 +74,3 @@ def test_volume_ratio_only_when_both_have_volume():
     r = compare_one(_frame(days, c, volume=[100.0] * 4), old, end="2024-12-31")
     assert r["vol_ratio_med"] == 2.0, r["vol_ratio_med"]
     print("ok  vol_ratio_med")
-
-
-if __name__ == "__main__":
-    test_overlap_and_end_clip()
-    test_date_set_differences()
-    test_level_offset_is_not_return_diff()
-    test_single_day_return_diff()
-    test_volume_ratio_only_when_both_have_volume()
-    print("\nall ok  tests/test_us_daily_compare.py")
