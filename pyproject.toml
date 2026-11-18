@@ -2,7 +2,7 @@
 name = "quant-research"
 # Distribution version, kept equal to the platform version in PLATFORM_VERSION (the single
 # source of truth; see CHANGELOG.md). Bump both together; tests/test_project_metadata.py checks it.
-version = "1.14.3"
+version = "1.14.4"
 description = "Multi-market quantitative research platform (RL trading, supervised labelling, execution) with pre-registered research campaigns"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -67,9 +67,9 @@ pythonpath = ["."]
 source = ["modules"]
 
 [tool.coverage.report]
-# Floor just under the measured line coverage of modules/ with the CI test command (34.6 % on
+# Floor just under the measured line coverage of modules/ with the CI test command (48.6 % on
 # 2026-11-18). Raise it when tests are added; do not add tests whose only purpose is the number.
-fail_under = 34
+fail_under = 48
 
 [tool.ruff]
 target-version = "py313"

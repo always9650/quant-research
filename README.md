@@ -222,11 +222,14 @@ uv run ruff check .
 
 The same steps run in CI on every push and pull request (`.github/workflows/ci.yml`).
 
-Line coverage of `modules/` with that command is **34.6 %** (2026-11-18; it was 30.2 % before the
-`tests/test_account.py` and `tests/test_broker.py` unit tests were added — `account.py` 100 %,
-`broker.py` 89 %). CI fails below the floor set in `[tool.coverage.report] fail_under`
-in `pyproject.toml`. Environments, processors and performance metrics are the largest uncovered
-parts; the accounting rules the broker tests lock are written out in [`docs/accounting.md`](docs/accounting.md).
+Line coverage of `modules/` with that command is **48.6 %** (2026-11-18; 30.2 % before any core unit
+tests, 34.6 % after the account and broker tests). Per module: `account.py` 100 %, `broker.py` 90 %,
+`env/single_target_env.py` 81 %, `performance_metrics.py` 84 %, processors V1 86 % / V2 78 % / V3 79 %.
+CI fails below the floor set in `[tool.coverage.report] fail_under` in `pyproject.toml`.
+Each unit test cites the rule it locks: accounting in [`docs/accounting.md`](docs/accounting.md),
+episode lifecycle and action masks in [`docs/action_space.md`](docs/action_space.md),
+processor output contract in [`docs/processors.md`](docs/processors.md),
+metrics in [`docs/performance_metrics.md`](docs/performance_metrics.md).
 
 A handful of smoke tests (for example `tools/mcts_oracle/test_s6_smoke.py`) read prepared
 data files that are not distributed; without them they are skipped and the skip reason names the

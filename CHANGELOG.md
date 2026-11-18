@@ -8,6 +8,22 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.4 — 2026-11-18
+
+平台核心單元測試第 2 段＋行為不變的重構（不改任何計算結果）。
+
+- 新增合成資料測試（不讀 `Datas/`、不連 DB），每個測試引用規則所在段落：
+  - `tests/test_env.py`：`SingleTargetEnv` 的 reset／step 不變量、動作遮罩、truncated／terminated（`docs/action_space.md`「Episode 生命週期」§E1–§E4，新增）
+  - `tests/test_processors.py`：V1／V2／V3 的輸出形狀、無 NaN／inf、可重現，以及兩種 look-ahead 檢查（截斷未來列、擾動未來價格）（`docs/processors.md`「輸出契約」§P1–§P2，新增）
+  - `tests/test_performance_metrics.py`：年化因子、CAGR／回撤／Ulcer、比率上限、交易配對與勝率、方向診斷與 reward–return 相關的例外路徑（`docs/performance_metrics.md`，新增）
+- 重構（先有上面的測試再改；同一組 112 個具名測試重構前後逐條相同）：
+  - `AccountManager` 新增唯讀 `average_buy_price`、`average_short_price`、`isolated_margin`；`Broker` 不再讀 `account._pos`
+  - `Broker` 新增 `entry_datetime`（唯讀）、`liquidation_price()`、`is_settlement_bar()`、`open_amount()`，取代 `_isolated_liq_price`、`_is_settlement_bar`、`_calc_amount`（舊名移除；repo 內沒有其他呼叫者）；env 改讀 `entry_datetime`
+  - 破產判斷抽成 `modules/broker.py` 的 `is_bankrupt_state()`，`is_bankrupt` 與 `account_state` 共用
+  - `is_settlement_bar` 只接 `AttributeError`／`TypeError`／`ValueError` 並記 warning；reward–return spearman 只接 `ValueError`／`FloatingPointError` 並記 warning。其餘例外不再被吞成預設值——正常輸入下讀數不變，只有原本會被默默吞掉的程式錯誤現在會往外拋
+- 覆蓋率門檻 `fail_under` 34 → 48（CI 指令實測 48.6 %，295 passed／4 skipped）
+- 受影響儀器：無（不改變任何訓練、評估或研究讀數）；不影響任何 lesson。`modules/` 的 `code_hash` 會改變
+
 ## 1.14.3 — 2026-11-18
 
 相依宣告、lint 與版本號（不改任何計算）。
