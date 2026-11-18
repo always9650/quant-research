@@ -45,6 +45,11 @@ class Broker:
         self._entry_datetime = None
         self._last_open_rejected: bool = False
 
+    @property
+    def entry_datetime(self):
+        """目前持倉的進場時間；無持倉時為 None（action mask 與第二道防線判斷當沖／隔夜用）。"""
+        return self._entry_datetime
+
     def set_datetime_series(self, datetime_series: pd.Series):
         self.datetime_series = datetime_series
 
@@ -107,7 +112,7 @@ class Broker:
 
     # ── Isolated margin liquidation ───────────────────────────────────────────
 
-    def _isolated_liq_price(self) -> Optional[float]:
+    def liquidation_price(self) -> Optional[float]:
         """Isolated 模式下的強平價（Binance maintenance margin 公式）。
 
         多倉：P_liq = avg * (1 - 1/L) / (1 - MMR)
@@ -179,7 +184,7 @@ class Broker:
             print(f"[{current_dt}] funding fee 扣 {fee:.4f}（rate={rate}）")
         return fee
 
-    def _is_settlement_bar(self, current_dt) -> bool:
+    def is_settlement_bar(self, current_dt) -> bool:
         """current_dt 的 HH:MM 是否精確命中 settlement_times（不是 window）。"""
         if current_dt is None or not hasattr(current_dt, 'time'):
             return False
@@ -200,7 +205,7 @@ class Broker:
         except (IndexError, KeyError, TypeError):
             return None
 
-    def _calc_amount(self, price: float) -> float:
+    def open_amount(self, price: float) -> float:
         """計算開倉量（從 portfolio_value 出發）。"""
         if price < 1e-9:
             return 0.0
@@ -426,3 +431,6 @@ class Broker:
 
     # 向下相容別名
     execute_trade = execute
+    _isolated_liq_price = liquidation_price
+    _is_settlement_bar = is_settlement_bar
+    _calc_amount = open_amount
