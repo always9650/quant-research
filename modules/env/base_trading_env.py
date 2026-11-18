@@ -298,7 +298,7 @@ class BaseTradingEnv(gym.Env):
 
         if self._action_masks is not None:
             current_dt = self._get_mask_datetime()
-            entry_dt = getattr(self.broker_module, 'entry_datetime', None)
+            entry_dt = self.broker_module.entry_datetime
             if current_dt is not None:
                 forbidden = self._action_masks.get_forbidden_actions(
                     current_dt=current_dt,
@@ -323,7 +323,7 @@ class BaseTradingEnv(gym.Env):
 
         if self._action_masks is not None:
             current_dt = self._get_mask_datetime()
-            entry_dt = getattr(self.broker_module, 'entry_datetime', None)
+            entry_dt = self.broker_module.entry_datetime
             if current_dt is not None:
                 forbidden = self._action_masks.get_forbidden_targets(
                     current_dt=current_dt,
