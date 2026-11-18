@@ -145,6 +145,21 @@ class AccountManager:
     def realized_pnl(self) -> float:
         return self._pos.realized_pnl
 
+    @property
+    def average_buy_price(self) -> float:
+        """多頭加權均價；無多頭時為 0。"""
+        return self._pos.average_buy_price
+
+    @property
+    def average_short_price(self) -> float:
+        """空頭加權均價；無空頭時為 0。"""
+        return self._pos.average_short_price
+
+    @property
+    def isolated_margin(self) -> float:
+        """目前鎖在倉位內的逐倉保證金（開倉 cost / leverage 的累加，平倉按比例釋放）。"""
+        return self._pos.current_isolated_margin
+
     # ── 純記錄方法（broker 驗證後才呼叫）────────────────────────────────────
 
     def buy(self, amount: float, price: float) -> bool:

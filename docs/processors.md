@@ -81,3 +81,20 @@
 | `diag_skip_tail_fill` | False | **V3+**（診斷專用）— True 時尾端不做 ffill/fillna，保留 NaN 缺口供離線工具複現 |
 
 > **V4/V5 定位差異**：V4 是「剪枝 + 新家族」的 Layer-1 IC/MI 研究版（減少 obs 稀釋、突顯新訊號家族的邊際貢獻），**不進訓練**；V5 是「全聯集」訓練就緒版（不做先驗剪除，交給序列聯合預檢 / RL / drop_column 消融決定）。兩者共用 V3 的正規化、排序與 generic fallback 邏輯。
+
+## 輸出契約（V1／V2／V3，單元測試鎖住）
+
+以下兩節由 `tests/test_processors.py` 以合成 OHLC 鎖住（不讀 `Datas/`）；改動 processor 時先確認不違反。
+
+### §P1 輸出形狀
+
+- `process(df)` 丟掉前 `warmup_period` 列（V1 固定 20；V2／V3 = `max(window_sizes)`），輸出列數 = 輸入列數 − `warmup_period`
+- 輸出欄 = 原始價格欄（`Date`／`Open`／`High`／`Low`／`Close`）＋ `num_columns` 個特徵欄，特徵欄名不重複；
+  無 Volume 欄時 `num_columns` 與實際特徵欄數一致（V1 有 Volume 時不一致，見上方 V1 的已知限制）
+- 輸出不含 NaN 或 inf
+- 同一輸入跑兩次，輸出逐位相同
+
+### §P2 無未來資料（look-ahead）
+
+- 第 t 列的特徵只能用到第 t 列（含）以前的價格：把輸入截斷在第 k 列後再處理，前面共同日期的每一列、每一欄都與用完整資料處理的結果相同
+- 等價檢查：只改第 k 列以後的價格，第 k 列以前的輸出不變

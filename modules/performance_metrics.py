@@ -1,3 +1,5 @@
+import logging
+
 import pandas as pd
 import numpy as np
 from datetime import datetime
@@ -5,6 +7,8 @@ from typing import Dict, Any, List, Optional
 from scipy.stats import spearmanr
 from modules.params import Hyperparameters
 from modules.env.base_trading_env import LIQUIDATION_ACTION_TYPE
+
+logger = logging.getLogger(__name__)
 
 # ── Metric display name mapping (single definition, used by all callbacks) ──
 METRIC_DISPLAY_NAMES: Dict[str, str] = {
@@ -242,9 +246,11 @@ class PerformanceMetrics:
             return 0.0
         try:
             rho, _ = spearmanr(rewards[nz], future_ret[nz])
-            return float(rho) if not np.isnan(rho) else 0.0
-        except Exception:
+        except (ValueError, FloatingPointError) as exc:
+            logger.warning("reward-return spearman failed (h=%d, n=%d): %s; reported as 0.0",
+                           h, int(nz.sum()), exc)
             return 0.0
+        return float(rho) if not np.isnan(rho) else 0.0
 
     def _calculate_safety_override_rate(self, trade_log: List[Dict[str, Any]]) -> float:
         """Fraction of steps where trading_rules.py (2nd defense) overrode the

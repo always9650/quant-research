@@ -143,12 +143,12 @@ def test_trading_rules_terminates_on_bankruptcy():
 def test_open_amount_and_caps():
     """§4：開倉量 = min(淨值·L·position_ratio/p, max_trade_volume)，下限 min_trade_size；p≈0 時 0。"""
     b = make_broker(leverage=2.0, position_ratio=0.25)
-    assert b._calc_amount(50.0) == pytest.approx(CASH * 2.0 * 0.25 / 50.0)
+    assert b.open_amount(50.0) == pytest.approx(CASH * 2.0 * 0.25 / 50.0)
     b.hyperparameters.trade.max_trade_volume = 3
-    assert b._calc_amount(50.0) == pytest.approx(3.0)
+    assert b.open_amount(50.0) == pytest.approx(3.0)
     b.hyperparameters.trade.max_trade_volume = int(1e8)
-    assert b._calc_amount(1e12) == pytest.approx(0.001)
-    assert b._calc_amount(0.0) == 0.0
+    assert b.open_amount(1e12) == pytest.approx(0.001)
+    assert b.open_amount(0.0) == 0.0
 
 
 def test_no_pyramiding():
@@ -199,7 +199,7 @@ def test_isolated_liq_price_long(lev, mmr):
     """§5：多倉 P_liq = 多頭均價·(1 − 1/L)/(1 − MMR)。"""
     b = make_broker(leverage=lev, margin_ratio=mmr, position_ratio=0.1)
     b.execute(BUY, 200.0, 0, leverage=lev)
-    assert b._isolated_liq_price() == pytest.approx(200.0 * (1 - 1 / lev) / (1 - mmr))
+    assert b.liquidation_price() == pytest.approx(200.0 * (1 - 1 / lev) / (1 - mmr))
 
 
 @pytest.mark.parametrize("lev,mmr", [(10.0, 0.004), (5.0, 0.01), (2.0, 0.0)])
@@ -207,30 +207,30 @@ def test_isolated_liq_price_short(lev, mmr):
     """§5：空倉 P_liq = 空頭均價·(1 + 1/L)/(1 + MMR)。"""
     b = make_broker(leverage=lev, margin_ratio=mmr, position_ratio=0.1)
     b.execute(SELL, 200.0, 0, leverage=lev)
-    assert b._isolated_liq_price() == pytest.approx(200.0 * (1 + 1 / lev) / (1 + mmr))
+    assert b.liquidation_price() == pytest.approx(200.0 * (1 + 1 / lev) / (1 + mmr))
 
 
 def test_no_liq_price_when_flat_or_mmr_one():
     """§5：無倉或 MMR ≥ 1 時沒有強平價。"""
     b = make_broker(leverage=5.0, margin_ratio=0.01)
-    assert b._isolated_liq_price() is None
+    assert b.liquidation_price() is None
     assert b.check_intra_bar_liquidation(0.0, 1e9) is None
     b.execute(BUY, 100.0, 0, leverage=5.0)
     b.account.margin_ratio = 1.0
-    assert b._isolated_liq_price() is None
+    assert b.liquidation_price() is None
 
 
 def test_intra_bar_trigger_is_inclusive():
     """§5：多倉 bar_low ≤ P_liq、空倉 bar_high ≥ P_liq 觸發（含等號）。"""
     long_b = make_broker(leverage=10.0, margin_ratio=0.0, position_ratio=0.1)
     long_b.execute(BUY, 100.0, 0, leverage=10.0)
-    liq = long_b._isolated_liq_price()            # 90
+    liq = long_b.liquidation_price()            # 90
     assert long_b.check_intra_bar_liquidation(liq + 1e-6, 120.0) is None
     assert long_b.check_intra_bar_liquidation(liq, 120.0) == pytest.approx(liq)
 
     short_b = make_broker(leverage=10.0, margin_ratio=0.0, position_ratio=0.1)
     short_b.execute(SELL, 100.0, 0, leverage=10.0)
-    liq = short_b._isolated_liq_price()           # 110
+    liq = short_b.liquidation_price()           # 110
     assert short_b.check_intra_bar_liquidation(80.0, liq - 1e-6) is None
     assert short_b.check_intra_bar_liquidation(80.0, liq) == pytest.approx(liq)
 
@@ -240,13 +240,13 @@ def test_force_liquidate_closes_whole_position_at_liq_price():
     b = make_broker(leverage=10.0, margin_ratio=0.0, position_ratio=0.5)
     b.execute(BUY, 100.0, 0, leverage=10.0)
     q = b.account.position
-    liq = b._isolated_liq_price()
+    liq = b.liquidation_price()
     event = b.force_liquidate(liq)
     assert event == {"liquidated": True, "liq_price": liq, "position_before": q, "amount": q}
     assert b.account.position == 0.0
     margin = q * 100.0 / 10.0
     assert b.account.realized_pnl == pytest.approx(-margin)
-    assert b._entry_datetime is None
+    assert b.entry_datetime is None
 
 
 # ── §6 資金費率與結算 bar ──────────────────────────────────────────────────────
@@ -266,12 +266,12 @@ SETTLE = ("00:00", "08:00", "16:00")
 def test_settlement_bar_is_exact_hhmm(dt, expected):
     """§6：結算 bar = HH:MM 精確命中 settlement_times；缺時間或無法取時間 → 否。"""
     b = make_broker(settlement_times=SETTLE)
-    assert b._is_settlement_bar(dt) is expected
+    assert b.is_settlement_bar(dt) is expected
 
 
 def test_settlement_bar_empty_list():
     """§6：settlement_times 為空時沒有結算 bar。"""
-    assert make_broker()._is_settlement_bar(datetime(2024, 1, 1, 0, 0)) is False
+    assert make_broker().is_settlement_bar(datetime(2024, 1, 1, 0, 0)) is False
 
 
 @pytest.mark.parametrize("side", [BUY, SELL])
@@ -382,3 +382,32 @@ def test_day_trade_close_allowed_same_day():
     b.execute(BUY, 100.0, 0)
     assert b.execute(SELL, 101.0, 1)[0]
     assert b.account.position == 0.0
+
+
+# ── §3 單一破產函式 ────────────────────────────────────────────────────────────
+
+BASE_STATE = dict(cash=1.0, portfolio=100.0, position=0.0, price=10.0,
+                  margin_ratio=0.0, initial_cash=100.0, threshold=0.0)
+
+
+@pytest.mark.parametrize("override,expected", [
+    ({}, False),
+    ({"cash": -0.01}, True),                                              # 條件 1
+    ({"margin_ratio": 0.1, "position": -100.0, "portfolio": 99.99}, True),  # 條件 2：要求 100
+    ({"margin_ratio": 0.1, "position": -100.0, "portfolio": 100.0}, False), # 恰好相等不算
+    ({"threshold": 0.5, "portfolio": 49.99}, True),                       # 條件 3：要求 50
+    ({"threshold": 0.5, "portfolio": 50.0}, False),
+    ({"threshold": 0.0, "margin_ratio": 0.0, "portfolio": -1e9}, False),  # 兩條件關閉時只看現金
+])
+def test_is_bankrupt_state_conditions(override, expected):
+    """§3：is_bankrupt 與 account_state 共用的單一破產函式，三條件與臨界點。"""
+    from modules.broker import is_bankrupt_state
+    assert is_bankrupt_state(**{**BASE_STATE, **override}) is expected
+
+
+def test_settlement_bar_unreadable_time_logs_and_returns_false(caplog):
+    """§6：有 .time 卻取不出 HH:MM（NaT）→ 不是結算 bar，並記 warning。"""
+    b = make_broker(settlement_times=("00:00",))
+    with caplog.at_level("WARNING", logger="modules.broker"):
+        assert b.is_settlement_bar(pd.NaT) is False
+    assert "is_settlement_bar" in caplog.text

@@ -71,3 +71,34 @@ MaskablePPO flat mask 結構：
 ```
 
 Leverage 離散化：`leverage_levels = (1, 5, 10, 20, 50, 100)`，N_lev=6。
+
+## Episode 生命週期（`SingleTargetEnv`，單元測試鎖住）
+
+以下各節由 `tests/test_env.py` 逐條鎖住；改動行為時先改這裡、再改測試。
+
+### §E1 reset
+
+- `reset()` 回傳的 observation 形狀等於 `observation_space.shape` = `(slide_window, total_feature_dim + 2)`；
+  最後 2 維是 `[position_flag, unrealized_pnl_pct]`，reset 後（尚無持倉）皆為 0
+- `current_step` 從 `slide_window` 開始（未開隨機起點時）；帳戶回到初始現金、無持倉；`trade_log` 與淨值歷史清空
+- 資料長度小於 `slide_window`、或未設定資料 → `ValueError`；未 `reset()` 就 `step()` → `ValueError`
+
+### §E2 動作遮罩（事件式動作 sell=0／buy=1／hold=2）
+
+- `hold` 永遠合法
+- `trading_direction="long"`：無倉 → 可 buy；持多 → 可 sell
+- `trading_direction="long_short"`：無倉 → buy、sell 皆可；持多 → 只能 sell（平多）；持空 → 只能 buy（平空）
+- `action_masks()` 長度 = 3 ＋ 其餘 MultiDiscrete 維度的大小總和（`*_leverage` 模式的槓桿維度全部為 `True`）
+
+### §E3 step
+
+- 每次 `step()`：`current_step` 加 1，`trade_log` 與淨值歷史各多 1 筆；淨值歷史的最後一筆等於當下以收盤價計的 `portfolio_value`
+- observation 最後一列的 `position_flag` = 當下持倉的正負號（多 1、空 −1、無倉 0）
+- 以當根 `Close` 成交
+
+### §E4 episode 結束條件
+
+- **truncated**：下一步已超出資料尾端（`current_step + 1 >= len(data)`）
+- **terminated**：破產（見 [`accounting.md`](accounting.md) §3）或上一次開倉被資金／保證金檢查拒絕；
+  終止那一步的 reward 加上 `bankruptcy_penalty + (淨值 − 初始現金) / 初始現金`
+- 結束後再呼叫 `step()`：不推進、reward 0、`terminated=True`，要求重新 `reset()`

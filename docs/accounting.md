@@ -34,7 +34,7 @@
 
 ## §3 破產判斷
 
-下列任一成立即破產（`Broker.is_bankrupt`、`Broker.account_state()["is_bankrupt"]` 必須一致）：
+下列任一成立即破產（唯一定義在 `modules/broker.py` 的 `is_bankrupt_state()`；`Broker.is_bankrupt`、`Broker.account_state()["is_bankrupt"]` 都呼叫它）：
 
 1. `cash < 0`
 2. `margin_ratio > 0` 且 `淨值 < |持倉量 × p| × margin_ratio`（維持保證金不足）
@@ -63,7 +63,7 @@ episode **不**因強平而終止（是否終止仍看 §3）。
 ## §6 資金費率與結算 bar
 
 - 只在 `trade.enable_funding_rate=True`、`funding_rate > 0`、有持倉、價格 > 0、且當前 bar 是結算 bar 時扣費
-- 結算 bar：當前時間的 `HH:MM` **精確等於** `trade.settlement_times` 其中之一（不是時間窗）；時間缺失或無法取時間的值一律不是結算 bar
+- 結算 bar：當前時間的 `HH:MM` **精確等於** `trade.settlement_times` 其中之一（不是時間窗）；時間缺失或無法取時間的值一律不是結算 bar（有 `.time` 卻取不出 `HH:MM` 的值，例如 `NaT`，另記一筆 warning log）
 - 費用 = `|持倉量| × p × funding_rate`，**多空都付**（保守模擬）；扣 `cash` 並記入已實現損益，不動持倉
 
 ## §7 動作語意
