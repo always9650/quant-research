@@ -213,18 +213,20 @@ fails with `Library not loaded: @rpath/libomp.dylib`, install it with `brew inst
 Most tests use synthetic data and need neither a database nor a local data mirror:
 
 ```bash
-uv run pytest -n auto \
-  --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*' \
-  --ignore=tools/mcts_oracle/test_hysteresis_semantics.py
-
-# script-style test (exits at import, so it is run directly rather than collected by pytest)
-uv run python tools/mcts_oracle/test_hysteresis_semantics.py
+uv run pytest -n auto --cov=modules \
+  --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'
 
 # lint (rule set in pyproject.toml)
 uv run ruff check .
 ```
 
 The same steps run in CI on every push and pull request (`.github/workflows/ci.yml`).
+
+Line coverage of `modules/` with that command is **34.6 %** (2026-11-18; it was 30.2 % before the
+`tests/test_account.py` and `tests/test_broker.py` unit tests were added — `account.py` 100 %,
+`broker.py` 89 %). CI fails below the floor set in `[tool.coverage.report] fail_under`
+in `pyproject.toml`. Environments, processors and performance metrics are the largest uncovered
+parts; the accounting rules the broker tests lock are written out in [`docs/accounting.md`](docs/accounting.md).
 
 A handful of smoke tests (for example `tools/mcts_oracle/test_s6_smoke.py`) read prepared
 data files that are not distributed; without them they are skipped and the skip reason names the

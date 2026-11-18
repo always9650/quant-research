@@ -13,19 +13,14 @@
 另外釘住 HH-302 的 LOW-1：欄位探測失敗必須在 stderr 留一行，否則與「欄位還沒加」
 分辨不出來，整批列會被默默讀成 unknown。
 
-執行：uv run python tests/test_tw_price_basis.py
+執行：uv run pytest tests/test_tw_price_basis.py
 """
 import contextlib
 import io
-import sys
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]   # tests/ 位於 repo 根下一層
-sys.path.insert(0, str(REPO_ROOT))
+import pandas as pd
 
-import pandas as pd                               # noqa: E402
-
-from modules import tw_price_basis as pb          # noqa: E402
+from modules import tw_price_basis as pb
 
 
 class FakeEngine:
@@ -187,15 +182,3 @@ def test_missing_column_counts_as_unknown():
     else:
         raise AssertionError("沒有欄位時 ACCEPT_RAW_ONLY 必須 raise")
     print("ok  欄位缺席＝全部 unknown")
-
-
-if __name__ == "__main__":
-    test_select_list_degrades_when_columns_absent()
-    test_select_list_uses_real_columns_when_present()
-    test_probe_failure_is_announced_not_silent()
-    test_null_is_its_own_third_value()
-    test_adjusted_rows_raise_instead_of_leaving_a_hole()
-    test_misspelled_basis_is_not_cleaned_up()
-    test_everything_dropped_raises()
-    test_missing_column_counts_as_unknown()
-    print("\nall ok  tests/test_tw_price_basis.py")

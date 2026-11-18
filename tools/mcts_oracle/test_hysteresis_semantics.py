@@ -3,17 +3,12 @@
 
 驗證 modules/hysteresis.py 的 desired_action + resolve_mask_fallback：
 進場 / 續持 / 出場 / 反手 / mask fallback 全分支。
-執行：uv run python tools/mcts_oracle/test_hysteresis_semantics.py
+執行：uv run pytest tools/mcts_oracle/test_hysteresis_semantics.py
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT))
-
 import numpy as np
+import pytest
 
 from modules.hysteresis import desired_action, resolve_mask_fallback, SHORT, FLAT, LONG
 
@@ -51,19 +46,14 @@ fallback_cases = [
     ("mask_flat_from_short", SHORT, [False, True, False], -1, FLAT),
 ]
 
-fails = 0
-for cid, p, pos, exp in cases:
-    got = desired_action(np.asarray(p, dtype=np.float64), pos, N)
-    ok = got == exp
-    fails += (not ok)
-    print(f"  [{'PASS' if ok else 'FAIL'}] desired {cid}: pos={pos:+d} p={p} → {got} (exp {exp})")
 
-for cid, des, mask, pos, exp in fallback_cases:
-    got = resolve_mask_fallback(des, np.asarray(mask, dtype=bool), pos)
-    ok = got == exp
-    fails += (not ok)
-    print(f"  [{'PASS' if ok else 'FAIL'}] fallback {cid}: desired={des} mask={mask} pos={pos:+d} → {got} (exp {exp})")
+@pytest.mark.parametrize("p,pos,expected", [c[1:] for c in cases], ids=[c[0] for c in cases])
+def test_desired_action(p, pos, expected):
+    assert desired_action(np.asarray(p, dtype=np.float64), pos, N) == expected
 
-n_total = len(cases) + len(fallback_cases)
-print(f"\n{n_total - fails}/{n_total} cases passed")
-sys.exit(1 if fails else 0)
+
+@pytest.mark.parametrize(
+    "desired,mask,pos,expected", [c[1:] for c in fallback_cases], ids=[c[0] for c in fallback_cases],
+)
+def test_resolve_mask_fallback(desired, mask, pos, expected):
+    assert resolve_mask_fallback(desired, np.asarray(mask, dtype=bool), pos) == expected

@@ -11,20 +11,18 @@
   5. 非 raw 口徑、缺 symbol → raise
   6. `equity_fetch.py`／`us_probe.py` 原始碼不再 import yfinance／requests／Alpaca
 
-執行：uv run python tests/test_us_daily.py
+執行：uv run pytest tests/test_us_daily.py
 """
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]   # tests/ 位於 repo 根下一層
-sys.path.insert(0, str(REPO_ROOT))
 
-import numpy as np                                # noqa: E402
-import pandas as pd                               # noqa: E402
-from sqlalchemy import create_engine, text        # noqa: E402
-from sqlalchemy.pool import StaticPool            # noqa: E402
+import numpy as np
+import pandas as pd
+from sqlalchemy import create_engine, text
+from sqlalchemy.pool import StaticPool
 
-from modules import us_daily as ud                # noqa: E402
+from modules import us_daily as ud
 
 BATCH1 = "2026-10-11 13:31:15+00:00"
 BATCH2 = "2026-11-02 21:00:00+00:00"
@@ -198,18 +196,3 @@ def test_fetchers_no_longer_call_vendors():
                     "alpaca_key", "alpaca_secret"):
             assert bad not in src, f"{rel} 仍含 {bad!r}"
     print("ok  取數工具不再 import／呼叫 yfinance、Alpaca")
-
-
-if __name__ == "__main__":
-    test_seed_rows_excluded_by_query()
-    test_start_end_are_inclusive()
-    test_factor_is_adj_close_over_close()
-    test_split_day_has_no_false_flip()
-    test_split_between_ingest_batches_raises()
-    test_small_split_between_batches_is_documented_gap()
-    test_non_raw_basis_raises()
-    test_missing_symbol_raises()
-    test_us_probe_fetch_keeps_old_pickle_shape()
-    test_equity_fetch_writes_universal_npy()
-    test_fetchers_no_longer_call_vendors()
-    print("\nall ok  tests/test_us_daily.py")

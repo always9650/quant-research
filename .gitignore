@@ -106,3 +106,7 @@ autoresearch/cross_asset_alloc/_*_samples_*.pkl
 
 # device_bench 產物（合成資料集 345MB + 訓練 log；不入版控）
 bench_out/
+
+# pytest-cov data
+.coverage
+.coverage.*
