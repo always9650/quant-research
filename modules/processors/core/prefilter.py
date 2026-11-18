@@ -33,7 +33,6 @@ forward-return target must always stay raw (enforced by the caller).
 """
 from __future__ import annotations
 
-from typing import Optional
 
 import numpy as np
 import pandas as pd

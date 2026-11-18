@@ -99,7 +99,6 @@ class ActionMasks:
         純計算，無任何 print 或副作用。
         """
         has_position = position != 0
-        same_day = entry_dt is not None and current_dt.date() == entry_dt.date()
         different_day = entry_dt is not None and current_dt.date() != entry_dt.date()
         closing_action = (self.sell_idx if position > 0 else self.buy_idx) if has_position else None
         same_direction_open = (self.buy_idx if position > 0 else self.sell_idx) if has_position else None

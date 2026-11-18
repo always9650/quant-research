@@ -105,9 +105,6 @@ class DataAugmentation:
             inferred_freq = pd.Timedelta(minutes=1) 
             # raise ValueError("DataFrame 數據點不足，無法推斷時間頻率。")
 
-        # 創建一個新的日期時間索引
-        new_index = df_copy.index + (inferred_freq * shift_by)
-        
         # 使用 shift 方法進行時間平移，並填充因平移產生的 NaN 值
         # shift 方法會根據 inferred_freq 進行時間軸上的移動
         shifted_df = df_copy.shift(periods=shift_by, freq=inferred_freq)

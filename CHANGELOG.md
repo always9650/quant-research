@@ -8,6 +8,25 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.3 — 2026-11-18
+
+相依宣告、lint 與版本號（不改任何計算）。
+
+- `pyproject.toml`：
+  - 直接 import 卻只靠間接相依帶進來的套件補進 `dependencies`：`sqlalchemy`、`matplotlib`、`joblib`、`pyarrow`。
+    `pyarrow` 判為必要相依：`modules/aux_value_head.py`、`modules/maskable_ppo_with_demo.py` 雖是函式內 lazy import，
+    但 parquet 是 oracle 訊號／demo 表的交換格式，`modules/` 另有 5 檔與約 90 支 `tools/` 經 `pandas.read_parquet` 使用
+  - 研究工具專用套件改為 dependency group：`research`（psutil、seaborn、xgboost）、`fetch`（requests、yfinance）、
+    `asr`（openai-whisper、opencc）。`uv.lock` 只新增套件，既有套件版本不變
+  - `version` 改為與 `PLATFORM_VERSION` 一致（由 0.1.0 改為 1.14.3）；`PLATFORM_VERSION` 仍是唯一正本，兩者一起 bump
+- ruff 只對 `modules/`、`tests/` 加開 `F401`（未使用的 import）、`F841`（未使用的區域變數）、`B023`（迴圈變數被閉包捕捉）。
+  `B023` 沒有命中；修掉 37 個未使用的 import 與 3 個未使用的變數（`action_masks.get_forbidden_actions` 的 `same_day`、
+  `arg_parser._add_field_arg` 的 `is_optional`、`DataAugmentation._time_shift` 的 `new_index`），都沒有副作用，也沒有其他檔案 re-export 這些名字
+- 新增 `tests/test_project_metadata.py`：`version` == `PLATFORM_VERSION`；`modules/`、`tests/`、`main.py` import 的第三方套件
+  （含 lazy import）都要在 `dependencies` 或 `dev` group 裡宣告
+- `modules/` 的 `code_hash` 會改變，但這是刪掉沒用到的名字造成的，程式行為沒有改變
+- 受影響儀器：無（不改變任何訓練、評估或研究讀數）；不影響任何 lesson
+
 ## 1.14.2 — 2026-11-17
 
 重構（純搬移，不改行為）：把超過 800 行的 Python 檔拆成同目錄的子模組，原檔 re-export 所有搬出去的名字。

@@ -6,7 +6,7 @@ from modules.processors.base_processor import DataProcessorBase, Hyperparameters
 from modules.processors.core.technical_indicators import TechnicalIndicators
 from modules.processors.core.price_features import PriceFeatures
 from modules.processors.core.time_features import TimeFeatures
-from modules.processors.core.statistical_features import StatisticalFeatures, _calculate_hurst_exponent
+from modules.processors.core.statistical_features import StatisticalFeatures
 from modules.processors.core.volume_features import VolumeFeatures
 
 class RealTimeDataProcessor(DataProcessorBase):

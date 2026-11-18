@@ -12,8 +12,6 @@ from typing import Literal
 
 from modules.params import (
     SECTION_MAP,
-    DataConfig, TradeConfig, NetworkConfig,
-    PPOConfig, FeedbackConfig, RunConfig,
     Hyperparameters,
 )
 
@@ -57,8 +55,6 @@ def _add_field_arg(parser: argparse.ArgumentParser, prefix: str,
         return
 
     # 解開 Optional
-    is_optional = (typing.get_origin(ftype) is typing.Union and
-                   type(None) in typing.get_args(ftype))
     ftype = _unwrap_optional(ftype)
     origin = typing.get_origin(ftype)
     type_args = typing.get_args(ftype)

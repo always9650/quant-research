@@ -188,12 +188,32 @@ cd quant-research
 uv sync            # creates .venv from uv.lock, including the dev group (pytest, pytest-xdist, ruff)
 ```
 
+The project version in `pyproject.toml` is the platform version in `PLATFORM_VERSION`; both are
+bumped together (history in [`CHANGELOG.md`](CHANGELOG.md)).
+
+Some research instruments need packages the platform does not. They are declared as optional
+dependency groups, installed only on request:
+
+| Group | Packages | Used by |
+|---|---|---|
+| `research` | psutil, seaborn, xgboost | device benchmarks, some plotting and model-comparison instruments under `tools/` |
+| `fetch` | requests, yfinance | scripts that download public market data (exchange API, Yahoo Finance) |
+| `asr` | openai-whisper, opencc | speech-to-text fallback in `autoresearch/social_yt/scripts/` (also needs `ffmpeg` and `yt-dlp` on `PATH`) |
+
+```bash
+uv sync --group research                  # add a group to the environment
+uv run --group fetch python <script> ...  # or for a single command
+```
+
+On macOS, `lightgbm` and `xgboost` load the OpenMP runtime (`libomp.dylib`); if importing them
+fails with `Library not loaded: @rpath/libomp.dylib`, install it with `brew install libomp`.
+
 ## Running the tests
 
 Most tests use synthetic data and need neither a database nor a local data mirror:
 
 ```bash
-uv run --with pyarrow pytest -n auto \
+uv run pytest -n auto \
   --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*' \
   --ignore=tools/mcts_oracle/test_hysteresis_semantics.py
 
@@ -206,7 +226,6 @@ uv run ruff check .
 
 The same steps run in CI on every push and pull request (`.github/workflows/ci.yml`).
 
-`pyarrow` is only needed by a few parquet-based smoke tests and is not a project dependency.
 A handful of smoke tests (for example `tools/mcts_oracle/test_s6_smoke.py`) read prepared
 data files that are not distributed; without them they are skipped and the skip reason names the
 missing files. The command above should finish with `0 failed`. Test placement rules: [`tests/README.md`](tests/README.md).
@@ -251,7 +270,7 @@ Only categories and how to obtain them; no data is redistributed except derived 
 | Crypto OHLCV (BTCUSDT and other USDT pairs) | Exchange public market-data API (klines). Funding rate, open interest and long/short ratio come from public perpetual-futures endpoints: `tools/external_data/binance_collector.py` |
 | Taiwan equities, daily and 1-minute | Exchange daily quotes and a retail broker's market-data API, collected by a separate private crawler into PostgreSQL |
 | US equities, daily | Public end-of-day data, collected by the same crawler |
-| FX, 1-hour and 15-minute | Yahoo Finance via `yfinance`: `uv run --with yfinance python autoresearch/fx_handoff_exitpoll/tools/fetch_fx.py`. Yahoo's intraday windows roll, so a fresh fetch is a new snapshot, not the exact one used in the reports |
+| FX, 1-hour and 15-minute | Yahoo Finance via `yfinance`: `uv run --group fetch python autoresearch/fx_handoff_exitpoll/tools/fetch_fx.py`. Yahoo's intraday windows roll, so a fresh fetch is a new snapshot, not the exact one used in the reports |
 | Social text | Public forum posts; the analyses under `autoresearch/social/` keep no post URLs or author ids |
 
 ## Not included in this repository

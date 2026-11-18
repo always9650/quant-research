@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 import pandas as pd
 import numpy as np
-from typing import List, Dict, Any
+from typing import Dict, Any
 
 from modules.params import Hyperparameters
 

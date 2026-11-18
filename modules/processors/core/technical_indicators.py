@@ -1,5 +1,4 @@
 import pandas as pd
-import numpy as np
 from modules.processors.base_processor import BaseFeatureGroup, Hyperparameters
 
 class TechnicalIndicators(BaseFeatureGroup):

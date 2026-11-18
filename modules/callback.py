@@ -13,7 +13,6 @@ from stable_baselines3.common.logger import TensorBoardOutputFormat
 from stable_baselines3.common.callbacks import CheckpointCallback
 
 from modules.performance_metrics import METRIC_DISPLAY_NAMES
-from modules.recoder import RecorderOutputFormat
 
 
 # 這些 expert_rewards 分量的 scalar 對分析無幫助，不累積也不記錄（節省記憶體）
@@ -231,7 +230,7 @@ class MaskableEvalCallback(EventCallback):
         PerformanceMetricCollector）。僅支援 MultiDiscrete([3]) target-state 三態。
         """
         import torch
-        from modules.hysteresis import desired_action, resolve_mask_fallback, SHORT, FLAT, LONG
+        from modules.hysteresis import desired_action, resolve_mask_fallback
 
         for _ in range(self.n_eval_episodes):
             obs = env.reset()
