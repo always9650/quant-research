@@ -1,17 +1,23 @@
 [project]
 name = "quant-research"
-version = "0.1.0"
+# Distribution version, kept equal to the platform version in PLATFORM_VERSION (the single
+# source of truth; see CHANGELOG.md). Bump both together; tests/test_project_metadata.py checks it.
+version = "1.14.3"
 description = "Multi-market quantitative research platform (RL trading, supervised labelling, execution) with pre-registered research campaigns"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "gymnasium==1.2.1",
+    "joblib>=1.5",
     # 前向凍結（tools/forward_freeze，HH-774）重現需要研究當年的版本：釘死，升版＝重跑對帳
     "lightgbm==4.7.0",
+    "matplotlib>=3.10",
     "numpy==2.2.4",
     "optuna==4.2.0",
     "pandas==2.2.3",
     "psycopg2-binary>=2.9.11",
+    # Parquet engine for pandas: oracle-signal / demo tables read by modules/ and most research tools
+    "pyarrow>=19",
     "python-dotenv==1.0.1",
     "pyyaml>=6.0.3",
     "pywavelets==1.8.0",
@@ -20,6 +26,7 @@ dependencies = [
     "scipy==1.15.1",
     "setuptools>=70.0.0,<71",
     "skops==0.16.0",
+    "sqlalchemy>=2.0",
     "stable-baselines3==2.7.1",
     "standard-imghdr>=3.13.0",
     "tensorboard==2.19.0",
@@ -33,6 +40,23 @@ dev = [
     "pytest-xdist>=3.8.0",
     "ruff==0.17.5",
 ]
+# Optional extras for individual research instruments; the platform (modules/) and the test
+# suite do not need them. Install with `uv sync --group <name>` or `uv run --group <name> ...`.
+research = [
+    "psutil>=7",
+    "seaborn>=0.13",
+    "xgboost>=3",
+]
+# Scripts that download public market data (exchange REST API, Yahoo Finance)
+fetch = [
+    "requests>=2.32",
+    "yfinance>=0.2.60",
+]
+# Speech-to-text fallback for the social_yt transcript pipeline (also needs ffmpeg and yt-dlp on PATH)
+asr = [
+    "openai-whisper>=20250625",
+    "opencc>=1.1.9",
+]
 
 [tool.ruff]
 target-version = "py313"
@@ -43,9 +67,13 @@ extend-exclude = ["tools/feature_diagnostics/kronos_vendor"]
 # Deliberately narrow: syntax errors, invalid comparisons, misplaced statements and
 # undefined names. The existing code passes this set without edits; widen it in
 # separate changes rather than reformatting research instruments in bulk.
-select = ["E9", "F63", "F7", "F82"]
+select = ["E9", "F63", "F7", "F82", "F401", "F841", "B023"]
 
 [tool.ruff.lint.per-file-ignores]
+# Unused imports / variables and loop-variable closures are enforced on the platform
+# (modules/) and its tests only. Research scripts elsewhere are frozen records whose code
+# hash is referenced by campaign results, so they are not rewritten for lint.
+"!{modules,tests}/**" = ["F401", "F841", "B023"]
 # False positives: a nested function closes over a variable that the enclosing
 # scope `del`s after the closure has run (valid Python; ruff reports it as F821).
 # Silenced per file instead of editing the files, so their code hash is unchanged.

@@ -13,7 +13,7 @@ SingleTargetEnv — 單標的物環境。
 
 import numpy as np
 import pandas as pd
-from typing import Dict, Optional, List, Tuple
+from typing import Tuple
 
 from gymnasium import spaces
 

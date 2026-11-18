@@ -3,7 +3,6 @@ import warnings
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from typing import Tuple, Type, Union, Dict, List, Optional
 
 import numpy as np
 import gymnasium as gym
@@ -28,10 +27,8 @@ def _guard_finite(x: torch.Tensor, source: str) -> torch.Tensor:
             )
         x = torch.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
     return x
-from stable_baselines3.common.policies import ActorCriticPolicy
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
-from stable_baselines3.common.distributions import CategoricalDistribution, DiagGaussianDistribution, MultiCategoricalDistribution
-from stable_baselines3.common.utils import get_device
+from stable_baselines3.common.distributions import DiagGaussianDistribution
 from sb3_contrib.common.maskable.policies import MaskableActorCriticPolicy
 
 

@@ -2,7 +2,7 @@ import os
 import torch
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Optional, List, Callable
+from typing import Dict, Any, Optional
 
 from stable_baselines3.common.vec_env import DummyVecEnv
 from stable_baselines3 import PPO

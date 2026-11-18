@@ -12,7 +12,6 @@ from __future__ import annotations
 import pandas as pd
 
 from modules.processors.core.multi_tf_broadcast import (
-    DEFAULT_SPECS,
     MultiTFBroadcastFeatures,
 )
 from modules.processors.realtime_dataprocessor_v3 import (
