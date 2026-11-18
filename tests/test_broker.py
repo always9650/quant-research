@@ -99,7 +99,7 @@ def test_bankrupt_on_maintenance_margin():
     b.execute(BUY, 100.0, 0, leverage=10.0)
     q = b.account.position                       # 1000 單位，名義 100k
     assert not _bankrupt_both(b, 100.0)
-    # 淨值 = 10000 + (p−100)·q；維持 = q·p·0.05 → 臨界 p = 9000/950
+    # 淨值 = 10000 + (p−100)·q；維持 = q·p·0.05 → 臨界 p = 90000/950
     p_crit = (100.0 * q - CASH) / (q * (1 - 0.05))
     assert not _bankrupt_both(b, p_crit + 1e-3)
     assert _bankrupt_both(b, p_crit - 1e-3)
@@ -114,6 +114,21 @@ def test_bankrupt_on_threshold():
     off = make_broker(bankruptcy_threshold=0.0, position_ratio=1.0)
     off.execute(BUY, 100.0, 0)
     assert not _bankrupt_both(off, 1.0)
+
+
+def test_bankrupt_threshold_equality_is_not_bankrupt():
+    """§3 條件 3：淨值恰等於 初始現金·threshold 時不算破產（嚴格小於）。"""
+    b = make_broker(bankruptcy_threshold=0.5, position_ratio=1.0)
+    b.execute(BUY, 100.0, 0)                     # 100 單位；p=50 → 淨值 5000 = 10000·0.5
+    assert not _bankrupt_both(b, 50.0)
+
+
+def test_bankrupt_maintenance_equality_is_not_bankrupt():
+    """§3 條件 2：淨值恰等於 |持倉·p|·margin_ratio 時不算破產（嚴格小於）。"""
+    b = make_broker(leverage=4.0, margin_ratio=0.25, position_ratio=1.0)
+    assert b.execute(BUY, 100.0, 0, leverage=4.0)[0]
+    assert b.account.position == 400.0           # 淨值 10000 = 400·100·0.25
+    assert not _bankrupt_both(b, 100.0)
 
 
 def test_trading_rules_terminates_on_bankruptcy():
@@ -165,6 +180,15 @@ def test_open_rejected_on_maintenance_margin():
     ok, _, _ = b.execute(BUY, 100.0, 0, leverage=100.0)
     assert not ok
     assert b.account.position == 0.0
+    assert b.account_state(100.0)["is_unable_to_trade"] is True
+
+
+def test_open_maintenance_check_subtracts_fee():
+    """§4：維持保證金檢查用 淨值 − 手續費；淨值恰等於需求時，手續費讓它被拒。"""
+    b = make_broker(leverage=10.0, margin_ratio=0.2, cost=0.001, position_ratio=0.5)
+    # q=500、名義 50000 → 需求 10000 = 淨值；手續費 50 → 10000 − 50 < 10000
+    ok, _, _ = b.execute(BUY, 100.0, 0, leverage=10.0)
+    assert not ok
     assert b.account_state(100.0)["is_unable_to_trade"] is True
 
 
