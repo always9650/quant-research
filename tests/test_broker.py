@@ -382,3 +382,32 @@ def test_day_trade_close_allowed_same_day():
     b.execute(BUY, 100.0, 0)
     assert b.execute(SELL, 101.0, 1)[0]
     assert b.account.position == 0.0
+
+
+# ── §3 單一破產函式 ────────────────────────────────────────────────────────────
+
+BASE_STATE = dict(cash=1.0, portfolio=100.0, position=0.0, price=10.0,
+                  margin_ratio=0.0, initial_cash=100.0, threshold=0.0)
+
+
+@pytest.mark.parametrize("override,expected", [
+    ({}, False),
+    ({"cash": -0.01}, True),                                              # 條件 1
+    ({"margin_ratio": 0.1, "position": -100.0, "portfolio": 99.99}, True),  # 條件 2：要求 100
+    ({"margin_ratio": 0.1, "position": -100.0, "portfolio": 100.0}, False), # 恰好相等不算
+    ({"threshold": 0.5, "portfolio": 49.99}, True),                       # 條件 3：要求 50
+    ({"threshold": 0.5, "portfolio": 50.0}, False),
+    ({"threshold": 0.0, "margin_ratio": 0.0, "portfolio": -1e9}, False),  # 兩條件關閉時只看現金
+])
+def test_is_bankrupt_state_conditions(override, expected):
+    """§3：is_bankrupt 與 account_state 共用的單一破產函式，三條件與臨界點。"""
+    from modules.broker import is_bankrupt_state
+    assert is_bankrupt_state(**{**BASE_STATE, **override}) is expected
+
+
+def test_settlement_bar_unreadable_time_logs_and_returns_false(caplog):
+    """§6：有 .time 卻取不出 HH:MM（NaT）→ 不是結算 bar，並記 warning。"""
+    b = make_broker(settlement_times=("00:00",))
+    with caplog.at_level("WARNING", logger="modules.broker"):
+        assert b.is_settlement_bar(pd.NaT) is False
+    assert "is_settlement_bar" in caplog.text

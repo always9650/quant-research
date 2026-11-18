@@ -171,17 +171,32 @@ def test_reward_return_correlation_paths():
     assert pm._calculate_reward_return_correlation(rows[:1], 1) == 0.0
 
 
-def test_reward_return_correlation_numeric_error_returns_zero(monkeypatch):
-    """§M5：spearmanr 拋 ValueError → 回 0。"""
-    import modules.performance_metrics as pm_mod
-
+def _raising(exc):
     def boom(*_a, **_k):
-        raise ValueError("bad input")
+        raise exc
+    return boom
 
-    monkeypatch.setattr(pm_mod, "spearmanr", boom)
-    prices = np.linspace(100, 150, 60)
-    rows = log_rows(prices, rewards=list(np.linspace(1, 2, 60)))
-    assert make_pm()._calculate_reward_return_correlation(rows, 1) == 0.0
+
+def _corr_rows():
+    return log_rows(np.linspace(100, 150, 60), rewards=list(np.linspace(1, 2, 60)))
+
+
+@pytest.mark.parametrize("exc", [ValueError("bad input"), FloatingPointError("overflow")])
+def test_reward_return_correlation_numeric_error_logs_and_returns_zero(monkeypatch, caplog, exc):
+    """§M5：spearmanr 拋數值類例外 → 記 warning、回 0。"""
+    import modules.performance_metrics as pm_mod
+    monkeypatch.setattr(pm_mod, "spearmanr", _raising(exc))
+    with caplog.at_level("WARNING", logger="modules.performance_metrics"):
+        assert make_pm()._calculate_reward_return_correlation(_corr_rows(), 1) == 0.0
+    assert "spearman" in caplog.text
+
+
+def test_reward_return_correlation_other_errors_propagate(monkeypatch):
+    """§M5：非數值類例外（程式錯誤）不再被吞掉。"""
+    import modules.performance_metrics as pm_mod
+    monkeypatch.setattr(pm_mod, "spearmanr", _raising(RuntimeError("bug")))
+    with pytest.raises(RuntimeError):
+        make_pm()._calculate_reward_return_correlation(_corr_rows(), 1)
 
 
 def test_safety_override_rate_excludes_liquidation():

@@ -1,3 +1,5 @@
+import logging
+
 import numpy as np
 import pandas as pd
 from typing import Tuple, Union, Optional
@@ -5,6 +7,25 @@ from typing import Tuple, Union, Optional
 from modules.account import AccountManager
 from modules.trading_rules import TradingRules
 from modules.params import Hyperparameters
+
+logger = logging.getLogger(__name__)
+
+
+def is_bankrupt_state(
+    *, cash: float, portfolio: float, position: float, price: float,
+    margin_ratio: float, initial_cash: float, threshold: float,
+) -> bool:
+    """破產判斷的唯一定義（docs/accounting.md §3），三條件任一成立即破產：
+
+    1. 現金 < 0
+    2. margin_ratio > 0 且 淨值 < |持倉量 × 價格| × margin_ratio
+    3. threshold > 0 且 淨值 < 初始現金 × threshold
+    """
+    if cash < 0:
+        return True
+    if margin_ratio > 0 and portfolio < abs(position * price) * margin_ratio:
+        return True
+    return threshold > 0 and portfolio < initial_cash * threshold
 
 
 # ── Broker ────────────────────────────────────────────────────────────────────
@@ -56,57 +77,47 @@ class Broker:
     # ── 帳戶計算（從 AccountManager 搬入）────────────────────────────────────
 
     def _unrealized_pnl(self, price: float) -> float:
-        pos = self.account._pos
-        if pos.current_position > 0 and pos._average_buy_price > 0:
-            return (price - pos._average_buy_price) * pos.current_position
-        elif pos.current_position < 0 and pos._average_short_price > 0:
-            return (pos._average_short_price - price) * abs(pos.current_position)
+        acc = self.account
+        if acc.position > 0 and acc.average_buy_price > 0:
+            return (price - acc.average_buy_price) * acc.position
+        elif acc.position < 0 and acc.average_short_price > 0:
+            return (acc.average_short_price - price) * abs(acc.position)
         return 0.0
 
     def portfolio_value(self, price: float) -> float:
         """淨值 = 初始現金 + 已實現損益 + 未實現損益。"""
-        return self.account.initial_cash + self.account._pos.realized_pnl + self._unrealized_pnl(price)
+        return self.account.initial_cash + self.account.realized_pnl + self._unrealized_pnl(price)
+
+    def _bankrupt_at(self, portfolio: float, price: float) -> bool:
+        return is_bankrupt_state(
+            cash=self.account.cash, portfolio=portfolio, position=self.account.position,
+            price=price, margin_ratio=self.account.margin_ratio,
+            initial_cash=self.account.initial_cash,
+            threshold=self.hyperparameters.trade.bankruptcy_threshold,
+        )
 
     def is_bankrupt(self, price: float) -> bool:
-        if self.account.cash < 0:
-            return True
-        mr = self.account.margin_ratio
-        if mr > 0:
-            pv = self.portfolio_value(price)
-            required = abs(self.account._pos.current_position * price) * mr
-            if pv < required:
-                return True
-        threshold = self.hyperparameters.trade.bankruptcy_threshold
-        if threshold > 0:
-            pv = self.portfolio_value(price)
-            if pv < self.account.initial_cash * threshold:
-                return True
-        return False
+        return self._bankrupt_at(self.portfolio_value(price), price)
 
     def account_state(self, price: float) -> dict:
         """統一帳戶狀態查詢：unrealized PnL 只計算一次。"""
         unrealized = self._unrealized_pnl(price)
-        portfolio = self.account.initial_cash + self.account._pos.realized_pnl + unrealized
-        pos = self.account._pos.current_position
+        realized = self.account.realized_pnl
+        portfolio = self.account.initial_cash + realized + unrealized
+        pos = self.account.position
         mr = self.account.margin_ratio
         required_margin = abs(pos * price) * mr if mr > 0 else 0.0
-        threshold = self.hyperparameters.trade.bankruptcy_threshold
-        bankrupt = (
-            (self.account.cash < 0)
-            or (mr > 0 and portfolio < required_margin)
-            or (threshold > 0 and portfolio < self.account.initial_cash * threshold)
-        )
         return {
             "cash": self.account.cash,
             "position": pos,
             "portfolio_value": portfolio,
-            "realized_pnl": self.account._pos.realized_pnl,
+            "realized_pnl": realized,
             "unrealized_pnl": unrealized,
-            "total_pnl": self.account._pos.realized_pnl + unrealized,
+            "total_pnl": realized + unrealized,
             "leverage": self.account.leverage,
             "margin_ratio": mr,
             "required_margin": required_margin,
-            "is_bankrupt": bankrupt,
+            "is_bankrupt": self._bankrupt_at(portfolio, price),
             "is_unable_to_trade": self._last_open_rejected,
         }
 
@@ -118,15 +129,15 @@ class Broker:
         多倉：P_liq = avg * (1 - 1/L) / (1 - MMR)
         空倉：P_liq = avg * (1 + 1/L) / (1 + MMR)
         """
-        pos = self.account._pos
-        L = self.account.leverage
-        mmr = self.account.margin_ratio
+        acc = self.account
+        L = acc.leverage
+        mmr = acc.margin_ratio
         if L <= 0 or mmr >= 1.0:
             return None
-        if pos.current_position > 0 and pos._average_buy_price > 0:
-            return pos._average_buy_price * (1.0 - 1.0 / L) / (1.0 - mmr)
-        if pos.current_position < 0 and pos._average_short_price > 0:
-            return pos._average_short_price * (1.0 + 1.0 / L) / (1.0 + mmr)
+        if acc.position > 0 and acc.average_buy_price > 0:
+            return acc.average_buy_price * (1.0 - 1.0 / L) / (1.0 - mmr)
+        if acc.position < 0 and acc.average_short_price > 0:
+            return acc.average_short_price * (1.0 + 1.0 / L) / (1.0 + mmr)
         return None
 
     def check_intra_bar_liquidation(
@@ -135,7 +146,7 @@ class Broker:
         """若 bar 內 wick 穿透強平價，回傳 liq_price；否則 None。"""
         if self.account.position == 0:
             return None
-        liq = self._isolated_liq_price()
+        liq = self.liquidation_price()
         if liq is None:
             return None
         if self.account.position > 0 and bar_low <= liq:
@@ -173,7 +184,7 @@ class Broker:
             return 0.0
         if self.account.position == 0 or price <= 0:
             return 0.0
-        if not self._is_settlement_bar(current_dt):
+        if not self.is_settlement_bar(current_dt):
             return 0.0
         rate = float(hp.trade.funding_rate)
         if rate <= 0:
@@ -193,7 +204,10 @@ class Broker:
             return False
         try:
             cur_hm = current_dt.time().strftime("%H:%M")
-        except Exception:
+        except (AttributeError, TypeError, ValueError) as exc:
+            # 有 .time 屬性卻取不出 HH:MM（例：NaT、非 datetime 物件）→ 不是結算 bar，但要留痕
+            logger.warning("is_settlement_bar: cannot read HH:MM from %r (%s); treated as non-settlement",
+                           current_dt, exc)
             return False
         return cur_hm in settlement_times
 
@@ -255,7 +269,7 @@ class Broker:
             if self.verbose:
                 print(f"[{self._get_current_datetime()}] 已有持倉，無法{'開多' if is_long else '開空'}。")
             return False, 0.0, self.Hold
-        amount = self._calc_amount(price)
+        amount = self.open_amount(price)
         if amount < self.hyperparameters.min_trade_size:
             if self.verbose:
                 print(f"[{self._get_current_datetime()}] 數量不足最小交易量。")
@@ -431,6 +445,3 @@ class Broker:
 
     # 向下相容別名
     execute_trade = execute
-    _isolated_liq_price = liquidation_price
-    _is_settlement_bar = is_settlement_bar
-    _calc_amount = open_amount
