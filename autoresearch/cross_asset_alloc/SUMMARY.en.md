@@ -35,6 +35,8 @@ Frozen test 2024-01-11→2026-04-09, 7 folds (`reports/cae_alloc_012.md`, `repor
 
 Limits stated in `closure.md`: this is a win inside the framework, not over the market — buy-and-hold had Sharpe 0.83 vs 0.65 for the tilt; the 7 folds are a small sample in a benign regime with no bear market; a cost stress test was not run; the edge is modest (+4.3%/yr) and supervised-specific. Proposed next step: forward monitoring. A later record in `design.md` rebuilt the inputs and reproduced the test readings bit-for-bit.
 
+Multiple comparisons (a note appended to `closure.md` after closure): before the frozen test the campaign ran 12 development steps in about 14 hours, including sweeps of τ and the training window on validation data. The champion setting and the numeric GO rule were fixed after seeing those readings, and no multiple-comparison correction was applied. The frozen reading was taken once on the locked setting, so it is not inflated by that search; but with 7 folds (p≈0.23) it is one confirmation in the same direction as development, not a family-wise significant result. The same test window was later reused for one more candidate (`reports/cae_alloc_016.md`, NoGo), so it no longer counts as untouched.
+
 ## Sources
 
 Source documents are mostly in Traditional Chinese. This campaign has no figures.

@@ -4,6 +4,8 @@
 
 ## 超參數結構（`modules/params.py`）
 
+各區段的 dataclass 自 1.14.2 起分在 `modules/params_data.py`（`DataConfig`）、`modules/params_trade.py`（`TradeConfig`／`NetworkConfig`／`PPOConfig`）、`modules/params_run.py`（`FeedbackConfig`／`RunConfig`）；`modules/params.py` 組合成 `Hyperparameters` 並 re-export 這些名字。
+
 `Hyperparameters` 為巢狀 dataclass，各區段說明如下：
 
 | 區段          | 關鍵欄位                                                                                                                                                          |

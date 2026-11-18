@@ -49,7 +49,10 @@ their annualised Sharpe was **+0.049** and **−0.250**; at taker cost (10 bps) 
 Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md) ·
 English summary: [`SUMMARY.en.md`](autoresearch/btcusdt_1min_frozen_test/SUMMARY.en.md).
 
-**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`).
+**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`; verdict final, archiving in progress).
+The research review approved the verdict in its third round; the campaign record still reads
+`status: active` because the archiving step has not been completed, and `closure.md` still opens
+with a note that a code-review round was in progress. Closing it follows the normal research process.
 A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
 any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
 another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
@@ -82,8 +85,11 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
 
 ### Rules that every change goes through
 
-- **Pull request plus review, always.** Nothing reaches `main` without a review by a different
-  agent. Review is tiered by path: **tier A** (code, configuration, tests) must reach zero
+- **Pull request plus review, since October 2026.** Since 1 October 2026 nothing has reached `main`
+  without a review by a different agent. Before that the project was a single developer's repository
+  and most changes were committed directly: on the first-parent history of `main`, about four in five
+  commits before that date are direct commits and every one after it is a merge
+  (`git log --first-parent --no-merges --since=2026-10-01 main` lists none). Review is tiered by path: **tier A** (code, configuration, tests) must reach zero
   critical, high and medium findings, with each fix round reviewed as a new round; **tier B**
   (research records, documentation) gets one round, and remaining minor findings come back as
   follow-up tasks rather than blocking the merge.
@@ -154,6 +160,10 @@ Entry points for reading:
 Most documents are written in Traditional Chinese; code identifiers and file names are English.
 Internal ticket ids appear throughout the documents; they refer to a private tracker and are
 kept only as cross-references.
+Reports name the machine a run was executed on by code: `host-mac-a` and `host-mac-b` are Apple
+Silicon desktops (CPU research), `host-cuda` is a Linux machine with a CUDA GPU (sequence models
+and RL), `host-pc` is a Linux laptop used mainly for code review, and `nas` is the network storage
+that holds the shared data and run outputs.
 
 ## Repository layout
 
@@ -205,7 +215,8 @@ missing files. The command above should finish with `0 failed`. Test placement r
 
 `main.py` loads a YAML profile with `--config`; any field can be overridden on the
 command line as `--<section>.<field> <value>` (fields are defined as dataclasses in
-`modules/params.py`, documented in [`docs/hyperparameters.md`](docs/hyperparameters.md)).
+`modules/params_data.py`, `modules/params_trade.py` and `modules/params_run.py`, assembled by
+`modules/params.py`; documented in [`docs/hyperparameters.md`](docs/hyperparameters.md)).
 
 ```bash
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode train
@@ -280,7 +291,7 @@ quant-research（原名 RLHF_Quant）是多市場量化研究平台：從強化�
 通過審核的教訓收進 `lessons.yaml`。多數裁決是否定的，刻意保留——有紀錄的 null 才能關掉一條研究軸。
 
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
-另有獨立的 AI reviewer 審程式碼與證據。每個變更走 PR＋審核（A／B 級分流），GateFail 後不得改判準重跑，
+另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交），GateFail 後不得改判準重跑，
 每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
 
 程式碼採 MIT 授權；`autoresearch/` 與 `docs/` 的研究報告與文件採 CC BY 4.0；
