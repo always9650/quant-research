@@ -63,10 +63,10 @@ def test_partial_close_releases_margin_proportionally():
     """§1：平倉按 平倉量/持倉量 比例釋放保證金；均價不變。"""
     acc = make_account(leverage=4.0)
     acc.buy(8.0, 100.0)
-    assert acc._pos.current_isolated_margin == pytest.approx(200.0)
+    assert acc.isolated_margin == pytest.approx(200.0)
     acc.sell(2.0, 100.0)
-    assert acc._pos.current_isolated_margin == pytest.approx(150.0)
-    assert acc._pos.average_buy_price == pytest.approx(100.0)
+    assert acc.isolated_margin == pytest.approx(150.0)
+    assert acc.average_buy_price == pytest.approx(100.0)
     assert acc.cash == pytest.approx(CASH - 150.0)
 
 
@@ -75,7 +75,7 @@ def test_weighted_average_buy_price():
     acc = make_account()
     acc.buy(1.0, 100.0)
     acc.buy(3.0, 200.0)
-    assert acc._pos.average_buy_price == pytest.approx(175.0)
+    assert acc.average_buy_price == pytest.approx(175.0)
 
 
 # ── §1 空頭現金流 ──────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ def test_short_round_trip_cash_and_pnl():
     assert acc.position == pytest.approx(0.0)
     assert acc.realized_pnl == pytest.approx(-2.0 + 100.0 - 1.8)
     assert acc.cash == pytest.approx(CASH + acc.realized_pnl)
-    assert acc._pos.current_isolated_margin == 0.0
+    assert acc.isolated_margin == 0.0
 
 
 def test_full_unwind_resets_tracking():
@@ -130,4 +130,4 @@ def test_reset_restores_initial_state():
     assert acc.cash == CASH
     assert acc.position == 0.0
     assert acc.realized_pnl == 0.0
-    assert acc._pos.current_isolated_margin == 0.0
+    assert acc.isolated_margin == 0.0
