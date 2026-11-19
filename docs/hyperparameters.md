@@ -17,7 +17,7 @@
 | `hp.feedback` | `feedback_type`（`kline`/`risk_adjusted`/`combined`）、獎勵權重、`expert_rules_json_path`                                                                         |
 | `hp.run`      | `mode`、`seed`、`evaluate_data`、`fit_model`、`metric_for_best_model`、`model_path`、`model_dir`、`log_dir`                                                        |
 
-舊版扁平存取方式（如 `hp.leverage`）透過 `__getattr__` 向後相容仍可使用。
+舊版扁平存取方式（如 `hp.leverage`）透過 `__getattr__` 向後相容仍可使用；自 1.14.7 起扁平**寫入**（`hp.learning_rate = x`）也由對稱的 `__setattr__` 寫進唯一擁有該欄位的區段（`hp.ppo.learning_rate`）。不屬於任何區段、或同時屬於多個區段的名稱直接 raise，不會在 `Hyperparameters` 上長出影子屬性（`modules/params.py` 的 `field_section()`）。
 
 ## Expert Feedback 類型
 
@@ -42,6 +42,15 @@
 5. **retrain 排序**：所有 seed 都完成的組合優先，其次是部分失敗，最後是全部失敗；同組內 `mean_score` 高者在前。
    部分失敗的組合不會因為丟掉崩潰的 seed 而排到完整組合前面（避免倖存者偏差）。
    輸出格式：`{"metric": <metric_for_best_model>, "n_seeds": M, "results": [...]}`
+6. **tune 與 retrain 讀同一個值**：`best_params.json` 的 key 是 Optuna 存的裸欄位名（`learning_rate`、`expert_reward_weight_profit_factor`），也接受 `section.field`。retrain 由 `_params_to_namespace` 依欄位反查唯一的區段（`learning_rate` → `ppo__learning_rate`），對不到欄位的 key 直接 raise，不靜默略過；每個 seed 寫進 `run.seed`（`_build_model` 讀的那一個）。
+   1.14.6（含）以前這一步是壞的：裸名稱變成 `from_args` 不讀的 dest、seed 寫到不存在的 `ppo__seed`，retrain 的每組候選、每個 seed 都是預設參數＋`seed=42`。受影響的輸出見 `CHANGELOG.md` 1.14.7
+
+### 搜尋空間
+
+`modules/tuning.py` 搜尋 PPO 的 `learning_rate`（1e-6～1e-5，log）、`gamma`、`gae_lambda`、`ent_coef`、`clip_range`，以及 `kline` feedback 的六個 `expert_reward_weight_*`。
+
+- `learning_rate` 上限 1e-5 遠低於預設 3e-4，**是刻意縮的，但理由已過時**：2026-01-06 依當時的 tune 結果由 1e-5～1e-3 縮到 1e-6～1e-5（commit `93bad69`），那時的網路與環境早已改版；之後 `autoresearch/baseline.md` 記錄 BTC 1 分鐘的 Network3 在 5e-5 就訓練癱瘓。兩者沒有重新對齊過——要用 tune 做結論前，先為當前設定重新決定這個範圍，不要沿用
+- trial 只訓練 `total_timesteps / 20`，所以 tune 的分數是短訓排名；retrain 以完整步數重訓才是穩健性檢驗
 
 ## 模型設定預設值
 

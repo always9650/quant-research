@@ -35,6 +35,33 @@ SECTION_MAP: List[tuple] = [
     ('feedback', FeedbackConfig),
     ('run',      RunConfig),
 ]
+SECTION_NAMES: Tuple[str, ...] = tuple(prefix for prefix, _ in SECTION_MAP)
+
+
+def _build_field_owners() -> dict:
+    """field name → tuple of sections that declare it (more than one = ambiguous flat name)."""
+    owners: dict = {}
+    for prefix, config_cls in SECTION_MAP:
+        for f in fields(config_cls):
+            owners.setdefault(f.name, []).append(prefix)
+    return {name: tuple(secs) for name, secs in owners.items()}
+
+
+_FIELD_OWNERS = _build_field_owners()
+
+
+def field_section(name: str) -> str:
+    """Return the one section that owns field ``name`` (e.g. ``'learning_rate'`` → ``'ppo'``).
+
+    Raises AttributeError when no section declares it or when several do -- a flat name must
+    resolve to exactly one place, otherwise reads and writes could hit different fields.
+    """
+    owners = _FIELD_OWNERS.get(name, ())
+    if not owners:
+        raise AttributeError(f"'Hyperparameters' 沒有欄位 '{name}'（不屬於任何 section）")
+    if len(owners) > 1:
+        raise AttributeError(f"欄位名稱 '{name}' 有歧義：同時屬於 {owners}，請用 hp.<section>.{name}")
+    return owners[0]
 
 
 @dataclass
@@ -61,11 +88,23 @@ class Hyperparameters:
 
         只在一般 attribute lookup 找不到時才觸發。
         """
-        for attr in ('data', 'trade', 'network', 'ppo', 'feedback', 'run'):
+        for attr in SECTION_NAMES:
             sub = self.__dict__.get(attr)
             if sub is not None and name in vars(sub):
                 return getattr(sub, name)
         raise AttributeError(f"'Hyperparameters' 沒有屬性 '{name}'")
+
+    def __setattr__(self, name: str, value) -> None:
+        """與 __getattr__ 對稱：hp.learning_rate = x 寫進 hp.ppo.learning_rate。
+
+        沒有這個方法時，扁平寫入會在 Hyperparameters 上長出影子屬性：扁平讀取拿到新值，
+        hp.ppo.learning_rate（以及 from_args／_params_to_namespace 這類逐 section 讀取）仍是舊值。
+        不屬於任何 section 或名稱有歧義的欄位直接 raise，不靜默新增屬性。
+        """
+        if name in SECTION_NAMES:
+            object.__setattr__(self, name, value)
+            return
+        setattr(getattr(self, field_section(name)), name, value)
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> "Hyperparameters":

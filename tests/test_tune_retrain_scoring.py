@@ -174,32 +174,42 @@ def test_ranking_puts_complete_sets_before_partial_and_failed():
     assert [r["params_set"] for r in ranked] == [1, 0, 2, 3]
 
 
+_LR_BY_TAG = {"flaky": 1e-6, "steady": 2e-6, "silent": 3e-6}
+_TAG_BY_LR = {v: k for k, v in _LR_BY_TAG.items()}
+
+
 def _retrain_hp(tmp_path, candidates):
+    """A real Hyperparameters whose candidates differ only in the tuned learning_rate."""
+    from modules.params import Hyperparameters
     tuning_dir = tmp_path / "tuning"
     tuning_dir.mkdir()
     (tuning_dir / "best_params.json").write_text(json.dumps(
-        [{"trial_number": i, "value": 0.0, "params": {"tag": tag}}
+        [{"trial_number": i, "value": 0.0, "params": {"learning_rate": _LR_BY_TAG[tag]}}
          for i, tag in enumerate(candidates)]))
-
-    def from_args(ns):
-        return SimpleNamespace(tag=ns.tag, seed=ns.ppo__seed,
-                               tensorboard_log_dir=None, model_dir=None)
-
-    return SimpleNamespace(log_dir=str(tmp_path), tensorboard_log_dir=str(tmp_path / "tb"),
-                           model_dir=None, metric_for_best_model="sharpe_ratio",
-                           from_args=from_args)
+    hp = Hyperparameters()
+    hp.run.log_dir = str(tmp_path)
+    hp.run.tensorboard_log_dir = str(tmp_path / "tb")
+    hp.run.model_dir = None
+    hp.run.metric_for_best_model = "sharpe_ratio"
+    return hp
 
 
 def test_run_retrain_uses_real_metrics_and_records_failures(monkeypatch, tmp_path):
-    """規則 1、4、5（端到端）：真實分數進 JSON，崩潰／無評估的 seed 為 null 並排在完整組合之後。"""
+    """規則 1、4、5（端到端）：真實分數進 JSON，崩潰／無評估的 seed 為 null 並排在完整組合之後。
+
+    分數以 retrain 實際拿到的 (hp_seed.ppo.learning_rate, hp_seed.run.seed) 查表：
+    調出的參數或 seed 沒帶進去就查不到、測試直接失敗。
+    """
     scores = {
         ("steady", 0): 0.2, ("steady", 1): 0.4,
         ("flaky", 0): 5.0, ("flaky", 1): "crash",
         ("silent", 0): None, ("silent", 1): 0.1,
     }
+    tb_dirs = []
 
     def fake_run_seed(hp_seed, data, config):
-        out = scores[(hp_seed.tag, hp_seed.seed)]
+        tb_dirs.append(hp_seed.run.tensorboard_log_dir)
+        out = scores[(_TAG_BY_LR[hp_seed.ppo.learning_rate], hp_seed.run.seed)]
         if out == "crash":
             raise RuntimeError("seed crashed")
         return out
@@ -210,11 +220,14 @@ def test_run_retrain_uses_real_metrics_and_records_failures(monkeypatch, tmp_pat
 
     out = json.loads((tmp_path / "tuning" / "retrain_results.json").read_text())
     assert out["metric"] == "sharpe_ratio" and out["n_seeds"] == 2
-    by_tag = {r["params"]["tag"]: r for r in out["results"]}
+    by_tag = {_TAG_BY_LR[r["params"]["learning_rate"]]: r for r in out["results"]}
     assert by_tag["steady"]["individual_scores"] == [0.2, 0.4]
     assert by_tag["steady"]["mean_score"] == pytest.approx(0.3)
     assert by_tag["flaky"]["individual_scores"] == [5.0, None]
     assert "seed crashed" in by_tag["flaky"]["errors"]["1"]
     assert by_tag["silent"]["individual_scores"] == [None, 0.1]
     assert "no finite best_metric" in by_tag["silent"]["errors"]["0"]
-    assert [r["params"]["tag"] for r in out["results"]] == ["steady", "flaky", "silent"]
+    assert [_TAG_BY_LR[r["params"]["learning_rate"]] for r in out["results"]] == ["steady", "flaky", "silent"]
+    # per-seed log dirs land in the run section (no shadow attribute on hp_seed)
+    assert tb_dirs[0] == str(tmp_path / "tb" / "retrain" / "params_0" / "seed_0")
+    assert len(frozenset(tb_dirs)) == 6

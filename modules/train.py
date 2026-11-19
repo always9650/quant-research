@@ -785,6 +785,8 @@ def run_retrain(hp, data, config, n_seeds: int = RETRAIN_N_SEEDS):
     with open(params_path, 'r') as f:
         best_trials = json.load(f)
     print(f"從 {params_path} 載入了 {len(best_trials)} 組候選參數。")
+    for trial_data in best_trials:  # fail fast on an unknown key, before any training starts
+        _params_to_namespace(hp, trial_data['params'], seed=0)
 
     retrain_results = []
     for i, trial_data in enumerate(best_trials):
@@ -796,7 +798,7 @@ def run_retrain(hp, data, config, n_seeds: int = RETRAIN_N_SEEDS):
             print(f"  --- 種子 {seed+1}/{n_seeds} ---")
             hp_seed = hp.from_args(_params_to_namespace(hp, params, seed))
             hp_seed.tensorboard_log_dir = os.path.join(hp.tensorboard_log_dir, 'retrain', f"params_{i}", f"seed_{seed}")
-            if hp_seed.model_dir:
+            if hp.model_dir:
                 hp_seed.model_dir = os.path.join(hp.model_dir, 'retrain', f"params_{i}", f"seed_{seed}")
             try:
                 score = _run_seed(hp_seed, data, config)
@@ -827,20 +829,40 @@ def run_retrain(hp, data, config, n_seeds: int = RETRAIN_N_SEEDS):
     print(f"\n多種子驗證完成。結果儲存至 {results_save_path}")
 
 
+def _tuned_param_dest(key: str) -> str:
+    """Map a tuned-param key to its ``{section}__{field}`` dest for ``Hyperparameters.from_args``.
+
+    Accepts ``section.field`` and the bare field names Optuna stores (``trial.suggest_float
+    ("learning_rate", ...)``), resolving the bare name to the one section that owns it.
+    Unknown or ambiguous keys raise ValueError -- before 1.14.7 the bare names became
+    ``learning_rate`` dests that from_args never reads, so retrain silently used the defaults.
+    """
+    from dataclasses import fields as dc_fields
+    from modules.params import SECTION_MAP, field_section
+
+    section, dot, name = key.rpartition('.')
+    try:
+        if not dot:
+            return f"{field_section(key)}__{key}"
+        section_cls = dict(SECTION_MAP).get(section)
+        if section_cls is None or name not in {f.name for f in dc_fields(section_cls)}:
+            raise AttributeError(f"'{section}' 沒有欄位 '{name}'")
+        return f"{section}__{name}"
+    except AttributeError as e:
+        raise ValueError(f"best_params.json 的參數 '{key}' 對不到 Hyperparameters 欄位：{e}") from e
+
+
 def _params_to_namespace(hp, params: dict, seed: int):
-    """Build a simple namespace that Hyperparameters.from_args() can consume."""
+    """Build a namespace that ``Hyperparameters.from_args()`` consumes: current hp + tuned params + seed."""
     import argparse
+    from modules.params import SECTION_NAMES
+
     ns = argparse.Namespace()
-    # Copy current hp fields as defaults then overlay tuned params
-    for section in ('data', 'trade', 'network', 'ppo', 'feedback', 'run'):
-        sub = getattr(hp, section, None)
-        if sub is None:
-            continue
-        for k, v in vars(sub).items():
+    for section in SECTION_NAMES:
+        for k, v in vars(getattr(hp, section)).items():
             setattr(ns, f"{section}__{k}", v)
-    # Overlay tuned params (dot-notation keys → double-underscore dest)
-    for k, v in params.items():
-        dest = k.replace('.', '__')
-        setattr(ns, dest, v)
-    setattr(ns, 'ppo__seed', seed)
+    for key, value in params.items():
+        setattr(ns, _tuned_param_dest(key), value)
+    # seed is RunConfig.seed (read by _build_model as hp.seed); 'ppo__seed' was never read.
+    ns.run__seed = seed
     return ns

@@ -8,6 +8,29 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.7 — 2026-11-19
+
+公開版盲審 r3 致命修正（HH-2274）：retrain 靜默丟掉 tune 調出的參數與 seed。
+
+- **retrain 沒用到調出的參數（bug）**：Optuna 存裸名稱（`learning_rate`），`_params_to_namespace` 把它變成 dest `learning_rate`，
+  而 `Hyperparameters.from_args` 只讀 `{section}__{field}`——11 個調出的參數全部被丟掉。改為依欄位反查唯一區段
+  （新 `_tuned_param_dest`；也接受 `section.field`），對不到欄位的 key raise `ValueError`
+- **retrain 每個 seed 都是 42（bug）**：seed 寫到 `ppo__seed`，但 `seed` 在 `RunConfig`；`from_args` 不讀 → 全部 `run.seed=42`。改寫 `run__seed`
+- **`Hyperparameters` 讀寫不對稱**：只有 `__getattr__` 代理，`hp.learning_rate = x` 在 `Hyperparameters` 上長出影子屬性，
+  扁平讀取拿到新值、`hp.ppo.learning_rate` 仍是舊值。新增對稱的 `__setattr__`（寫進唯一擁有該欄位的區段；未知或歧義名稱 raise），
+  與 `field_section()`。tune 的 trial 本來就讀扁平名稱，所以 tune 本身的讀數不受影響
+- `run_retrain` 載入 `best_params.json` 後先驗證每組候選的 key，任何一組對不到就在訓練前失敗
+- `run_retrain` 的 per-seed `model_dir` 改以 `hp.model_dir` 判斷（原本判斷 `hp_seed.model_dir` 卻拼接 `hp.model_dir`）
+- 測試：`tests/test_tuned_params_roundtrip.py`（14，在 1.14.6 上 12 條失敗）；`test_run_retrain_uses_real_metrics_and_records_failures`
+  改用真的 `Hyperparameters`，分數以 retrain 實際拿到的 `(ppo.learning_rate, run.seed)` 查表
+- 文件：`docs/hyperparameters.md` 規則 6 與「搜尋空間」（`learning_rate` 1e-6～1e-5 的來源與它和 baseline 的矛盾）、README
+- **受影響的過去輸出**（只記錄，不改任何已凍結的裁決）：
+  - `f470693`（2026-03-26，巢狀 `Hyperparameters` 重構）起到本版：每一份 `retrain_results.json` 的所有候選組都是同一組預設參數＋`seed=42`，
+    組間差異只來自非決定性；1.14.6 之前分數又寫死 0.0／-1.0。這段期間的 retrain 輸出沒有任何資訊量
+  - `f470693` 之前（扁平 `Hyperparameters`）：retrain 帶入 5 個 PPO 參數與 seed，但沒有帶入 6 個 `expert_reward_weight_*`，分數同樣寫死
+  - repo 內沒有任何 campaign、lesson、`baseline.md` 條目引用 retrain 的排名或 `best_params.json`（`autoresearch/` 全文搜尋無命中），故無 lesson 失效
+  - 受影響儀器：`main.py --run.mode retrain`；`modules/` 的 `code_hash` 會改變
+
 ## 1.14.6 — 2026-11-19
 
 公開版盲審 r2 修正（HH-2264）：tune／retrain 的分數不再有寫死值或哨兵值、DB URL 統一、`main.py --help` 免訓練依賴、coverage 範圍。
