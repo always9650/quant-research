@@ -8,6 +8,17 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.8 — 2026-11-20
+
+每日清掃（HH-2267，PR #125 審核 HH-2266 殘餘 LOW）：tune 全數失敗時的錯誤訊息。
+
+- **`run_tune` 沒有任何 `COMPLETE` trial 時（例如 50 個全部崩潰）**：原本由 `study.best_trial` 拋 optuna 的
+  `ValueError("No trials are completed yet.")`，看不出是全數崩潰。改為先檢查前 N 名，空的就 raise `RuntimeError`，
+  列出各狀態的 trial 數（`FAIL=50` 等）與第一個 `FAIL` trial 的 `user_attrs["error"]` 末段（新 `_no_completed_trials_error`）；
+  `best_params.json` 照舊不寫。最佳 trial 改取前 N 名第一個（單目標下與 `study.best_trial` 相同）
+- 不影響任何讀數或 lesson：只改「本來就會失敗」的路徑的例外型別與訊息
+- 測試：`test_run_tune_all_trials_failed_raises_clear_error`、`test_no_completed_trials_error_counts_states`
+
 ## 1.14.7 — 2026-11-19
 
 公開版盲審 r3 致命修正（HH-2274）：retrain 靜默丟掉 tune 調出的參數與 seed。
