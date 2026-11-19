@@ -261,7 +261,14 @@ uv run python main.py --help                                                 # a
 evaluation is marked failed and gets no score. `retrain` re-trains each of them with 10 seeds and
 scores every seed by its best validation metric (`--run.metric_for_best_model`); failed seeds are
 recorded as `null` with their traceback and left out of the mean, and parameter sets that lost a
-seed rank below those that finished all of them. Rules: [`docs/hyperparameters.md`](docs/hyperparameters.md).
+seed rank below those that finished all of them. Each retrain run is rebuilt from the tuned values
+(bare Optuna names such as `learning_rate` are resolved to their config section; an unknown name
+is an error, not a silent default) with the seed set in `run.seed`. Up to platform 1.14.6 this step
+silently dropped every tuned value and the seed, so older `retrain_results.json` files compare
+identical default configurations; see `CHANGELOG.md` 1.14.7. The learning-rate search range
+(1e-6 to 1e-5, far below the 3e-4 default) is a historical choice that later experiments
+contradict; re-derive it before drawing conclusions from `tune`.
+Rules: [`docs/hyperparameters.md`](docs/hyperparameters.md).
 
 Market data is **not** included in the repository; you need to provide it in one of two ways:
 
