@@ -2,7 +2,7 @@
 name = "quant-research"
 # Distribution version, kept equal to the platform version in PLATFORM_VERSION (the single
 # source of truth; see CHANGELOG.md). Bump both together; tests/test_project_metadata.py checks it.
-version = "1.14.5"
+version = "1.14.6"
 description = "Multi-market quantitative research platform (RL trading, supervised labelling, execution) with pre-registered research campaigns"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -64,12 +64,17 @@ asr = [
 pythonpath = ["."]
 
 [tool.coverage.run]
-source = ["modules"]
+# modules/ is the platform and is gated; tools/ (reusable instruments) is measured and reported
+# separately without a floor. Campaign scripts under autoresearch/ are frozen research records
+# and are not measured. Test files and the vendored Kronos tree are not counted.
+source = ["modules", "tools"]
+omit = ["*/test_*.py", "tools/feature_diagnostics/kronos_vendor/*"]
 
 [tool.coverage.report]
-# Floor just under the measured line coverage of modules/ with the CI test command (48.6 % on
-# 2026-11-18). Raise it when tests are added; do not add tests whose only purpose is the number.
-fail_under = 48
+# Floor for modules/ only (CI runs `coverage report --include='modules/*'`). Just under the
+# measured line coverage of modules/ with the CI test command. Raise it when tests are added;
+# do not add tests whose only purpose is the number.
+fail_under = 50
 
 [tool.ruff]
 target-version = "py313"

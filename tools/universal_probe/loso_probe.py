@@ -35,7 +35,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from tools.mcts_oracle.sequence_joint_probe import mi_lower_bound  # noqa: E402（Barber–Agakov）
+# mi_lower_bound: Barber–Agakov mutual-information lower bound.
+from tools.mcts_oracle.sequence_joint_probe import mi_lower_bound  # noqa: E402
 from tools.universal_probe.tsmom_scan import UNIVERSE9, load_close  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

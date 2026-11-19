@@ -668,9 +668,12 @@ def run_tune(hp, data, config):
     print("數據和環境準備完成。")
 
     try:
+        # A crashed trial is recorded as FAIL (objective logs the traceback and re-raises)
+        # and the search continues; it never receives a score.
         study.optimize(
             lambda trial: _tune_objective(trial, trainer),
             n_trials=50,
+            catch=(Exception,),
         )
     finally:
         print("優化結束，正在關閉環境...")
@@ -686,7 +689,7 @@ def run_tune(hp, data, config):
     top_n = 5
     results_to_save = [
         {"trial_number": t.number, "value": t.value, "params": t.params}
-        for t in study.best_trials[:top_n]
+        for t in _top_completed_trials(study, top_n)
     ]
     tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
     os.makedirs(tuning_log_dir, exist_ok=True)
@@ -694,6 +697,17 @@ def run_tune(hp, data, config):
     with open(save_path, 'w') as f:
         json.dump(results_to_save, f, indent=4)
     print(f"已將排名前 {top_n} 的參數組合儲存至 {save_path}")
+
+
+def _top_completed_trials(study, n: int) -> list:
+    """Top-n COMPLETE trials by value (maximize).
+
+    ``study.best_trials`` is the Pareto front -- for a single-objective study that is only the
+    best trial, so it cannot supply several candidates for the multi-seed retrain.
+    """
+    import optuna
+    done = study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
+    return sorted(done, key=lambda t: t.value, reverse=True)[:n]
 
 
 def _tune_objective(trial, trainer: "Trainer") -> float:
@@ -709,9 +723,59 @@ def _tune_objective(trial, trainer: "Trainer") -> float:
     )
 
 
-def run_retrain(hp, data, config):
-    """Stage-2 multi-seed robustness validation. Saves results to JSON."""
-    import json, os
+RETRAIN_N_SEEDS = 10
+
+
+def _seed_best_metric(trainer: "Trainer") -> Optional[float]:
+    """Best validation metric of one finished run, or None when no evaluation produced one."""
+    best = getattr(getattr(trainer, 'eval_ctx', None), 'best_metric', float('-inf'))
+    return float(best) if np.isfinite(best) else None
+
+
+def _summarize_seed_scores(params_set: int, params: dict, seed_scores: list,
+                           seed_errors: dict) -> dict:
+    """Aggregate per-seed metrics of one parameter set.
+
+    Failed seeds are stored as None and excluded from mean/std (never replaced by a
+    sentinel score); ``n_failed`` and ``errors`` keep the failure visible.
+    """
+    ok = [s for s in seed_scores if s is not None]
+    return {
+        "params_set": params_set, "params": params,
+        "mean_score": float(np.mean(ok)) if ok else None,
+        "std_dev": float(np.std(ok)) if ok else None,
+        "n_ok": len(ok), "n_failed": len(seed_scores) - len(ok),
+        "individual_scores": list(seed_scores),
+        "errors": dict(seed_errors),
+    }
+
+
+def _rank_retrain_results(results: list) -> list:
+    """Rank parameter sets: every seed finished first, then partially failed, then all failed.
+
+    Within a group, higher mean score ranks first. A set whose crashed seeds were dropped is
+    never ranked above a set that finished all seeds (that would reward survivorship).
+    """
+    def key(r):
+        mean = r["mean_score"] if r["mean_score"] is not None else float('-inf')
+        return (r["n_failed"] == 0, r["n_ok"] > 0, mean)
+    return sorted(results, key=key, reverse=True)
+
+
+def _run_seed(hp_seed, data, config) -> Optional[float]:
+    trainer = Trainer(hp=hp_seed, data=data, config=config)
+    trainer.train()
+    return _seed_best_metric(trainer)
+
+
+def run_retrain(hp, data, config, n_seeds: int = RETRAIN_N_SEEDS):
+    """Stage-2 multi-seed robustness validation. Saves results to JSON.
+
+    Each seed's score is the best validation metric (``hp.metric_for_best_model``) read from
+    the trainer's ``EvalContext`` -- the same number SaveBestModelCallback selects on.
+    """
+    import json
+    import traceback
 
     tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
     params_path = os.path.join(tuning_log_dir, 'best_params.json')
@@ -723,12 +787,10 @@ def run_retrain(hp, data, config):
     print(f"從 {params_path} 載入了 {len(best_trials)} 組候選參數。")
 
     retrain_results = []
-    n_seeds = 10
-
     for i, trial_data in enumerate(best_trials):
         params = trial_data['params']
         print(f"\n--- 正在驗證第 {i+1}/{len(best_trials)} 組參數 ---")
-        seed_scores = []
+        seed_scores, seed_errors = [], {}
 
         for seed in range(n_seeds):
             print(f"  --- 種子 {seed+1}/{n_seeds} ---")
@@ -737,30 +799,31 @@ def run_retrain(hp, data, config):
             if hp_seed.model_dir:
                 hp_seed.model_dir = os.path.join(hp.model_dir, 'retrain', f"params_{i}", f"seed_{seed}")
             try:
-                trainer = Trainer(hp=hp_seed, data=data, config=config)
-                trainer.train()
-                # EvalContext best_metric is now stored inside build_callbacks;
-                # best score is logged via TensorBoard / SaveBestModelCallback file
-                seed_scores.append(0.0)  # placeholder; real metric in TensorBoard
-                print(f"  種子 {seed+1} 完成")
-            except Exception as e:
-                print(f"  種子 {seed+1} 發生錯誤: {e}")
-                seed_scores.append(-1.0)
+                score = _run_seed(hp_seed, data, config)
+            except Exception:
+                tb = traceback.format_exc()
+                print(f"  種子 {seed+1} 失敗（不計入平均）:\n{tb}")
+                seed_scores.append(None)
+                seed_errors[str(seed)] = tb
+                continue
+            if score is None:
+                print(f"  種子 {seed+1} 未產生有效評估指標（不計入平均）")
+                seed_errors[str(seed)] = "no finite best_metric (no evaluation completed)"
+            else:
+                print(f"  種子 {seed+1} 完成：best metric = {score:.4f}")
+            seed_scores.append(score)
 
-        mean_score = float(np.mean(seed_scores))
-        std_dev = float(np.std(seed_scores))
-        print(f"--- 第 {i+1} 組參數驗證完成 --- Mean={mean_score:.4f}  Std={std_dev:.4f}")
-        retrain_results.append({
-            "params_set": i, "params": params,
-            "mean_score": mean_score, "std_dev": std_dev,
-            "individual_scores": seed_scores,
-        })
+        summary = _summarize_seed_scores(i, params, seed_scores, seed_errors)
+        print(f"--- 第 {i+1} 組參數驗證完成 --- Mean={summary['mean_score']}  "
+              f"Std={summary['std_dev']}  ok={summary['n_ok']}  failed={summary['n_failed']}")
+        retrain_results.append(summary)
 
-    retrain_results.sort(key=lambda x: x['mean_score'], reverse=True)
+    retrain_results = _rank_retrain_results(retrain_results)
     os.makedirs(tuning_log_dir, exist_ok=True)
     results_save_path = os.path.join(tuning_log_dir, 'retrain_results.json')
     with open(results_save_path, 'w') as f:
-        json.dump(retrain_results, f, indent=4)
+        json.dump({"metric": hp.metric_for_best_model, "n_seeds": n_seeds,
+                   "results": retrain_results}, f, indent=4)
     print(f"\n多種子驗證完成。結果儲存至 {results_save_path}")
 
 

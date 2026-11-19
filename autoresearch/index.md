@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-11-05 從 103 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-11-19 從 103 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -96,7 +96,7 @@
 | BTC4H-LBL-010 | forward | closed | Keep | 跨幣種 TSMOM 4H 通用訊號（saga 首個 OOS 淨正載體，Phase A） | L-UNI-01, L-UNI-02, L-UNI-03, L-UNI-04, L-UNI-05, L-UNI-06 | — | 2026-06-11 | [crypto_universal](crypto_universal/) |
 | BTC4H-LBL-011 | forward | closed | NoGo | 規則庫高 TF replay：趨勢/突破/反轉 × 4h/1D/1W × U9 | L-RL1-01, L-RL1-02, L-RL1-03, L-RL1-04, L-RL1-05, L-RL1-06, L-RL1-07 | — | 2026-09-15 | [rulelib_htf1](rulelib_htf1/) |
 | BTC4H-MAC-001 | forward | closed | Refine | Funding carry／基差井：方向不可行、現貨對沖收益候選 | L-CR1-01 | — | 2026-09-14 | [well_carry1](well_carry1/) |
-| BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | — | [well_carry2](well_carry2/) |
+| BTC4H-MAC-002 | confirmatory | closed | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | 2026-10-04 | [well_carry2](well_carry2/) |
 | BTC4H-MIC-001 | confirmatory | closed | NoGo | 兩時鐘井：1-min 相位 × 事件可辨識 × 事件驅動時鐘 | L-WC1-01 | — | 2026-09-08 | [well_clock1](well_clock1/) |
 | BTC4H-PTF-001 | confirmatory | closed | GateFail | W1×U9 容量座標收口 ＋ 密度洞補格（Track R/I/S） | L-WC1X-01 | — | 2026-09-09 | [well_cap1](well_cap1/) |
 | BTC4H-REG-001 | forward | closed | Refine | well frozen 監測讀取：W1v2 換裝、R2 觀察清單、CS 附錄腿否決 | L-WF1-01, L-WF1-02, L-WF1-03, L-WF1-04, L-WF1-05 | — | 2026-09-01 | [well_frozen1](well_frozen1/) |
@@ -164,11 +164,10 @@
 
 ## 進行中 / 暫停
 
-### active + paused（3）
+### active + paused（2）
 
 | id | stage | status | verdict | title | lessons | consumers | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|---|
 | BTC1M-RWD-004 | exploratory | active | — | BTC 1min combined_v2 移除 RSI（use_rsi=false）reward 機制驗證 | — | — | — | [btcusdt_1min_combined_v2_norsi](btcusdt_1min_combined_v2_norsi/) |
 | TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
-| BTC4H-MAC-002 | confirmatory | active | GateFail | funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k | L-CR2-01 | — | — | [well_carry2](well_carry2/) |
 
