@@ -2,7 +2,7 @@
 name = "quant-research"
 # Distribution version, kept equal to the platform version in PLATFORM_VERSION (the single
 # source of truth; see CHANGELOG.md). Bump both together; tests/test_project_metadata.py checks it.
-version = "1.14.7"
+version = "1.14.8"
 description = "Multi-market quantitative research platform (RL trading, supervised labelling, execution) with pre-registered research campaigns"
 readme = "README.md"
 requires-python = ">=3.13"

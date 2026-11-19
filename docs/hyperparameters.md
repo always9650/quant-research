@@ -37,7 +37,8 @@
 2. **崩潰不給分數**：tune 的 trial 例外時記下 traceback（`trial.user_attrs["error"]`）後重新拋出，
    `study.optimize(catch=(Exception,))` 把它標成 `FAIL`、搜尋繼續；沒有分數的 trial 同樣標 `FAIL`。
    不回傳哨兵分數——舊版回傳 `-1.0`，在指標可為負的 Sharpe 下，崩潰的 trial 會排在正常 trial 前面
-3. **前 N 名只從 `COMPLETE` 的 trial 取**：`study.best_trials` 是 Pareto 前緣，單目標時只有一個 trial，不能當前 N 名
+3. **前 N 名只從 `COMPLETE` 的 trial 取**：`study.best_trials` 是 Pareto 前緣，單目標時只有一個 trial，不能當前 N 名。
+   一個 `COMPLETE` 都沒有（例如 50 個全部崩潰）時 `run_tune` raise `RuntimeError`，列出各狀態的 trial 數與第一個 `FAIL` 的 error 摘要，不寫 `best_params.json`
 4. **retrain 的失敗 seed 記為 `null`**，不計入 `mean_score`／`std_dev`；每組保留 `n_ok`、`n_failed` 與各 seed 的 `errors`（traceback）
 5. **retrain 排序**：所有 seed 都完成的組合優先，其次是部分失敗，最後是全部失敗；同組內 `mean_score` 高者在前。
    部分失敗的組合不會因為丟掉崩潰的 seed 而排到完整組合前面（避免倖存者偏差）。

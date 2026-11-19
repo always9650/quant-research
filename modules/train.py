@@ -683,13 +683,16 @@ def run_tune(hp, data, config):
             trainer.eval_env.close()
         print("環境已關閉。")
 
-    best_trial = study.best_trial
+    top_n = 5
+    top_trials = _top_completed_trials(study, top_n)
+    if not top_trials:
+        raise _no_completed_trials_error(study)
+    best_trial = top_trials[0]
     print(f"最佳試驗: Value={best_trial.value}  Params={best_trial.params}")
 
-    top_n = 5
     results_to_save = [
         {"trial_number": t.number, "value": t.value, "params": t.params}
-        for t in _top_completed_trials(study, top_n)
+        for t in top_trials
     ]
     tuning_log_dir = os.path.join(hp.log_dir, 'tuning')
     os.makedirs(tuning_log_dir, exist_ok=True)
@@ -708,6 +711,28 @@ def _top_completed_trials(study, n: int) -> list:
     import optuna
     done = study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
     return sorted(done, key=lambda t: t.value, reverse=True)[:n]
+
+
+_ERROR_SUMMARY_CHARS = 300
+
+
+def _no_completed_trials_error(study) -> RuntimeError:
+    """Explain why tune has no candidates: per-state counts plus the first FAIL's error tail.
+
+    Replaces optuna's bare ``ValueError("No trials are completed yet.")`` from ``study.best_trial``.
+    """
+    trials = study.get_trials(deepcopy=False)
+    counts: dict = {}
+    for t in trials:
+        counts[t.state.name] = counts.get(t.state.name, 0) + 1
+    summary = ", ".join(f"{name}={n}" for name, n in sorted(counts.items()))
+    msg = f"tune 沒有任何 COMPLETE trial（共 {len(trials)} 個：{summary}），不寫 best_params.json"
+    failed = [t for t in trials if t.state.name == "FAIL"]
+    if failed:
+        first = failed[0]
+        err = str(first.user_attrs.get("error", "（未記錄 error）")).strip()
+        msg += f"；第一個失敗 trial {first.number}：{err[-_ERROR_SUMMARY_CHARS:]}"
+    return RuntimeError(msg)
 
 
 def _tune_objective(trial, trainer: "Trainer") -> float:

@@ -139,6 +139,41 @@ def test_run_tune_survives_crashes_and_saves_top_completed(monkeypatch, tmp_path
     assert [r["value"] for r in saved] == [49.0, 47.0, 46.0, 44.0, 43.0]
 
 
+def test_run_tune_all_trials_failed_raises_clear_error(monkeypatch, tmp_path):
+    """規則 2、3（全數崩潰）：沒有任何 COMPLETE trial 時明確 raise，指出 FAIL 數與第一個錯誤，不寫 best_params.json。"""
+    objective = _patch_objective(monkeypatch, lambda n: "crash")
+    monkeypatch.setattr(train, "_tune_objective", lambda trial, trainer: objective(
+        trial, hp=trainer.hp, train_env=None, eval_env=None,
+        performance_metrics=None, args=None))
+
+    class _FakeTrainer:
+        def __init__(self, hp, data, config):
+            self.hp, self.env, self.eval_env = hp, None, None
+
+    monkeypatch.setattr(train, "Trainer", _FakeTrainer)
+    hp = SimpleNamespace(total_timesteps=100, log_dir=str(tmp_path))
+    with pytest.raises(RuntimeError) as exc:
+        train.run_tune(hp, data=None, config=None)
+
+    msg = str(exc.value)
+    assert "50" in msg and "FAIL" in msg
+    assert "trial 0" in msg and "simulated training crash" in msg
+    assert not (tmp_path / "tuning" / "best_params.json").exists()
+
+
+def test_no_completed_trials_error_counts_states():
+    """規則 3：錯誤訊息依狀態計數；全為 PRUNED（無 FAIL）時不附錯誤摘要。"""
+    study = optuna.create_study(direction="maximize")
+
+    def pruned(trial):
+        raise optuna.TrialPruned()
+
+    study.optimize(pruned, n_trials=3)
+    err = train._no_completed_trials_error(study)
+    assert isinstance(err, RuntimeError)
+    assert "PRUNED=3" in str(err) and "第一個失敗" not in str(err)
+
+
 # ── 規則 1、4、5：retrain ────────────────────────────────────────────────────
 
 def test_seed_best_metric_reads_eval_context():
