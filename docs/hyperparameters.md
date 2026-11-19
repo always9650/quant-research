@@ -27,8 +27,21 @@
 
 ## 超參數調優流程
 
-- **tune 模式**：Optuna `MedianPruner` 執行約 50 個 trial → 將前 N 名結果儲存至 `logs/tuning/best_params.json`
-- **retrain 模式**：每個候選組合以 M 個 seed 重新訓練（預設 10）→ 結果存於 `logs/tuning/retrain_results.json`
+- **tune 模式**：Optuna `MedianPruner` 執行約 50 個 trial → 將前 N 名（N=5）**已完成**的 trial 依分數排序，儲存至 `logs/tuning/best_params.json`
+- **retrain 模式**：每個候選組合以 M 個 seed 重新訓練（預設 10，`RETRAIN_N_SEEDS`）→ 結果存於 `logs/tuning/retrain_results.json`
+
+### 分數與失敗的規則
+
+1. **分數就是驗證集上的最佳指標**：trial 與每個 seed 的分數都是 `EvalContext.best_metric`——`hp.metric_for_best_model`
+   在驗證評估中的最高值，也就是 `SaveBestModelCallback` 挑模型用的同一個數。沒有任何一次評估完成（`best_metric` 不是有限值）＝沒有分數
+2. **崩潰不給分數**：tune 的 trial 例外時記下 traceback（`trial.user_attrs["error"]`）後重新拋出，
+   `study.optimize(catch=(Exception,))` 把它標成 `FAIL`、搜尋繼續；沒有分數的 trial 同樣標 `FAIL`。
+   不回傳哨兵分數——舊版回傳 `-1.0`，在指標可為負的 Sharpe 下，崩潰的 trial 會排在正常 trial 前面
+3. **前 N 名只從 `COMPLETE` 的 trial 取**：`study.best_trials` 是 Pareto 前緣，單目標時只有一個 trial，不能當前 N 名
+4. **retrain 的失敗 seed 記為 `null`**，不計入 `mean_score`／`std_dev`；每組保留 `n_ok`、`n_failed` 與各 seed 的 `errors`（traceback）
+5. **retrain 排序**：所有 seed 都完成的組合優先，其次是部分失敗，最後是全部失敗；同組內 `mean_score` 高者在前。
+   部分失敗的組合不會因為丟掉崩潰的 seed 而排到完整組合前面（避免倖存者偏差）。
+   輸出格式：`{"metric": <metric_for_best_model>, "n_seeds": M, "results": [...]}`
 
 ## 模型設定預設值
 

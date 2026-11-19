@@ -1,6 +1,9 @@
+import gc
+import math
+import traceback
+
 import optuna
 import torch
-import gc
 
 from modules.params import Hyperparameters
 from modules.callback import build_callbacks, EvalContext
@@ -49,26 +52,30 @@ def objective(
         verbose=0,
     )
 
-    best_score = -float("inf")  # 初始化 best_score
     try:
         # 4. 執行訓練
         model.learn(total_timesteps=hp.total_timesteps / 20, callback=callback_list)
-        # 訓練成功後，從 EvalContext 獲取分數
-        best_score = eval_ctx.best_metric
     except optuna.exceptions.TrialPruned as e:
-        # 處理剪枝
         print(f"Trial {trial.number} pruned: {e}")
         raise
-    except Exception as e:
-        print(f"An error occurred during training for trial {trial.number}: {e}")
-        return -1.0  # 返回一個差的分數
+    except Exception:
+        # 崩潰的 trial 不給分數：記下 traceback 後重新拋出，由 study.optimize(catch=...)
+        # 標成 FAIL。回傳哨兵分數（舊版 -1.0）會讓崩潰 trial 排在負分的正常 trial 前面。
+        tb = traceback.format_exc()
+        print(f"Trial {trial.number} failed:\n{tb}")
+        trial.set_user_attr("error", tb)
+        raise
     finally:
-        # 5. 資源清理
-        # 環境的清理將在 study 結束後進行，此處不再 close()
+        # 5. 資源清理（環境的清理在 study 結束後進行）
         del model
         del callback_list
         gc.collect()
         if torch.backends.mps.is_available():
             torch.mps.empty_cache()
 
-    return best_score if best_score > -float("inf") else -1.0
+    best_score = eval_ctx.best_metric
+    if not math.isfinite(best_score):
+        # 沒有任何一次評估完成：沒有可比較的分數，同樣標成 FAIL 而不是給哨兵值。
+        trial.set_user_attr("error", "no finite best_metric (no evaluation completed)")
+        raise RuntimeError(f"Trial {trial.number}: no evaluation produced a finite metric")
+    return best_score

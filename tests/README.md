@@ -12,8 +12,10 @@
 
 ```bash
 uv run pytest tests/test_broker.py                  # 單檔
-uv run pytest -n auto --cov=modules \
+uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
   --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'   # 與 CI 相同
+uv run coverage report --include='modules/*'                    # 平台：受 fail_under 門檻約束
+uv run coverage report --include='tools/*' --fail-under=0       # 可重用儀器：只回報、不設門檻
 ```
 
 `pyproject.toml` 的 `[tool.pytest.ini_options] pythonpath = ["."]` 會把 repo 根放進 `sys.path`，
@@ -25,5 +27,6 @@ pytest 收集時會 INTERNALERROR，或讓兩種跑法的結果分岔。
 
 - 每個測試的 docstring 寫明它鎖住的是哪條規則，並引用 `docs/` 的對應段落（例：`docs/accounting.md §5`）。
   規則還沒寫進 `docs/` 時，先補文件再寫測試
-- 覆蓋率門檻在 `pyproject.toml` 的 `[tool.coverage.report] fail_under`，設在實測值附近；
+- 覆蓋率量測範圍是 `modules/` 與 `tools/`（`[tool.coverage.run] source`）；門檻 `fail_under` 只套在 `modules/`，設在實測值附近；
+  `autoresearch/<campaign>/tools/` 是凍結的研究紀錄（結果記錄其 code hash），不測試、不量測、不為 lint 改寫；
   補了測試就把門檻往上調，不要為了過門檻寫沒有斷言的測試

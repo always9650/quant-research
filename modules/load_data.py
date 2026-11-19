@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 
 from sqlalchemy.engine.base import Engine
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from typing import Dict, Optional, List, Tuple
 from collections import Counter
+from modules.db import make_engine
 from modules.params import Hyperparameters
 from modules.tw_price_basis import ACCEPT_RAW_OR_UNKNOWN, enforce_basis, select_list
 
@@ -161,8 +162,7 @@ class DataLoader:
         """建立與資料庫的連接（單一 DB `netget_stocks`，四資料源以 schema 區分）。"""
         if not all([self.IP, self.PORT, self.USER, self.PSWORD]):
             raise ValueError("數據庫連接參數 (IP, PORT, USER, PSWORD) 未完整配置。")
-        return create_engine(
-            f'postgresql://{self.USER}:{self.PSWORD}@{self.IP}:{self.PORT}/{self.DB}', echo=False)
+        return make_engine(self.IP, self.PORT, self.USER, self.PSWORD, self.DB, echo=False)
 
     def _get_engine(self) -> Engine:
         """單一 DB engine，懶加載 + 快取。"""

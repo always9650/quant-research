@@ -49,10 +49,9 @@ their annualised Sharpe was **+0.049** and **−0.250**; at taker cost (10 bps) 
 Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md) ·
 English summary: [`SUMMARY.en.md`](autoresearch/btcusdt_1min_frozen_test/SUMMARY.en.md).
 
-**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`; verdict final, archiving in progress).
-The research review approved the verdict in its third round; the campaign record still reads
-`status: active` because the archiving step has not been completed, and `closure.md` still opens
-with a note that a code-review round was in progress. Closing it follows the normal research process.
+**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`; closed and archived).
+The research review approved the verdict in its third round, the code review approved the
+instruments, and the lesson it produced is in [`lessons.yaml`](autoresearch/lessons.yaml) as `L-CR2-01`.
 A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
 any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
 another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
@@ -213,8 +212,10 @@ fails with `Library not loaded: @rpath/libomp.dylib`, install it with `brew inst
 Most tests use synthetic data and need neither a database nor a local data mirror:
 
 ```bash
-uv run pytest -n auto --cov=modules \
+uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
   --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'
+uv run coverage report --include='modules/*'   # platform: gated by fail_under in pyproject.toml
+uv run coverage report --include='tools/*' --fail-under=0   # instruments: reported, not gated
 
 # lint (rule set in pyproject.toml)
 uv run ruff check .
@@ -222,10 +223,16 @@ uv run ruff check .
 
 The same steps run in CI on every push and pull request (`.github/workflows/ci.yml`).
 
-Line coverage of `modules/` with that command is **48.6 %** (2026-11-18; 30.2 % before any core unit
-tests, 34.6 % after the account and broker tests). Per module: `account.py` 100 %, `broker.py` 90 %,
-`env/single_target_env.py` 81 %, `performance_metrics.py` 84 %, processors V1 86 % / V2 78 % / V3 79 %.
-CI fails below the floor set in `[tool.coverage.report] fail_under` in `pyproject.toml`.
+**What is tested, and what is not.** The repository has three kinds of code with different policies:
+
+| Code | Tested? | Coverage |
+|---|---|---|
+| `modules/` — the platform (environment, broker, accounting, processors, metrics, training/tuning orchestration) | Yes: every change to `modules/` comes with tests | Measured and gated: **50.7 %** of lines (2026-11-19; 30.2 % before any core unit tests, 48.6 % before this round); CI fails below `[tool.coverage.report] fail_under` |
+| `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured and reported separately, not gated: **3.7 %** of lines. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
+| `autoresearch/<campaign>/tools/` — one-off campaign scripts | No. They are **frozen research records**: their code hash is recorded in each trial's results, so they are not edited after the run (not even for lint) | Not measured |
+
+Per module: `account.py` 100 %, `broker.py` 90 %, `env/single_target_env.py` 81 %,
+`performance_metrics.py` 84 %, processors V1 86 % / V2 78 % / V3 79 %, `tuning.py` 100 %, `db.py` 100 %.
 Each unit test cites the rule it locks: accounting in [`docs/accounting.md`](docs/accounting.md),
 episode lifecycle and action masks in [`docs/action_space.md`](docs/action_space.md),
 processor output contract in [`docs/processors.md`](docs/processors.md),
@@ -247,7 +254,14 @@ uv run python main.py --config configs/btcusdt_1day.yaml --run.mode train
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode evaluate
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode tune      # Optuna search
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode retrain   # multi-seed check of the tuned params
+uv run python main.py --help                                                 # all fields; needs no training stack
 ```
+
+`tune` keeps the five best completed Optuna trials; a trial that crashes or never completes an
+evaluation is marked failed and gets no score. `retrain` re-trains each of them with 10 seeds and
+scores every seed by its best validation metric (`--run.metric_for_best_model`); failed seeds are
+recorded as `null` with their traceback and left out of the mean, and parameter sets that lost a
+seed rank below those that finished all of them. Rules: [`docs/hyperparameters.md`](docs/hyperparameters.md).
 
 Market data is **not** included in the repository; you need to provide it in one of two ways:
 

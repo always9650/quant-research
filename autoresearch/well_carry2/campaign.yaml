@@ -4,11 +4,11 @@ title: funding carry 橫斷面：per-symbol 絕對門檻 → U9 排序 top-k
 universe: btc_4h_u9
 family: macro
 stage: confirmatory
-status: active
+status: closed
 owner: RLHF_Quant
 role: null
 opened: 2026-09-30
-closed: null
+closed: 2026-10-04   # Librarian 歸檔 merge（PR #57）；verdict 與判準未改
 parent: [BTC4H-MAC-001]
 hypothesis_issue: 01a0ebfe-f8a1-78b1-9dcf-06d2b70cde0e
 platform_version: "1.5.0 (5c00c80)"

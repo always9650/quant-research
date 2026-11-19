@@ -39,5 +39,11 @@ jobs:
 
       - name: Tests (synthetic data only)
         run: |
-          uv run pytest -n auto --cov=modules --cov-report=term-missing:skip-covered \
+          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
             --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'
+
+      - name: Coverage of modules/ (gated by fail_under in pyproject.toml)
+        run: uv run coverage report --include='modules/*' --skip-covered -m
+
+      - name: Coverage of tools/ (reported, not gated)
+        run: uv run coverage report --include='tools/*' --skip-covered --fail-under=0

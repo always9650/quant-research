@@ -1,6 +1,7 @@
 # Closure — well_carry2（BTC4H-MAC-002；funding carry 橫斷面；零訓練）
 
-> **Status: 研究審查已 Approve（HH-153，第三輪，0 finding）。程式審查迴圈進行中。**
+> **Status: 已結案。研究審查 Approve（HH-153，第三輪，0 finding）；程式審查 Approve 後 merge（PR #22，09-30）；Librarian 歸檔 L-CR2-01（PR #57，10-04）。**
+> （本行原寫「程式審查迴圈進行中」，結案時未回寫；2026-11-19 HH-2264 依上列 merge 紀錄更正，裁決與判準未改。）
 > **GateFail 的裁決三輪皆維持，判準與凍結預測一字未改。** HH-146 曾准修 `exit_band_binding` 的 off-by-one 並重跑 P1／P2
 > ——該函式不參與任何判準或 gate；重跑後主讀數逐位未動、三張圖 byte-identical，唯一變動是 `band_binding` 本身，
 > 且方向對本卡不利（下界收緊），HH-153 已獨立複驗八格全中。

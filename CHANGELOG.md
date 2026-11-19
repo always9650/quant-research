@@ -8,6 +8,28 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.6 — 2026-11-19
+
+公開版盲審 r2 修正（HH-2264）：tune／retrain 的分數不再有寫死值或哨兵值、DB URL 統一、`main.py --help` 免訓練依賴、coverage 範圍。
+
+- **retrain 分數寫死 0.0（bug）**：`run_retrain` 每個 seed 原本成功記 `0.0`、失敗記 `-1.0` 再依 `mean_score` 排序，
+  多 seed 檢驗等於沒做。改為讀 `trainer.eval_ctx.best_metric`（`metric_for_best_model` 的最佳驗證值，與 `SaveBestModelCallback` 同一個數）；
+  失敗或沒有任何評估完成的 seed 記 `null`＋traceback、不計入平均；排序為「全部完成 > 部分失敗 > 全部失敗」，同組內依平均。
+  `retrain_results.json` 改為 `{"metric", "n_seeds", "results": [...]}`，每組多 `n_ok`／`n_failed`／`errors`
+- **tune 崩潰 trial 拿 `-1.0`（bug）**：`modules/tuning.py` 的 `objective` 改為記 traceback（`trial.user_attrs["error"]`）後重新拋出，
+  `run_tune` 以 `study.optimize(catch=(Exception,))` 標成 `FAIL`、搜尋繼續；沒有評估完成的 trial 同樣 `FAIL`。剪枝維持 `PRUNED`
+- **tune 只存一組候選（bug）**：`study.best_trials` 是 Pareto 前緣，單目標只有一個 trial；改為取 `COMPLETE` trial 依分數前 5 名（`_top_completed_trials`）
+- **DB URL**：`modules/db.py` 新增 `build_db_url()`／`make_engine()`（`sqlalchemy.engine.URL.create`），`get_engine()` 與
+  `load_data.DataLoader._connect_db` 共用；密碼含 `@ : / %` 不再拼壞。環境變數名稱不變
+- **`main.py`**：訓練依賴（torch、SB3、DB）移到參數解析與模式檢查之後，`--help` 只需參數解析器；`Fit_Model.yaml` 以 `main.py` 所在目錄定位
+- **coverage 範圍**：`[tool.coverage.run] source` 加入 `tools`（排除測試檔與 kronos_vendor）；`fail_under` 只套 `modules/`（48 → 50），`tools/` 只回報。
+  CI 拆成兩段 `coverage report`；README 寫明「`autoresearch/<campaign>/tools/` 是凍結研究紀錄、不測試、不量測」
+- `tools/universal_probe/loso_probe.py`：無效的 `# noqa: E402（Barber–Agakov）` 改為有效 noqa，說明移到上一行（只改註解）
+- 測試：`tests/test_tune_retrain_scoring.py`（11）、`tests/test_db_url.py`（8）、`tests/test_main_entry.py`（6）。
+  `modules/` 行覆蓋率 48.6 % → 50.7 %，`tools/` 3.7 %
+- 受影響儀器：`main.py --run.mode tune|retrain`。既有 `retrain_results.json` 的分數全是 0.0／-1.0，不可作為任何結論的依據；
+  repo 內沒有 campaign 或 lesson 引用 retrain 的排序，故無 lesson 失效。`modules/` 的 `code_hash` 會改變
+
 ## 1.14.5 — 2026-11-19
 
 `[追補]` HH-2235（PR #123 審核 HH-2234 的 LOW）：env 讀進場時間不再靜默退回 `None`。
