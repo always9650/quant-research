@@ -8,6 +8,7 @@
 |------|------|------|------|
 | [bug_001.md](bug_001.md) | Bug | RiskAdjustedFeedback 1MIN 頻率下 `ANNUALIZE_FACTOR=725` 放大 reward 量級至 O(100)，PPO 無法學習 | **fixed** (`def42b7`) |
 | [bug_002.md](bug_002.md) | Bug | `delta(rolling Sharpe)` 在劇烈虧損時方向反轉（std 漲幅 > mean 漲幅 → |Sharpe|↓ → 負 Sharpe 變不那麼負 → reward>0），sell 後 pv↓ 反獲正獎 | **fixed** (`f1efc40`) |
+| （無獨立報告；見 `bug_log.tsv`） | Bug | bug_003：50x 槓桿下 per-step return 被 round-trip fee 淹沒 → always-hold collapse；`reset()` 未清 `_peak`／`_entry_pv` 跨 episode 污染 | **fix_unverified**（`e8502ac` 已套用修正：`reset()` 呼叫 `expert_feedback_module.reset()`、`enable_risk_reward_only_on_close=true`；驗證訓練未執行、`fix_result` 空白，依 `debug_program.md` 規則 7 不標 fixed）|
 | [analysis_risk_adjusted_learnability.md](analysis_risk_adjusted_learnability.md) | 分析 | 為何 risk_adjusted only 在當前 (500k timesteps + 50x leverage + bankruptcy_threshold 0.2) 設定下學不到（Training_4/5 valid Sharpe=0.000）；提出三條修正方向 (A/C/D) | 設計議題（非單一 bug）|
 
 ## 修正歷程

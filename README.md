@@ -9,6 +9,10 @@ A multi-market quantitative research platform, and the record of how it was run:
 and a small team of AI agents working under written rules — pre-registered criteria,
 pull-request review, and verdicts that cannot be changed after the results are in.
 
+> **Reading for an AI-agent role?** The agent organisation's code — roles, review tiers, hooks, patrol scripts, review statistics and the tier classifier — is in [quant-research-agents](https://github.com/always9650/quant-research-agents).
+> Here, look at three places: the LLM tuning agent's protocol [`autoresearch/program.md`](autoresearch/program.md), the debug loop [`autoresearch/debug_program.md`](autoresearch/debug_program.md) with its [`bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv),
+> and one closure file, [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md).
+
 It started as a reinforcement-learning trading system (PPO with action masking,
 Transformer/LSTM state encoders, reward shaping from expert feedback) and grew into a
 broader research workbench covering supervised labelling, execution, representation
@@ -31,16 +35,19 @@ Three campaigns that show the method end to end. All figures are **historical si
 on past data under the stated cost assumptions; none is live trading. Each campaign has a
 one-page English summary (`SUMMARY.en.md`); the full reports are mostly in Traditional Chinese.
 
-**1. A result that survived — [`cross_asset_alloc`](autoresearch/cross_asset_alloc/)** (verdict `Go`).
-A model-driven tilt across 34 assets (25 US equities, 9 crypto; daily bars) against a fixed
-equal-weight allocation. On the frozen test window (2024-01-11 → 2026-04-09, 7 folds, never used
-for development) the tilt reached Sharpe **+0.645 vs +0.517** for equal weight, with costs
-included (crypto 2 bps, equities 10 bps per side). The closure also records what it does *not*
-show: plain buy-and-hold had Sharpe 0.83 over the same window, the window contains no bear market,
-and a cost stress test was not run.
-Result table: [`reports/cae_alloc_012.md`](autoresearch/cross_asset_alloc/reports/cae_alloc_012.md) ·
-limits: [`closure.md`](autoresearch/cross_asset_alloc/closure.md) ·
-English summary: [`SUMMARY.en.md`](autoresearch/cross_asset_alloc/SUMMARY.en.md).
+**1. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`; closed and archived).
+A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
+any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
+another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
+([`design.md`](autoresearch/well_carry2/design.md), note under §4.1). The observed stressed Sharpe was
+**0.9987** — and an early draft that rounded it to "1.00" was corrected to four decimals, because
+the card's own falsification line was "Sharpe < 1.0". A later bug fix in a helper outside the
+gates was allowed only with the criteria unchanged, and the main readings did not move.
+The research review then approved the verdict in its third round, the code review approved the
+instruments, and the lesson it produced is in [`lessons.yaml`](autoresearch/lessons.yaml) as `L-CR2-01`.
+Figure: [`reports/wcr2_fig_verdict.png`](autoresearch/well_carry2/reports/wcr2_fig_verdict.png) ·
+predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md) ·
+English summary: [`SUMMARY.en.md`](autoresearch/well_carry2/SUMMARY.en.md).
 
 **2. Two champions overturned — [`btcusdt_1min_frozen_test`](autoresearch/btcusdt_1min_frozen_test/)** (verdict `NoGo`).
 The two best BTC 1-minute strategies from earlier campaigns (R-CT01, R-DC01) were run once on a
@@ -50,19 +57,21 @@ their annualised Sharpe was **+0.049** and **−0.250**; at taker cost (10 bps) 
 Readings table: [`report.md`](autoresearch/btcusdt_1min_frozen_test/report.md) ·
 English summary: [`SUMMARY.en.md`](autoresearch/btcusdt_1min_frozen_test/SUMMARY.en.md).
 
-**3. A gate that was not moved — [`well_carry2`](autoresearch/well_carry2/)** (verdict `GateFail`; closed and archived).
-The research review approved the verdict in its third round, the code review approved the
-instruments, and the lesson it produced is in [`lessons.yaml`](autoresearch/lessons.yaml) as `L-CR2-01`.
-A cross-sectional funding-carry strategy on crypto perpetuals. The design froze three gates before
-any result, including "Sharpe after stress ≥ 2.0". While writing the design, the derivation behind
-another threshold turned out to rest on a wrong premise; the threshold was still kept as frozen
-([`design.md`](autoresearch/well_carry2/design.md), note under §4.1). The observed stressed Sharpe was
-**0.9987** — and an early draft that rounded it to "1.00" was corrected to four decimals, because
-the card's own falsification line was "Sharpe < 1.0". A later bug fix in a helper outside the
-gates was allowed only with the criteria unchanged, and the main readings did not move.
-Figure: [`reports/wcr2_fig_verdict.png`](autoresearch/well_carry2/reports/wcr2_fig_verdict.png) ·
-predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md) ·
-English summary: [`SUMMARY.en.md`](autoresearch/well_carry2/SUMMARY.en.md).
+**3. The one positive result, with weaker pre-registration — [`cross_asset_alloc`](autoresearch/cross_asset_alloc/)** (verdict `Go`).
+A model-driven tilt across 34 assets (25 US equities, 9 crypto; daily bars) against a fixed
+equal-weight allocation. On the frozen test window (2024-01-11 → 2026-04-09, 7 folds, never used
+for development) the tilt reached Sharpe **+0.645 vs +0.517** for equal weight, with costs
+included (crypto 2 bps, equities 10 bps per side). The closure also records what it does *not*
+show: plain buy-and-hold had Sharpe 0.83 over the same window, the window contains no bear market,
+and a cost stress test was not run.
+It is also the weakest of the three on pre-registration, as its own summary states: `design.md` fixed
+the splits and benchmarks but **no numeric threshold**; the numeric GO rule was committed **in the same
+commit as the test result**; the champion setting and that rule were fixed **after 12 development steps**
+that included sweeps on validation data, with no multiple-comparison correction; and the fold win rate
+(5 of 7) has a binomial **p ≈ 0.23**. The test window was later reused for one more candidate (NoGo).
+Result table: [`reports/cae_alloc_012.md`](autoresearch/cross_asset_alloc/reports/cae_alloc_012.md) ·
+limits: [`closure.md`](autoresearch/cross_asset_alloc/closure.md) ·
+English summary: [`SUMMARY.en.md`](autoresearch/cross_asset_alloc/SUMMARY.en.md).
 
 ## How this was built
 
@@ -99,15 +108,21 @@ hyperparameters, and the files it worked from are still in this repository:
   human confirms before it is applied. Working back from training anomalies it found three
   reward-side bugs, logged in [`btcusdt_1min/bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv)
   ([summary](autoresearch/btcusdt_1min/reports/bug_summary.md)): an annualisation factor that blew
-  the reward up to O(100) (fixed in `def42b7`), a rolling-Sharpe reward whose sign flipped after
-  heavy losses (fixed in `f1efc40`), and an always-hold collapse in which fees swamped the
-  per-step reward and `reset()` leaked state between episodes (fix applied; the entry is still
-  marked pending).
+  the reward up to O(100) (fixed by removing the factor from `RiskAdjustedFeedback` in
+  `modules/expert_feedback.py`), a rolling-Sharpe reward whose sign flipped after heavy losses
+  (fixed by switching that reward to per-step return), and an always-hold collapse in which fees
+  swamped the per-step reward and `reset()` leaked state between episodes (fix applied in
+  `modules/env/base_trading_env.py` and `configs/btcusdt_1min.yaml`, but the confirming training
+  run was never done, so the entry is marked `fix_unverified`). The first two were each confirmed
+  by a follow-up training run ([`bug_summary.md`](autoresearch/btcusdt_1min/reports/bug_summary.md)).
+  Commit hashes inside research records come from the private history before publication; the
+  [`history-map`](https://github.com/always9650/quant-research/tree/history-map) branch maps each
+  one to its commit here.
 
 A write-up of this loop as an LLM application is in quant-research-agents:
 [`docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md).
 How it compares with the Optuna setup it replaced, from the records (not from a controlled
-comparison): the earlier Optuna study ran 50 trials (cut from 100 in `0326c9b`), trained each trial
+comparison): the earlier Optuna study ran 50 trials (cut from 100 in January 2026), trained each trial
 for only `total_timesteps / 20` with a `MedianPruner`, and searched learning rate only over 1e-6 to
 1e-5. The best configuration keeps learning rate at 3e-4 — the SB3 default, not a value the agent
 found ([`autoresearch/baseline.md`](autoresearch/baseline.md) §A-1) — 30 times the old upper bound.
@@ -173,8 +188,9 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
 ### Evidence you can check in this repository
 
 - **Git history.** Commits are attributed to `Hsuan`, `Ai-agent` (the research agents) and
-  `Ai-reviewer` (the code reviewer); since October 2026 merges into `main` are made by the reviewer
-  (39 of the last 40 merge commits). Authorship is only a rough guide: commits from the human's own interactive sessions, often AI-assisted, carry the
+  `Ai-reviewer` (the code reviewer); since October 2026 merges into `main` are made by the reviewer,
+  which `git log --first-parent --merges --format='%an %ad %s' --date=short main` lets you check
+  for yourself. Authorship is only a rough guide: commits from the human's own interactive sessions, often AI-assisted, carry the
   human's name.
 - **Closure files** such as [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md) record the
   review chain, what was challenged and what changed between rounds.
@@ -296,7 +312,8 @@ missing files. The command above should finish with `0 failed`. Test placement r
 `main.py` loads a YAML profile with `--config`; any field can be overridden on the
 command line as `--<section>.<field> <value>` (fields are defined as dataclasses in
 `modules/params_data.py`, `modules/params_trade.py` and `modules/params_run.py`, assembled by
-`modules/params.py`; documented in [`docs/hyperparameters.md`](docs/hyperparameters.md)).
+`modules/params.py`). [`docs/hyperparameters.md`](docs/hyperparameters.md) describes the sections
+and their key fields only; the complete list of fields, with defaults, is `main.py --help`.
 
 ```bash
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode train
@@ -362,6 +379,9 @@ them in the reports are left as they are.
 - **Aggregated broker minute data** (two fixture CSVs under the Taiwan day-trading campaign)
 - **Internal data synchronisation and freeze tooling** (dataset manifest / mirror sync, forward-test
   snapshot freezing and its data files); the `data_manifest_hash` field in `campaign.yaml` is kept
+- **The research data itself.** Paths such as `/mnt/research-datas/...` in frozen campaign scripts
+  are the data mount on the author's machines; the data behind them is not published, and the
+  scripts are left unchanged because their code hash is part of the record
 - **The full operating documents for the AI agents** that ran parts of the research. Excerpts,
   the hooks and patrol scripts that enforce them, and the review statistics are in
   [quant-research-agents](https://github.com/always9650/quant-research-agents) — see [“How this was built”](#how-this-was-built)
@@ -385,12 +405,13 @@ quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑�
 台股日內與日線橫斷面、外匯與跨資產。研究以 `autoresearch/` 的 campaign 制度組織：每個 campaign 有
 `campaign.yaml` 座標、事先凍結的假說卡（預測與 kill 條件）、逐 trial 結構化紀錄、報告與裁決，
 通過審核的教訓收進 `lessons.yaml`。多數裁決是否定的，刻意保留——有紀錄的 null 才能關掉一條研究軸。
+「Start here」的三個例子依序是 `well_carry2`（GateFail，判準沒動）、`btcusdt_1min_frozen_test`（兩個冠軍在保留期被推翻）、`cross_asset_alloc`（唯一的 Go，且預註冊最弱：`design.md` 沒有數值門檻、GO 規則與測試結果同一個 commit、12 步開發後才定冠軍與規則、7 折勝 5 折的 binomial p≈0.23）。AI agent 職缺的讀者：agent 組織的程式在 quant-research-agents；本 repo 看 `autoresearch/program.md`、`debug_program.md` 與 `bug_log.tsv`、`well_carry2/closure.md`。研究紀錄裡的 commit hash 是公開前的私有歷史，以 `history-map` 分支對照。
 
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
 另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交），GateFail 後不得改判準重跑，
 每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
 `autoresearch/` 始於一個 LLM 調參 agent：依 `program.md` 讀訓練曲線、一次只改一個變數、寫診斷並記下 Keep／Noise／Saturate 等決策（多維聯合搜尋仍交 Optuna），
-debug 迴圈（`debug_program.md`、`btcusdt_1min/bug_log.tsv`）從訓練異常反推出三個 reward 端的 bug；案例文件見
+debug 迴圈（`debug_program.md`、`btcusdt_1min/bug_log.tsv`）從訓練異常反推出三個 reward 端的 bug（前兩個經後續訓練確認已修；第三個已套用修正但驗證訓練沒跑，標 `fix_unverified`）；案例文件見
 [quant-research-agents 的 `docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md)。與先前 Optuna 的對照只依既有紀錄：舊 study 50 trial、每 trial 只訓練 `total_timesteps/20`、learning rate 只搜 1e-6～1e-5，而最佳設定保留的 learning rate 是 3e-4（SB3 預設值、非 agent 找到，baseline.md §A-1），為舊上限的 30 倍；agent 的 runs 顯示 3e-4 在第一版 reward 下爆倉、1e-4 不再爆倉、5e-5 已訓練癱瘓，舊 study 從沒試到同一數量級；`vf_coef` 不在 Optuna 搜尋空間；不主張省時數字，同預算重跑設計過但沒跑（模型無 edge，重跑要數週訓練）。
 agent 系統本身——角色與審核分級文件、prompt 節錄、run 預算與工具白名單 hook、無 LLM 巡檢腳本（含測試）、
 審核統計（907 張審核、首輪通過率、各級 finding、每張 token 用量）、審核分級分類器與 588 個 PR 的 eval、

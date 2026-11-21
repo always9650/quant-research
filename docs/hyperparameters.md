@@ -6,7 +6,7 @@
 
 各區段的 dataclass 自 1.14.2 起分在 `modules/params_data.py`（`DataConfig`）、`modules/params_trade.py`（`TradeConfig`／`NetworkConfig`／`PPOConfig`）、`modules/params_run.py`（`FeedbackConfig`／`RunConfig`）；`modules/params.py` 組合成 `Hyperparameters` 並 re-export 這些名字。
 
-`Hyperparameters` 為巢狀 dataclass，各區段說明如下：
+`Hyperparameters` 為巢狀 dataclass，下表只列各區段的**關鍵欄位，不是完整清單**；全部欄位與預設值見 `uv run python main.py --help`（不需要訓練套件）：
 
 | 區段          | 關鍵欄位                                                                                                                                                          |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
