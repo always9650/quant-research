@@ -10,6 +10,7 @@ import pytest
 
 from modules import train, tuning
 from modules.callback import EvalContext
+from modules.params import Hyperparameters
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
@@ -50,12 +51,20 @@ def _patch_objective(monkeypatch, outcome_for_trial):
     return objective
 
 
+def _tune_hp(**overrides) -> Hyperparameters:
+    """真的 Hyperparameters：trial 100 × 1/20 = 5 步，n_steps 1 × evaluation_interval 1 → 評估得到。"""
+    hp = Hyperparameters()
+    for name, value in {"total_timesteps": 100, "n_steps": 1, "evaluation_interval": 1, **overrides}.items():
+        setattr(hp, name, value)
+    return hp
+
+
 def _run_study(objective, n_trials):
     study = optuna.create_study(direction="maximize")
-    hp = SimpleNamespace(total_timesteps=100)
+    hp = _tune_hp()
     study.optimize(
         lambda t: objective(t, hp=hp, train_env=None, eval_env=None,
-                            performance_metrics=None, args=None),
+                            performance_metrics=None),
         n_trials=n_trials, catch=(Exception,),
     )
     return study
@@ -125,14 +134,14 @@ def test_run_tune_survives_crashes_and_saves_top_completed(monkeypatch, tmp_path
         monkeypatch, lambda n: "crash" if n % 3 == 0 else float(n))
     monkeypatch.setattr(train, "_tune_objective", lambda trial, trainer: objective(
         trial, hp=trainer.hp, train_env=None, eval_env=None,
-        performance_metrics=None, args=None))
+        performance_metrics=None))
 
     class _FakeTrainer:
         def __init__(self, hp, data, config):
             self.hp, self.env, self.eval_env = hp, None, None
 
     monkeypatch.setattr(train, "Trainer", _FakeTrainer)
-    hp = SimpleNamespace(total_timesteps=100, log_dir=str(tmp_path))
+    hp = _tune_hp(log_dir=str(tmp_path))
     train.run_tune(hp, data=None, config=None)
 
     saved = json.loads((tmp_path / "tuning" / "best_params.json").read_text())
@@ -144,14 +153,14 @@ def test_run_tune_all_trials_failed_raises_clear_error(monkeypatch, tmp_path):
     objective = _patch_objective(monkeypatch, lambda n: "crash")
     monkeypatch.setattr(train, "_tune_objective", lambda trial, trainer: objective(
         trial, hp=trainer.hp, train_env=None, eval_env=None,
-        performance_metrics=None, args=None))
+        performance_metrics=None))
 
     class _FakeTrainer:
         def __init__(self, hp, data, config):
             self.hp, self.env, self.eval_env = hp, None, None
 
     monkeypatch.setattr(train, "Trainer", _FakeTrainer)
-    hp = SimpleNamespace(total_timesteps=100, log_dir=str(tmp_path))
+    hp = _tune_hp(log_dir=str(tmp_path))
     with pytest.raises(RuntimeError) as exc:
         train.run_tune(hp, data=None, config=None)
 
