@@ -25,9 +25,10 @@ import math
 import os
 import sys
 from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
-from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+if TYPE_CHECKING:  # tensorboard is imported in read_run(): the pure functions and --help need no training stack
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
 
 EPS = 0.05  # avoid divide-by-zero when baseline near 0
@@ -94,6 +95,8 @@ def _read_scalar_at_step(acc: EventAccumulator, tag_prefix: str,
 
 
 def read_run(run_dir: str, metric_for_best: str = "sharpe") -> RunRead:
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+
     log_dir = _find_tfevents_dir(run_dir)
     event_file = next((f for f in os.listdir(log_dir) if "events.out.tfevents" in f), None)
     if event_file is None:
