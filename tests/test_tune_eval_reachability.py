@@ -177,3 +177,15 @@ def test_trial_values_visible_during_trial_and_restored_after(monkeypatch):
     params = study.trials[0].params
     assert seen == pytest.approx({name: params[name] for name in before})
     assert {name: getattr(hp, name) for name in before} == before
+
+
+def test_readme_tune_command_matches_checked_args():
+    """README 的 tune 範例就是上面驗過的那組參數（改 README 卻沒改這裡，測試就紅）。"""
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    tune_lines = [line for line in readme.splitlines()
+                  if line.startswith("uv run python main.py") and "--run.mode tune" in line]
+    assert len(tune_lines) == 1, tune_lines
+    tokens = tune_lines[0].split("#")[0].split()
+    tokens.remove("--run.mode")
+    tokens.remove("tune")
+    assert tokens[tokens.index("--config"):] == README_TUNE_ARGS

@@ -8,6 +8,28 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.9 — 2026-11-21
+
+公開版盲審 r7（HH-2323／HH-2325）：tune 的 trial 評估觸發（致命）、剪枝暖機、未知 `feedback_type`、搜尋空間。PATCH。
+
+- **trial 評估不到（bug，致命）**：每個 trial 只訓練 `total_timesteps / 20` 步，PPO 進位到整個 rollout（`n_steps × n_envs`），
+  評估在 `evaluation_interval × n_steps × n_envs` 步才觸發；到不了就沒有分數，trial 一律 `FAIL`。`run_tune` 改在準備資料前呼叫
+  `check_trial_reaches_eval`，評估不到就 raise `ValueError`，訊息給出剛好評估得到的 `--ppo.total_timesteps` 與 `--run.evaluation_interval`。
+  以真的 `MaskableEvalCallback._on_step` 逐一驗證 `configs/` 全部 20 個 profile：評估不到的是 6 個（`btcusdt_12hour`、`btcusdt_1day`、
+  `btcusdt_1min_p0v2`、`btcusdt_6hour`、`btcusdt_1min_s4`、`btcusdt_1min_s5`）；3M 步、interval 10 的 profile 剛好在最後一個 rollout 評估一次。
+  README 的 tune 範例改為 `--run.evaluation_interval 1`（有測試鎖住）
+- **剪枝暖機（bug）**：`MedianPruner(n_warmup_steps=0.3 × total_timesteps)` 比 trial 本身（`0.05 ×`）還長，剪枝從未發生。
+  改為 `0.3 × trial 步數`、`interval_steps` 為其 10 %、至少 1（`pruner_warmup`）
+- **未知 `feedback_type`（bug）**：`make_expert_feedback` 原本靜默退回 `kline`，改 raise `ValueError` 並列出支援的名稱；`configs/` 的值全部在註冊表內
+- **搜尋空間**：六個 `expert_reward_weight_*` 只在 `kline`／`combined`／`combined_sortino` 下搜尋（其他類型不讀它們，原本是白搜的維度）
+- **trial 參數寫回**：trial 期間把搜尋值寫進共用的 `trainer.hp`，結束（含崩潰、剪枝）後還原。不用副本：環境的 reward 模組
+  （`modules/feedback/kline.py`）每一步讀建立時拿到的那個 hp 物件，副本上的權重到不了環境（`docs/hyperparameters.md` 規則 10）
+- 文件：`docs/hyperparameters.md` 規則 7～10；README 的 Optuna 對照移到 `docs/optuna-comparison.md`；
+  `autoresearch/program.md`、`debug_program.md` 加英文摘要；`debug_program.md` 補 `bug_log.tsv` 的 `fix_result` 定義
+- **影響範圍：只有 `--run.mode tune`**；`train`／`retrain`／`evaluate` 的讀數不變。1.14.8（含）以前，500,000 步的 profile 跑 tune 時
+  每個 trial 都是 `FAIL`，且剪枝從未發生——那段期間的 tune 輸出不能當作搜尋結果。`autoresearch/lessons.yaml` 沒有引用 tune／Optuna 讀數的 lesson（2026-11-21 grep 確認）
+- 測試：`tests/test_tune_eval_reachability.py`（新）；`tests/test_tune_retrain_scoring.py`、`tests/test_tuned_params_roundtrip.py` 更新
+
 ## 1.14.8 — 2026-11-20
 
 每日清掃（HH-2267，PR #125 審核 HH-2266 殘餘 LOW）：tune 全數失敗時的錯誤訊息。

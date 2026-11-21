@@ -16,8 +16,13 @@ and a small team of AI agents working under written rules — pre-registered cri
 pull-request review, and verdicts that cannot be changed after the results are in.
 
 > **Reading for an AI-agent role?** The agent organisation's code — roles, review tiers, hooks, patrol scripts, review statistics and the tier classifier — is in [quant-research-agents](https://github.com/always9650/quant-research-agents).
-> Its [`hpo/`](https://github.com/always9650/quant-research-agents/tree/main/hpo) is the LLM tuning agent as a program (structured output, rule checks, a Claude adapter); this repository holds the original protocol it was built from and the records of its runs.
-> Here, look at three places: the LLM tuning agent's protocol [`autoresearch/program.md`](autoresearch/program.md), the debug loop [`autoresearch/debug_program.md`](autoresearch/debug_program.md) with its [`bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv),
+> Its [`hpo/`](https://github.com/always9650/quant-research-agents/tree/main/hpo) is the LLM tuning agent as a program; this repository holds the original protocol it was built from and the records of its runs. Three files there:
+>
+> - [`hpo/proposal.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/proposal.py) — the rule checks a proposed change must pass before it is trained;
+> - [`hpo/loop.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/loop.py) — the loop: propose, train, read the result, record it;
+> - [`hpo/model.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/model.py) — the Claude adapter.
+>
+> Here, look at three places: the LLM tuning agent's protocol [`autoresearch/program.md`](autoresearch/program.md) ([English summary](autoresearch/program.SUMMARY.en.md)), the debug loop [`autoresearch/debug_program.md`](autoresearch/debug_program.md) ([English summary](autoresearch/debug_program.SUMMARY.en.md)) with its [`bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv),
 > and one closure file, [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md).
 
 It started as a reinforcement-learning trading system (PPO with action masking,
@@ -131,18 +136,8 @@ hyperparameters, and the files it worked from are still in this repository:
 
 A write-up of this loop as an LLM application is in quant-research-agents:
 [`docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md).
-How it compares with the Optuna study that ran before it, from the records (not from a controlled
-comparison): the earlier Optuna study ran 50 trials (cut from 100 in January 2026), trained each trial
-for only `total_timesteps / 20` with a `MedianPruner`, and searched learning rate only over 1e-6 to
-1e-5. The best configuration keeps learning rate at 3e-4 — the SB3 default, not a value the agent
-found ([`autoresearch/baseline.md`](autoresearch/baseline.md) §A-1) — 30 times the old upper bound.
-The agent's runs show 3e-4 blowing up the account under the first reward version (Trial 003),
-1e-4 no longer blowing up (Trial 004), and 5e-5 already stalling training (Network3 Trial 012):
-the old study never reached the same order of magnitude. `vf_coef`, one of the agent's
-key changes, was not in the Optuna search space at all. No time-saving figure is claimed: the two
-periods differ in training speed and search space, so their costs cannot be converted into each
-other. A same-budget rerun was designed but not run — the model has no edge, and the rerun would
-take weeks of training.
+How it compares with the Optuna study that ran before it — from the records, not a controlled
+comparison — is in [`docs/optuna-comparison.md`](docs/optuna-comparison.md).
 
 ### What the author decided
 
@@ -351,13 +346,17 @@ and their key fields only; the complete list of fields, with defaults, is `main.
 ```bash
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode train
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode evaluate
-uv run python main.py --config configs/btcusdt_1day.yaml --run.mode tune      # Optuna search
+uv run python main.py --config configs/btcusdt_1day.yaml --run.mode tune --run.evaluation_interval 1   # Optuna search
 uv run python main.py --config configs/btcusdt_1day.yaml --run.mode retrain   # multi-seed check of the tuned params
 uv run python main.py --help                                                 # all fields; needs no training stack
 ```
 
 `tune` keeps the five best completed Optuna trials; a trial that crashes or never completes an
-evaluation is marked failed and gets no score. `retrain` re-trains each of them with 10 seeds and
+evaluation is marked failed and gets no score. If a trial cannot reach even one evaluation (it
+trains `total_timesteps / 20` steps, rounded up to whole PPO rollouts, and is evaluated every
+`run.evaluation_interval` rollouts), `tune` stops with an error before loading any data and names
+a `--ppo.total_timesteps` or `--run.evaluation_interval` that would work — hence
+`--run.evaluation_interval 1` in the example above. `retrain` re-trains each of the five with 10 seeds and
 scores every seed by its best validation metric (`--run.metric_for_best_model`); failed seeds are
 recorded as `null` with their traceback and left out of the mean, and parameter sets that lost a
 seed rank below those that finished all of them. Each retrain run is rebuilt from the tuned values
