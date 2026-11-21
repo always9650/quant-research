@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/always9650/quant-research/actions/workflows/ci.yml/badge.svg)](https://github.com/always9650/quant-research/actions/workflows/ci.yml)
 
-*Formerly `RLHF_Quant`.*
+*Formerly `RLHF_Quant`. "RLHF" in that name meant reinforcement learning with rewards shaped by
+expert feedback on trades; it has nothing to do with RLHF for large language models.*
 
 A multi-market quantitative research platform, and the record of how it was run: a human
 and a small team of AI agents working under written rules — pre-registered criteria,
@@ -64,6 +65,15 @@ predictions vs. outcomes: [`closure.md`](autoresearch/well_carry2/closure.md) ·
 English summary: [`SUMMARY.en.md`](autoresearch/well_carry2/SUMMARY.en.md).
 
 ## How this was built
+
+The agent system itself — prompts, hooks, patrol scripts and review statistics — is published
+separately in **[quant-research-agents](https://github.com/always9650/quant-research-agents)**: role and review-tier documents, excerpts of the
+role prompts, the run-budget hook and the tool-allowlist hook, the LLM-free patrol scripts with
+their tests, review statistics (907 review items, first-round approval rate, findings by severity,
+token use per item: [`docs/review-stats.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/review-stats.md)), the
+review-tier classifier with its evaluation on 588 pull requests ([`tiers/`](https://github.com/always9650/quant-research-agents/tree/main/tiers)),
+and how the system was evaluated, including real errors that blind reviews caught
+([`docs/evaluation.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/evaluation.md)). This section summarises it.
 
 Most of the code, experiments and reports in this repository were produced by AI coding agents.
 The point of publishing it is less any single result than the system around them: who decides
@@ -131,8 +141,8 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
 - [`autoresearch/principles/`](autoresearch/principles/) — the evidence rules, cost model and data
   contracts the reviewers apply; [`autoresearch/lessons.yaml`](autoresearch/lessons.yaml) — about
   200 lessons that survived review.
-- The operating documents written for the agents themselves are not published (see
-  [“Not included”](#not-included-in-this-repository)).
+- The operating documents written for the agents themselves are excerpted in
+  [quant-research-agents](https://github.com/always9650/quant-research-agents) (prompts, hooks, patrol scripts, review statistics).
 
 ## How the research is organised
 
@@ -212,8 +222,7 @@ fails with `Library not loaded: @rpath/libomp.dylib`, install it with `brew inst
 Most tests use synthetic data and need neither a database nor a local data mirror:
 
 ```bash
-uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
-  --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'
+uv run pytest -n auto --cov --cov-report= --cov-fail-under=0
 uv run coverage report --include='modules/*'   # platform: gated by fail_under in pyproject.toml
 uv run coverage report --include='tools/*' --fail-under=0   # instruments: reported, not gated
 
@@ -313,7 +322,9 @@ them in the reports are left as they are.
 - **Aggregated broker minute data** (two fixture CSVs under the Taiwan day-trading campaign)
 - **Internal data synchronisation and freeze tooling** (dataset manifest / mirror sync, forward-test
   snapshot freezing and its data files); the `data_manifest_hash` field in `campaign.yaml` is kept
-- **Operating documents for the AI agents** that ran parts of the research
+- **The full operating documents for the AI agents** that ran parts of the research. Excerpts,
+  the hooks and patrol scripts that enforce them, and the review statistics are in
+  [quant-research-agents](https://github.com/always9650/quant-research-agents) — see [“How this was built”](#how-this-was-built)
 
 ## License
 
@@ -329,7 +340,7 @@ historical data under stated cost assumptions and do not predict future returns.
 
 ## 中文摘要
 
-quant-research（原名 RLHF_Quant）是多市場量化研究平台：從強化學習（MaskablePPO、Transformer／LSTM 狀態編碼、
+quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑形獎勵的強化學習」，與大型語言模型的 RLHF 無關）是多市場量化研究平台：從強化學習（MaskablePPO、Transformer／LSTM 狀態編碼、
 專家回饋的獎勵塑形）起家，之後擴展到監督式標籤、執行、表徵學習與橫斷面研究，涵蓋 BTC 1 分鐘、
 台股日內與日線橫斷面、外匯與跨資產。研究以 `autoresearch/` 的 campaign 制度組織：每個 campaign 有
 `campaign.yaml` 座標、事先凍結的假說卡（預測與 kill 條件）、逐 trial 結構化紀錄、報告與裁決，
@@ -338,6 +349,9 @@ quant-research（原名 RLHF_Quant）是多市場量化研究平台：從強化�
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
 另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交），GateFail 後不得改判準重跑，
 每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
+agent 系統本身——角色與審核分級文件、prompt 節錄、run 預算與工具白名單 hook、無 LLM 巡檢腳本（含測試）、
+審核統計（907 張審核、首輪通過率、各級 finding、每張 token 用量）、審核分級分類器與 588 個 PR 的 eval、
+評估方法與盲審抓到的真錯——公開在 [quant-research-agents](https://github.com/always9650/quant-research-agents)。
 
 程式碼採 MIT 授權；`autoresearch/` 與 `docs/` 的研究報告與文件採 CC BY 4.0；
 `kronos_vendor/` 依其原授權。市場資料、模型預測（`.npz`）、執行 log 與 YouTube 逐字稿不隨 repo 公開，

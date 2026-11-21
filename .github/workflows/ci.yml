@@ -39,8 +39,7 @@ jobs:
 
       - name: Tests (synthetic data only)
         run: |
-          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
-            --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'
+          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0
 
       - name: Coverage of modules/ (gated by fail_under in pyproject.toml)
         run: uv run coverage report --include='modules/*' --skip-covered -m

@@ -24,10 +24,15 @@ dependencies = [
     "sb3-contrib==2.7.1",
     "scikit-learn==1.8.0",
     "scipy==1.15.1",
+    # tensorboard 2.19 imports pkg_resources (tensorboard/default.py, data/server_ingester.py), which
+    # setuptools 82 removed. The <71 bound came with the tensorboard 2.19 upgrade (2026-04); 71-81
+    # also import cleanly (checked 2026-11-21), so it is stricter than needed but kept as locked.
     "setuptools>=70.0.0,<71",
     "skops==0.16.0",
     "sqlalchemy>=2.0",
     "stable-baselines3==2.7.1",
+    # Python 3.13 removed the stdlib imghdr module (PEP 594); tensorboard 2.19's image plugin still
+    # imports it, and tensorboard.default loads that plugin. This package restores the module.
     "standard-imghdr>=3.13.0",
     "tensorboard==2.19.0",
     "torch==2.6.0",
