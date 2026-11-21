@@ -148,7 +148,9 @@ uv run python tools/analyze_trade_log.py \
 2. 依報告修改程式碼
 3. **提交 commit**（訊息 `fix(bug_{BUG_ID}): <簡述>`，英文）
 4. **將 commit hash 與修改摘要寫入報告底部「修正紀錄」**
-5. 更新 `bug_log.tsv`，`fix_applied=true`、`fix_commit=<short hash>`
+5. 更新 `bug_log.tsv`，`fix_applied=true`、`fix_commit=<short hash>`、`status=fix_unverified`
+   （`fix_unverified` ＝ 修正已套用、第 6 步的驗證重訓還沒跑，`fix_result` 留空；第 7／8 步依重訓結果改成 `fixed`／`failed`。
+   狀態依序為 `pending_fix` → `fix_unverified` → `fixed`／`failed`）
 6. 回 Step 2 重新訓練驗證修正效果——**多 seed 驗證強制**：
    - 先跑 seed=42 短訓 500K，異常計數對比初訓
    - 若異常顯著減少，**追加 seed=123 短訓 500K**確認 fix 非 seed-偶然
