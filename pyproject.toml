@@ -67,6 +67,10 @@ asr = [
 [tool.pytest.ini_options]
 # Put the repo root on sys.path so tests can `import modules.*` without editing sys.path.
 pythonpath = ["."]
+# Collect only the platform tests and the reusable-instrument tests. Campaign scripts under
+# autoresearch/**/tools/ (including their test_*.py) are frozen research records and are not part
+# of the suite; run one explicitly by path if needed.
+testpaths = ["tests", "tools"]
 
 [tool.coverage.run]
 # modules/ is the platform and is gated; tools/ (reusable instruments) is measured and reported
