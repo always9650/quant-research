@@ -41,13 +41,21 @@ def make_expert_feedback(hp: Hyperparameters) -> ExpertFeedbackBase:
 
     支援的 feedback_type：
       kline | risk_adjusted | combined | risk_adjusted_sortino
-      | combined_sortino | combined_v2
+      | combined_sortino | combined_v2 | raw_pnl | raw_pnl_trade | raw_pnl_dense
 
-    未知值 fallback 至 ExpertFeedback (kline)。
+    未知值 raise ValueError（舊版靜默退回 kline，拼錯名稱就會訓練錯的 reward）。
     """
     feedback_type = getattr(hp, 'feedback_type', 'kline')
-    cls = _FEEDBACK_REGISTRY.get(feedback_type, ExpertFeedback)
+    cls = _FEEDBACK_REGISTRY.get(feedback_type)
+    if cls is None:
+        supported = ", ".join(sorted(_FEEDBACK_REGISTRY))
+        raise ValueError(f"未知的 feedback_type {feedback_type!r}；支援：{supported}")
     return cls(hp)
+
+
+# 會讀 hp.expert_reward_weight_* 的類型：kline 本身，以及內含一個 kline ExpertFeedback 的 combined 系列
+# （modules/feedback/combined.py 的 _BaseCombined）。tune 只在這些類型下搜尋那六個權重。
+KLINE_WEIGHT_FEEDBACK_TYPES = frozenset({'kline', 'combined', 'combined_sortino'})
 
 
 __all__ = [
@@ -62,4 +70,5 @@ __all__ = [
     "RawPnlTradeFeedback",
     "RawPnlDenseFeedback",
     "make_expert_feedback",
+    "KLINE_WEIGHT_FEEDBACK_TYPES",
 ]

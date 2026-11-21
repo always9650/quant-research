@@ -35,6 +35,9 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 
 - `fix_commit`：bug fix 對應的 git commit short hash（Step 5 第 4 步後填入）
 - `cross_seed_verified`：true / false / na（修正後是否跑過 ≥ 2 seed 確認 fix 非 seed-偶然）
+- `fix_result`：修正後重訓的 `anomaly_count`（同一 `anomaly_type`，Step 5 第 6 步的重訓結果；與修正前的 `anomaly_count` 對比）。
+  `0` ＝ 修正後該類異常不再出現；空白 ＝ 還沒有修正後的重訓（例：bug 003 的 `fix_unverified`）。
+  定義出自建立本協定的 commit `a5b57a4`（當時欄位表寫「修正後 anomaly_count」，後來欄位表被刪，這裡補回）
 - **舊紀錄格式**：`autoresearch/btcusdt_1min/bug_log.tsv`（bug 001–003）早於這兩欄，是缺 `fix_commit`、`cross_seed_verified` 的 11 欄格式；修正 commit 寫在 `proposed_fix` 文字裡。舊 TSV 不回填，新紀錄照上面的標頭。
 
 ## 研究類型

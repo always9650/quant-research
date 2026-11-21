@@ -191,7 +191,7 @@ def run_training(
     threads: Optional[int],
     timeout_s: float,
 ) -> Dict[str, object]:
-    """啟動一個 ``main.py --mode train`` 並等待完成。
+    """啟動一個 ``main.py --run.mode train`` 並等待完成。
 
     Returns
     -------

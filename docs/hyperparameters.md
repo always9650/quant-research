@@ -45,10 +45,20 @@
    輸出格式：`{"metric": <metric_for_best_model>, "n_seeds": M, "results": [...]}`
 6. **tune 與 retrain 讀同一個值**：`best_params.json` 的 key 是 Optuna 存的裸欄位名（`learning_rate`、`expert_reward_weight_profit_factor`），也接受 `section.field`。retrain 由 `_params_to_namespace` 依欄位反查唯一的區段（`learning_rate` → `ppo__learning_rate`），對不到欄位的 key 直接 raise，不靜默略過；每個 seed 寫進 `run.seed`（`_build_model` 讀的那一個）。
    1.14.6（含）以前這一步是壞的：裸名稱變成 `from_args` 不讀的 dest、seed 寫到不存在的 `ppo__seed`，retrain 的每組候選、每個 seed 都是預設參數＋`seed=42`。受影響的輸出見 `CHANGELOG.md` 1.14.7
+7. **每個 trial 至少要評估得到一次，否則 tune 在載入資料前就 raise `ValueError`**（`main.py` 在建立 `DataLoader` 前檢查，`run_tune` 開頭再檢查一次）：trial 交給 `learn()` 的步數是
+   `total_timesteps // 20`，PPO 以整個 rollout 推進，實際跑到進位後的 `n_steps × n_envs` 倍數；第一次評估在
+   `evaluation_interval × n_steps × n_envs`（`MaskableEvalCallback._on_step`）。前者小於後者時，訊息附上剛好評估得到的
+   `--ppo.total_timesteps` 與 `--run.evaluation_interval`。1.14.8（含）以前沒有這道檢查：500,000 步的 profile
+   （`btcusdt_1day` 等）每個 trial 都 `no finite best_metric`，跑完 50 個才報錯
+8. **剪枝暖機以 trial 的步數為基準**：`MedianPruner(n_warmup_steps = 0.3 × trial 步數, interval_steps = 其 10 %、至少 1)`。
+   1.14.8（含）以前用 `0.3 × total_timesteps`，而 trial 只跑 `0.05 × total_timesteps`，剪枝永遠不會發生
+9. **未知 `feedback_type` 是錯誤**：`make_expert_feedback` raise `ValueError` 並列出支援的名稱；1.14.8（含）以前靜默退回 `kline`
+10. **trial 的搜尋值只在 trial 期間寫進共用的 `trainer.hp`，結束（含崩潰、剪枝）後還原**。不用副本，是因為環境的
+    reward 模組每一步讀它建立時拿到的那個 hp 物件——副本上的權重到不了環境
 
 ### 搜尋空間
 
-`modules/tuning.py` 搜尋 PPO 的 `learning_rate`（1e-6～1e-5，log）、`gamma`、`gae_lambda`、`ent_coef`、`clip_range`，以及 `kline` feedback 的六個 `expert_reward_weight_*`。
+`modules/tuning.py` 搜尋 PPO 的 `learning_rate`（1e-6～1e-5，log）、`gamma`、`gae_lambda`、`ent_coef`、`clip_range`，以及六個 `expert_reward_weight_*`——後者只在 `feedback_type` 是 `kline`、`combined`、`combined_sortino`（會讀這些權重的類型，`modules/feedback` 的 `KLINE_WEIGHT_FEEDBACK_TYPES`）時搜尋，其他類型只搜前 5 維。
 
 - `learning_rate` 上限 1e-5 遠低於預設 3e-4，**是刻意縮的，但理由已過時**：2026-01-06 依當時的 tune 結果由 1e-5～1e-3 縮到 1e-6～1e-5（commit `93bad69`），那時的網路與環境早已改版；之後 `autoresearch/baseline.md` 記錄 BTC 1 分鐘的 Network3 在 5e-5 就訓練癱瘓。兩者沒有重新對齊過——要用 tune 做結論前，先為當前設定重新決定這個範圍，不要沿用
 - trial 只訓練 `total_timesteps / 20`，所以 tune 的分數是短訓排名；retrain 以完整步數重訓才是穩健性檢驗

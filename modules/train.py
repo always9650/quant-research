@@ -653,11 +653,15 @@ def run_evaluate(hp, data, config):
 def run_tune(hp, data, config):
     """Stage-1 hyperparameter search via Optuna. Saves top-N params to JSON."""
     import json, os, optuna
+    from modules.tuning import check_trial_reaches_eval, pruner_warmup
 
+    # 單一 env 的 DummyVecEnv（見 Trainer.__init__）；main.py 已在載入資料前檢查過，這裡是直接呼叫 run_tune 時的防線。
+    check_trial_reaches_eval(hp, n_envs=1)
+    n_warmup_steps, interval_steps = pruner_warmup(hp)
     pruner = optuna.pruners.MedianPruner(
         n_startup_trials=15,
-        n_warmup_steps=int(hp.total_timesteps * 0.3),
-        interval_steps=int(hp.total_timesteps * 0.3 * 0.1),
+        n_warmup_steps=n_warmup_steps,
+        interval_steps=interval_steps,
     )
     study = optuna.create_study(
         study_name="rl_quant_ppo_tuning", direction="maximize", pruner=pruner
@@ -744,7 +748,6 @@ def _tune_objective(trial, trainer: "Trainer") -> float:
         train_env=trainer.env,
         eval_env=trainer.eval_env,
         performance_metrics=trainer.performance_metrics,
-        args=None,
     )
 
 

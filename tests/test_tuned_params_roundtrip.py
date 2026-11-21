@@ -147,7 +147,7 @@ def test_tune_trial_params_equal_retrain_params(monkeypatch):
     hp = Hyperparameters()
     study = optuna.create_study(direction="maximize")
     study.optimize(lambda t: tuning.objective(t, hp=hp, train_env=None, eval_env=None,
-                                              performance_metrics=None, args=None), n_trials=1)
+                                              performance_metrics=None), n_trials=1)
     params = study.trials[0].params
     assert set(params) == set(TUNED)
     assert seen["at_build"] == pytest.approx(params)

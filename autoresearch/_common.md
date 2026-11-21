@@ -156,7 +156,7 @@ trial | project_name | sharpe | sortino | cagr | max_dd | win_rate | total_trade
 
 無論點支撐的多參數同調**不允許**——會破壞 Research Tree 的因果歸因。
 
-> 真正的多維聯合搜尋改用 `main.py --mode tune`（Optuna），不屬本框架。
+> 真正的多維聯合搜尋改用 `main.py --run.mode tune`（Optuna），不屬本框架。
 
 ---
 
@@ -226,7 +226,7 @@ uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml -
 
 訓練以 background 模式啟動，每 30 分鐘呼叫 `tools/monitor_training.py` 檢查狀態。
 
-> 歷史註記（2026-11-21 補）：本節是早期 LLM 調參迴圈的做法；後來長任務改成 detached job＋job card，完成時以 webhook 起新的 agent run，agent 不在 session 內輪詢。本檔的 `main.py --mode …` 是舊 CLI 寫法，現行為 `--run.mode …`（`--model_path` → `--run.model_path`）。
+> 歷史註記（2026-11-21 補）：本節是早期 LLM 調參迴圈的做法；後來長任務改成 detached job＋job card，完成時以 webhook 起新的 agent run，agent 不在 session 內輪詢。本檔的指令已改成現行 CLI 寫法 `--run.mode …`（舊寫法 `--mode …`、`--model_path`）。
 
 ```bash
 TRAINING_DIR=$(ls -td runs/{PROJECT}/Training_* 2>/dev/null | head -1 | xargs basename)
@@ -314,7 +314,7 @@ improvement > max(σ_seed_baseline, 0.05)
 **必須使用 test split**。Converge 宣告前未跑此步 = campaign 未完成。
 
 ```bash
-python main.py --mode evaluate --model_path ./saved_models/best_model \
+python main.py --run.mode evaluate --run.model_path ./saved_models/best_model \
   --run.evaluate_data test
 ```
 
