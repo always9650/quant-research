@@ -106,8 +106,15 @@ hyperparameters, and the files it worked from are still in this repository:
 
 A write-up of this loop as an LLM application is in quant-research-agents:
 [`docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md).
-A same-budget comparison against plain Optuna search is in progress; no time-saving figure is
-claimed until it is done.
+How it compares with the Optuna setup it replaced, from the records (not from a controlled
+comparison): the earlier Optuna study ran 50 trials (cut from 100 in `0326c9b`), trained each trial
+for only `total_timesteps / 20` with a `MedianPruner`, and searched learning rate only over 1e-6 to
+1e-5. The agent's champion learning rate is 3e-4 ([`autoresearch/baseline.md`](autoresearch/baseline.md)
+§A-1), and Network3 Trial 012 found that 5e-5 already stalls training; `vf_coef`, one of the agent's
+key changes, was not in the Optuna search space at all. No time-saving figure is claimed: the two
+periods differ in training speed and search space, so their costs cannot be converted into each
+other. A same-budget rerun was designed but not run — the model has no edge, and the rerun would
+take weeks of training.
 
 ### Division of labour
 
@@ -381,7 +388,7 @@ quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑�
 每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
 `autoresearch/` 始於一個 LLM 調參 agent：依 `program.md` 讀訓練曲線、一次只改一個變數、寫診斷並記下 Keep／Noise／Saturate 等決策（多維聯合搜尋仍交 Optuna），
 debug 迴圈（`debug_program.md`、`btcusdt_1min/bug_log.tsv`）從訓練異常反推出三個 reward 端的 bug；案例文件見
-[quant-research-agents 的 `docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md)，與純 Optuna 的同預算比較進行中。
+[quant-research-agents 的 `docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md)。與先前 Optuna 的對照只依既有紀錄：舊 study 50 trial、每 trial 只訓練 `total_timesteps/20`、learning rate 只搜 1e-6～1e-5，而 agent 的冠軍 learning rate 是 3e-4、`vf_coef` 不在 Optuna 搜尋空間；不主張省時數字，同預算重跑設計過但沒跑（模型無 edge，重跑要數週訓練）。
 agent 系統本身——角色與審核分級文件、prompt 節錄、run 預算與工具白名單 hook、無 LLM 巡檢腳本（含測試）、
 審核統計（907 張審核、首輪通過率、各級 finding、每張 token 用量）、審核分級分類器與 588 個 PR 的 eval、
 評估方法與盲審抓到的真錯——公開在 [quant-research-agents](https://github.com/always9650/quant-research-agents)。
