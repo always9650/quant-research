@@ -226,6 +226,8 @@ uv run python tools/feature_diagnostics/run_all.py --config configs/<cfg>.yaml -
 
 訓練以 background 模式啟動，每 30 分鐘呼叫 `tools/monitor_training.py` 檢查狀態。
 
+> 歷史註記（2026-11-21 補）：本節是早期 LLM 調參迴圈的做法；後來長任務改成 detached job＋job card，完成時以 webhook 起新的 agent run，agent 不在 session 內輪詢。本檔的 `main.py --mode …` 是舊 CLI 寫法，現行為 `--run.mode …`（`--model_path` → `--run.model_path`）。
+
 ```bash
 TRAINING_DIR=$(ls -td runs/{PROJECT}/Training_* 2>/dev/null | head -1 | xargs basename)
 
