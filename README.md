@@ -2,6 +2,12 @@
 
 [![CI](https://github.com/always9650/quant-research/actions/workflows/ci.yml/badge.svg)](https://github.com/always9650/quant-research/actions/workflows/ci.yml)
 
+> **TL;DR**
+> - **What:** a multi-market quant research platform (RL, supervised, cross-sectional) and the record of a human and AI agents running it under pre-registration and pull-request review.
+> - **Scale:** about 100 campaigns and about 200 reviewed lessons across crypto, Taiwan equities, FX and cross-asset; most code and reports were written by AI agents.
+> - **Read first:** [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md), [`autoresearch/program.md`](autoresearch/program.md), [`principles/evidence_rules.md`](autoresearch/principles/evidence_rules.md).
+> - **Conclusion:** most verdicts are negative; the one `Go` (`cross_asset_alloc`) has the weakest pre-registration, and nothing here shows a live trading edge.
+
 *Formerly `RLHF_Quant`. "RLHF" in that name meant reinforcement learning with rewards shaped by
 expert feedback on trades; it has nothing to do with RLHF for large language models.*
 
@@ -10,6 +16,7 @@ and a small team of AI agents working under written rules — pre-registered cri
 pull-request review, and verdicts that cannot be changed after the results are in.
 
 > **Reading for an AI-agent role?** The agent organisation's code — roles, review tiers, hooks, patrol scripts, review statistics and the tier classifier — is in [quant-research-agents](https://github.com/always9650/quant-research-agents).
+> Its [`hpo/`](https://github.com/always9650/quant-research-agents/tree/main/hpo) is the LLM tuning agent as a program (structured output, rule checks, a Claude adapter); this repository holds the original protocol it was built from and the records of its runs.
 > Here, look at three places: the LLM tuning agent's protocol [`autoresearch/program.md`](autoresearch/program.md), the debug loop [`autoresearch/debug_program.md`](autoresearch/debug_program.md) with its [`bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv),
 > and one closure file, [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md).
 
@@ -98,8 +105,9 @@ hyperparameters, and the files it worked from are still in this repository:
   time** against the current baseline, write a diagnosis, and record a decision (`Keep`, `Noise`,
   `Refine`, `Saturate`, `Crash`). The shared rules are in [`autoresearch/_common.md`](autoresearch/_common.md)
   and the per-topic playbooks (PPO, network, reward feedback, curve reading) in
-  [`autoresearch/playbook/`](autoresearch/playbook/). Joint search over several dimensions is
-  deliberately left to Optuna (`main.py --mode tune`), not to the agent.
+  [`autoresearch/playbook/`](autoresearch/playbook/). The loop does not replace Optuna: it narrows
+  the ranges first, so that Optuna's joint search over several dimensions (`main.py --run.mode tune`)
+  explores a more precise region.
 - **Diagnoses per trial.** Each campaign's results TSV has a `decision` and a `diagnosis` column
   written by the agent, e.g. [`btcusdt_1min_PPO/results.tsv`](autoresearch/btcusdt_1min_PPO/results.tsv),
   with the longer reasoning in the campaign's `reports/`.
@@ -108,11 +116,13 @@ hyperparameters, and the files it worked from are still in this repository:
   human confirms before it is applied. Working back from training anomalies it found three
   reward-side bugs, logged in [`btcusdt_1min/bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv)
   ([summary](autoresearch/btcusdt_1min/reports/bug_summary.md)): an annualisation factor that blew
-  the reward up to O(100) (fixed by removing the factor from `RiskAdjustedFeedback` in
-  `modules/expert_feedback.py`), a rolling-Sharpe reward whose sign flipped after heavy losses
+  the reward up to O(100) (fixed by removing the factor from `RiskAdjustedFeedback`; the periodic Sharpe is now plain
+  mean / std, `modules/feedback/risk_adjusted.py:242` — `modules/expert_feedback.py` is only a
+  compatibility shim that re-exports it), a rolling-Sharpe reward whose sign flipped after heavy losses
   (fixed by switching that reward to per-step return), and an always-hold collapse in which fees
-  swamped the per-step reward and `reset()` leaked state between episodes (fix applied in
-  `modules/env/base_trading_env.py` and `configs/btcusdt_1min.yaml`, but the confirming training
+  swamped the per-step reward and `reset()` leaked state between episodes (fix applied: `reset()` now also resets the feedback module,
+  `modules/env/base_trading_env.py:253`, and `configs/btcusdt_1min.yaml:52` turns on the
+  close-only return reward; but the confirming training
   run was never done, so the entry is marked `fix_unverified`). The first two were each confirmed
   by a follow-up training run ([`bug_summary.md`](autoresearch/btcusdt_1min/reports/bug_summary.md)).
   Commit hashes inside research records come from the private history before publication; the
@@ -121,7 +131,7 @@ hyperparameters, and the files it worked from are still in this repository:
 
 A write-up of this loop as an LLM application is in quant-research-agents:
 [`docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md).
-How it compares with the Optuna setup it replaced, from the records (not from a controlled
+How it compares with the Optuna study that ran before it, from the records (not from a controlled
 comparison): the earlier Optuna study ran 50 trials (cut from 100 in January 2026), trained each trial
 for only `total_timesteps / 20` with a `MedianPruner`, and searched learning rate only over 1e-6 to
 1e-5. The best configuration keeps learning rate at 3e-4 — the SB3 default, not a value the agent
@@ -133,6 +143,21 @@ key changes, was not in the Optuna search space at all. No time-saving figure is
 periods differ in training speed and search space, so their costs cannot be converted into each
 other. A same-budget rerun was designed but not run — the model has no edge, and the rerun would
 take weeks of training.
+
+### What the author decided
+
+Three judgements behind this setup were the author's, not the agents':
+
+- **Why an LLM tuning loop at all.** It started from hardware limits and training times that were
+  too long: each Optuna trial could train for only 1/20 of the steps, and the number of trials had
+  to be cut from 100 to 50. So an LLM reads the curves and changes one variable at a time to narrow
+  the ranges, and Optuna then searches inside a more precise region. The loop sits in front of
+  Optuna; it does not replace it.
+- **Pre-registration, and a GateFail stands.** Criteria are written down before the result; a run
+  that fails its gate is not rerun under changed criteria.
+- **Say the counter-example out loud.** `cross_asset_alloc` started with no numeric threshold — no
+  expected Sharpe or any other number — and the decision to let it pass was made only when a
+  deadline arrived. That is why every later study commits its numeric gates first.
 
 ### Division of labour
 
@@ -153,7 +178,11 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
   without a review by a different agent. Before that the project was a single developer's repository
   and most changes were committed directly: on the first-parent history of `main`, about four in five
   commits before that date are direct commits and every one after it is a merge
-  (`git log --first-parent --no-merges --since=2026-10-01 main` lists none). Review is tiered by path: **tier A** (code, configuration, tests) must reach zero
+  (`git log --first-parent --no-merges --since=2026-10-01 main` lists none). One caveat on the
+  record: from 1 to 7 October the merges (33 of them, PR #27 to #60) were made under the shared
+  `Ai-agent` git identity, so the author field does not show who merged them; each of the 33 has a
+  code-review record in the private tracker, named in its merge message (`review: …`). From
+  7 October, implementation and review run under separate identities. Review is tiered by path: **tier A** (code, configuration, tests) must reach zero
   critical, high and medium findings, with each fix round reviewed as a new round; **tier B**
   (research records, documentation) gets one round, and remaining minor findings come back as
   follow-up tasks rather than blocking the merge.
@@ -183,14 +212,18 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
   record and the files on disk, not from memory.
 - **Agents are executors, not clocks.** Long jobs (training, sweeps) are started detached with a
   job card; their completion triggers a webhook that starts a new agent run. No agent sits and
-  polls.
+  polls. (The early LLM tuning loop did: [`_common.md`](autoresearch/_common.md) §4 and Step 2 of
+  `program.md` still describe checking the training every 30 minutes from inside the session. That
+  was replaced by the detached job plus webhook.)
 
 ### Evidence you can check in this repository
 
 - **Git history.** Commits are attributed to `Hsuan`, `Ai-agent` (the research agents) and
-  `Ai-reviewer` (the code reviewer); since October 2026 merges into `main` are made by the reviewer,
-  which `git log --first-parent --merges --format='%an %ad %s' --date=short main` lets you check
-  for yourself. Authorship is only a rough guide: commits from the human's own interactive sessions, often AI-assisted, carry the
+  `Ai-reviewer` (the code reviewer); since 7 October 2026 merges into `main` are made under the
+  reviewer's identity, which `git log --first-parent --merges --format='%an %ad %s' --date=short main`
+  lets you check for yourself. The merges from 1 to 7 October carry the shared `Ai-agent` identity
+  instead (see the caveat under “Rules that every change goes through”); every one of them has a
+  review record. Authorship is only a rough guide: commits from the human's own interactive sessions, often AI-assisted, carry the
   human's name.
 - **Closure files** such as [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md) record the
   review chain, what was challenged and what changed between rounds.
@@ -382,6 +415,10 @@ them in the reports are left as they are.
 - **The research data itself.** Paths such as `/mnt/research-datas/...` in frozen campaign scripts
   are the data mount on the author's machines; the data behind them is not published, and the
   scripts are left unchanged because their code hash is part of the record
+- **Private packages.** `autoresearch/tw_stock_daytrading_operator/tools/fl_pool_fixture.py` imports
+  `forwardledger`, an unpublished private package, so that script does not run here. The vendored
+  code under `tools/feature_diagnostics/kronos_vendor/` also needs `huggingface_hub` and `einops`,
+  which are not declared in `pyproject.toml`
 - **The full operating documents for the AI agents** that ran parts of the research. Excerpts,
   the hooks and patrol scripts that enforce them, and the review statistics are in
   [quant-research-agents](https://github.com/always9650/quant-research-agents) — see [“How this was built”](#how-this-was-built)
@@ -405,12 +442,12 @@ quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑�
 台股日內與日線橫斷面、外匯與跨資產。研究以 `autoresearch/` 的 campaign 制度組織：每個 campaign 有
 `campaign.yaml` 座標、事先凍結的假說卡（預測與 kill 條件）、逐 trial 結構化紀錄、報告與裁決，
 通過審核的教訓收進 `lessons.yaml`。多數裁決是否定的，刻意保留——有紀錄的 null 才能關掉一條研究軸。
-「Start here」的三個例子依序是 `well_carry2`（GateFail，判準沒動）、`btcusdt_1min_frozen_test`（兩個冠軍在保留期被推翻）、`cross_asset_alloc`（唯一的 Go，且預註冊最弱：`design.md` 沒有數值門檻、GO 規則與測試結果同一個 commit、12 步開發後才定冠軍與規則、7 折勝 5 折的 binomial p≈0.23）。AI agent 職缺的讀者：agent 組織的程式在 quant-research-agents；本 repo 看 `autoresearch/program.md`、`debug_program.md` 與 `bug_log.tsv`、`well_carry2/closure.md`。研究紀錄裡的 commit hash 是公開前的私有歷史，以 `history-map` 分支對照。
+「Start here」的三個例子依序是 `well_carry2`（GateFail，判準沒動）、`btcusdt_1min_frozen_test`（兩個冠軍在保留期被推翻）、`cross_asset_alloc`（唯一的 Go，且預註冊最弱：`design.md` 沒有數值門檻、GO 規則與測試結果同一個 commit、12 步開發後才定冠軍與規則、7 折勝 5 折的 binomial p≈0.23）。AI agent 職缺的讀者：agent 組織的程式在 quant-research-agents；quant-research-agents 的 `hpo/` 是 LLM 調參 agent 的程式版（結構化輸出、規則檢查、Claude adapter），本 repo 是它的原始協定與紀錄；本 repo 看 `autoresearch/program.md`、`debug_program.md` 與 `bug_log.tsv`、`well_carry2/closure.md`。研究紀錄裡的 commit hash 是公開前的私有歷史，以 `history-map` 分支對照。
 
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
-另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交），GateFail 後不得改判準重跑，
-每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
-`autoresearch/` 始於一個 LLM 調參 agent：依 `program.md` 讀訓練曲線、一次只改一個變數、寫診斷並記下 Keep／Noise／Saturate 等決策（多維聯合搜尋仍交 Optuna），
+另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交；10-01～10-07 的 33 個 merge 以共用的 `Ai-agent` git 身分執行、作者欄看不出誰 merge，但每個都有審核紀錄，10-07 起實作與審查拆成不同身分），GateFail 後不得改判準重跑，
+每個 agent run 有回合預算；長任務以 detached job＋webhook 收尾，agent 不輪詢（早期 LLM 調參迴圈在 session 內每 30 分鐘 monitor，後來改掉）。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
+`autoresearch/` 始於一個 LLM 調參 agent：依 `program.md` 讀訓練曲線、一次只改一個變數、寫診斷並記下 Keep／Noise／Saturate 等決策（LLM 迴圈不是取代 Optuna，而是先縮小範圍，讓 Optuna 朝更精準的方向探索），
 debug 迴圈（`debug_program.md`、`btcusdt_1min/bug_log.tsv`）從訓練異常反推出三個 reward 端的 bug（前兩個經後續訓練確認已修；第三個已套用修正但驗證訓練沒跑，標 `fix_unverified`）；案例文件見
 [quant-research-agents 的 `docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md)。與先前 Optuna 的對照只依既有紀錄：舊 study 50 trial、每 trial 只訓練 `total_timesteps/20`、learning rate 只搜 1e-6～1e-5，而最佳設定保留的 learning rate 是 3e-4（SB3 預設值、非 agent 找到，baseline.md §A-1），為舊上限的 30 倍；agent 的 runs 顯示 3e-4 在第一版 reward 下爆倉、1e-4 不再爆倉、5e-5 已訓練癱瘓，舊 study 從沒試到同一數量級；`vf_coef` 不在 Optuna 搜尋空間；不主張省時數字，同預算重跑設計過但沒跑（模型無 edge，重跑要數週訓練）。
 agent 系統本身——角色與審核分級文件、prompt 節錄、run 預算與工具白名單 hook、無 LLM 巡檢腳本（含測試）、

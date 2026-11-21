@@ -35,6 +35,7 @@ bug_id	config	timesteps	training_run	anomaly_type	anomaly_count	description	prop
 
 - `fix_commit`：bug fix 對應的 git commit short hash（Step 5 第 4 步後填入）
 - `cross_seed_verified`：true / false / na（修正後是否跑過 ≥ 2 seed 確認 fix 非 seed-偶然）
+- **舊紀錄格式**：`autoresearch/btcusdt_1min/bug_log.tsv`（bug 001–003）早於這兩欄，是缺 `fix_commit`、`cross_seed_verified` 的 11 欄格式；修正 commit 寫在 `proposed_fix` 文字裡。舊 TSV 不回填，新紀錄照上面的標頭。
 
 ## 研究類型
 
