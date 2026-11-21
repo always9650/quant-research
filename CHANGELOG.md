@@ -12,6 +12,7 @@
 
 公開版盲審 r7（HH-2323／HH-2325）：tune 的 trial 評估觸發（致命）、剪枝暖機、未知 `feedback_type`、搜尋空間。PATCH。
 
+- **`main.py` 在建立 `DataLoader` 前就做 tune 的評估檢查**（審核 HH-2326 MEDIUM）：評估不到的設定不必先付完整的資料載入時間或連 DB 才看到建議值；`run_tune` 開頭的檢查保留。測試：`test_main_rejects_unreachable_tune_before_loading_data`
 - **trial 評估不到（bug，致命）**：每個 trial 只訓練 `total_timesteps / 20` 步，PPO 進位到整個 rollout（`n_steps × n_envs`），
   評估在 `evaluation_interval × n_steps × n_envs` 步才觸發；到不了就沒有分數，trial 一律 `FAIL`。`run_tune` 改在準備資料前呼叫
   `check_trial_reaches_eval`，評估不到就 raise `ValueError`，訊息給出剛好評估得到的 `--ppo.total_timesteps` 與 `--run.evaluation_interval`。

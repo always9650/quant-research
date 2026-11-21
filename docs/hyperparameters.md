@@ -45,7 +45,7 @@
    輸出格式：`{"metric": <metric_for_best_model>, "n_seeds": M, "results": [...]}`
 6. **tune 與 retrain 讀同一個值**：`best_params.json` 的 key 是 Optuna 存的裸欄位名（`learning_rate`、`expert_reward_weight_profit_factor`），也接受 `section.field`。retrain 由 `_params_to_namespace` 依欄位反查唯一的區段（`learning_rate` → `ppo__learning_rate`），對不到欄位的 key 直接 raise，不靜默略過；每個 seed 寫進 `run.seed`（`_build_model` 讀的那一個）。
    1.14.6（含）以前這一步是壞的：裸名稱變成 `from_args` 不讀的 dest、seed 寫到不存在的 `ppo__seed`，retrain 的每組候選、每個 seed 都是預設參數＋`seed=42`。受影響的輸出見 `CHANGELOG.md` 1.14.7
-7. **每個 trial 至少要評估得到一次，否則 `run_tune` 在準備資料前就 raise `ValueError`**：trial 交給 `learn()` 的步數是
+7. **每個 trial 至少要評估得到一次，否則 tune 在載入資料前就 raise `ValueError`**（`main.py` 在建立 `DataLoader` 前檢查，`run_tune` 開頭再檢查一次）：trial 交給 `learn()` 的步數是
    `total_timesteps // 20`，PPO 以整個 rollout 推進，實際跑到進位後的 `n_steps × n_envs` 倍數；第一次評估在
    `evaluation_interval × n_steps × n_envs`（`MaskableEvalCallback._on_step`）。前者小於後者時，訊息附上剛好評估得到的
    `--ppo.total_timesteps` 與 `--run.evaluation_interval`。1.14.8（含）以前沒有這道檢查：500,000 步的 profile

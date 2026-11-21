@@ -42,6 +42,10 @@ def main():
     hp = Hyperparameters.from_args(args)
     print("超參數載入完成。")
     runner = _resolve_runner(hp.mode)
+    if hp.mode == "tune":
+        # 評估不到的設定在載入資料前就報錯（run_tune 開頭也會再檢查一次）
+        from modules.tuning import check_trial_reaches_eval
+        check_trial_reaches_eval(hp, n_envs=1)
 
     # 2. 確保必要目錄存在
     for d in (hp.log_dir, hp.tensorboard_log_dir, hp.model_dir, hp.checkpoint_dir):

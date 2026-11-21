@@ -189,3 +189,19 @@ def test_readme_tune_command_matches_checked_args():
     tokens.remove("--run.mode")
     tokens.remove("tune")
     assert tokens[tokens.index("--config"):] == README_TUNE_ARGS
+
+
+def test_main_rejects_unreachable_tune_before_loading_data(monkeypatch):
+    """規則 7：main.py 在建立 DataLoader 之前就以 check 的 ValueError 擋下評估不到的 tune。"""
+    import main
+    import modules.load_data
+
+    class _NoLoad:
+        def __init__(self, *a, **k):
+            raise AssertionError("DataLoader was built before the tune reachability check")
+
+    monkeypatch.setattr(modules.load_data, "DataLoader", _NoLoad)
+    monkeypatch.chdir(REPO)
+    monkeypatch.setattr(sys, "argv", ["main.py", "--config", "configs/btcusdt_1day.yaml", "--run.mode", "tune"])
+    with pytest.raises(ValueError, match="每個 trial 都不會有分數"):
+        main.main()

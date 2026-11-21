@@ -655,7 +655,7 @@ def run_tune(hp, data, config):
     import json, os, optuna
     from modules.tuning import check_trial_reaches_eval, pruner_warmup
 
-    # 單一 env 的 DummyVecEnv（見 Trainer.__init__）；資料準備前就擋，不讓 50 個 trial 全部 FAIL。
+    # 單一 env 的 DummyVecEnv（見 Trainer.__init__）；main.py 已在載入資料前檢查過，這裡是直接呼叫 run_tune 時的防線。
     check_trial_reaches_eval(hp, n_envs=1)
     n_warmup_steps, interval_steps = pruner_warmup(hp)
     pruner = optuna.pruners.MedianPruner(
