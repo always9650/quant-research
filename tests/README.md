@@ -12,8 +12,7 @@
 
 ```bash
 uv run pytest tests/test_broker.py                  # 單檔
-uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 \
-  --ignore-glob='*forward_freeze*' --ignore-glob='*data_manifest*'   # 與 CI 相同
+uv run pytest -n auto --cov --cov-report= --cov-fail-under=0   # 與 CI 相同
 uv run coverage report --include='modules/*'                    # 平台：受 fail_under 門檻約束
 uv run coverage report --include='tools/*' --fail-under=0       # 可重用儀器：只回報、不設門檻
 ```
