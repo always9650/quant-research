@@ -79,6 +79,36 @@ Most of the code, experiments and reports in this repository were produced by AI
 The point of publishing it is less any single result than the system around them: who decides
 what, how work is checked, and which rules hold when an agent (or a human) would rather they did not.
 
+### Where it started: an LLM agent tuning the RL agent
+
+`autoresearch/` began as a loop in which an LLM agent tuned the reinforcement-learning agent's
+hyperparameters, and the files it worked from are still in this repository:
+
+- **Protocol.** [`autoresearch/program.md`](autoresearch/program.md) tells the agent to read the
+  training curves (structured metrics first, plots only as a check), change **one variable at a
+  time** against the current baseline, write a diagnosis, and record a decision (`Keep`, `Noise`,
+  `Refine`, `Saturate`, `Crash`). The shared rules are in [`autoresearch/_common.md`](autoresearch/_common.md)
+  and the per-topic playbooks (PPO, network, reward feedback, curve reading) in
+  [`autoresearch/playbook/`](autoresearch/playbook/). Joint search over several dimensions is
+  deliberately left to Optuna (`main.py --mode tune`), not to the agent.
+- **Diagnoses per trial.** Each campaign's results TSV has a `decision` and a `diagnosis` column
+  written by the agent, e.g. [`btcusdt_1min_PPO/results.tsv`](autoresearch/btcusdt_1min_PPO/results.tsv),
+  with the longer reasoning in the campaign's `reports/`.
+- **Debug loop.** [`autoresearch/debug_program.md`](autoresearch/debug_program.md) has the agent
+  run short trainings, look for anomalies in the curves and trade logs, and propose a fix that a
+  human confirms before it is applied. Working back from training anomalies it found three
+  reward-side bugs, logged in [`btcusdt_1min/bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv)
+  ([summary](autoresearch/btcusdt_1min/reports/bug_summary.md)): an annualisation factor that blew
+  the reward up to O(100) (fixed in `def42b7`), a rolling-Sharpe reward whose sign flipped after
+  heavy losses (fixed in `f1efc40`), and an always-hold collapse in which fees swamped the
+  per-step reward and `reset()` leaked state between episodes (fix applied; the entry is still
+  marked pending).
+
+A write-up of this loop as an LLM application is in quant-research-agents:
+[`docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md).
+A same-budget comparison against plain Optuna search is in progress; no time-saving figure is
+claimed until it is done.
+
 ### Division of labour
 
 | Who | Does | Does not |
@@ -349,6 +379,9 @@ quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑�
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
 另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交），GateFail 後不得改判準重跑，
 每個 agent run 有回合預算。agent 平台是第三方開源軟體，這裡設計的是其上的組織與規則（見 “How this was built”）。
+`autoresearch/` 始於一個 LLM 調參 agent：依 `program.md` 讀訓練曲線、一次只改一個變數、寫診斷並記下 Keep／Noise／Saturate 等決策（多維聯合搜尋仍交 Optuna），
+debug 迴圈（`debug_program.md`、`btcusdt_1min/bug_log.tsv`）從訓練異常反推出三個 reward 端的 bug；案例文件見
+[quant-research-agents 的 `docs/llm-hyperparameter-agent.md`](https://github.com/always9650/quant-research-agents/blob/main/docs/llm-hyperparameter-agent.md)，與純 Optuna 的同預算比較進行中。
 agent 系統本身——角色與審核分級文件、prompt 節錄、run 預算與工具白名單 hook、無 LLM 巡檢腳本（含測試）、
 審核統計（907 張審核、首輪通過率、各級 finding、每張 token 用量）、審核分級分類器與 588 個 PR 的 eval、
 評估方法與盲審抓到的真錯——公開在 [quant-research-agents](https://github.com/always9650/quant-research-agents)。
