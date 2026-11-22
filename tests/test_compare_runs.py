@@ -177,3 +177,65 @@ def test_read_run_without_event_file_raises(tmp_path):
     pytest.importorskip("tensorboard")
     with pytest.raises(FileNotFoundError):
         cr.read_run(str(tmp_path))
+
+
+# ── best-step direction (HH-2350) ─────────────────────────────────────────────
+
+class _S:  # stand-in for a tensorboard ScalarEvent: only .step and .value are read
+    def __init__(self, step: int, value: float):
+        self.step, self.value = step, value
+
+
+SERIES = [_S(100, 0.30), _S(200, 0.10), _S(300, 0.20), _S(400, 0.10)]
+
+
+def test_drawdown_best_step_is_the_smallest_drawdown():
+    assert cr.pick_best_step(SERIES, "drawdown") == 200   # smallest; first of the tie with 400
+
+
+@pytest.mark.parametrize("key", ["sharpe", "sortino", "cagr", "winrate"])
+def test_higher_is_better_metrics_still_take_max(key):
+    assert cr.pick_best_step(SERIES, key) == 100
+
+
+def test_sharpe_ties_keep_the_first_step():
+    assert cr.pick_best_step([_S(1, 0.5), _S(2, 0.9), _S(3, 0.9)], "sharpe") == 2
+
+
+def test_pick_best_step_empty_is_none():
+    assert cr.pick_best_step([], "sharpe") is None
+    assert cr.pick_best_step([], "drawdown") is None
+
+
+def test_direction_comes_from_the_shared_definition():
+    """Only drawdown is lower-is-better among PRIMARY_METRICS, and the shared set names real metrics."""
+    from modules.metric_direction import MINIMIZE_METRICS
+    from modules.performance_metrics import METRIC_DISPLAY_NAMES
+
+    assert {k for k in cr.PRIMARY_METRICS if not cr.metric_higher_is_better(k)} == {"drawdown"}
+    assert MINIMIZE_METRICS <= set(METRIC_DISPLAY_NAMES.values())
+
+
+def test_callback_uses_the_same_minimize_set():
+    pytest.importorskip("stable_baselines3")
+    from modules import callback
+    from modules.metric_direction import MINIMIZE_METRICS
+
+    assert callback._MINIMIZE_METRICS is MINIMIZE_METRICS
+
+
+def test_read_run_by_drawdown_picks_smallest_drawdown_step(tmp_path):
+    """End to end: --metric-for-best drawdown selects the step with the smallest drawdown."""
+    pytest.importorskip("tensorboard")
+    from torch.utils.tensorboard import SummaryWriter
+
+    writer = SummaryWriter(log_dir=str(tmp_path))
+    for step, (sharpe, dd) in {100: (0.5, 0.30), 200: (1.5, 0.20), 300: (1.0, 0.10)}.items():
+        writer.add_scalar("eval_on_valid_set/Sharpe Ratio_mean", sharpe, step)
+        writer.add_scalar("eval_on_valid_set/Max Drawdown_mean", dd, step)
+    writer.close()
+
+    assert cr.read_run(str(tmp_path)).best_step == 200            # default sharpe: unchanged
+    by_dd = cr.read_run(str(tmp_path), metric_for_best="drawdown")
+    assert by_dd.best_step == 300
+    assert by_dd.metrics["drawdown"] == pytest.approx(0.10)

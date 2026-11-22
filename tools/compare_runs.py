@@ -1,5 +1,5 @@
 """
-Compare two training runs' TensorBoard scalars at their best-Sharpe step.
+Compare two training runs' TensorBoard scalars at their best step (default: best Sharpe).
 
 Outputs side-by-side diff + standardized improvement per _common.md §4.
 
@@ -7,9 +7,13 @@ Usage:
     uv run python tools/compare_runs.py \
         --baseline runs/<config>_<id>/Training_N \
         --candidate runs/<config>_<id>/Training_M \
-        [--metric-for-best sharpe|sortino] \
+        [--metric-for-best sharpe|sortino|cagr|drawdown|winrate] \
         [--noise-floor 0.10] \
         [--output md|json|both]
+
+"Best step" = the step with the largest value of --metric-for-best, or the smallest for
+lower-is-better metrics (drawdown; see modules/metric_direction.py). The default, sharpe, is
+unchanged: largest Sharpe, first such step on ties.
 
 Decision per _common.md §4:
     improvement = 0.40*delta_hat_sharpe + 0.30*delta_hat_sortino
@@ -25,7 +29,14 @@ import math
 import os
 import sys
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterable, Optional
+
+# `uv run python tools/compare_runs.py` puts tools/ on sys.path, not the repo root.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from modules.metric_direction import higher_is_better  # noqa: E402  (dependency-free)
 
 if TYPE_CHECKING:  # tensorboard is imported in read_run(): the pure functions and --help need no training stack
     from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
@@ -94,6 +105,23 @@ def _read_scalar_at_step(acc: EventAccumulator, tag_prefix: str,
     return None
 
 
+def metric_higher_is_better(metric_key: str) -> bool:
+    """Direction of a PRIMARY_METRICS key, from its display name (tag suffix after the '/')."""
+    return higher_is_better(PRIMARY_METRICS[metric_key].rsplit("/", 1)[-1])
+
+
+def pick_best_step(scalars: Iterable, metric_key: str) -> Optional[int]:
+    """Step of the best scalar (`.step`, `.value`): max, or min for lower-is-better metrics.
+
+    Ties go to the first such step (built-in max/min). None when there are no scalars.
+    """
+    scalars = list(scalars)
+    if not scalars:
+        return None
+    choose = max if metric_higher_is_better(metric_key) else min
+    return choose(scalars, key=lambda s: s.value).step
+
+
 def read_run(run_dir: str, metric_for_best: str = "sharpe") -> RunRead:
     from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
@@ -111,9 +139,7 @@ def read_run(run_dir: str, metric_for_best: str = "sharpe") -> RunRead:
     for suffix in ("_mean", ""):
         tag = f"{best_prefix}{suffix}"
         if tag in available:
-            scalars = acc.Scalars(tag)
-            if scalars:
-                best_step = max(scalars, key=lambda s: s.value).step
+            best_step = pick_best_step(acc.Scalars(tag), metric_for_best)
             break
 
     out: dict[str, float] = {}
@@ -224,7 +250,8 @@ def main() -> None:
     p.add_argument("--baseline", required=True, help="Baseline run dir (e.g. runs/foo/Training_1)")
     p.add_argument("--candidate", required=True, help="Candidate run dir")
     p.add_argument("--metric-for-best", default="sharpe", choices=list(PRIMARY_METRICS),
-                   help="Which metric defines 'best step' (default: sharpe)")
+                   help="Which metric defines 'best step': largest value, smallest for "
+                        "drawdown (default: sharpe)")
     p.add_argument("--noise-floor", type=float, default=0.10,
                    help="σ_seed_baseline estimate; improvement must exceed max(this, 0.05). "
                         "Default 0.10 (conservative when no cross-seed estimate yet).")

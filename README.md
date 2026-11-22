@@ -215,9 +215,11 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
   ([`CHANGELOG.md`](CHANGELOG.md), [`PLATFORM_VERSION`](PLATFORM_VERSION)). The per-trial record
   with `code_hash` and `data_manifest_hash` ([`t0_record.schema.yaml`](autoresearch/schemas/t0_record.schema.yaml))
   was introduced with platform 1.0.0 (2026-09-21); all 13 campaigns run on 1.5.0 or later have it,
-  in `t0/*.yaml` or as columns of the results file. The ~90 earlier campaigns have only
+  in `t0/*.yaml` or as columns of the results file. The 90 earlier campaigns have only
   `platform_version` written as `<1.0.0 (<commit>)` — the commit the campaign ran on, with no
-  per-trial code or data hash (one, `well_frozen1`, also has a `data_manifest_hash`).
+  per-trial code or data hash. Two exceptions: `well_frozen1` also has a `data_manifest_hash`, and
+  `tw_stock_daytrading_operator` has a later confirmatory re-run (`gap_v3`, platform 1.13.0) recorded
+  with `code_hash` and `data_manifest_hash`.
 
 ### Rules for running agents
 
@@ -259,7 +261,7 @@ All research lives under [`autoresearch/`](autoresearch/). Each campaign is a di
 |---|---|
 | `campaign.yaml` | Coordinates: id, universe, family, stage (`exploratory` / `confirmatory`), parent campaigns, platform version, status, verdict, lessons. Schema: [`autoresearch/schemas/campaign.schema.yaml`](autoresearch/schemas/campaign.schema.yaml) |
 | `design.md` | The hypothesis card, **pre-registered** before the first result: question, method, frozen predictions and kill conditions |
-| results (`*.tsv` / `*.json`, `t0/*.yaml`) | One structured record per trial; from platform 1.5.0 on, with code hash, data hash and platform version (earlier campaigns: platform version and commit in `campaign.yaml` only) |
+| results (`*.tsv` / `*.json`, `t0/*.yaml`) | One structured record per trial; from platform 1.5.0 on, with code hash, data hash and platform version (earlier campaigns: platform version and commit in `campaign.yaml` only, apart from the two exceptions listed under [Rules that every change goes through](#rules-that-every-change-goes-through)) |
 | `reports/` | Short brief plus full report, with the standard figures (cumulative net vs. null band, per-fold bars, verdict diagnostic) |
 | `closure.md` | Predictions checked one by one (hit / miss), the verdict, and what it changed |
 
@@ -343,8 +345,8 @@ The same steps run in CI on every push and pull request (`.github/workflows/ci.y
 
 | Code | Tested? | Coverage |
 |---|---|---|
-| `modules/` — the platform (environment, broker, accounting, processors, metrics, training/tuning orchestration) | Yes: every change to `modules/` comes with tests | Measured and gated: **50.7 %** of lines (2026-11-19; 30.2 % before any core unit tests, 48.6 % before this round); CI fails below `[tool.coverage.report] fail_under` |
-| `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured separately: **3.95 %** of lines (2026-11-21); CI fails below 3.5 %, a floor against regression, not a target. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
+| `modules/` — the platform (environment, broker, accounting, processors, metrics, training/tuning orchestration) | Yes: every change to `modules/` comes with tests | Measured and gated: CI fails if line coverage drops below `fail_under` in `pyproject.toml` (`[tool.coverage.report]`, currently 50 %); the current figure is printed by the `coverage report --include='modules/*'` command above (30.2 % before any core unit tests) |
+| `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured separately (`coverage report --include='tools/*'` above); CI fails below 3.5 %, a floor against regression, not a target. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
 | `autoresearch/<campaign>/tools/` — one-off campaign scripts | No. They are **frozen research records**: the results were produced by that exact code (from platform 1.5.0 the per-trial code hash says so; earlier, the commit in `campaign.yaml`), so they are not edited after the run (not even for lint) | Not measured |
 
 Per module: `account.py` 100 %, `broker.py` 90 %, `env/single_target_env.py` 81 %,
