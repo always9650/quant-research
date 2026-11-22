@@ -34,11 +34,8 @@ and a small team of AI agents working under written rules — pre-registered cri
 pull-request review, and verdicts that cannot be changed after the results are in.
 
 > **Reading for an AI-agent role?** The agent organisation's code — roles, review tiers, hooks, patrol scripts, review statistics and the tier classifier — is in [quant-research-agents](https://github.com/always9650/quant-research-agents).
-> Its [`hpo/`](https://github.com/always9650/quant-research-agents/tree/main/hpo) is the LLM tuning agent as a program; this repository holds the original protocol it was built from and the records of its runs. Three files there:
->
-> - [`hpo/proposal.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/proposal.py) — the rule checks a proposed change must pass before it is trained;
-> - [`hpo/loop.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/loop.py) — the loop: propose, train, read the result, record it;
-> - [`hpo/model.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/model.py) — the Claude adapter.
+> Its [`hpo/`](https://github.com/always9650/quant-research-agents/tree/main/hpo) is the LLM tuning agent as a program; this repository holds the original protocol it was built from and the records of its runs.
+> Besides `hpo/proposal.py` and `hpo/loop.py` (listed at the top of this page), it has the Claude adapter, [`hpo/model.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/model.py).
 >
 > Here, look at three places: the LLM tuning agent's protocol [`autoresearch/program.md`](autoresearch/program.md) ([English summary](autoresearch/program.SUMMARY.en.md)), the debug loop [`autoresearch/debug_program.md`](autoresearch/debug_program.md) ([English summary](autoresearch/debug_program.SUMMARY.en.md)) with its [`bug_log.tsv`](autoresearch/btcusdt_1min/bug_log.tsv),
 > and one closure file, [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md).
