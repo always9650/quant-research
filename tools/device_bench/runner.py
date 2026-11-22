@@ -158,6 +158,12 @@ class ResourceSampler:
         }
 
 
+def device_args(force_cpu: bool) -> List[str]:
+    """CPU 對照組另外帶 ``--run.device cpu``：``CUDA_VISIBLE_DEVICES`` 關不掉 Apple MPS，
+    而 1.14.10 起 ``run.device auto`` 在 Apple 機器上會選 MPS。"""
+    return ["--run.device", "cpu"] if force_cpu else []
+
+
 def build_child_env(*, force_cpu: bool, threads: Optional[int]) -> Dict[str, str]:
     """建構 subprocess 環境變數。
 
@@ -198,7 +204,7 @@ def run_training(
     dict
         含 ``ok`` / ``elapsed_s`` / 資源峰值；失敗時附 ``stderr_tail`` 供診斷。
     """
-    command = [sys.executable, "main.py", *cli_args]
+    command = [sys.executable, "main.py", *cli_args, *device_args(force_cpu)]
     child_env = build_child_env(force_cpu=force_cpu, threads=threads)
 
     start = time.perf_counter()
@@ -254,7 +260,7 @@ def run_training_batch(
     processes = []
     start = time.perf_counter()
     for cli_args in cli_args_list:
-        command = [sys.executable, "main.py", *cli_args]
+        command = [sys.executable, "main.py", *cli_args, *device_args(force_cpu)]
         processes.append(subprocess.Popen(
             command, cwd=repo_root, env=child_env,
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,

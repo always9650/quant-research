@@ -4,7 +4,7 @@
 
 ## 資料來源
 
-- **SQL**（預設）：PostgreSQL，**四個資料源共用同一個 DB**（預設 `netget_stocks`，可由 `.env` 的 `psql_db` 覆寫），以 **schema 區分資料源**，每個 schema 一張**寬表**（symbol 為欄位、非表名，以 `(symbol, 時間)` 為主鍵）。連線參數設定於 `.env`（`psql_ip`、`psql_port`、`psql_user`、`psql_psword`、選填 `psql_db`）
+- **SQL**（預設）：PostgreSQL，**四個資料源共用同一個 DB**（名稱由 `.env` 的 `psql_db` 指定，必填、沒有預設值；1.14.10 前有內建預設庫名），以 **schema 區分資料源**，每個 schema 一張**寬表**（symbol 為欄位、非表名，以 `(symbol, 時間)` 為主鍵）。連線參數設定於 `.env`（`psql_ip`、`psql_port`、`psql_user`、`psql_psword`、`psql_db`，五個皆必填，缺任一即 raise 並列出缺的變數名）
 - **npy**：預處理的 numpy 陣列，存放於 `Datas/`
 - 日期分割：由 `train_end_date` / `test_start_date` 參數控制訓練/驗證/測試分區
 

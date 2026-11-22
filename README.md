@@ -7,6 +7,12 @@
 > - **Scale:** about 100 campaigns and about 200 reviewed lessons across crypto, Taiwan equities, FX and cross-asset; most code and reports were written by AI agents.
 > - **Read first:** [`well_carry2/closure.md`](autoresearch/well_carry2/closure.md), [`autoresearch/program.md`](autoresearch/program.md), [`principles/evidence_rules.md`](autoresearch/principles/evidence_rules.md).
 > - **Conclusion:** most verdicts are negative; the one `Go` (`cross_asset_alloc`) has the weakest pre-registration, and nothing here shows a live trading edge.
+>
+> **Agent code (in [quant-research-agents](https://github.com/always9650/quant-research-agents)):**
+> [`hpo/proposal.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/proposal.py) turns the protocol's rules into checks on the model's structured reply;
+> [`hpo/loop.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/loop.py) runs the loop and sends a rejected proposal back with the reason.
+> [`docs/data/hpo-claude-code-run.json`](https://github.com/always9650/quant-research-agents/blob/main/docs/data/hpo-claude-code-run.json) is one run on a real model (8 trials, through a Claude Code subscription, not the API);
+> [`tests/hpo/test_run_record.py`](https://github.com/always9650/quant-research-agents/blob/main/tests/hpo/test_run_record.py) replays that record and checks the numbers each diagnosis cites.
 
 *Formerly `RLHF_Quant`. "RLHF" in that name meant reinforcement learning with rewards shaped by
 expert feedback on trades; it has nothing to do with RLHF for large language models.*
@@ -308,7 +314,7 @@ Most tests use synthetic data and need neither a database nor a local data mirro
 ```bash
 uv run pytest -n auto --cov --cov-report= --cov-fail-under=0
 uv run coverage report --include='modules/*'   # platform: gated by fail_under in pyproject.toml
-uv run coverage report --include='tools/*' --fail-under=0   # instruments: reported, not gated
+uv run coverage report --include='tools/*' --fail-under=3.5   # instruments: floor against regression only
 
 # lint (rule set in pyproject.toml)
 uv run ruff check .
@@ -321,7 +327,7 @@ The same steps run in CI on every push and pull request (`.github/workflows/ci.y
 | Code | Tested? | Coverage |
 |---|---|---|
 | `modules/` — the platform (environment, broker, accounting, processors, metrics, training/tuning orchestration) | Yes: every change to `modules/` comes with tests | Measured and gated: **50.7 %** of lines (2026-11-19; 30.2 % before any core unit tests, 48.6 % before this round); CI fails below `[tool.coverage.report] fail_under` |
-| `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured and reported separately, not gated: **3.7 %** of lines. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
+| `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured separately: **3.95 %** of lines (2026-11-21); CI fails below 3.5 %, a floor against regression, not a target. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
 | `autoresearch/<campaign>/tools/` — one-off campaign scripts | No. They are **frozen research records**: their code hash is recorded in each trial's results, so they are not edited after the run (not even for lint) | Not measured |
 
 Per module: `account.py` 100 %, `broker.py` 90 %, `env/single_target_env.py` 81 %,
@@ -363,9 +369,10 @@ seed rank below those that finished all of them. Each retrain run is rebuilt fro
 (bare Optuna names such as `learning_rate` are resolved to their config section; an unknown name
 is an error, not a silent default) with the seed set in `run.seed`. Up to platform 1.14.6 this step
 silently dropped every tuned value and the seed, so older `retrain_results.json` files compare
-identical default configurations; see `CHANGELOG.md` 1.14.7. The learning-rate search range
-(1e-6 to 1e-5, far below the 3e-4 default) is a historical choice that later experiments
-contradict; re-derive it before drawing conclusions from `tune`.
+identical default configurations; see `CHANGELOG.md` 1.14.7. The search is set by
+`run.tune_n_trials` (default 50) and `run.tune_learning_rate_min`/`max` (default 1e-4 to 1e-3, log
+scale, around the 3e-4 that `autoresearch/baseline.md` records as best; 5e-5 collapsed training).
+Up to platform 1.14.9 the range was fixed at 1e-6 to 1e-5.
 Rules: [`docs/hyperparameters.md`](docs/hyperparameters.md).
 
 Market data is **not** included in the repository; you need to provide it in one of two ways:
@@ -377,7 +384,7 @@ Market data is **not** included in the repository; you need to provide it in one
 2. **PostgreSQL** — wide tables keyed by `(symbol, time)` in per-source schemas (crypto minute
    bars, Taiwan daily bars, Taiwan minute bars, US daily bars). Connection settings are read
    from environment variables or a local `.env`: `psql_ip`, `psql_port`, `psql_user`,
-   `psql_psword`, optional `psql_db`. Table layouts are in [`docs/data_sources.md`](docs/data_sources.md).
+   `psql_psword`, `psql_db` (all required; there is no default database name). Table layouts are in [`docs/data_sources.md`](docs/data_sources.md).
 
 Generated artefacts (`Datas/`, `saved_models/`, `runs/`, `logs/`, `.env`) are git-ignored.
 

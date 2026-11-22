@@ -44,5 +44,6 @@ jobs:
       - name: Coverage of modules/ (gated by fail_under in pyproject.toml)
         run: uv run coverage report --include='modules/*' --skip-covered -m
 
-      - name: Coverage of tools/ (reported, not gated)
-        run: uv run coverage report --include='tools/*' --skip-covered --fail-under=0
+      - name: Coverage of tools/ (floor against regression only)
+        # 3.95 % measured 2026-11-21 (1.14.10); the floor sits just under it and is not a target.
+        run: uv run coverage report --include='tools/*' --skip-covered --fail-under=3.5

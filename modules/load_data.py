@@ -8,7 +8,7 @@ from sqlalchemy.engine.base import Engine
 from sqlalchemy import text
 from typing import Dict, Optional, List, Tuple
 from collections import Counter
-from modules.db import make_engine
+from modules.db import make_engine, missing_env
 from modules.params import Hyperparameters
 from modules.tw_price_basis import ACCEPT_RAW_OR_UNKNOWN, enforce_basis, select_list
 
@@ -46,8 +46,8 @@ class DataLoader:
         self.PORT = os.getenv('psql_port')
         self.USER = os.getenv('psql_user')
         self.PSWORD = os.getenv('psql_psword')
-        # 新版資料庫：四個資料源共用同一個 DB，以 schema 區分（預設 netget_stocks）
-        self.DB = os.getenv('psql_db') or 'netget_stocks'
+        # 四個資料源共用同一個 DB，以 schema 區分；DB 名稱必填（psql_db），沒有預設值
+        self.DB = os.getenv('psql_db')
         self.engine: Optional[Engine] = None
         self.train_end_date = hyperparameters.train_end_date
         self.window_sizes = hyperparameters.window_sizes
@@ -159,9 +159,12 @@ class DataLoader:
         return max(0, p)
 
     def _connect_db(self) -> Engine:
-        """建立與資料庫的連接（單一 DB `netget_stocks`，四資料源以 schema 區分）。"""
-        if not all([self.IP, self.PORT, self.USER, self.PSWORD]):
-            raise ValueError("數據庫連接參數 (IP, PORT, USER, PSWORD) 未完整配置。")
+        """建立與資料庫的連接（單一 DB，名稱取自 `psql_db`；四資料源以 schema 區分）。"""
+        missing = missing_env({'psql_ip': self.IP, 'psql_port': self.PORT, 'psql_user': self.USER,
+                               'psql_psword': self.PSWORD, 'psql_db': self.DB})
+        if missing:
+            raise ValueError(
+                f"數據庫連接參數未完整配置，缺少：{', '.join(missing)}（.env 或環境變數）。")
         return make_engine(self.IP, self.PORT, self.USER, self.PSWORD, self.DB, echo=False)
 
     def _get_engine(self) -> Engine:

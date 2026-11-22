@@ -1,5 +1,4 @@
 import os
-import torch
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, Optional
@@ -8,6 +7,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 from stable_baselines3 import PPO
 from sb3_contrib import MaskablePPO
 
+from modules.device import select_device
 from modules.params import Hyperparameters
 from modules.load_data import LoadedData
 from modules.make_env import make_env
@@ -37,7 +37,7 @@ def _build_model(
     _PPO_MODES = {'multi_long', 'multi_long_leverage'}
     env_mode = hp.env_mode
     is_multi = env_mode.startswith('multi')
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = select_device(hp.device)
     enable_aux = bool(getattr(hp.network, 'enable_aux_value_head', False))
     if enable_aux and is_multi:
         raise NotImplementedError(
@@ -280,7 +280,7 @@ class Trainer:
             self.model = type(self.model).load(
                 self.hp.model_path,
                 env=self.env,
-                device=torch.device("cuda" if torch.cuda.is_available() else "cpu"),
+                device=select_device(self.hp.device),
             )
             self.recorder.log_text(f"已載入模型: {self.hp.model_path}")
         elif self.hp.mode == "evaluate":
@@ -653,8 +653,9 @@ def run_evaluate(hp, data, config):
 def run_tune(hp, data, config):
     """Stage-1 hyperparameter search via Optuna. Saves top-N params to JSON."""
     import json, os, optuna
-    from modules.tuning import check_trial_reaches_eval, pruner_warmup
+    from modules.tuning import check_trial_reaches_eval, check_tune_search, pruner_warmup
 
+    check_tune_search(hp)
     # 單一 env 的 DummyVecEnv（見 Trainer.__init__）；main.py 已在載入資料前檢查過，這裡是直接呼叫 run_tune 時的防線。
     check_trial_reaches_eval(hp, n_envs=1)
     n_warmup_steps, interval_steps = pruner_warmup(hp)
@@ -676,7 +677,7 @@ def run_tune(hp, data, config):
         # and the search continues; it never receives a score.
         study.optimize(
             lambda trial: _tune_objective(trial, trainer),
-            n_trials=50,
+            n_trials=int(hp.tune_n_trials),
             catch=(Exception,),
         )
     finally:

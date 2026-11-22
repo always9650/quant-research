@@ -58,9 +58,9 @@
 
 ### 搜尋空間
 
-`modules/tuning.py` 搜尋 PPO 的 `learning_rate`（1e-6～1e-5，log）、`gamma`、`gae_lambda`、`ent_coef`、`clip_range`，以及六個 `expert_reward_weight_*`——後者只在 `feedback_type` 是 `kline`、`combined`、`combined_sortino`（會讀這些權重的類型，`modules/feedback` 的 `KLINE_WEIGHT_FEEDBACK_TYPES`）時搜尋，其他類型只搜前 5 維。
+`modules/tuning.py` 搜尋 PPO 的 `learning_rate`（`run.tune_learning_rate_min`～`max`，預設 1e-4～1e-3，log）、`gamma`、`gae_lambda`、`ent_coef`、`clip_range`，以及六個 `expert_reward_weight_*`——後者只在 `feedback_type` 是 `kline`、`combined`、`combined_sortino`（會讀這些權重的類型，`modules/feedback` 的 `KLINE_WEIGHT_FEEDBACK_TYPES`）時搜尋，其他類型只搜前 5 維。
 
-- `learning_rate` 上限 1e-5 遠低於預設 3e-4，**是刻意縮的，但理由已過時**：2026-01-06 依當時的 tune 結果由 1e-5～1e-3 縮到 1e-6～1e-5（commit `93bad69`），那時的網路與環境早已改版；之後 `autoresearch/baseline.md` 記錄 BTC 1 分鐘的 Network3 在 5e-5 就訓練癱瘓。兩者沒有重新對齊過——要用 tune 做結論前，先為當前設定重新決定這個範圍，不要沿用
+- `learning_rate` 範圍與試驗數是 config 欄位（1.14.10 起；之前寫死 1e-6～1e-5 與 50）：`run.tune_learning_rate_min`／`max`（預設 1e-4～1e-3）、`run.tune_n_trials`（預設 50）。預設依 `autoresearch/baseline.md` A-1：冠軍 3e-4（範圍幾何中點約 3.2e-4）、Network3 T012 在 5e-5 訓練癱瘓（在下限之外）。舊範圍是 2026-01-06 依當時 tune 結果縮的（commit `93bad69`），網路與環境之後已改版。別的資產或網路先用 `--run.tune_learning_rate_min／max` 重新決定範圍；不合法（min ≤ 0、min ≥ max、試驗數 < 1）在載入資料前就報錯
 - trial 只訓練 `total_timesteps / 20`，所以 tune 的分數是短訓排名；retrain 以完整步數重訓才是穩健性檢驗
 
 ## 模型設定預設值

@@ -8,6 +8,30 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.10 — 2026-11-21
+
+公開版盲審 r8（HH-2331）：`compare_runs` 可測、device 選擇、`psql_db` 必填、tune 搜尋設定改為 config、tools 覆蓋率防退步。PATCH。
+
+- **`tools/compare_runs.py` 沒有 tensorboard 就 import 失敗（bug）**：檔頭的 `EventAccumulator` import 移進 `read_run()`，
+  純函式與 `--help` 不再需要訓練堆疊。新增 `tests/test_compare_runs.py`：`standardized_delta`（含 `|base| < EPS`）、
+  `compute_improvement`（drawdown 取負號、缺欄位略過）、`decide` 的 Keep／Noise／Refine 在 noise floor 兩側與剛好等於時、
+  門檻不低於 0.05、`n_trials_lt_3` 分支；沒有 tensorboard 也能 `--help`；真的 tfevents 檔在最佳 Sharpe 步讀值
+- **device（行為變更）**：新增 `modules/device.py` 的 `select_device()`，`run.device`（`auto`／`cuda`／`mps`／`cpu`，預設 `auto`）：
+  `auto` = cuda → mps → cpu；指定的後端不存在就 raise。`modules/train.py` 建模型與載入模型兩處都改用它（原本只判 cuda／cpu）。
+  **Apple 機器上 `auto` 改選 MPS**：1.14.9（含）以前的 mac 讀數是 CPU 訓練的，要逐 bit 重現用 `--run.device cpu`。
+  MPS 不支援 float64 張量（SB3 本身也不會自動選 MPS），把 float64 陣列搬上 device 的擴充要用 `cpu`；說明在 `modules/device.py` docstring。
+  `tools/device_bench` 的 CPU 對照組原本只設 `CUDA_VISIBLE_DEVICES=""`（關不掉 MPS），改為另帶 `--run.device cpu`
+- **`psql_db` 必填（行為變更）**：移除 `modules/db.py` 的 `DEFAULT_DB` 與 `modules/load_data.py` 的內建庫名；五個連線變數
+  （`REQUIRED_ENV`）缺任一即 raise 並列出缺的名稱。**升級前 `.env` 要有 `psql_db`**，否則 DB 載入在連線前就報錯
+- **tune 搜尋設定改為 config 欄位**：`run.tune_n_trials`（預設 50，原本寫死）、`run.tune_learning_rate_min`／`max`
+  （預設 1e-4～1e-3，原本寫死 1e-6～1e-5）。預設依 `autoresearch/baseline.md` A-1：冠軍 3e-4 在範圍內、Network3 T012 的 5e-5 癱瘓點在範圍外。
+  不合法的設定由 `check_tune_search` 在載入資料前報錯（`main.py` 與 `run_tune` 都檢查）
+- **CI：`tools/` 覆蓋率加防退步門檻** `--fail-under=3.5`（CI 等價指令實測 3.95 %）；只防退步，不追數字
+- README 頂端加 agent 程式的直接連結（`hpo/proposal.py`、`hpo/loop.py`、真模型執行紀錄與其重播測試）
+- **影響範圍**：`--run.mode tune` 的搜尋空間與 1.14.9 不同（舊 study 的 learning_rate 分佈不可直接比較）；Apple 機器上的
+  `train`／`evaluate`／`retrain` 預設 device 由 CPU 變 MPS。CUDA 機器與 `--run.device cpu` 的讀數不變。沒有 lesson 依賴舊的 tune 範圍
+  （`docs/hyperparameters.md` 已註明舊範圍過時、不可據以下結論）
+
 ## 1.14.9 — 2026-11-21
 
 公開版盲審 r7（HH-2323／HH-2325）：tune 的 trial 評估觸發（致命）、剪枝暖機、未知 `feedback_type`、搜尋空間。PATCH。

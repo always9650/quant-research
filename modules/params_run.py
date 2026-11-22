@@ -3,6 +3,10 @@ import os
 from dataclasses import dataclass, field
 from typing import Optional, Literal, List
 
+# tune 的搜尋預設（RunConfig.tune_* 與 modules/tuning.py 共用；依據見各欄位說明）
+TUNE_N_TRIALS = 50
+TUNE_LEARNING_RATE_RANGE = (1e-4, 1e-3)
+
 
 @dataclass
 class FeedbackConfig:
@@ -251,6 +255,22 @@ class RunConfig:
         default=30,
         metadata={"說明": "[C類|單位:樣本數] reward-return Spearman 相關所需的最少非零 reward 樣本數，"
                   "低於此回傳 0。預設來源：performance_metrics.py 原 hardcoded 30。"})
+    device: Literal["auto", "cuda", "mps", "cpu"] = field(
+        default="auto",
+        metadata={"說明": "訓練與載入模型的 torch device。auto = cuda → mps → cpu（modules/device.py）；"
+                  "指定的後端不存在時 raise，不靜默退回。1.14.10 前 Apple 機器一律 CPU，要逐 bit 重現舊讀數用 cpu；"
+                  "MPS 不支援 float64 張量。"})
+    tune_n_trials: int = field(
+        default=TUNE_N_TRIALS,
+        metadata={"說明": "tune 模式的 Optuna 試驗數（1.14.10 前寫死 50）。"})
+    tune_learning_rate_min: float = field(
+        default=TUNE_LEARNING_RATE_RANGE[0],
+        metadata={"說明": "tune 的 learning_rate 搜尋下限（log 尺度）。預設 1e-4：autoresearch/baseline.md "
+                  "A-1 記錄 BTC 1 分鐘 Network3 在 5e-5 訓練癱瘓（T012）。1.14.10 前寫死 1e-6～1e-5。"})
+    tune_learning_rate_max: float = field(
+        default=TUNE_LEARNING_RATE_RANGE[1],
+        metadata={"說明": "tune 的 learning_rate 搜尋上限（log 尺度）。預設 1e-3：涵蓋冠軍值 3e-4"
+                  "（baseline.md A-1，範圍的幾何中點約 3.2e-4）。"})
     evaluation_interval: int = field(
         default=10,
         metadata={"說明": "評估間隔（單位：n_steps 倍數；eval_freq = evaluation_interval × n_steps）。"})

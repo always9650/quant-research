@@ -7,10 +7,14 @@ import optuna
 import torch
 
 from modules.params import Hyperparameters
+from modules.params_run import TUNE_LEARNING_RATE_RANGE
 from modules.callback import build_callbacks, EvalContext
 from modules.feedback import KLINE_WEIGHT_FEEDBACK_TYPES
 from modules.performance_metrics import PerformanceMetrics
 from modules.train import _build_model
+
+# learning_rate 搜尋範圍的預設值與 RunConfig 欄位共用同一組常數（modules/params_run.py）。
+DEFAULT_TUNE_LR_MIN, DEFAULT_TUNE_LR_MAX = TUNE_LEARNING_RATE_RANGE
 
 # 每個 trial 只訓練 total_timesteps 的 1/TUNE_TRIAL_DIVISOR（舊版寫死 `/ 20`）。
 TUNE_TRIAL_DIVISOR = 20
@@ -74,10 +78,24 @@ def pruner_warmup(hp) -> tuple:
     return warmup, max(1, int(warmup * 0.1))
 
 
-def suggest_params(trial: optuna.Trial, feedback_type: str) -> dict:
+def check_tune_search(hp) -> None:
+    """tune 的搜尋設定（`run.tune_*`）在載入資料前檢查：試驗數 ≥ 1、learning_rate 範圍 0 < min < max。"""
+    n_trials = int(hp.tune_n_trials)
+    lr_min, lr_max = float(hp.tune_learning_rate_min), float(hp.tune_learning_rate_max)
+    if n_trials < 1:
+        raise ValueError(f"--run.tune_n_trials 必須 ≥ 1，收到 {n_trials}")
+    if not (0.0 < lr_min < lr_max and math.isfinite(lr_max)):
+        raise ValueError(
+            "--run.tune_learning_rate_min／max 必須滿足 0 < min < max（log 尺度搜尋），"
+            f"收到 min={lr_min!r} max={lr_max!r}")
+
+
+def suggest_params(trial: optuna.Trial, feedback_type: str,
+                   lr_range: tuple = (DEFAULT_TUNE_LR_MIN, DEFAULT_TUNE_LR_MAX)) -> dict:
     """本 trial 的搜尋值；kline 權重只在會讀它們的 feedback_type 下搜尋。"""
+    lr_min, lr_max = lr_range
     params = {
-        "learning_rate": trial.suggest_float("learning_rate", 1e-6, 1e-5, log=True),
+        "learning_rate": trial.suggest_float("learning_rate", lr_min, lr_max, log=True),
         "gamma": trial.suggest_float("gamma", 0.9, 0.9999),
         "gae_lambda": trial.suggest_float("gae_lambda", 0.9, 0.99),
         "ent_coef": trial.suggest_float("ent_coef", 0.01, 0.1),
@@ -114,7 +132,8 @@ def objective(
     performance_metrics: PerformanceMetrics,
 ) -> float:
     """Optuna 的 objective：在預先建好的環境上跑一個短訓練 trial，回傳最佳驗證指標。"""
-    params = suggest_params(trial, getattr(hp, "feedback_type", "kline"))
+    params = suggest_params(trial, getattr(hp, "feedback_type", "kline"),
+                            lr_range=(hp.tune_learning_rate_min, hp.tune_learning_rate_max))
     with applied_params(hp, params):
         return _run_trial(trial, hp, train_env, eval_env, performance_metrics)
 
