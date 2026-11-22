@@ -42,7 +42,7 @@
 公開版盲審 r9（HH-2341）：文件與 docstring 修正，無行為變更。PATCH（`modules/device.py` 只改 docstring；沒有 lesson 受影響）。
 
 - `modules/device.py` docstring：裝置順序直接寫明（CUDA → MPS → CPU），不再引用公開版沒有的 CLAUDE.md；
-  float64 在 MPS 失敗的例子改為一般性描述（原例 auxiliary-target lookup 實際回傳 float32，`modules/aux_value_head.py:153`；HH-2336 LOW）
+  float64 在 MPS 失敗的例子改為一般性描述（原例 auxiliary-target lookup 實際回傳 float32，`modules/aux_value_head.py:152`（`AuxOracleLoader.lookup`）；HH-2336 LOW）
 - `tests/README.md`：`tools/` 覆蓋率指令改成與 `.github/workflows/ci.yml` 相同的 `--skip-covered --fail-under=3.5`（防退步地板），
   拿掉「只回報、不設門檻」
 - `autoresearch/btcusdt_1min/reports/bug_summary.md`：`bug_001.md`／`bug_002.md`／`analysis_risk_adjusted_learnability.md`
