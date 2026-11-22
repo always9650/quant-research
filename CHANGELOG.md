@@ -8,6 +8,21 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.13 — 2026-11-22
+
+公開版盲審 r11（HH-2350）。PATCH：修 `tools/compare_runs.py` 選最佳步的方向；預設 `--metric-for-best sharpe` 行為不變。
+
+- **`compare_runs --metric-for-best drawdown` 選錯最佳步**：選最佳步一律取 `max`，而 `--metric-for-best` 的 choices 含 `drawdown`，
+  傳 drawdown 會選到回撤**最大**的一步。改成依指標方向取 `max`／`min`（新增 `pick_best_step()`）。
+  方向定義從 `modules/callback.py` 的 `_MINIMIZE_METRICS` 搬到無相依的 `modules/metric_direction.py`，
+  `callback.py` 改為 import 同一份（訓練端 best-model 行為不變），兩邊不會再漂移。
+  `sharpe`／`sortino`／`cagr`／`winrate` 仍取 `max`、平手取第一步，與舊版逐位相同（測試釘住）。
+  受影響儀器：`compare_runs`（只有 `--metric-for-best drawdown`）。受影響 lesson：無——repo 內沒有任何 campaign 以 drawdown 呼叫過 compare_runs
+- **README 覆蓋率改成不會過時的寫法**：`modules/` 改寫「CI 以 `pyproject.toml` 的 `fail_under` 擋」並指向量測指令，
+  不再寫日期與小數（原「50.7 %（2026-11-19）」已過時）；`tools/` 同樣拿掉「3.95 %（2026-11-21）」
+- **README hash 說法一致**（HH-2336 的 PR #138 LOW）：「~90」改確數 90；1.0.0 之前的例外列出兩個
+  （`well_frozen1`、`tw_stock_daytrading_operator` 的 `gap_v3` 重跑），campaign 檔案表指向同一段
+
 ## 1.14.12 — 2026-11-22
 
 公開版盲審 r10（HH-2347）：只改 README，無行為變更。PATCH（沒有 lesson 受影響；`modules/`、`configs/` 未動）。

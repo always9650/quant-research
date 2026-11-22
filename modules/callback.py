@@ -13,13 +13,14 @@ from stable_baselines3.common.logger import TensorBoardOutputFormat
 from stable_baselines3.common.callbacks import CheckpointCallback
 
 from modules.performance_metrics import METRIC_DISPLAY_NAMES
+from modules.metric_direction import MINIMIZE_METRICS as _MINIMIZE_METRICS
 
 
 # 這些 expert_rewards 分量的 scalar 對分析無幫助，不累積也不記錄（節省記憶體）
 SKIP_EXPERT_REWARD_KEYS = {'bankruptcy_penalty', 'liquidation_penalty'}
 
-# C3: best-model 選擇方向 —— 這些指標「越小越好」，其餘預設「越大越好」。
-_MINIMIZE_METRICS = {"Max Drawdown", "Ulcer Index"}
+# C3: best-model 選擇方向 —— `_MINIMIZE_METRICS`（越小越好）定義在 modules/metric_direction.py，
+# 與 tools/compare_runs.py 共用同一份。
 
 
 # ── EvalContext ───────────────────────────────────────────────────────────────
