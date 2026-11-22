@@ -14,6 +14,18 @@
 > [`docs/data/hpo-claude-code-run.json`](https://github.com/always9650/quant-research-agents/blob/main/docs/data/hpo-claude-code-run.json) is one run on a real model (8 trials, through a Claude Code subscription, not the API);
 > [`tests/hpo/test_run_record.py`](https://github.com/always9650/quant-research-agents/blob/main/tests/hpo/test_run_record.py) replays that record and checks the numbers each diagnosis cites.
 
+```mermaid
+flowchart LR
+  A["1 LLM proposes one change<br/>autoresearch/program.md Step 1"] --> B["2 Rule check<br/>written protocol: program.md Step 1,<br/>autoresearch/_common.md"]
+  B --> C["3 Train<br/>main.py → modules/train.py"]
+  C --> D["4 Decide<br/>tools/compare_runs.py decide()"]
+  D --> E["5 Record<br/>autoresearch/&lt;config&gt;/results.tsv"]
+```
+
+Here step 2 is a written protocol the agent follows; its programmatic version is
+[`hpo/proposal.py`](https://github.com/always9650/quant-research-agents/blob/main/hpo/proposal.py) in quant-research-agents.
+Offline replay there (no API key): `python -m hpo.loop --replies examples/hpo_replies.json --trials 8`.
+
 *Formerly `RLHF_Quant`. "RLHF" in that name meant reinforcement learning with rewards shaped by
 expert feedback on trades; it has nothing to do with RLHF for large language models.*
 
@@ -198,9 +210,14 @@ tiers, hand-off and wake-up rules, budgets and the research protocol — not the
   ([`principles/evidence_rules.md`](autoresearch/principles/evidence_rules.md), §4).
 - **Predictions are checked line by line.** Every report ends with a table of each frozen
   prediction and whether it hit; an unlisted miss counts as a failure, a listed miss does not.
-- **Every result records its platform version, code hash and data hash**
-  ([`CHANGELOG.md`](CHANGELOG.md), [`PLATFORM_VERSION`](PLATFORM_VERSION)), so a lesson can be
-  tied to the exact instrument that produced it. Hashes recorded before publication refer to the private source repository; look them up in [`commit-map.tsv`](https://github.com/always9650/quant-research/blob/history-map/commit-map.tsv) on the `history-map` branch.
+- **Results record the instrument that produced them — fully only from platform 1.5.0.**
+  Every campaign records its platform version in `campaign.yaml`
+  ([`CHANGELOG.md`](CHANGELOG.md), [`PLATFORM_VERSION`](PLATFORM_VERSION)). The per-trial record
+  with `code_hash` and `data_manifest_hash` ([`t0_record.schema.yaml`](autoresearch/schemas/t0_record.schema.yaml))
+  was introduced with platform 1.0.0 (2026-09-21); all 13 campaigns run on 1.5.0 or later have it,
+  in `t0/*.yaml` or as columns of the results file. The ~90 earlier campaigns have only
+  `platform_version` written as `<1.0.0 (<commit>)` — the commit the campaign ran on, with no
+  per-trial code or data hash (one, `well_frozen1`, also has a `data_manifest_hash`).
 
 ### Rules for running agents
 
@@ -242,7 +259,7 @@ All research lives under [`autoresearch/`](autoresearch/). Each campaign is a di
 |---|---|
 | `campaign.yaml` | Coordinates: id, universe, family, stage (`exploratory` / `confirmatory`), parent campaigns, platform version, status, verdict, lessons. Schema: [`autoresearch/schemas/campaign.schema.yaml`](autoresearch/schemas/campaign.schema.yaml) |
 | `design.md` | The hypothesis card, **pre-registered** before the first result: question, method, frozen predictions and kill conditions |
-| results (`*.tsv` / `*.json`) | One structured record per trial, with code hash, data hash and platform version |
+| results (`*.tsv` / `*.json`, `t0/*.yaml`) | One structured record per trial; from platform 1.5.0 on, with code hash, data hash and platform version (earlier campaigns: platform version and commit in `campaign.yaml` only) |
 | `reports/` | Short brief plus full report, with the standard figures (cumulative net vs. null band, per-fold bars, verdict diagnostic) |
 | `closure.md` | Predictions checked one by one (hit / miss), the verdict, and what it changed |
 
@@ -328,7 +345,7 @@ The same steps run in CI on every push and pull request (`.github/workflows/ci.y
 |---|---|---|
 | `modules/` — the platform (environment, broker, accounting, processors, metrics, training/tuning orchestration) | Yes: every change to `modules/` comes with tests | Measured and gated: **50.7 %** of lines (2026-11-19; 30.2 % before any core unit tests, 48.6 % before this round); CI fails below `[tool.coverage.report] fail_under` |
 | `tools/` — reusable research instruments | Tests live next to the instrument (`tools/<instrument>/test_*.py`) where one exists | Measured separately: **3.95 %** of lines (2026-11-21); CI fails below 3.5 %, a floor against regression, not a target. Most instruments are run end-to-end on real data and checked through the campaign's identities and smoke runs, not unit tests |
-| `autoresearch/<campaign>/tools/` — one-off campaign scripts | No. They are **frozen research records**: their code hash is recorded in each trial's results, so they are not edited after the run (not even for lint) | Not measured |
+| `autoresearch/<campaign>/tools/` — one-off campaign scripts | No. They are **frozen research records**: the results were produced by that exact code (from platform 1.5.0 the per-trial code hash says so; earlier, the commit in `campaign.yaml`), so they are not edited after the run (not even for lint) | Not measured |
 
 Per module: `account.py` 100 %, `broker.py` 90 %, `env/single_target_env.py` 81 %,
 `performance_metrics.py` 84 %, processors V1 86 % / V2 78 % / V3 79 %, `tuning.py` 100 %, `db.py` 100 %.
@@ -386,6 +403,16 @@ Market data is **not** included in the repository; you need to provide it in one
    from environment variables or a local `.env`: `psql_ip`, `psql_port`, `psql_user`,
    `psql_psword`, `psql_db` (all required; there is no default database name). Table layouts are in [`docs/data_sources.md`](docs/data_sources.md).
 
+**PostgreSQL only (no NumPy cache): add `--data.enable_data_process true`.** Profiles that read a
+processed cache, such as `configs/btcusdt_1day.yaml` (`enable_data_process: false`, cache
+`Datas/BTCUSDT_1day_v4.npy`), fall back to SQL when the file is missing, but SQL returns raw OHLC
+only, so the first `reset()` fails with `_data_array width (0) != total_feature_dim (91)`. The flag
+makes the environment compute the features at run time instead:
+
+```bash
+uv run python main.py --config configs/btcusdt_1day.yaml --run.mode train --data.enable_data_process true
+```
+
 Generated artefacts (`Datas/`, `saved_models/`, `runs/`, `logs/`, `.env`) are git-ignored.
 
 Campaign scripts under `autoresearch/<campaign>/tools/` and the instruments under `tools/`
@@ -420,7 +447,8 @@ them in the reports are left as they are.
   snapshot freezing and its data files); the `data_manifest_hash` field in `campaign.yaml` is kept
 - **The research data itself.** Paths such as `/mnt/research-datas/...` in frozen campaign scripts
   are the data mount on the author's machines; the data behind them is not published, and the
-  scripts are left unchanged because their code hash is part of the record
+  scripts are left unchanged because the code they ran is part of the record (a code hash from
+  platform 1.5.0 on, the campaign's commit before that)
 - **Private packages.** `autoresearch/tw_stock_daytrading_operator/tools/fl_pool_fixture.py` imports
   `forwardledger`, an unpublished private package, so that script does not run here. The vendored
   code under `tools/feature_diagnostics/kronos_vendor/` also needs `huggingface_hub` and `einops`,
