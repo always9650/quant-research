@@ -1,6 +1,6 @@
 """Torch device for training and model loading: one rule, used by every call site in `modules/train.py`.
 
-`auto` picks CUDA, then Apple MPS, then CPU (the order in CLAUDE.md). An explicit `cuda`／`mps`／`cpu`
+`auto` picks CUDA, then Apple MPS, then CPU, in that order. An explicit `cuda`／`mps`／`cpu`
 is honoured, and asking for a backend this machine does not have is an error rather than a silent
 fallback, so a run's device is always the one its config says.
 
@@ -8,8 +8,8 @@ MPS caveats (why `run.device cpu` exists):
 
 - SB3 itself never picks MPS for `device="auto"`; it is chosen here. MPS has no float64: any tensor
   built from a float64 numpy array on the device raises (`Cannot convert a MPS Tensor to float64`).
-  The environments emit float32 observations, but an extension that moves float64 arrays to the
-  device (for example an auxiliary-target lookup) fails on MPS and must run with `--run.device cpu`.
+  The environments emit float32 observations, but any extension that moves a float64 array to the
+  device without casting it to float32 first fails on MPS and must run with `--run.device cpu`.
 - Rollouts here are a single `DummyVecEnv` with batch-1 forward passes, which is dominated by kernel
   launch overhead on any GPU; MPS can be slower than CPU. `tools/device_bench` measures it.
 - Readings recorded before platform 1.14.10 on Apple machines were trained on CPU (the old rule was
