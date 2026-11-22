@@ -8,6 +8,20 @@
 - **MINOR**：新增儀器 / 模組，向後相容
 - **PATCH**：bug 修正（列出受影響儀器與可能失效的 lesson ID）
 
+## 1.14.12 — 2026-11-22
+
+公開版盲審 r10（HH-2347）：只改 README，無行為變更。PATCH（沒有 lesson 受影響；`modules/`、`configs/` 未動）。
+
+- **code hash 主張改成實際範圍**：README 原寫「每個結果都記 platform version、code hash、data hash」（四處）。
+  實測 103 個 `campaign.yaml` 都有 `platform_version`；逐 trial 的 `code_hash`／`data_manifest_hash`（T0 schema，1.0.0 起）
+  只在 platform 1.5.0 以後的 13 個 campaign（`t0/*.yaml` 或結果檔欄位）；之前約 90 個 campaign 只有 `<1.0.0 (<commit>)`。
+  凍結研究紀錄未改
+- **`configs/btcusdt_1day.yaml` 只走 PostgreSQL**：沒有 `Datas/BTCUSDT_1day_v4.npy` 時退回 SQL 只拿到原始 K 線，
+  第一次 `reset()` 報 `_data_array width (0) != total_feature_dim (91)`；README 寫明要加 `--data.enable_data_process true`
+  （不改載入行為：快取缺檔時自動改走執行期特徵，會讓同一份 config 在不同機器上默默產生不同的特徵路徑）
+- README 首屏加 5 格流程圖（提案 → 規則檢查 → 訓練 → `compare_runs.decide()` → 結果紀錄），每格指向本 repo 的檔案，
+  並註明規則檢查的程式化版本在 quant-research-agents 的 `hpo/proposal.py`
+
 ## 1.14.11 — 2026-11-22
 
 公開版盲審 r9（HH-2341）：文件與 docstring 修正，無行為變更。PATCH（`modules/device.py` 只改 docstring；沒有 lesson 受影響）。
