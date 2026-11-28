@@ -22,7 +22,8 @@ data_artifacts:
   - {path: tw_5min_bins_2024.pkl, sha256: 1af7fa7b0e8c1e4fcfac26a8d0bfadaf226803d2fe67d0557312a4bb76959f10}
   - {path: tw_tristate_pools.pkl, sha256: 0a32d57b0ed438bf623082839a33fe9da30c98545a5c45c9df06c0dd41730e60}
 verdict: NoGo
-verdict_one_liner: "R1 上午放量突破 12 格 gross -17.8~-13.2 bps、R3 12:45 回流 -1.7~+1.7、R5 兩筆組合淨 -66 bps 6/6 年負；R1 允許時段比午休更差（閘門方向相反）；7 種 S 全不為正；exploratory 停損成立"
+verdict_one_liner: "R1 上午放量突破 12 格 gross -17.8~-13.2 bps、R3 12:45 回流 -1.7~+1.7、R5 兩筆組合淨 -66 bps 6/6 年負；R1 允許時段比午休更差（閘門方向相反）；7 種 S 除 mkt +0.2 外全不為正；exploratory 停損成立"
+consumers: []
 lessons: []                    # exploratory 結果不進 lessons.yaml
 trials: 170
 review_issue: null

@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-11-19 從 103 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-11-28 從 104 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -135,12 +135,13 @@
 | TWD-LBL-005 | confirmatory | closed | Converge | 13:00 漲幅榜分母的價軌位移量測：L-TWX06 是被儀器污染的 NoGo 還是乾淨的 NoGo | L-GTK01, L-GTK02, L-GTK03, L-GTK04 | — | 2026-10-02 | [tw_xsec_gainer_track](tw_xsec_gainer_track/) |
 | TWD-PTF-001 | confirmatory | closed | Converge | 橫斷面 breadth 當 sizing 分母：弱市加碼、強市減碼（L-TSM05 失敗符號的反向） | L-BSZ01, L-BSZ02 | — | 2026-10-01 | [tw_breadth_sizing](tw_breadth_sizing/) |
 
-### tw_intraday（2）
+### tw_intraday（3）
 
 | id | stage | status | verdict | title | lessons | consumers | closed | legacy_dir |
 |---|---|---|---|---|---|---|---|---|
 | TWI-EXE-001 | forward | closed | NoGo | 台股當沖 operator：執行層規則（鎖尾、breakdown 確認、價位分箱）三段檢定 | L-OP01, L-OP02, L-OP03, L-OP04, L-OP05, L-OP06, L-OP07, L-OP08 | — | 2026-09-11 | [tw_stock_daytrading_operator](tw_stock_daytrading_operator/) |
 | TWI-MIC-001 | forward | closed | NoGo | 台股微結構：個股期貨載體與橫斷面 IC 鏡像結構、一日腿監督式上界 | L-MIC01, L-MIC02, L-MIC03 | — | 2026-09-17 | [tw_stock_microstructure](tw_stock_microstructure/) |
+| TWI-REG-001 | exploratory | closed | NoGo | 台股當沖兩段時間閘門（10:00–11:30 放量突破、12:45–13:10 強勢回流）可行性 | — | — | 2026-11-28 | [tw_intraday_two_windows](tw_intraday_two_windows/) |
 
 ### tw_min（1）
 
