@@ -120,3 +120,5 @@ S 效果 = G(S, none) − G(pool, none)；T 效果 = G(pool, T) − G(pool, none
 ### 試驗數
 所有格（§4 原文格、§5 對照、§4b 因子格）一律進 `reports/t0.tsv`，總數寫在 `campaign.yaml` 的 `trials`；
 多格篩選的量級在樣本外會縮水（FX 東京開盤 lesson），任何 exploratory 的「最佳格」只能當 confirmatory 的候選。
+
+> 2026-11-28 結果補記（不改上面任何一欄）：卡片 7–9 見 `reports/T1.md`；§5 的 R1 曝險配對 null 事後發現以「當天有突破」為條件而偏負，判讀改看 gross（T1「儀器注意」）。
