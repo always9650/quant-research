@@ -1,0 +1,31 @@
+id: TWI-REG-001
+legacy_dir: tw_intraday_two_windows
+title: 台股當沖兩段時間閘門（10:00–11:30 放量突破、12:45–13:10 強勢回流）可行性
+universe: tw_intraday
+family: regime
+stage: exploratory
+status: closed
+owner: RLHF_Quant
+role: null
+opened: 2026-11-28
+closed: 2026-11-28
+parent: [TWI-EXE-001, TWD-LBL-003, TWD-LBL-004]
+hypothesis_issue: HH-2452
+platform_version: "1.14.13"
+data_manifest_hash: cd96b5db8f06f479cb6dd39d2b84e644d1b4bfe5b107f7e0cef6863d2513f3e1
+data_artifacts:
+  - {path: tw_5min_bins_2019.pkl, sha256: bc4613c32be6045877e34497af535482527d57759e1f8093faaae3cd0f97b1df}
+  - {path: tw_5min_bins_2020.pkl, sha256: f0163323c1150edfbe3f7deb4cb588c5bcba8adbc0f65a08e79ee510993925e7}
+  - {path: tw_5min_bins_2021.pkl, sha256: a047f2fcf9bbe6f81cf1c9349222a04177d4a4bc9e844fe1e8972e08b588fd5f}
+  - {path: tw_5min_bins_2022.pkl, sha256: 061091096d69180da3765d2f3fa71638d7662d3983e3f1c916b8f315aaa9f29c}
+  - {path: tw_5min_bins_2023.pkl, sha256: 8356274fe6e8adb679a891171368bb7ec48506e5a7dffc16d00c153342fc24b2}
+  - {path: tw_5min_bins_2024.pkl, sha256: 1af7fa7b0e8c1e4fcfac26a8d0bfadaf226803d2fe67d0557312a4bb76959f10}
+  - {path: tw_tristate_pools.pkl, sha256: 0a32d57b0ed438bf623082839a33fe9da30c98545a5c45c9df06c0dd41730e60}
+verdict: NoGo
+verdict_one_liner: "R1 上午放量突破 12 格 gross -17.8~-13.2 bps、R3 12:45 回流 -1.7~+1.7、R5 兩筆組合淨 -66 bps 6/6 年負；R1 允許時段比午休更差（閘門方向相反）；7 種 S 除 mkt +0.2 外全不為正；exploratory 停損成立"
+consumers: []
+lessons: []                    # exploratory 結果不進 lessons.yaml
+trials: 170
+review_issue: null
+links: {design: design.md, t0: reports/t0.tsv, t1: reports/T1.md, claims: reports/claims_ledger.md, figs: [reports/fig1_cum.png, reports/fig2_years.png, reports/fig3_diag.png], decomp: reports/decomp.tsv}
+code_hash: 61e3a11
