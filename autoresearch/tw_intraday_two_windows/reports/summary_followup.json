@@ -56,7 +56,7 @@
   {
    "pop": "R1_box_m2_c1",
    "rule": "gap >= q60 (0.007018) & amt_rk <= q20 (0.1913)",
-   "n_rules": 7410,
+   "n_rules": 6990,
    "n_train": 11857,
    "train_sel_n": 749,
    "train_gross": 12.08339468576014,
@@ -76,7 +76,7 @@
   {
    "pop": "R3_N50_v1.5",
    "rule": "gap <= q20 (-0.009248) & mkt >= q60 (0.004816)",
-   "n_rules": 6468,
+   "n_rules": 6076,
    "n_train": 2870,
    "train_sel_n": 338,
    "train_gross": 15.004047891125083,
@@ -95,7 +95,7 @@
   }
  ],
  "trials_A": 60,
- "trials_C_rules": 13878,
+ "trials_C_rules": 13066,
  "prov": {
   "code_hash": "2e6fdab",
   "code_dirty": false,

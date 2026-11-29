@@ -141,6 +141,14 @@ def search(ms1, ms2, spec2_feat, r: np.ndarray, min_n: int) -> tuple[str, int, i
     return "pair", int(i2), int(j2), float(m2[i2, j2])
 
 
+def n_rules_searched(n_single: int, pair_feat: np.ndarray) -> int:
+    """Rules `search()` actually scores: all singles + pairs of masks on *different* features
+    (same-feature pairs are excluded there via `spec2_feat`)."""
+    n2 = len(pair_feat)
+    same = sum(c * (c - 1) // 2 for c in np.unique(pair_feat, return_counts=True)[1])
+    return n_single + n2 * (n2 - 1) // 2 - int(same)
+
+
 def c_population(name: str, t: pd.DataFrame, feats: list[str], rng) -> dict:
     t = t.sort_values("date").reset_index(drop=True)
     tr, va = yr(t, TRAIN), yr(t, VAL)
@@ -172,7 +180,7 @@ def c_population(name: str, t: pd.DataFrame, feats: list[str], rng) -> dict:
         null_val.append(rva[s2].mean() * 1e4 if s2.any() else np.nan)
         null_days.append(va[s2].groupby("date").ret.mean())
     vd = vsel.groupby("date").ret.mean()
-    out = dict(pop=name, rule=rule, n_rules=len(sp1) + len(sp2) * (len(sp2) - 1) // 2, n_train=len(rtr),
+    out = dict(pop=name, rule=rule, n_rules=n_rules_searched(len(sp1), feat2), n_train=len(rtr),
                train_sel_n=int(apply(kind, i, j, m1tr, m2tr).sum()), train_gross=tr_best * 1e4,
                val_n=int(sel.sum()), val_trade_gross=rva[sel].mean() * 1e4, val_hit=float((rva[sel] > 0).mean()),
                val_day_gross=vd.mean() * 1e4, val_base_gross=rva.mean() * 1e4, val_base_hit=float((rva > 0).mean()),

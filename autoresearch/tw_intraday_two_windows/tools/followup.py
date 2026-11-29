@@ -38,9 +38,10 @@ def open_features(P: dict) -> pd.DataFrame:
                          "c0": c[:, 0]})
 
 
-def cross_section(P: dict) -> tuple[np.ndarray, np.ndarray]:
+def cross_section(P: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """amt_pct[row, k]: pct rank of cumulative turnover to bin k within the pool that day; mkt[row, k]:
-    pool equal-weight return from bin 0 close to bin k close (same day, broadcast to every row)."""
+    pool equal-weight return from bin 0 close to bin k close (same day, broadcast to every row);
+    cum[row, k]: cumulative turnover (amt) from bin 0 through bin k."""
     cum = np.cumsum(P["amt"], 1)
     dcode = pd.factorize(P["date"])[0]
     amt_pct = pd.DataFrame(cum).groupby(dcode).rank(pct=True).to_numpy()
