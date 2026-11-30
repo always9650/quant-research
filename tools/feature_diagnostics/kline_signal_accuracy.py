@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-#: 凍結 test 終點（含）；BTCUSDT 1min raw／v5 家族皆止於此（HH-108）。
+#: 凍結 test 終點（含）；BTCUSDT 1min raw／v5 家族皆止於此。
 TEST_END = "2025-05-02 00:00:00"
 
 

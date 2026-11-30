@@ -175,7 +175,7 @@ def main():
               f"{list(panel_d.index)} / {list(panel_d.columns)}")
 
     # (4) 右界只有日界，而且**四支各自的** builder 都要擋得住。s1／s2 有自己的
-    # `--end` 與自己的 `raw_close_panel`，HH-266 之前只有 s3／s7 走 `exclusive_bound`，
+    # `--end` 與自己的 `raw_close_panel`，修正前只有 s3／s7 走 `exclusive_bound`，
     # 「campaign 的右界只接受日界」這句話因此只在一半的腳本上成立。
     for label, fn in (("s1.raw_close_panel", s1.raw_close_panel),
                       ("s2.raw_close_panel", s2.raw_close_panel),

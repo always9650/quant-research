@@ -3,9 +3,8 @@ hypothesis_issue: HH-99
 host: host-mac-a
 platform_version: "1.5.0"
 platform_commit: 5c00c80
-# PR #23 在第二輪審核前 rebase 過（底座 5c00c80 → 5931f3a），原始三個 commit 的
-# hash 全部被改寫。以下記 rebase 後、已併入 main（merge d0e9d0e）的 hash；括號內
-# 為改寫前的原值，只用於對照舊留言，在乾淨 clone 中解不出來（第二輪 RR-L1）。
+# 分支曾 rebase（底座 5c00c80 → 5931f3a），原始三個 commit 的 hash 全部被改寫。
+# 以下記 rebase 後、已併入 main 的 hash；括號內為改寫前的原值，在乾淨 clone 中解不出來。
 # design.md 在改寫前後 byte-identical，故凍結順序的證據不受 hash 改寫影響。
 design_frozen_commit: "3778693"     # pre-rebase: 80079aa
 first_result_commit: f8ebb62        # pre-rebase: db7a1c9

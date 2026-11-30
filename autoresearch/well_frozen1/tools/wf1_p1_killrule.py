@@ -117,7 +117,7 @@ def event_blocks(net: np.ndarray, is_event: np.ndarray) -> np.ndarray:
         return np.zeros(0)
     grp = np.searchsorted(ev, np.arange(len(net)), side="right") - 1
     m = grp >= 0
-    # 有覆蓋力的斷言（HH-461 LOW-1）：`Σu ≡ Σnet[m]` 由 bincount 的建構方式保證，所以
+    # 有覆蓋力的斷言：`Σu ≡ Σnet[m]` 由 bincount 的建構方式保證，所以
     # 它只能否決別的候選歸集法、稽核不了這一支。真正要釘住的不變量是「分組對
     # [第一個事件, T) 恰好是一次分割」——漏段或重複都會讓這一行當掉。
     assert int(m.sum()) == len(net) - int(ev[0]), "歸集沒有覆蓋第一個事件之後的每一段"
@@ -201,7 +201,7 @@ def main() -> None:
 
     # offset 必須小於**最短** alt 的陣列長度：np.roll 作用在各 alt 自己的陣列上，
     # shift > len 時取模 ⇒ 每個 alt 的有效位移各不相同 ⇒ 退化成 31ee40a 要廢除的
-    # per-alt offset（HH-461 HIGH-1：原本 306/400 抽是這樣壞掉的）。
+    # per-alt offset（原本 306/400 抽是這樣壞掉的）。
     min_alt_len = min(len(sig) for _, sig, _ in rows)
     offs = rng.integers(50, min_alt_len - 50, size=N_NULL)
     assert offs.max() < min_alt_len, "offset 超過最短 alt 長度，np.roll 取模會退化成 per-alt offset"
@@ -231,7 +231,7 @@ def main() -> None:
 
     q_raw = q[5] if tail == "p05" else q[95]
     # 回放與交付用**同一個數**：交付給 ForwardLedger 的是取整後的值，所以門檻的
-    # 稽核也必須用它，否則報告文字與程式用的數不是同一個（HH-461 LOW-3）。
+    # 稽核也必須用它，否則報告文字與程式用的數不是同一個。
     thr = round(q_raw, 1)
 
     # ── D. dev 回放：不重疊視窗 + k 連續 ──────────────────────────────────────

@@ -316,7 +316,7 @@ def main():
     r_day = bk.day_idx
     K = np.full((D, len(UNIVERSE9)), np.nan)
     K[r_day, r_sym] = keep_real[wrow]
-    # 已知偏差（HH-705 實測，不改凍結的 null）：sig1==0 的格 keep 為 NaN（dev 窗 12951 格中 10 格），
+    # 已知偏差（實測，不改凍結的 null）：sig1==0 的格 keep 為 NaN（dev 窗 12951 格中 10 格），
     # 位移後若落到有部位的格，Book.pos 的 nan_to_num 把它當 keep=1。每抽平均 6.6 格（max 10）／
     # 有部位 8551 格 = 0.078%；真 keep 率 0.81，null 臂 keep 率偏高約 0.015 個百分點
     null_w = {n: [] for n in N_C1}
@@ -345,7 +345,7 @@ def main():
         se = float(boots.std(ddof=1))
         thr, g = grid_round(qv, se, down=True)
         real_w = roll_sharpe(b8, n) - rs5[n]
-        # 對交付值 T1(n)（=thr，向下取格，thr ≤ qv）算；HH-705 前是對未捨入的 qv，
+        # 對交付值 T1(n)（=thr，向下取格，thr ≤ qv）算；修正前是對未捨入的 qv，
         # 而 {real_w < thr} ⊆ {real_w < qv}，當時對 qv 已是 0%，本次讀數不變
         fail_rate = float((real_w < thr).mean())
         # 不重疊視窗（dev 起點切）
@@ -421,7 +421,7 @@ def main():
     pd.DataFrame(tsv).to_csv(REP / f"wf1_p2_w1v2_criteria{sfx}.tsv", sep="\t", index=False)
     c1.to_csv(REP / f"wf1_p2_w1v2_criteria_c1{sfx}.tsv", sep="\t", index=False)
     c2.to_csv(REP / f"wf1_p2_w1v2_criteria_c2{sfx}.tsv", sep="\t", index=False)
-    # 單相位寫決策 ts（HH-702 原檔），錨點網格寫對齊日
+    # 單相位寫決策 ts（P2 原檔），錨點網格寫對齊日
     pd.DataFrame({"ts": pd.DatetimeIndex(bk.tss if grid == "single" else bk.days), "keep_net": b8, "nokeep_net": b5,
                   "expo_keep": expo_d, "expo_nokeep": expo5_d}).to_csv(
         REP / f"wf1_p2_w1v2_criteria_dev_daily{sfx}.tsv", sep="\t", index=False, float_format="%.8g")

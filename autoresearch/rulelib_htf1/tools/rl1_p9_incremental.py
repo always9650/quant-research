@@ -175,7 +175,7 @@ def main() -> None:
         blend = sh((a + w) / 2, "4h")
         n_tail = int((w <= w.quantile(Q)).sum())
         # 刻度要用**實測**尾部日數，不是 round(ROLL_DAYS * Q)：quantile(Q) 在 ROLL_DAYS 個觀測上
-        # 圈到的是 19 日（不是 18），兩者給的格距差 1.11 vs 1.05（HH-383 LOW-4）。
+        # 圈到的是 19 日（不是 18），兩者給的格距差 1.11 vs 1.05。
         wr = w.iloc[:ROLL_DAYS]
         n_tail_roll = int((wr <= wr.quantile(Q)).sum())
         print(f"  [{ref_name}] resid {rs:+.3f} cooc {co:.2f} null_p95 {q(nrs, 95):+.3f}/{q(nco, 95):.2f} "

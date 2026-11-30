@@ -231,7 +231,7 @@ def main() -> None:
     rows = build()
     cnt = Counter(r["grade"] for r in rows)
     assert len(rows) == 32, len(rows)
-    # S3 hand-off (HH-834 [進度] 15:20): T0 6 / 穩 14 / 動搖 1 / 翻 2 / 不可分離 6 / 無法重現 3
+    # S3 hand-off counts: T0 6 / 穩 14 / 動搖 1 / 翻 2 / 不可分離 6 / 無法重現 3
     assert dict(cnt) == {"T0": 6, "穩": 14, "動搖": 1, "翻": 2, "不可分離": 6, "無法重現": 3}, cnt
     out = {"campaign_id": "TWD-DAT-005", "stage": "S4", "counts": {g: cnt[g] for g in GRADES},
            "lessons": rows, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat()}

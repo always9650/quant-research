@@ -31,7 +31,7 @@ import pandas as pd                               # noqa: E402
 from modules import tw_price_basis as pb           # noqa: E402
 from tools.tw_xsec import common                  # noqa: E402
 
-# 1.5.0（`ebf4adf^`）的無右界查詢，逐字釘住；HH-290 起多一個 `price_basis`
+# 1.5.0 的無右界查詢，逐字釘住；之後多一個 `price_basis`
 # （正式 DB 還沒加欄位，所以預設路徑讀到的是 `NULL::text` 那一支）。
 BASELINE_SQL = ("SELECT symbol,date,open,high,low,close,volume,"
                 "NULL::text AS price_basis "

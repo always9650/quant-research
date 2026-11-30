@@ -4,16 +4,16 @@ title: 東京開盤第一小時反轉（EUR／GBP）2015–2023 樣本外（conf
 universe: fx_1h
 family: execution                   # 卡片「打開的新軸」：交易端的時段條件層
 stage: confirmatory
-status: closed                      # 研究執行完畢、交 ResearchReviewer（HH-1858）；裁決見 verdict
+status: closed                      # 研究執行完畢；裁決見 verdict
 owner: RLHF_Quant
 role: null
 opened: 2026-11-04
 closed: 2026-11-05
 parent: [FX1H-EVT-001]
-hypothesis_issue: HH-1628           # HypothesisLead HH-1625 篩選 C1 + C2（C3 次要讀數）
+hypothesis_issue: HH-1628           # 篩選 C1 + C2（C3 次要讀數）
 platform_version: "1.14.0"
-data_manifest_hash: "7c55ab37bbcc5be636b740f5451aa5564f61d736eda0a4c085209e5637107f40"   # data/MANIFEST.json（HH-1628 job hh1628-fetch）
-data_artifacts:                     # 不在 Datas/ MANIFEST；host-mac-a ~/jobs/hh1628-fetch/out/，sha256 與 data/MANIFEST.json 逐檔相同（HH-1858 重算核對）
+data_manifest_hash: "7c55ab37bbcc5be636b740f5451aa5564f61d736eda0a4c085209e5637107f40"   # data/MANIFEST.json（抓取 job 的產出）
+data_artifacts:                     # 不在 Datas/ MANIFEST；由抓取 job 產出，sha256 與 data/MANIFEST.json 逐檔相同（結案前重算核對）
   - {path: hh1628-fetch/out/EURUSD_1h_bidask.csv.gz, sha256: 71a02cb95b16533c6e5c8fd2c5bf89a617e60c802ce092277912609e46d098ef, source: "Dukascopy datafeed 1h BID/ASK 2014-07..2023-12，fetch_dukascopy.py 2d3b726d8715"}
   - {path: hh1628-fetch/out/GBPUSD_1h_bidask.csv.gz, sha256: c49b0ea6adbcb4e121dcd9a367689e266139251169ed9c4ee2201dc2556c1a88, source: "同上"}
   - {path: fx_tokyo_open_oos/data/MANIFEST.json, sha256: 5d1b6d479ae70b16ec06d9ec53e6a05855136cfea085c8286add4ffc3b1b4ce8, source: "入庫的逐檔清單"}
@@ -21,8 +21,8 @@ code_hash:
   fetch_dukascopy: 2d3b726d8715     # sha256[:12] of tools/fetch_dukascopy.py
   gate: baebec896c3b                # tools/gate.py（stage-A 資料閘，t0/gate_a.tsv）
   analyze: 0e32545163d1             # sha256[:12] of tools/analyze.py + tools/gate.py（t0/p*.tsv）
-  plots: 828b548aa549               # tools/plots.py（reports/fig1–3、fig1_fade_vs_null.csv；僅描述）；HH-1863 只改 fig2 標籤版面，t0/、fig1/3、CSV 逐位相同
-verdict: NoGo                       # ResearchReviewer HH-1859 確認 §4.2 解讀：弱＝未成立（closure.md 卡片 8）
+  plots: 828b548aa549               # tools/plots.py（reports/fig1–3、fig1_fade_vs_null.csv；僅描述）；之後只改過 fig2 標籤版面，t0/、fig1/3、CSV 逐位相同
+verdict: NoGo                       # §4.2 解讀：弱＝未成立（closure.md 卡片 8）
 verdict_one_liner: 東京開盤反轉在 Dukascopy 2015–2023 縮到 corr −0.05（parent −0.18），EUR 年度不穩、GBP 靠脫歐公投夜；兩幣 P1 皆未成立，關閉「換班點當 交易端 時點條件」軸
 lessons: [L-FX1H-01]
 consumers: [交易端]
