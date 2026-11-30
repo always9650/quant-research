@@ -5,7 +5,7 @@ Re-runs `e1_seed_sweep.score(..., "rank", research_hgb(s))` for 3 pools x 20 see
 and checks that each captured run re-produces its T0 `value` exactly. Also writes the 0050
 next-day V series over the same windows (the D1(a) comparator).
 
-    uv run python autoresearch/hh830_e1_seed_noise/tools/nav_capture.py
+    uv run python autoresearch/tw_e1_seed_noise/tools/nav_capture.py
 """
 from __future__ import annotations
 

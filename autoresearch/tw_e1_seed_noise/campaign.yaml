@@ -1,5 +1,5 @@
 id: TWD-DAT-004
-legacy_dir: hh830_e1_seed_noise
+legacy_dir: tw_e1_seed_noise    # 現行資料夾名；2026-11-30 由 hh830_e1_seed_noise 改名，t0/*.json 的 campaign_dir 與 code hash 路徑是執行當時的舊名，原樣保留
 title: E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池
 universe: tw_daily
 family: data

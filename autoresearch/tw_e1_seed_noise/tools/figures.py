@@ -6,7 +6,7 @@
 
 Run `summarize.py` first (reads `t0/summary.json`).
 
-    uv run python autoresearch/hh830_e1_seed_noise/tools/figures.py
+    uv run python autoresearch/tw_e1_seed_noise/tools/figures.py
 """
 from __future__ import annotations
 

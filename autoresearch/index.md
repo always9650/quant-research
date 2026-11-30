@@ -1,6 +1,6 @@
 # 研究索引（自動生成，勿手改）
 
-> 由 `tools/research_index/build_index.py` 於 2026-11-29 從 104 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
+> 由 `tools/research_index/build_index.py` 於 2026-11-30 從 104 份 `campaign.yaml` 生成。 座標系見 `schemas/campaign.schema.yaml`；lesson 明細見 `lessons.yaml`；代號見 `GLOSSARY.md`。
 
 ## 依 universe
 
@@ -124,7 +124,7 @@
 | TWD-DAT-001 | confirmatory | closed | NoGo | 台股日頻「榜單池」資料源作為選股條件的邊際資訊量檢定 | L-BP01, L-BP02, L-BP03, L-BP04, L-BP05, L-BP06 | — | 2026-09-10 | [tw_stock_board_pool](tw_stock_board_pool/) |
 | TWD-DAT-002 | confirmatory | closed | GREY | 池層曝險校準：bug (a) 的還原價衛生篩把 31 條台股 lesson 的 aprime 池動了多少 | L-DAT01, L-DAT02, L-DAT03, L-DAT04, L-DAT05 | — | 2026-10-02 | [tw_pool_exposure_calib](tw_pool_exposure_calib/) |
 | TWD-DAT-003 | exploratory | active | — | HH-775 E 組池修正位移量測（E1／E3／E5a／E5b）＋ TWD-LBL-005 P2 hit@1 重測 | — | — | — | [hh775_pool_fix_displacement](hh775_pool_fix_displacement/) |
-| TWD-DAT-004 | exploratory | closed | — | E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池 | — | — | 2026-10-14 | [hh830_e1_seed_noise](hh830_e1_seed_noise/) |
+| TWD-DAT-004 | exploratory | closed | — | E1（xsec N100k5 rank）多種子重測：refit 雜訊底＋修正池 vs 舊池 | — | — | 2026-10-14 | [tw_e1_seed_noise](tw_e1_seed_noise/) |
 | TWD-DAT-005 | exploratory | closed | — | C-2：31（+1）條台股 lesson 池修正（lock＋turnover）位移分流 | — | — | 2026-10-14 | [tw_pool_fix_triage](tw_pool_fix_triage/) |
 | TWD-DAT-006 | confirmatory | closed | Noise | L-TSM06 形狀子句「mom60 近單調階梯」的可解析度重測（修正池 3/4→2/4） | — | — | 2026-10-18 | [tw_shape_resolvability](tw_shape_resolvability/) |
 | TWD-DAT-007 | confirmatory | closed | 成立：只是量級翻（§7.3 照字面） | L-TWX02 修正池重發表與位移分解（rank#1 net −2.28→−15.60，號誌更強） | — | — | 2026-10-18 | [tw_twx02_rank1_shift](tw_twx02_rank1_shift/) |

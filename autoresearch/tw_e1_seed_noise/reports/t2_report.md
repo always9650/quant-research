@@ -1,6 +1,6 @@
 # TWD-DAT-004 E1-seeds 研究報告
 
-**日期**：2026-10-14 | **Config**：tw_daily 橫斷面（`tools/tw_xsec`，非 RL） | **Campaign**：`hh830_e1_seed_noise` | **Trial**：E1-seeds（A 組 60＋B 組 3） | **研究類型**：Data（exploratory）
+**日期**：2026-10-14 | **Config**：tw_daily 橫斷面（`tools/tw_xsec`，非 RL） | **Campaign**：`tw_e1_seed_noise` | **Trial**：E1-seeds（A 組 60＋B 組 3） | **研究類型**：Data（exploratory）
 
 ---
 
@@ -27,12 +27,12 @@
 ### 訓練命令
 
 ```bash
-uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools old        # 先跑 K1／K2
-uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools full,lock
-uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group B
-uv run python autoresearch/hh830_e1_seed_noise/tools/nav_capture.py      # 逐日報酬，逐筆對 T0 value assert
-uv run python autoresearch/hh830_e1_seed_noise/tools/summarize.py        # → t0/summary.json
-uv run python autoresearch/hh830_e1_seed_noise/tools/figures.py          # → reports/fig_*.png
+uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools old        # 先跑 K1／K2
+uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools full,lock
+uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group B
+uv run python autoresearch/tw_e1_seed_noise/tools/nav_capture.py      # 逐日報酬，逐筆對 T0 value assert
+uv run python autoresearch/tw_e1_seed_noise/tools/summarize.py        # → t0/summary.json
+uv run python autoresearch/tw_e1_seed_noise/tools/figures.py          # → reports/fig_*.png
 ```
 
 ### 參數 Diff（vs TWD-LBL-002 E1，`--pool-def aprime`，N=100、k=5、rank 臂、續抱 f=0、@58.5）

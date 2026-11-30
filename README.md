@@ -273,8 +273,16 @@ Entry points for reading:
 - [`Report/Report_template.md`](Report/Report_template.md) — the full-report template
 
 Most documents are written in Traditional Chinese; code identifiers and file names are English.
-Internal ticket ids appear throughout the documents; they refer to a private tracker and are
-kept only as cross-references.
+
+**About the `HH-n` and `PR #n` ids.** The documents, the claims in
+[`autoresearch/lessons.yaml`](autoresearch/lessons.yaml) and the `hypothesis_issue`,
+`impl_issue` and `review_issue` fields of each `campaign.yaml` contain ids such as `HH-830` or
+`PR #145`. `HH-n` is an issue number in a private issue tracker and `PR #n` a pull request in the
+private repository this one was exported from; neither is reachable from outside. They are kept
+unchanged because they are part of the record: read them as opaque trace ids that tie a report,
+lesson or verdict to the issue or review it came from, and that let the same id be matched across
+documents. Nothing in this repository needs them to be resolved.
+
 Reports name the machine a run was executed on by code: `host-mac-a` and `host-mac-b` are Apple
 Silicon desktops (CPU research), `host-cuda` is a Linux machine with a CUDA GPU (sequence models
 and RL), `host-pc` is a Linux laptop used mainly for code review, and `nas` is the network storage
@@ -475,7 +483,7 @@ quant-research（原名 RLHF_Quant；名稱裡的 RLHF 指「以專家回饋塑�
 台股日內與日線橫斷面、外匯與跨資產。研究以 `autoresearch/` 的 campaign 制度組織：每個 campaign 有
 `campaign.yaml` 座標、事先凍結的假說卡（預測與 kill 條件）、逐 trial 結構化紀錄、報告與裁決，
 通過審核的教訓收進 `lessons.yaml`。多數裁決是否定的，刻意保留——有紀錄的 null 才能關掉一條研究軸。
-「Start here」的三個例子依序是 `well_carry2`（GateFail，判準沒動）、`btcusdt_1min_frozen_test`（兩個冠軍在保留期被推翻）、`cross_asset_alloc`（唯一的 Go，且預註冊最弱：`design.md` 沒有數值門檻、GO 規則與測試結果同一個 commit、12 步開發後才定冠軍與規則、7 折勝 5 折的 binomial p≈0.23）。AI agent 職缺的讀者：agent 組織的程式在 quant-research-agents；quant-research-agents 的 `hpo/` 是 LLM 調參 agent 的程式版（結構化輸出、規則檢查、Claude adapter），本 repo 是它的原始協定與紀錄；本 repo 看 `autoresearch/program.md`、`debug_program.md` 與 `bug_log.tsv`、`well_carry2/closure.md`。研究紀錄裡的 commit hash 是公開前的私有歷史，以 `history-map` 分支對照。
+「Start here」的三個例子依序是 `well_carry2`（GateFail，判準沒動）、`btcusdt_1min_frozen_test`（兩個冠軍在保留期被推翻）、`cross_asset_alloc`（唯一的 Go，且預註冊最弱：`design.md` 沒有數值門檻、GO 規則與測試結果同一個 commit、12 步開發後才定冠軍與規則、7 折勝 5 折的 binomial p≈0.23）。AI agent 職缺的讀者：agent 組織的程式在 quant-research-agents；quant-research-agents 的 `hpo/` 是 LLM 調參 agent 的程式版（結構化輸出、規則檢查、Claude adapter），本 repo 是它的原始協定與紀錄；本 repo 看 `autoresearch/program.md`、`debug_program.md` 與 `bug_log.tsv`、`well_carry2/closure.md`。研究紀錄裡的 commit hash 是公開前的私有歷史，以 `history-map` 分支對照。文件、`lessons.yaml` 的 claim 與 `campaign.yaml` 的 `hypothesis_issue`／`impl_issue`／`review_issue` 欄位裡的 `HH-n`、`PR #n` 是私有 issue 追蹤系統與私有 repo 的編號，外部打不開；原文保留，只當作記錄裡的追溯 id。
 
 程式、實驗與報告多半由 AI coding agent 完成；人負責研究問題、預註冊判準、審核規則與裁決，
 另有獨立的 AI reviewer 審程式碼與證據。2026 年 10 月起每個變更走 PR＋審核（A／B 級分流；早期是單人直接提交；10-01～10-07 的 33 個 merge 以共用的 `Ai-agent` git 身分執行、作者欄看不出誰 merge，但每個都有審核紀錄，10-07 起實作與審查拆成不同身分），GateFail 後不得改判準重跑，

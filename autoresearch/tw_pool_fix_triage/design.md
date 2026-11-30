@@ -3,7 +3,7 @@
 - 假說卡：HH-834（HypothesisLead 產卡 HH-833，來源 HH-780 裁決 finding #1；TWD-DAT-002 closure §9 C-2）
 - 批准：使用者 2026-10-14 02:12 UTC 改派 RLHF_Quant（＝批准），02:54 UTC 改 `todo`
 - 實作：HH-834（母）＋ `--stage` 子 issue S1／S2／S3／S4（見 §7.1）；RLHF_Quant，host-mac-a；stage：exploratory（全部是已花面）
-- parent：TWD-DAT-002（`tw_pool_exposure_calib`）、TWD-DAT-003（HH-790，`hh775_pool_fix_displacement`）、TWD-DAT-004（HH-830，`hh830_e1_seed_noise`）
+- parent：TWD-DAT-002（`tw_pool_exposure_calib`）、TWD-DAT-003（HH-790，`hh775_pool_fix_displacement`）、TWD-DAT-004（HH-830，`tw_e1_seed_noise`）
 - **本檔 commit 早於第一筆結果。** §0 是假說卡全文（照抄 HH-834 description，一字不改，含 §1–§6 與決策規則 D1–D3、K1–K5）；
   §7 是 RLHF_Quant 的操作化（把卡片字面轉成程式可判的式子），同樣在第一筆結果前凍結。
 - 本卡**不宣稱任何 edge、沒有對手方**；不改任何 verdict、`lessons.yaml`、`hygiene_mask()`／`pool_mask` 預設（K4）。
