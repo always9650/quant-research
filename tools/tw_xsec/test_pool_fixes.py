@@ -61,7 +61,7 @@ def synth(seed=0, T=80, N=12):
     return p, ex
 
 
-# ── 改動前的公式，逐字抄自 fa658da 的 tools/tw_xsec/common.py ─────────────────
+# ── 改動前的公式，逐字抄自修正前的 tools/tw_xsec/common.py ─────────────────
 def old_hygiene(p):
     liq = (p.volume * p.raw_close).rolling(c.LIQ_WINDOW).median()
     return (p.volume.gt(0) & p.raw_close.ge(c.MIN_PRICE) & liq.ge(c.MIN_LIQ_TWD)
