@@ -58,7 +58,7 @@ from tools.tw_xsec.tw_industry import us_map                   # noqa: E402
 from tools.tw_xsec.us_probe import fetch_us_daily, us_aligned  # noqa: E402
 
 YEARS = list(range(2019, 2027))
-US_SYMS = ["SOXX", "AAPL", "SPY"]                   # us_daily.bars (HH-670; was Datas/us_daily.pkl)
+US_SYMS = ["SOXX", "AAPL", "SPY"]                   # us_daily.bars (was Datas/us_daily.pkl)
 OUT_PKL = os.path.join(PROJECT_ROOT, "Datas", "tw_us_prevnight.pkl")
 
 

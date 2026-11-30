@@ -82,7 +82,7 @@ def load(exec_pkl: str, start: str) -> tuple[Panels, dict, pd.DataFrame]:
     ex = to_panels(raw)
     # px_last is in the exec frame but not in to_panels()'s key list; it is the
     # 1min track's last print of the day, i.e. exactly what
-    # Datas/tw_min_close_panel.pkl["last"] holds (HH-101 s1 established this).
+    # Datas/tw_min_close_panel.pkl["last"] holds (an earlier s1 audit established this).
     ex["px_last"] = raw.pivot_table(index="d", columns="sym", values="px_last")
     p = load_daily_panels(start, engine=get_engine())
     p, ex = align(p, ex)

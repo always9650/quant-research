@@ -24,7 +24,7 @@ from tools.universal_probe.tsmom_scan import UNIVERSE9, load_close
 
 DEV_END = pd.Timestamp("2024-12-11")
 L168, H = 42, 6
-CARD_CUT = 0.026976      # HH-460 卡 v1 §2（1hour 重採樣）
+CARD_CUT = 0.026976      # 假說卡 v1 §2（1hour 重採樣）
 CARD_N_POOLED, CARD_N_EV = 6820, 655
 
 

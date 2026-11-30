@@ -1,4 +1,4 @@
-# Datas/ 正本換版紀錄（data_contracts.md §4.4；2026-10-14 起，HH-923）
+# Datas/ 正本換版紀錄（data_contracts.md §4.4；2026-10-14 起）
 #
 # 一條 = MANIFEST 裡一個 path 的「內容身分」改變（換版 swap）、打包檔重寫但成員不變（repack）、
 # 或條目自 MANIFEST 拿掉但檔案還在 share（delist）。只追加、不改舊條目；更正以新條目 supersedes 指回。
@@ -29,11 +29,11 @@ revisions:
         old_sha256: 4e9d41e73d210a3a443f78a87e1c959317fb1fb598be13b19f3452604bf59c48   # host-mac-a，built 2026-06-11，305,541,134 B
         new_sha256: f733ebf0866fbce983702fcd9e9295a94fe6b7f51d3509af492d1dc4847fbf08   # host-cuda，built 2026-09-30，267,037,644 B
     old_retrieval:
-      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.host-mac-a.npy, in_manifest: true, durable: true}     # HH-878 起
-      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.to20260611.npy, in_manifest: false, durable: true}  # HH-878 自 MANIFEST 拿掉，檔仍在
+      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.host-mac-a.npy, in_manifest: true, durable: true}
+      - {form: share_suffix, path: BTCUSDT_1min_OHLCV.to20260611.npy, in_manifest: false, durable: true}  # 已自 MANIFEST 拿掉，檔仍在
     readers: &pre_0930_readers
       # 2026-09-30 01:16Z 前開跑的 BTC/U9 1min OHLCV 讀者。data_manifest_hash 全為 null、未逐檔記 sha → 一律「未記錄」。
-      # 注意：HH-92／HH-96（2026-09-29 前）host-cuda 的鏡像是 symlink，實際讀到 27036bba（host-mac-b 版），所以
+      # 注意：2026-09-29 前 host-cuda 的鏡像是 symlink，實際讀到 27036bba（host-mac-b 版），所以
       # 「時間在此區間」不足以推定讀的是 4e9d41e7——還要看 host。
       - {campaign: btcusdt_1min_kronos_embed, read_sha: 未記錄}
       - {campaign: btcusdt_1min_kronos_forecast, read_sha: 未記錄}
@@ -121,5 +121,5 @@ revisions:
     old_retrieval:                         # 取代 R-2026-10-14-01 的 old_retrieval
       - {form: share_suffix, path: BTCUSDT_1min_OHLCV.f733ebf0.npy, in_manifest: true, durable: true}
       - {form: host_backup, host: host-cuda, path: "~/jobs/hh-878/BTCUSDT_1min_OHLCV.mirror-backup.npy", durable: false}
-      # R-2026-10-14-01 的 host-mac-a 鏡像那一列作廢：2026-10-14 已被同步覆寫成 27036bba（HH-923 重算 sha 確認）
+      # R-2026-10-14-01 的 host-mac-a 鏡像那一列作廢：2026-10-14 已被同步覆寫成 27036bba（重算 sha 確認）
     readers: []

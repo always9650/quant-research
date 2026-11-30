@@ -176,7 +176,7 @@ def main() -> None:
     manifest = {"tw_xsec_exec.pkl": verify_file(exec_path, "frozen"),
                 "us_daily.pkl": verify_file(us_path, "frozen")}
     us_cache = pd.read_pickle(us_path)
-    # the 2026-09-07 run's US source (pre-HH-670 Alpaca cache), pinned
+    # the 2026-09-07 run's US source (the Alpaca cache that predates us_daily.bars), pinned
     g2_probe.fetch_us_daily = lambda syms, *a_, **k_: us_cache[list(syms)]
 
     p = common.load_daily_panels(START, engine=common.get_engine(), end=END)

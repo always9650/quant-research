@@ -48,7 +48,7 @@ FROZEN = os.path.join(CAMPAIGN, "reports", "short_census_pool_census.tsv")
 FROZEN_DS = os.path.join(CAMPAIGN, "reports", "short_census_pool_double_sided.tsv")
 R1 = os.path.join(CAMPAIGN, "reports", "gap_v3", "r1", "gap_v3_results.tsv")
 PX_LAST = os.path.join(PROJECT_ROOT, "Datas", "tw_min_close_panel.pkl")      # pinned: FROZEN_E_GROUP_SHA256
-TRACK_SHIFT = 0.005                      # daily/raw track ratio moves > 0.5% t-1 -> t (HH-1218 finding 1)
+TRACK_SHIFT = 0.005                      # daily/raw track ratio moves > 0.5% t-1 -> t
 NULL_DRAWS = 200
 
 
@@ -134,7 +134,7 @@ def main() -> None:
     ro = {k: v.reindex(index=p.raw_close.index, columns=p.raw_close.columns) for k, v in ro_raw.items()}
     raw_open, first_min = ro["open"], ro["first_min"]
     px_last = ex["px_last"]
-    # the frozen 4a803e1 readings predate HH-947's corrected-pool default: pin the legacy pool explicitly
+    # the frozen readings predate the corrected-pool default (PLATFORM_VERSION 1.13.0): pin the legacy pool explicitly
     pools = {"census": am_pool(p, ex, fixes=LEGACY_POOL)}
     pools["double_sided"] = pools["census"] & am_move(ex).gt(-LIMIT_UP)
     leg = legs(p, ex)["am"]
@@ -193,7 +193,7 @@ def main() -> None:
                         got = rows[-len(COSTS) + COSTS.index(cost)]["short_zero_slip_bps"]
                         print(f"  repro {pn:12s} k={k:2d} @{cost}: frozen {want:+.4f} got {got:+.4f}")
                         assert abs(got - want) < 0.01, "v1 does not reproduce the frozen reading -- stop"
-                if g == "v3_daily":                             # round-1 reading reproduces (HH-1217)
+                if g == "v3_daily":                             # the first-pass reading reproduces
                     for cost in COSTS:
                         want = float(r1.query("pool == @pn and k == @k and cost_bps == @cost").short_zero_slip_bps.iloc[0])
                         got = rows[-len(COSTS) + COSTS.index(cost)]["short_zero_slip_bps"]

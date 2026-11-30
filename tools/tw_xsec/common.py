@@ -33,7 +33,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from modules.db import get_engine  # noqa: E402,F401  re-export（HH-705 移到 modules/）
+from modules.db import get_engine  # noqa: E402,F401  re-export（已移到 modules/）
 from modules.input_pin import frame_sha256, verify_content, verify_file  # noqa: E402
 from modules.tw_price_basis import (ACCEPT_RAW_OR_UNKNOWN, enforce_basis,  # noqa: E402
                                     select_list)
@@ -70,7 +70,7 @@ class Panels:
 
     @property
     def turnover(self) -> pd.DataFrame:
-        # tw_daily close, basis NULL = unknown (HH-132). Kept verbatim: every frozen
+        # tw_daily close, basis NULL = unknown. Kept verbatim: every frozen
         # reading was produced on it. The raw-track version is `hygiene_mask(("turnover_raw",), px)`.
         return self.volume * self.raw_close
 
@@ -317,7 +317,7 @@ POOL_DEFS = ("legacy", "aprime")
 COMPLETE_DAYS = 20
 LIMIT_UP_PCT = 0.095
 
-# ── pool corrections (HH-775; the DEFAULT since HH-947, PLATFORM_VERSION 1.13.0) ──
+# ── pool corrections (the DEFAULT since PLATFORM_VERSION 1.13.0) ──
 # Each fix re-sources ONE term onto `px_last`, the 1min track's last print of the
 # day (`build_exec.py`; == `Datas/tw_min_close_panel.pkl["last"]`), whose basis is
 # raw by construction -- unlike tw_daily close, whose basis is NULL = unknown.

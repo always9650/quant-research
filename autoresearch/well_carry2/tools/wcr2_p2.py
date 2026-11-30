@@ -25,11 +25,11 @@ from tools.well_gen import rl1_plotlib as P  # noqa: E402
 
 TAU_CTRL = 1.5e-4
 REPO = Path(__file__).resolve().parents[3]
-CARD_FAIL_SHARPE = 1.0        # HH-100 card section 5, "不成立" branch: stressed Sharpe < 1.0
+CARD_FAIL_SHARPE = 1.0        # hypothesis card section 5, "不成立" branch: stressed Sharpe < 1.0
 
 #: P1's 200-draw null is the record of the scalability claim. The `NULL_k*` rows this module adds are a
 #: 40-draw median read that exists only to place the markers on the diagnostic figure; quoting those in
-#: prose is how the published multiples drifted away from the file they cited (HH-146 M-2).
+#: prose is how the published multiples drifted away from the file they cited.
 SCALING_TSV = REP / "wcr2_p1_scaling.tsv"
 
 

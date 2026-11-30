@@ -35,7 +35,7 @@ UNIVERSE9 = CORE5 + ALTS4
 
 FREQS = {"1hour": "1h", "4hour": "4h", "1day": "1D"}
 
-# BTCUSDT 的正本自 HH-108 起止於 2025-05-02；延伸版另存此名。
+# BTCUSDT 的現行正本止於 2025-05-02；延伸版另存此名。
 OHLCV_FILENAME = {"BTCUSDT": "BTCUSDT_1min_OHLCV.to20260611.npy"}
 
 EXPECTED_1MIN_END = pd.Timestamp("2026-06-11 00:00:00")

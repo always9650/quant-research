@@ -179,7 +179,7 @@ def test_read_run_without_event_file_raises(tmp_path):
         cr.read_run(str(tmp_path))
 
 
-# ── best-step direction (HH-2350) ─────────────────────────────────────────────
+# ── best-step direction ───────────────────────────────────────────────────────
 
 class _S:  # stand-in for a tensorboard ScalarEvent: only .step and .value are read
     def __init__(self, step: int, value: float):

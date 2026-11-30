@@ -25,7 +25,7 @@ verdict: NoGo
 verdict_one_liner: "R1 上午放量突破 12 格 gross -17.8~-13.2 bps、R3 12:45 回流 -1.7~+1.7、R5 兩筆組合淨 -66 bps 6/6 年負；R1 允許時段比午休更差（閘門方向相反）；7 種 S 除 mkt +0.2 外全不為正；exploratory 停損成立"
 consumers: []
 lessons: []                    # exploratory 結果不進 lessons.yaml
-trials: 13296                  # 170 (HH-2452) + 60 A cells + 13066 C rules searched (HH-2465; same-feature pairs excluded, HH-2467)
+trials: 13296                  # 170 + 60 A cells + 13066 C rules searched (same-feature pairs excluded)
 trials_breakdown: {original: 170, A_cond: 60, C_rules_searched: 13066, C_rule_rows: 2}
 followups:
   - issue: HH-2465

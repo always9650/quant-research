@@ -48,9 +48,9 @@ def bars(basis_values, with_column=True):
 
 def test_select_list_degrades_when_columns_absent():
     e = FakeEngine("postgresql://u:***@h:5432/netget_stocks")
-    # 探測失敗的指紋是行程級的，製造它的測試負責收乾淨（HH-257 LOW-2 建立的慣例），
+    # 探測失敗的指紋是行程級的，製造它的測試負責收乾淨（本檔的慣例），
     # 以免洩漏到同行程的其他測試模組。指紋鍵是 `(engine.url, 例外型別名)`，本檔兩條
-    # 探測測試的 URL 刻意不同，所以目前不會互相影響（HH-310 LOW-1 實測）
+    # 探測測試的 URL 刻意不同，所以目前不會互相影響（已實測）
     try:
         assert pb.columns_available(e) is False
         assert pb.select_list(e) == ("NULL::double precision AS adj_close,"
@@ -63,7 +63,7 @@ def test_select_list_degrades_when_columns_absent():
 
 def test_select_list_uses_real_columns_when_present():
     e = FakeEngine("postgresql://u:***@h:5432/after_migration")
-    # 替換是行程級的，所以還原也必須由本測試負責（HH-257 LOW-2 建立的慣例）
+    # 替換是行程級的，所以還原也必須由本測試負責
     pb._columns_cache[str(e.url)] = frozenset(
         {"symbol", "date", "open", "high", "low", "close", "volume",
          "adj_close", "price_basis", "ingested_at"})
@@ -102,7 +102,7 @@ def test_probe_failure_is_announced_not_silent():
     assert "RuntimeError" in lines[0] and "unknown" in lines[0], lines[0]
     assert "Connection refused" in lines[0], lines[0]        # 第一行＝原因，保留
     assert "TCP/IP" not in lines[0], lines[0]                # 後續行（hint／連結）截掉
-    # 本模組不內插 `engine.url`；例外自己帶的 host／port 不在它的控制範圍（LOW-2）
+    # 本模組不內插 `engine.url`；例外自己帶的 host／port 不在它的控制範圍
     assert "***" not in lines[0] and "probe_fails" not in lines[0], lines[0]
     print("ok  探測失敗印一行（多行例外被正規化），不內插 engine.url")
 

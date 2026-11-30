@@ -40,7 +40,7 @@ ORDER = ["6m", "12m", "18m"]
 I_FIRST = "12m"                     # §4：2×2 交互最早在 12m 讀
 SETTLE_LAG = pd.Timedelta(hours=28)  # 決策棒收盤 +4h、出場棒收盤 +28h（settlement.SETTLEMENT_LAG）
 BAR = pd.Timedelta(hours=4)
-M_CUT = 0.026976                    # HH-460 §2：dev pooled 655 事件段的 |r_btc| 中位數
+M_CUT = 0.026976                    # 假說卡 §2：dev pooled 655 事件段的 |r_btc| 中位數
 E_YR = 89.8                         # recipe 常數，所有格共用
 MIN_CELL = 20
 N_DRAW = 2000

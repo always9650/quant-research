@@ -189,7 +189,7 @@ def transfer_one(loader: DataLoader, symbol: str, datas_dir: str,
         cols = [l.strip() for l in open(txt_path) if l.strip()]
         # 刻意不帶 mmap_mode：`Date` 是 datetime，所以 `to_numpy()` 寫出的一定是 object
         # 陣列，而 object dtype 無法 memory-map（`np.load` 直接 ValueError）。帶著
-        # mmap_mode 的話這條 --skip-existing 分支從來沒有跑成功過（HH-302 測試發現）。
+        # mmap_mode 的話這條 --skip-existing 分支從來沒有跑成功過（補測試時發現）。
         arr = np.load(npy_path, allow_pickle=True)
         df = pd.DataFrame(np.asarray(arr), columns=cols)
         df["Date"] = pd.to_datetime(df["Date"])

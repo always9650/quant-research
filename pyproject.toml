@@ -9,7 +9,7 @@ requires-python = ">=3.13"
 dependencies = [
     "gymnasium==1.2.1",
     "joblib>=1.5",
-    # 前向凍結（tools/forward_freeze，HH-774）重現需要研究當年的版本：釘死，升版＝重跑對帳
+    # 前向凍結（tools/forward_freeze）重現需要研究當年的版本：釘死，升版＝重跑對帳
     "lightgbm==4.7.0",
     "matplotlib>=3.10",
     "numpy==2.2.4",

@@ -5,7 +5,7 @@ HH-302 LOW-4(a)：`transfer_one` → `main()` 的口徑紀錄整條靠 pandas `_
 把 `df.attrs` 帶過 `drop` → `copy` → `back_adjust_ohlcv` → `df["Date"] = …` 四步。
 在釘住的 pandas 2.2.3 上這四步都保留 attrs，但沒有任何測試釘住它：將來 bump pandas
 時 `price_basis_rows` 會默默變成每檔都算進 `symbols_reused_npy`，而且不會有人發現——
-這類「安靜地退化成沒有紀錄」正是 PR #52（HH-290）想防的形狀。
+這類「安靜地退化成沒有紀錄」正是 `price_basis_rows` 這份紀錄想防的形狀。
 
 同時釘住 `main()` 消費的 attrs 契約（`counts` ＋ `accept`）：LOW-3 的
 `price_basis_rows` / `price_basis_rows_dropped` 拆分就是靠 `accept` 判斷哪些列進了 npy。
