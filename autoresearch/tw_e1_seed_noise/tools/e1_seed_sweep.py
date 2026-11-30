@@ -11,9 +11,9 @@ Nothing in the selector, labels, folds or accounting changes: stacks are built b
 `g2_aprime_overfit.make_hgb` with a copy whose sole difference is `random_state=seed`;
 shared code is untouched.
 
-    uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools old
-    uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools full,lock
-    uv run python autoresearch/hh830_e1_seed_noise/tools/e1_seed_sweep.py --group B
+    uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools old
+    uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group A --pools full,lock
+    uv run python autoresearch/tw_e1_seed_noise/tools/e1_seed_sweep.py --group B
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ _spec = importlib.util.spec_from_file_location("e1_aprime_displacement", _W)
 hh790 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hh790)
 
-CAMPAIGN = "hh830_e1_seed_noise"
+CAMPAIGN = "tw_e1_seed_noise"
 CAMPAIGN_ID = "TWD-DAT-004"
 SEEDS = range(20)                       # K3: fixed, no extension after the fact
 POOLS = {"old": (), "full": tuple(common.POOL_FIXES), "lock": ("lock_same_track",)}

@@ -4,7 +4,7 @@ Pure read of `t0/{a,b}_*.json` (no model runs). Definitions follow `../design.md
 verbatim: M = rank-arm hold f=0 k=5 inner-val 4-fold median (T0 `value`), sigma uses ddof=1,
 percentiles use `numpy.percentile` default (linear), per-seed fold Q1 = T0 `value_q1`.
 
-    uv run python autoresearch/hh830_e1_seed_noise/tools/summarize.py
+    uv run python autoresearch/tw_e1_seed_noise/tools/summarize.py
 """
 from __future__ import annotations
 

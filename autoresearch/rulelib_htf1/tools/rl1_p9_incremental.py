@@ -214,7 +214,7 @@ def main() -> None:
                 f"{q(r_co, 50):.2f} | {q(r_co, 75):.2f} | {q(r_co, 95):.2f} | {r_co.max():.2f} |",
                 ""]
 
-    L = ["# rl1_p9 — 相對 W1 的增量貢獻統計量校準（HH-378）",
+    L = ["# rl1_p9 — 相對 W1 的增量貢獻統計量校準",
          "",
          "口徑與 P3 完全相同（`rl1_p3_sweetspot` 的 pos、`rl1_common.pnl` 逐棒、daily basket、ts+1 對齊）。",
          f"dev < 2024-12-11、統計窗 {STAT0} 起、maker 2bps、shift null {N_NULL}、滾動視窗 {ROLL_DAYS} 日曆日。",

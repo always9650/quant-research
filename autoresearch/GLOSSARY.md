@@ -82,7 +82,7 @@
 | aprime（A′ 池） | Study A′ 的台股可交易池：衛生篩（上市／價格 ≥ 5 元／20 日中位成交額 ≥ 2,000 萬）再加三道執行可行性條件（pm 窗 VWAP 齊備、過去 20 日 bar 完備、非 13:00 鎖死）後的每日名單 | `tw_pool_exposure_calib/reports/t1_brief.md` |
 | HD002 | handbook_dl 的隔夜 LightGBM 臂（HH-775 E3 的位移量測對象） | `hh775_pool_fix_displacement/reports/t1_brief.md` |
 | W004 | 台股微結構的監督式上界臂 | `tw_stock_microstructure/reports/w004_supervised_bound.md` |
-| E1 | 前向登錄表（`forward_register.md`）E 組第 1 條：台股橫斷面 N100k5 rank f=0（HGB），來源 TWD-LBL-002；錨點 +52.6（HH-830 20 種子中位） | `forward_register.md`；`hh830_e1_seed_noise/reports/t2_report.md` |
+| E1 | 前向登錄表（`forward_register.md`）E 組第 1 條：台股橫斷面 N100k5 rank f=0（HGB），來源 TWD-LBL-002；錨點 +52.6（HH-830 20 種子中位） | `forward_register.md`；`tw_e1_seed_noise/reports/t2_report.md` |
 | E3 | 前向登錄 E 組：handbook_dl F001（HD002＋HD011 兩條 LightGBM 臂），來源 TWD-LBL-001 | `forward_register.md` |
 | E5a | 前向登錄 E 組：隔夜 selector W004（微結構 GBDT 隔夜臂），來源 TWI-MIC-001 | `forward_register.md` |
 | E5b | 前向登錄 E 組：隔夜 selector T001 gainer-1300 rank1-10（規則臂，非預註冊參考臂），來源 TWD-LBL-004 | `forward_register.md` |
