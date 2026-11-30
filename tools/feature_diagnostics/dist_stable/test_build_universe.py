@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """`build_universe.transfer_one` 的口徑紀錄存活測試（合成資料，不連 DB、不寫 `Datas/`）。
 
-HH-302 LOW-4(a)：`transfer_one` → `main()` 的口徑紀錄整條靠 pandas `__finalize__`
+`transfer_one` → `main()` 的口徑紀錄整條靠 pandas `__finalize__`
 把 `df.attrs` 帶過 `drop` → `copy` → `back_adjust_ohlcv` → `df["Date"] = …` 四步。
 在釘住的 pandas 2.2.3 上這四步都保留 attrs，但沒有任何測試釘住它：將來 bump pandas
 時 `price_basis_rows` 會默默變成每檔都算進 `symbols_reused_npy`，而且不會有人發現——
@@ -101,7 +101,7 @@ def test_adjusted_rows_abort_the_transfer():
 
 
 def test_split_basis_counts_buckets_by_accept():
-    """`price_basis_rows` / `_rows_dropped` 的分桶是純函式，直接測（HH-308 LOW-4）。
+    """`price_basis_rows` / `_rows_dropped` 的分桶是純函式，直接測。
 
     `main()` 的彙總本身要連 DB 跑 1443 檔才驗得到，但「哪些列進了 npy」這個判斷不必：
     它只看 attrs 的 `accept` 與 `counts`。

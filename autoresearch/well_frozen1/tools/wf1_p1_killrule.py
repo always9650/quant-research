@@ -200,7 +200,7 @@ def main() -> None:
           f" {'≥' if t_stat >= T_CRIT else '<'} {T_CRIT} → 門檻取 {tail}")
 
     # offset 必須小於**最短** alt 的陣列長度：np.roll 作用在各 alt 自己的陣列上，
-    # shift > len 時取模 ⇒ 每個 alt 的有效位移各不相同 ⇒ 退化成 31ee40a 要廢除的
+    # shift > len 時取模 ⇒ 每個 alt 的有效位移各不相同 ⇒ 退化成本修正要廢除的
     # per-alt offset（原本 306/400 抽是這樣壞掉的）。
     min_alt_len = min(len(sig) for _, sig, _ in rows)
     offs = rng.integers(50, min_alt_len - 50, size=N_NULL)
