@@ -102,3 +102,9 @@ bench_out/
 # pytest-cov data
 .coverage
 .coverage.*
+
+# Stage 4 per-bar model/demo/oracle comparisons (8.6 MB): one-off exports from August 2026 that no
+# report cites and no tool in the repo writes. They were hidden by the old blanket CSV rule and
+# became untracked when reports/**/*.csv was un-ignored; kept out of the repo on purpose.
+/autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_best_vs_demo_F3_train.csv
+/autoresearch/btcusdt_1min_mcts_oracle/reports/stage4_best_vs_oracle_F3_valid.csv
