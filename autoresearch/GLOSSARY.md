@@ -8,7 +8,7 @@
 | 代號 | 白話 | 來源 |
 |---|---|---|
 | Keep / Noise / Refine / Saturate / Converge / Crash / GateFail | TSV `decision` 單詞：保留 / 未過 noise floor / 有改善但未達 / 該軸飽和 / campaign 收斂 / 訓練崩潰 / 未過預註冊 gate | `_common.md` §0.2 |
-| NoGo / Go / GREY | campaign 或臂的最終裁決：不進下一階段 / 進 / 模糊帶（統計與經濟兩個口徑給出相反的號，量已釘死但不足以裁決；見 `campaign.schema.yaml` 的 `verdict`） | closure |
+| NoGo / Go / GREY | campaign 或臂的最終裁決：不進下一階段 / 進 / 灰帶（design **事先**寫好灰帶分支，結果部分通過、落在那個分支裡：量已釘死但不足以裁決 Go／NoGo。例：統計與經濟兩個口徑給出相反的號（`btcusdt_1min_fbtime`：G1／G2 全過、等權淨值翻負）、組合增益為正但薄於最佳單載體（`btcusdt_1min_portfolio_div`）。design 沒寫灰帶分支時，部分通過一律是 NoGo（例：`btcusdt_1min_gbdt_3class` 統計 15/15 過、經濟 15/15 敗）；見 `schemas/campaign.schema.yaml` 的 `verdict`） | closure |
 | exploratory / confirmatory / forward / live | campaign 的 `stage`：探索（不預註冊）/ 確認（預註冊）/ 前向紙上交易 / 實單 | `principles/evidence_rules.md` |
 | 階 0 / 1 / 2 / 3 | 台股 DL campaign 的四級證據階梯：0 = MI 未過 null；1 = MI 過 null（P-METHO-01 本模態版）；2 = 算術判準四項全過（rank-IC / IR / net@主成本檔 / Q1）且贏 junk；3 = 帶滑價線 > 0 | `tw_stock_handbook_dl/design.md` |
 | G0 / G1 / G2 / G3（G0' / G1' / G2'） | 離線→RL 的漏斗閘門：G0 sanity（每段 gross ≥ B）；G1 容錯／retention（進出場延遲後保留多少）；G2 可預測性（MI probe）；G3 RL 注入裁決。加 ' 為 Stage 6 的 observable 版 | `PROMPT_stage5_costmult_demo.md`、`PROMPT_stage6_ta_demo.md` |
